@@ -76,6 +76,23 @@
       ],
       "outputs": []
     },
+    "vx-vscode#build": {
+      "dependsOn": [
+        "^build",
+        "@vx-foundation/language-server#build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "src/**",
+        "scripts/**",
+        "package.json",
+        "tsconfig*.json"
+      ],
+      "outputs": [
+        "dist/**",
+        "server/**"
+      ]
+    },
     "@vx-foundation/reference-vue#typecheck": {
       "dependsOn": [
         "^build"
