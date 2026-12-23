@@ -97,19 +97,28 @@ function parseImporters(source) {
       continue;
     }
     if (!inImporters) continue;
-    if (/^[A-Za-z][A-Za-z0-9-]*:/u.test(line)) break;
-    let match = /^  (\S.*?):(?: \{\})?$/u.exec(line);
-    if (match) {
-      importer = unquote(match[1]);
-      output.set(importer, new Map());
+    // pnpm may write the lockfile as several YAML documents: a first one that records the package
+    // manager itself, then the workspace. Each has its own `importers` block, so keep reading.
+    if (line === '---' || /^[A-Za-z][A-Za-z0-9-]*:/u.test(line)) {
+      inImporters = false;
+      importer = undefined;
       section = undefined;
       dependency = undefined;
       continue;
     }
-    match = /^    (dependencies|devDependencies|optionalDependencies):$/u.exec(line);
+    let match = /^  (\S.*?):(?: \{\})?$/u.exec(line);
+    if (match) {
+      importer = unquote(match[1]);
+      if (!output.has(importer)) output.set(importer, new Map());
+      section = undefined;
+      dependency = undefined;
+      continue;
+    }
+    match = /^    (\S.*?):(?: \{\})?$/u.exec(line);
     if (match && importer) {
-      section = match[1];
-      output.get(importer).set(section, new Map());
+      // A section this check does not manage must not lend its entries to the previous one.
+      section = ['dependencies', 'devDependencies', 'optionalDependencies'].includes(match[1]) ? match[1] : undefined;
+      if (section && !output.get(importer).has(section)) output.get(importer).set(section, new Map());
       dependency = undefined;
       continue;
     }
