@@ -1,0 +1,147 @@
+import { describe, expect, it } from 'vitest';
+import { derive, effect, state } from '../src/state.js';
+import { scheduleTask } from '../src/scheduler.js';
+import { QueryClient, createAction, createQuery } from '../src/client.js';
+import {
+  createRequestRuntime,
+  createServerRenderContext,
+  dispatchServerAction,
+  registerServerAction,
+  serializeServerValue,
+  type ServerFragmentCacheDescriptor,
+  type ServerFragmentCacheEntry,
+  type ServerFragmentCacheStore
+} from '../src/server.js';
+
+const tick = (ms = 0): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+describe('reactivity', () => {
+  it('keeps notifying the readers of a derived value after its compute threw', async () => {
+    const source = state(0);
+    const doubled = derive(() => { if (source.value === 0) throw new Error('zero'); return source.value * 2; });
+    const seen: Array<number | string> = [];
+    const reader = effect(() => { try { seen.push(doubled.value); } catch { seen.push('error'); } });
+    source.value = 5;
+    await tick();
+    source.value = 6;
+    await tick();
+    expect(seen).toEqual(['error', 10, 12]);
+    reader.dispose();
+  });
+
+  it('settles a task scheduled with a signal that was already aborted', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const task = scheduleTask(() => undefined, { signal: controller.signal });
+    await expect(Promise.race([task.finished.then(() => 'settled', () => 'settled'), tick(100).then(() => 'pending')])).resolves.toBe('settled');
+  });
+});
+
+describe('queries', () => {
+  it('does not spin while a query is disabled', async () => {
+    const client = new QueryClient();
+    let checks = 0;
+    const resource = createQuery(client, { name: 'disabled-query', input: () => 1, enabled: () => { checks += 1; return false; }, source: async () => 1 });
+    await tick(30);
+    expect(checks).toBeLessThan(5);
+    expect(resource.paused).toBe(true);
+    resource.dispose();
+  });
+
+  it('starts a new execution when a key is observed again while its aborted fetch is still in flight', async () => {
+    const client = new QueryClient();
+    let calls = 0;
+    const descriptor = { name: 'reobserved', input: () => 1, source: async () => { calls += 1; await tick(20); return `value-${calls}`; } };
+    const first = createQuery(client, descriptor);
+    await tick(1);
+    first.dispose();
+    const second = createQuery(client, descriptor);
+    await tick(80);
+    expect(second.status).toBe('success');
+    expect(second.loading).toBe(false);
+    expect(calls).toBe(2);
+    second.dispose();
+  });
+});
+
+describe('actions', () => {
+  it('fails with a timeout when the handler never settles', async () => {
+    const action = createAction(() => new Promise<void>(() => undefined), { name: 'stuck', timeoutMs: 20 });
+    const outcome = await Promise.race([Promise.resolve(action()).then(() => 'resolved', (error: Error) => error.name), tick(300).then(() => 'pending')]);
+    expect(outcome).toBe('TimeoutError');
+    expect(action.status).toBe('error');
+    expect(action.running).toBe(false);
+  });
+
+  it('checks every member of a union parameter type', async () => {
+    const id = 'test:union-parameter';
+    let received: unknown = 'never-called';
+    registerServerAction({ id, name: id, parameters: [{ name: 'label', type: 'String | null', optional: false }], authorization: 'public', csrf: 'disabled' }, (label: unknown) => { received = label; return 'ok'; });
+    const call = (args: unknown[]): Promise<Response> => dispatchServerAction(new Request(`https://vx.test/_vx/rpc/${encodeURIComponent(id)}`, {
+      method: 'POST', headers: { 'content-type': 'application/vnd.vx.action+json' }, body: serializeServerValue({ args })
+    }), { expectedOrigin: 'https://vx.test' });
+    expect((await call([{ evil: 42 }])).status).toBe(400);
+    expect(received).toBe('never-called');
+    expect((await call([null])).status).toBe(200);
+    expect((await call(['text'])).status).toBe(200);
+  });
+});
+
+describe('fragment capture and replay', () => {
+  const store = (): { entries: Map<string, ServerFragmentCacheEntry>; store: ServerFragmentCacheStore } => {
+    const entries = new Map<string, ServerFragmentCacheEntry>();
+    return { entries, store: { get: (key) => entries.get(key), set: (key, entry) => { entries.set(key, entry); } } };
+  };
+  const descriptor = (id: string): ServerFragmentCacheDescriptor => ({ id, revision: 'r1', strategy: 'ttl', scope: 'public', freshTimeMs: 60_000, staleTimeMs: 0, staleIfErrorTimeMs: 0, tags: [] });
+  const island = (id: string, body: string): string => `<!--vx:island:${id}:start-->${body}<!--vx:island:${id}:end-->`;
+
+  it('stores in each fragment only the islands it rendered, even when siblings render at the same time', async () => {
+    const cache = store();
+    const runtime = createRequestRuntime({ requestId: 'siblings', routeId: 'page' });
+    const context = createServerRenderContext({ runtime, routeId: 'page', requestURL: new URL('https://vx.test/'), fragmentCache: cache.store });
+    const render = (name: string, delay: number) => context.renderFragment(descriptor(`fragment:${name}`), {}, async (fragment) => {
+      await tick(delay);
+      return island(fragment.registerIsland(name, { owner: name }, 'visible'), name);
+    });
+    await Promise.all([render('One', 10), render('Two', 1)]);
+    const stored = [...cache.entries.values()].map((entry) => entry.artifact.islands.map((item) => item.moduleId));
+    expect(stored.sort()).toEqual([['One'], ['Two']]);
+    context.dispose();
+    runtime.dispose();
+  });
+
+  it('gives every replayed island its own id when ids shift', async () => {
+    const cache = store();
+    const renderer = async (fragment: { registerIsland(moduleId: string, props: unknown, strategy: 'visible'): string }): Promise<string> =>
+      island(fragment.registerIsland('X', {}, 'visible'), 'x') + island(fragment.registerIsland('Y', {}, 'visible'), 'y');
+    const firstRuntime = createRequestRuntime({ requestId: 'replay-first', routeId: 'page' });
+    const first = createServerRenderContext({ runtime: firstRuntime, routeId: 'page', requestURL: new URL('https://vx.test/'), fragmentCache: cache.store });
+    await first.renderFragment(descriptor('fragment:Pair'), {}, renderer as never);
+    first.dispose();
+    firstRuntime.dispose();
+
+    const secondRuntime = createRequestRuntime({ requestId: 'replay-second', routeId: 'page' });
+    const second = createServerRenderContext({ runtime: secondRuntime, routeId: 'page', requestURL: new URL('https://vx.test/'), fragmentCache: cache.store });
+    second.registerIsland('Header', {}, 'visible');
+    const html = await second.renderFragment(descriptor('fragment:Pair'), {}, (async () => { throw new Error('must replay'); }) as never);
+    const [, x, y] = second.islands;
+    expect(html).toBe(island(x!.id, 'x') + island(y!.id, 'y'));
+    expect(new Set(second.islands.map((item) => item.id)).size).toBe(3);
+    second.dispose();
+    secondRuntime.dispose();
+  });
+
+  it('does not leave a failed deferred boundary as an unhandled rejection', async () => {
+    const runtime = createRequestRuntime({ requestId: 'deferred', routeId: 'page' });
+    const context = createServerRenderContext({ runtime, routeId: 'page', requestURL: new URL('https://vx.test/') });
+    const unhandled: unknown[] = [];
+    const listener = (reason: unknown): void => { unhandled.push(reason); };
+    process.on('unhandledRejection', listener);
+    context.defer('boundary', Promise.reject(new Error('boundary failed')));
+    await tick(20);
+    process.off('unhandledRejection', listener);
+    expect(unhandled).toEqual([]);
+    context.dispose();
+    runtime.dispose();
+  });
+});

@@ -2,16 +2,23 @@
 
 Modal is a overlay widget lowered to `<dialog>` in client and SSR output.
 
-## Canonical contract
+## Canonical public contract
 
 ```vx
 #script
   prop open: Bool = false
   prop title: String = ""
   prop closeable: Bool = true
+  prop dismissOnBackdrop: Bool = true
+  prop dismissOnEscape: Bool = true
+  prop ariaLabel: Optional<String>
+  prop ariaDescribedBy: Optional<String>
+  prop slot: String = "modal"
   prop class: String = ""
   output onClose: Void
   content default: optional
+  content header: optional
+  content footer: optional
 #end script
 ```
 
@@ -32,6 +39,11 @@ Modal is a overlay widget lowered to `<dialog>` in client and SSR output.
 | `open` | `Bool` | `false` | no |
 | `title` | `String` | `""` | no |
 | `closeable` | `Bool` | `true` | no |
+| `dismissOnBackdrop` | `Bool` | `true` | no |
+| `dismissOnEscape` | `Bool` | `true` | no |
+| `ariaLabel` | `Optional<String>` | — | no |
+| `ariaDescribedBy` | `Optional<String>` | — | no |
+| `slot` | `String` | `"modal"` | no |
 | `class` | `String` | `""` | no |
 
 ## Events and outputs
@@ -45,6 +57,8 @@ Modal is a overlay widget lowered to `<dialog>` in client and SSR output.
 | Name | Cardinality | Required |
 |---|---|---|
 | `default` | `optional` | no |
+| `header` | `optional` | no |
+| `footer` | `optional` | no |
 
 ## Usage shape
 
@@ -55,6 +69,12 @@ Modal is a overlay widget lowered to `<dialog>` in client and SSR output.
   }
 #end view
 ```
+
+## Current framework boundary
+
+- Direct canonical lowering uses the generated native-element contract; internal prototype `#view` code in a primitive source is not automatically mounted as a component implementation.
+- Registry types/defaults/required flags are public contract metadata; current native-widget analysis strongly validates names/scope but not every type/required rule with custom-component structural assignability.
+- Event names are public contracts, but only the runtime-normalized/native event paths actually fire automatically; higher-level semantic outputs require an implementation that dispatches them.
 
 ## Production guidance
 

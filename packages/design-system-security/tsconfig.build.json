@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "rootDir": "src", "outDir": "dist", "composite": true, "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo" },
+  "include": ["src/**/*.ts"],
+  "references": [
+    { "path": "../types/tsconfig.build.json" },
+    { "path": "../widgets/tsconfig.build.json" },
+    { "path": "../design-system/tsconfig.build.json" },
+    { "path": "../design-system-providers/tsconfig.build.json" }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "phase": "P14",
+  "contract": "ExternalFrameworkDevTools",
+  "protocolVersion": 1,
+  "rules": {
+    "pureVXDisplaysNone": true,
+    "activeIntegrationComesFromValidatedMetadata": true,
+    "adapterIdentityIsOpaque": true,
+    "adapterCodeIsNotExecutedForInspection": true,
+    "islandLifecycleUsesCommonRuntimeEvents": true,
+    "serverOnlyLazyHydratedAndMountedAreDistinguished": true,
+    "hydrationCostIsAggregated": true,
+    "externalDiagnosticsUseCommonProtocol": true,
+    "devtoolsDoesNotImportFrameworkInternals": true,
+    "phase15SecurityHardeningNotImplemented": false
+  },
+  "manifestFields": [
+    "mode",
+    "adapterId",
+    "integrationVersion",
+    "adapterAbiVersion",
+    "extensions"
+  ],
+  "islandStatuses": [
+    "server-only",
+    "lazy",
+    "scheduled",
+    "hydrated",
+    "mounted",
+    "error",
+    "disposed"
+  ],
+  "diagnostics": [
+    "VX_EXTERNAL_ISLAND_ACTIVATION_FAILED",
+    "VX_EXTERNAL_DEVTOOLS_RELEASE_CONTRACT_MISSING",
+    "VX_EXTERNAL_DEVTOOLS_PHASE14_TEST_FAILURE"
+  ]
+}

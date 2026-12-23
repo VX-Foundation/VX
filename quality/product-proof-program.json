@@ -1,0 +1,38 @@
+{
+  "schema": "vx.product-proof-program",
+  "version": 1,
+  "id": "PP-6",
+  "phases": [
+    {
+      "id": "PP-3",
+      "name": "create-vx Generation",
+      "structuralGate": "node scripts/verify-product-proof-pp3-contract.mjs",
+      "evidenceGate": "node scripts/verify-product-proof-pp3-evidence.mjs",
+      "artifact": "artifacts/product-proof/pp3-create-vx-evidence.json"
+    },
+    {
+      "id": "PP-5",
+      "name": "Production Artifact Proof",
+      "structuralGate": "node scripts/verify-product-proof-pp5-contract.mjs",
+      "evidenceGate": "node scripts/verify-product-proof-pp5-evidence.mjs",
+      "artifacts": [
+        "artifacts/product-proof/pp5-production-artifact-evidence.json",
+        "artifacts/product-proof/pp5-browser-evidence.json"
+      ],
+      "requiredBrowserCells": 12
+    }
+  ],
+  "completionRule": "PP-6 passes only when every structural gate passes and PP-3 and PP-5 material evidence passes.",
+  "evidenceBinding": [
+    "sourceRevision",
+    "workflowRunId",
+    "workflowRunAttempt",
+    "sourceRepository"
+  ],
+  "noSubstitutes": [
+    "boolean environment flags",
+    "source-only status",
+    "manually toggled quality JSON",
+    "old npm registry VX packages"
+  ]
+}

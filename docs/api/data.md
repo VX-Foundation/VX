@@ -2,7 +2,7 @@
 
 VX query persistence, offline mutations, infinite data, realtime subscriptions, and cross-context synchronization.
 
-Current package line: `0.2.0`.
+Current package line: `0.3.0`.
 
 ## Public entries
 
@@ -45,6 +45,7 @@ Current package line: `0.2.0`.
 - `RealtimeTransport` - interface in `realtime.ts`
 - `synchronizeQueryClient` - function in `broadcast.ts`
 - `WebSocketTransport` - class in `realtime.ts`
+- `webStorageMutationQueue` - function in `web-storage-queue.ts`
 
 ## Stability
 

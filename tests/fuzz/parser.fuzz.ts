@@ -7,6 +7,32 @@ function random(seed: number): () => number {
 }
 
 describe('VX parser property suite', () => {
+  it('preserves widget bindings and diagnoses missing delimiters inside generated VX regions', () => {
+    const next = random(711);
+    for (let i = 0; i < 100; i++) {
+      const newline = next() < 0.5 ? '\n' : '\r\n';
+      const padding = ' '.repeat(Math.floor(next() * 8));
+      const name = `value${i}`;
+      const value = next() < 0.5 ? `${name} ?? "fallback"` : `${name} ? "yes" : "no"`;
+      const incomplete = i % 2 === 0;
+      const source = [
+        '#script', `state ${name} = 1`, '#end script',
+        '#view', `${padding}View { label: ${value} title: "Title" }`,
+        `Text( ${name}${incomplete ? '' : ')'}`, '#end view'
+      ].join(newline);
+      const result = parse(source, `/fuzz/regions-${i}.vx`);
+      expect(result.diagnostics.map((d) => d.code)).toEqual(incomplete ? ['VX1102'] : []);
+      const view = result.ast.blocks[1];
+      expect(view?.kind).toBe('ViewBlock');
+      if (view?.kind !== 'ViewBlock') continue;
+      const widget = view.children[0];
+      expect(widget).toMatchObject({ properties: [{ name: 'label' }, { name: 'title' }] });
+      if (widget?.kind !== 'Widget') continue;
+      const { span } = widget.properties[0]!.expression;
+      expect(source.slice(span.start.offset, span.end.offset)).toBe(value);
+    }
+  });
+
   it('returns diagnostics instead of throwing for deterministic malformed input', () => {
     const next = random(991);
     const alphabet = '#@{}[]():,\n abcdefghijklmnopqrstuvwxyz0123456789"';

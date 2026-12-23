@@ -13,12 +13,13 @@ import {
   parseVisualPartDeclaration
 } from './component-contract-parser.js';
 import { parseAction, parseEffect, parseQuery, parseStore } from './script-data-parser.js';
+import { parseCacheDeclaration } from './script-cache-parser.js';
 import { parseLifecycleDirective } from './script-lifecycle-parser.js';
 import { recoverToNextLine } from './script-parser-utils.js';
 import { parseFormDeclaration, parseSchemaDeclaration } from './script-schema-parser.js';
-import { parseComputed, parseConst, parseProp, parseState } from './script-state-parser.js';
+import { parseValueDeclaration } from './script-state-parser.js';
 
-const SCRIPT_KEYWORDS = ['import', 'generic', 'prop', 'model', 'schema', 'form', 'provide', 'inject', 'forward', 'const', 'state', 'derive', 'query', 'action', 'effect', 'store', 'output', 'content', 'part'] as const;
+const SCRIPT_KEYWORDS = ['import', 'generic', 'prop', 'model', 'schema', 'form', 'provide', 'inject', 'forward', 'const', 'state', 'derive', 'query', 'cache', 'action', 'stream', 'effect', 'store', 'output', 'content', 'part'] as const;
 
 /**
  * Parses the contents of a `#script … #end script` block into the `StateStatement[]`
@@ -112,22 +113,38 @@ export function parseScriptBlock(
         push(parseVisualPartDeclaration(scanner, side, start, diagnostics));
         break;
       case 'prop':
-        push(parseProp(scanner, side, start));
-        break;
       case 'const':
-        push(parseConst(scanner, side, start));
-        break;
       case 'state':
-        push(parseState(scanner, side, start));
-        break;
       case 'derive':
-        push(parseComputed(scanner, side, start));
+        push(parseValueDeclaration(scanner, word, side, start, diagnostics));
         break;
       case 'query':
         push(parseQuery(scanner, side, start, diagnostics));
         break;
+      case 'cache':
+        if (side === 'server' || visibility === 'public') {
+          diagnostics.push(createDiagnostic(
+            DiagnosticCodes.SyntaxError,
+            "'cache fragment' is already server-owned and cannot use 'server' or 'export' modifiers.",
+            scanner.span(start)
+          ));
+        }
+        statements.push(parseCacheDeclaration(scanner, start, diagnostics));
+        break;
       case 'action':
         push(parseAction(scanner, side, start, diagnostics));
+        break;
+      case 'stream':
+        if (side !== 'server') {
+          diagnostics.push(
+            createDiagnostic(
+              DiagnosticCodes.SyntaxError,
+              "'stream' declarations in #script must use the 'server' modifier (e.g. 'server stream name(...): ChunkType { ... }').",
+              scanner.span(start)
+            )
+          );
+        }
+        push(parseAction(scanner, 'server', start, diagnostics, true));
         break;
       case 'effect':
         push(parseEffect(scanner, side, start, diagnostics));

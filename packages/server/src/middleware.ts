@@ -22,13 +22,18 @@ export function composeServerMiddleware<TContext extends ServerRequestContext>(
 export function withTimeout<TContext extends ServerRequestContext>(timeoutMs: number): ServerMiddleware<TContext> {
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new TypeError('Server timeout must be a positive number.');
   return async (_context, next) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<Response>((resolve) => {
-      const timer = setTimeout(() => resolve(new Response('Request Timeout', {
+      timer = setTimeout(() => resolve(new Response('Request Timeout', {
         status: 408,
         headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }
       })), timeoutMs);
       timer.unref?.();
     });
-    return Promise.race([next(), timeout]);
+    try {
+      return await Promise.race([next(), timeout]);
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+    }
   };
 }

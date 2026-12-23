@@ -9,6 +9,7 @@ import { buildApplicationGraph } from '../packages/router/dist/index.js';
 
 const root = await mkdtemp(join(tmpdir(), 'vx-phase12-contract-'));
 try {
+  await writeFile(join(root, 'package.json'), JSON.stringify({ name: 'phase12-fixture', version: '0.0.0', type: 'module' }), 'utf8');
   const file = join(root, 'Register.vx');
   const source = `#script
   schema RegisterUser {

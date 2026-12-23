@@ -1,6 +1,6 @@
 # DATA DISPLAY
 
-This guide groups 16 canonical widgets used for data, display, text, media, layout scenarios.
+This generated guide groups 16 canonical widgets used for data, display, text, media, layout scenarios.
 
 ## Widgets
 
@@ -8,11 +8,11 @@ This guide groups 16 canonical widgets used for data, display, text, media, layo
 - [Avatar](./components/Avatar.md) — `<span>`, 4 properties, 0 events.
 - [Badge](./components/Badge.md) — `<span>`, 3 properties, 0 events.
 - [Canvas](./components/Canvas.md) — `<canvas>`, 5 properties, 2 events.
-- [DataTable](./components/DataTable.md) — `<table>`, 1 properties, 0 events.
+- [DataTable](./components/DataTable.md) — `<table>`, 12 properties, 3 events.
 - [Divider](./components/Divider.md) — `<hr>`, 5 properties, 0 events.
 - [Icon](./components/Icon.md) — `<span>`, 9 properties, 1 events.
 - [IFrame](./components/IFrame.md) — `<iframe>`, 12 properties, 2 events.
-- [Image](./components/Image.md) — `<img>`, 13 properties, 2 events.
+- [Image](./components/Image.md) — `<img>`, 18 properties, 2 events.
 - [List](./components/List.md) — `<ul>`, 10 properties, 2 events.
 - [ScrollView](./components/ScrollView.md) — `<div>`, 15 properties, 3 events.
 - [Text](./components/Text.md) — `<span>`, 14 properties, 0 events.
@@ -23,6 +23,6 @@ This guide groups 16 canonical widgets used for data, display, text, media, layo
 
 ## Guidance
 
-- Start from the native widget contract and compose behavior through typed state, actions, content regions, and Visual roles.
+- Start from the canonical native widget and compose higher-level application behavior through VX components when needed.
 - Preserve accessible names, keyboard behavior, focus visibility, deterministic SSR output, and stable collection identity.
-- Do not maintain independent property or native-element maps in application code.
+- Use Visual roles for styling; do not maintain independent native-element/property maps in application code.

@@ -67,7 +67,7 @@ export function parseImportDeclaration(
         DiagnosticCodes.ExpectedToken,
         'VX imports require a quoted, static module specifier.',
         scanner.span(start),
-        { suggestion: 'Use a relative .vx path or a VX package export.' }
+        { suggestion: 'Use a relative path, a tsconfig path alias, or a VX package export.' }
       )
     );
   }

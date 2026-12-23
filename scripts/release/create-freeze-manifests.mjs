@@ -18,7 +18,7 @@ for (const path of specFiles) {
   });
 }
 const spec = {
-  schema: 'https://vx.veelv.site/schemas/spec-freeze/v1',
+  schema: 'https://vx.veellv.tech/schemas/spec-freeze/v1',
   version: 1,
   frameworkVersion: framework,
   specificationVersion: specification,
@@ -35,7 +35,7 @@ const entrypoints = Array.isArray(api.packages)
   ? api.packages.reduce((total, pkg) => total + (Array.isArray(pkg.entrypoints) ? pkg.entrypoints.length : 0), 0)
   : 0;
 const apiFreeze = {
-  schema: 'https://vx.veelv.site/schemas/api-freeze/v1',
+  schema: 'https://vx.veellv.tech/schemas/api-freeze/v1',
   version: 1,
   frameworkVersion: framework,
   frozenAt: freezeDate,

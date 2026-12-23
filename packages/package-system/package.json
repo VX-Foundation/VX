@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/package-system",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Deterministic package metadata, lockfiles, workspaces, integrity, signatures, and dependency mutation for VX.",
   "type": "module",
   "main": "./dist/index.js",
@@ -80,7 +80,7 @@
     "url": "git+https://github.com/VX-Foundation/vx.git",
     "directory": "packages/package-system"
   },
-  "homepage": "https://github.com/VX-Foundation/vx/tree/main/packages/package-system#readme",
+  "homepage": "https://vx.veellv.tech/packages/package-system",
   "bugs": {
     "url": "https://github.com/VX-Foundation/vx/issues"
   },

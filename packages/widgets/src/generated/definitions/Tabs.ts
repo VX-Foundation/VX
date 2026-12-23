@@ -14,8 +14,8 @@ export const definition = Object.freeze({
     ],
     "callProperty": null,
     "defaults": {},
-    "source": "#script\n  prop activeTab: String = \"\"\n  prop class: String = \"\"\n\n  output onTabChange: String\n  content default: optional\n#end script\n\n#view\n  View @tabsWrapper {\n    View @tabsHeader {\n      Content(default)\n    }\n  }\n\n  @tabsWrapper {\n    flow: vertical\n    gap: md\n  }\n\n  @tabsHeader {\n    flow: horizontal\n    gap: sm\n    borderBottom: steel-800\n    inset: sm\n  }\n#end view\n",
-    "contractSource": "#script\n  prop activeTab: String = \"\"\n  prop class: String = \"\"\n  output onTabChange: String\n  content default: optional\n#end script\n",
+    "source": "#script\n  prop activeTab: String = \"\"\n  prop orientation: String = \"horizontal\"\n  prop ariaLabel: Optional<String>\n\n  output onTabChange: String\n  content default: optional\n  content panels: optional\n  part root: container\n  forward attributes\n  forward class\n\n  action selectTab(id: String) {\n    emit(\"onTabChange\", id)\n  }\n#end script\n\n#view\n  View @forward @part(name: root) @tabsWrapper {\n    layout: orientation == \"vertical\" ? \"row\" : \"column\"\n    dataOrientation: orientation\n    dataActiveTab: activeTab\n\n    View @tabsHeader {\n      role: \"tablist\"\n      ariaLabel: ariaLabel\n      ariaOrientation: orientation\n      layout: orientation == \"vertical\" ? \"column\" : \"row\"\n\n      Content(default)\n    }\n\n    View @tabsPanels {\n      Content(panels)\n    }\n  }\n\n  @tabsWrapper {\n    flow: vertical\n    gap: md\n  }\n\n  @tabsHeader {\n    flow: horizontal\n    gap: sm\n    borderBottom: steel-800\n    inset: sm\n  }\n\n  @tabsPanels {\n    flow: vertical\n    tone: cloud-200\n  }\n#end view\n",
+    "contractSource": "#script\n  prop activeTab: String = \"\"\n  prop orientation: String = \"horizontal\"\n  prop ariaLabel: Optional<String>\n  output onTabChange: String\n  content default: optional\n  content panels: optional\n  prop class: Optional<String>\n#end script\n",
     "properties": [
       {
         "name": "activeTab",
@@ -25,10 +25,17 @@ export const definition = Object.freeze({
         "event": false
       },
       {
-        "name": "class",
+        "name": "orientation",
         "type": "String",
         "required": false,
-        "defaultValue": "\"\"",
+        "defaultValue": "\"horizontal\"",
+        "event": false
+      },
+      {
+        "name": "ariaLabel",
+        "type": "Optional<String>",
+        "required": false,
+        "defaultValue": null,
         "event": false
       },
       {
@@ -37,6 +44,13 @@ export const definition = Object.freeze({
         "required": false,
         "defaultValue": null,
         "event": true
+      },
+      {
+        "name": "class",
+        "type": "Optional<String>",
+        "required": false,
+        "defaultValue": null,
+        "event": false
       }
     ],
     "events": [
@@ -48,6 +62,11 @@ export const definition = Object.freeze({
     "content": [
       {
         "name": "default",
+        "cardinality": "optional",
+        "required": false
+      },
+      {
+        "name": "panels",
         "cardinality": "optional",
         "required": false
       }

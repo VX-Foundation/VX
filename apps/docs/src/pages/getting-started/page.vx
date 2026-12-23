@@ -1,90 +1,414 @@
+#meta
+  title: "Quickstart Guide — VX Documentation"
+  description: "Scaffold a new fullstack VX application in seconds with interactive package manager tabs, zero Virtual DOM overhead, and direct DOM reactivity."
+#end meta
+
+#script
+  import Icon from "@vx-foundation/icons"
+
+  state selectedPkg: String = "pnpm"
+  state count: Int = 0
+
+  action selectPkg(pkg: String) {
+    selectedPkg = pkg
+  }
+
+  action increment() {
+    count = count + 1
+  }
+
+  action decrement() {
+    count = count - 1
+  }
+
+  action reset() {
+    count = 0
+  }
+#end script
+
 #view
-  View @page {
-    Text("START HERE") @eyebrow
-    Title("Getting started with VX")
-    Text("Create a VX 0.2.0 application, validate the environment, add the first page, and produce a deterministic build.") @lead
+  View @pageBody {
+    View @breadcrumb {
+      Link("Docs") @breadcrumbLink { href: "/" }
+      Text("/") @breadcrumbSep
+      Text("Getting Started") @breadcrumbCurrent
+      Text("/") @breadcrumbSep
+      Text("Quickstart Guide") @breadcrumbCurrent
+    }
 
-    View @section {
-      Title("Requirements") { level: 2 }
-      Text("VX development uses Node.js 22 LTS or 24 LTS, pnpm 11.19.0, Corepack, and an ESM-only project.")
-      View @codeBlock {
-        Text("node --version")
-        Text("corepack enable")
-        Text("corepack prepare pnpm@11.19.0 --activate")
-        Text("pnpm --version")
+    View @contentHeader {
+      View @tagBadge {
+        Icon { name: "rocket" size: "14px" }
+        Text("Quickstart Tutorial") @tagText
       }
-      View @note {
-        Text("Use the exact pnpm version for framework and release work. The repository configuration can download the pinned version when another pnpm starts the workspace.")
+      Title("Quickstart Guide") @pageTitle
+      Text("Learn how to scaffold a production-ready application, understand the unified .vx syntax, and build your first compiler-owned web app in under 2 minutes.") @pageSubtitle
+    }
+
+    View @prereqBox {
+      View @prereqHeader {
+        Icon { name: "shield-halved" size: "18px" }
+        Text("System Prerequisites") @prereqTitle
+      }
+      Text("Before you begin, ensure your workstation meets the enterprise runtime requirements:") @prereqDesc
+      View @prereqBadges {
+        Text("Node.js >= 22.11.0 LTS") @codeBadge
+        Text("pnpm >= 9.0.0 (or npm, yarn, bun)") @codeBadge
+        Text("Modern Browser (ES2022+)") @codeBadge
       }
     }
 
-    View @section {
-      Title("Create an application") { level: 2 }
-      View @codeBlock {
-        Text("pnpm create @vx-foundation/vx@next my-app")
-        Text("cd my-app")
-        Text("pnpm install")
+    View @sectionBlock {
+      View @sectionHeader {
+        Text("STEP 1") @sectionEyebrow
+        Title("Scaffold Your Project") @sectionTitle { level: 2 }
+        Text("Use the official CLI starter to generate a modern VX application preconfigured with strict TypeScript, Visual IR styling, and file-based routing:") @sectionDesc
       }
-      Text("The create command delegates to the official VX CLI and installs the framework packages selected by the template.")
+
+      View @codeShowcaseFrame {
+        View @terminalHeader {
+          View @terminalDots {
+            View @dotRed {}
+            View @dotYellow {}
+            View @dotGreen {}
+            Text("terminal — create") @terminalFileName
+          }
+          View @packageTabs {
+            if selectedPkg == "pnpm" {
+              Button("pnpm") @tabActive
+            }
+            if selectedPkg != "pnpm" {
+              Button("pnpm") @tabInactive { click => selectPkg("pnpm") }
+            }
+            if selectedPkg == "npm" {
+              Button("npm") @tabActive
+            }
+            if selectedPkg != "npm" {
+              Button("npm") @tabInactive { click => selectPkg("npm") }
+            }
+            if selectedPkg == "yarn" {
+              Button("yarn") @tabActive
+            }
+            if selectedPkg != "yarn" {
+              Button("yarn") @tabInactive { click => selectPkg("yarn") }
+            }
+            if selectedPkg == "bun" {
+              Button("bun") @tabActive
+            }
+            if selectedPkg != "bun" {
+              Button("bun") @tabInactive { click => selectPkg("bun") }
+            }
+          }
+        }
+        View @terminalBody {
+          if selectedPkg == "pnpm" {
+            View @codeLine { Text("# 1. Create a new fullstack VX application") @tokenComment }
+            View @codeLine { Text("pnpm create @vx-foundation/app my-vx-app") @tokenKeyword }
+            View @codeLine { Text("") }
+            View @codeLine { Text("# 2. Navigate to your new workspace") @tokenComment }
+            View @codeLine { Text("cd my-vx-app") @tokenKeyword }
+            View @codeLine { Text("") }
+            View @codeLine { Text("# 3. Install workspace dependencies") @tokenComment }
+            View @codeLine { Text("pnpm install") @tokenKeyword }
+          }
+          if selectedPkg == "npm" {
+            View @codeLine { Text("# 1. Create a new fullstack VX application") @tokenComment }
+            View @codeLine { Text("npm create @vx-foundation/app@latest my-vx-app") @tokenKeyword }
+            View @codeLine { Text("") }
+            View @codeLine { Text("# 2. Navigate to your new workspace") @tokenComment }
+            View @codeLine { Text("cd my-vx-app") @tokenKeyword }
+            View @codeLine { Text("") }
+            View @codeLine { Text("# 3. Install workspace dependencies") @tokenComment }
+            View @codeLine { Text("npm install") @tokenKeyword }
+          }
+          if selectedPkg == "yarn" {
+            View @codeLine { Text("# 1. Create a new fullstack VX application") @tokenComment }
+            View @codeLine { Text("yarn create @vx-foundation/app my-vx-app") @tokenKeyword }
+            View @codeLine { Text("") }
+            View @codeLine { Text("# 2. Navigate to your new workspace") @tokenComment }
+            View @codeLine { Text("cd my-vx-app") @tokenKeyword }
+            View @codeLine { Text("") }
+            View @codeLine { Text("# 3. Install workspace dependencies") @tokenComment }
+            View @codeLine { Text("yarn install") @tokenKeyword }
+          }
+          if selectedPkg == "bun" {
+            View @codeLine { Text("# 1. Create a new fullstack VX application") @tokenComment }
+            View @codeLine { Text("bun create @vx-foundation/app my-vx-app") @tokenKeyword }
+            View @codeLine { Text("") }
+            View @codeLine { Text("# 2. Navigate to your new workspace") @tokenComment }
+            View @codeLine { Text("cd my-vx-app") @tokenKeyword }
+            View @codeLine { Text("") }
+            View @codeLine { Text("# 3. Install workspace dependencies") @tokenComment }
+            View @codeLine { Text("bun install") @tokenKeyword }
+          }
+        }
+      }
     }
 
-    View @section {
-      Title("Validate before development") { level: 2 }
-      View @codeBlock {
-        Text("pnpm vx doctor")
-        Text("pnpm vx check src")
-        Text("pnpm dev")
+    View @sectionBlock {
+      View @sectionHeader {
+        Text("STEP 2") @sectionEyebrow
+        Title("Start the High-Speed Dev Server") @sectionTitle { level: 2 }
+        Text("VX includes instant HMR with DOM preservation, pre-warmed route compilation, and automatic SSR synchronization:") @sectionDesc
       }
-      Text("doctor verifies the environment and project contract. check parses and validates VX sources without producing a deployable build. dev starts the development server.")
+
+      View @codeShowcaseFrame {
+        View @terminalHeader {
+          View @terminalDots {
+            View @dotRed {}
+            View @dotYellow {}
+            View @dotGreen {}
+            Text("terminal — dev") @terminalFileName
+          }
+          View @packageTabs {
+            if selectedPkg == "pnpm" {
+              Button("pnpm") @tabActive
+            }
+            if selectedPkg != "pnpm" {
+              Button("pnpm") @tabInactive { click => selectPkg("pnpm") }
+            }
+            if selectedPkg == "npm" {
+              Button("npm") @tabActive
+            }
+            if selectedPkg != "npm" {
+              Button("npm") @tabInactive { click => selectPkg("npm") }
+            }
+            if selectedPkg == "yarn" {
+              Button("yarn") @tabActive
+            }
+            if selectedPkg != "yarn" {
+              Button("yarn") @tabInactive { click => selectPkg("yarn") }
+            }
+            if selectedPkg == "bun" {
+              Button("bun") @tabActive
+            }
+            if selectedPkg != "bun" {
+              Button("bun") @tabInactive { click => selectPkg("bun") }
+            }
+          }
+        }
+        View @terminalBody {
+          if selectedPkg == "pnpm" {
+            View @codeLine { Text("pnpm dev") @tokenKeyword }
+          }
+          if selectedPkg == "npm" {
+            View @codeLine { Text("npm run dev") @tokenKeyword }
+          }
+          if selectedPkg == "yarn" {
+            View @codeLine { Text("yarn dev") @tokenKeyword }
+          }
+          if selectedPkg == "bun" {
+            View @codeLine { Text("bun dev") @tokenKeyword }
+          }
+          View @codeLine { Text("") }
+          View @codeLine { Text("  VX v0.3.0 dev server started") @tokenComment }
+          View @codeLine { Text("  Ready in ~32ms (pre-warmed route cache)") @tokenString }
+          View @codeLine { Text("  Local: http://localhost:4000/") @tokenString }
+        }
+      }
     }
 
-    View @section {
-      Title("Create your first page") { level: 2 }
-      Text("Create src/pages/page.vx. The root page maps to the slash route.")
-      View @codeBlock {
-        Text("#script")
-        Text("  state name: String = \"VX\"")
-        Text("")
-        Text("  action rename(value: String) {")
-        Text("    name = value")
-        Text("  }")
-        Text("#end script")
-        Text("")
-        Text("#view")
-        Text("  View @page {")
-        Text("    Title(\"Hello \" + name)")
-        Text("    Input {")
-        Text("      label: \"Project name\"")
-        Text("      value: name")
-        Text("      change => rename($event)")
-        Text("    }")
-        Text("  }")
-        Text("")
-        Text("  @page { flow: vertical gap: lg inset: xl }")
-        Text("#end view")
+    View @sectionBlock {
+      View @sectionHeader {
+        Text("STEP 3") @sectionEyebrow
+        Title("Anatomy of a .vx Component") @sectionTitle { level: 2 }
+        Text("Every component uses the unified 3-section structure: #meta (SEO/title), #script (reactive state & actions), and #view (template & Visual IR styling):") @sectionDesc
+      }
+
+      View @codeShowcaseFrame {
+        View @terminalHeader {
+          View @terminalDots {
+            View @dotRed {}
+            View @dotYellow {}
+            View @dotGreen {}
+            Text("src/pages/page.vx") @terminalFileName
+          }
+          Text("Component Syntax") @terminalBadge
+        }
+        View @terminalBody {
+          View @codeLine { Text("#meta") @tokenSection }
+          View @codeLine { Text("  title: \"Welcome to VX\"") @tokenString }
+          View @codeLine { Text("#end meta") @tokenSection }
+          View @codeLine { Text("") }
+          View @codeLine { Text("#script") @tokenSection }
+          View @codeLine { Text("  state count: Int = 0") @tokenKeyword }
+          View @codeLine { Text("") }
+          View @codeLine { Text("  action increment() { count = count + 1 }") @tokenKeyword }
+          View @codeLine { Text("  action decrement() { count = count - 1 }") @tokenKeyword }
+          View @codeLine { Text("  action reset()     { count = 0 }") @tokenKeyword }
+          View @codeLine { Text("#end script") @tokenSection }
+          View @codeLine { Text("") }
+          View @codeLine { Text("#view") @tokenSection }
+          View @codeLine { Text("  View @counterCard {") }
+          View @codeLine { Text("    Title(\"Live Reactive Counter\") @title") }
+          View @codeLine { Text("    View @row {") }
+          View @codeLine { Text("      Button(\"-\", onClick: decrement) @btn") }
+          View @codeLine { Text("      Text(\"Count: {count}\") @display") }
+          View @codeLine { Text("      Button(\"+\", onClick: increment) @btn") }
+          View @codeLine { Text("      Button(\"Reset\", onClick: reset) @btnReset") }
+          View @codeLine { Text("    }") }
+          View @codeLine { Text("  }") }
+          View @codeLine { Text("") }
+          View @codeLine { Text("  @counterCard { flow: vertical gap: md inset: xl surface: raised corner: xl elevation: sm }") @tokenComment }
+          View @codeLine { Text("  @title { typography: heading.sm color: sapphire-900 weight: 700 }") @tokenComment }
+          View @codeLine { Text("  @row { flow: horizontal align: items.center gap: md }") @tokenComment }
+          View @codeLine { Text("  @display { typography: mono.lg color: sapphire-700 weight: 800 }") @tokenComment }
+          View @codeLine { Text("  @btn { surface: sapphire-600 color: cloud-50 corner: md insetX: md insetY: sm }") @tokenComment }
+          View @codeLine { Text("#end view") @tokenSection }
+        }
+      }
+
+      View @interactiveCard {
+        View @interactiveHeader {
+          Icon { name: "bolt" size: "16px" }
+          Text("Live In-Browser State Demo") @interactiveTitle
+        }
+        View @counterRow {
+          Button("-") @counterBtnMinus { click => decrement() }
+          View @counterDisplay {
+            Text("Counter Value:") @counterLabel
+            Text(count) @counterVal
+          }
+          Button("+") @counterBtnPlus { click => increment() }
+          Button("Reset") @counterBtnReset { click => reset() }
+        }
+        Text("Direct DOM Reactivity: clicking + or - updates only the text node in the DOM. Zero Virtual DOM diffing, zero component re-rendering overhead.") @counterNote
       }
     }
 
-    View @section {
-      Title("Build and preview") { level: 2 }
-      View @codeBlock {
-        Text("pnpm vx build")
-        Text("pnpm vx preview")
+    View @sectionBlock {
+      View @sectionHeader {
+        Text("FRAMEWORK COMPARISON") @sectionEyebrow
+        Title("Why VX Outperforms Legacy Frameworks") @sectionTitle { level: 2 }
+        Text("VX rethinks the modern web stack from the compiler up, eliminating architectural bottlenecks present in older component libraries:") @sectionDesc
       }
-      Text("Build validates configuration, route policies, client and server boundaries, generated artifacts, and adapter requirements before writing output to dist.")
+
+      View @bentoGrid {
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("Zero-Virtual DOM") @bentoCardTitle
+            Text("SURGICAL UPDATES") @bentoBadge
+          }
+          Text("Legacy frameworks rebuild and diff entire virtual DOM trees on every state change. VX compiles reactive signals directly into fine-grained DOM operations with zero memory churn.") @bentoCardText
+        }
+
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("Compiler-Owned Visual IR") @bentoCardTitle
+            Text("ZERO RUNTIME CSS") @bentoBadge
+          }
+          Text("No CSS-in-JS runtime injection, no Tailwind build plugins. Visual IR is resolved at compile time with 179 typed properties, contract enforcement, and deterministic hash caching.") @bentoCardText
+        }
+
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("Layout Retention") @bentoCardTitle
+            Text("PRESERVED STATE") @bentoBadge
+          }
+          Text("When navigating between nested routes, VX retains layout components in memory without unmounting or tearing down DOM nodes. Video players, forms, and audio streams keep playing.") @bentoCardText
+        }
+
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("Unified Fullstack Handlers") @bentoCardTitle
+            Text("TYPE-SAFE RPC") @bentoBadge
+          }
+          Text("Write server procedures directly alongside your components. Automatic end-to-end type safety, encrypted session cookies, and zero boilerplate API routes.") @bentoCardText
+        }
+      }
     }
 
-    View @next {
-      Text("NEXT") @eyebrow
-      Link("Understand the project structure") { href: "/project-structure" }
+    View @navCardsGrid {
+      Link @navCardCol {
+        href: "/getting-started/installation"
+        Text("NEXT STEP") @navCardKicker
+        View @navCardTitleRow {
+          Text("Installation & Prerequisites") @navCardTitle
+          Icon { name: "arrow-right" size: "14px" }
+        }
+        Text("Configure enterprise package managers, corporate proxies, and LTS requirements.") @navCardDesc
+      }
+      Link @navCardCol {
+        href: "/getting-started/project-structure"
+        Text("EXPLORE STRUCTURE") @navCardKicker
+        View @navCardTitleRow {
+          Text("Project Structure") @navCardTitle
+          Icon { name: "arrow-right" size: "14px" }
+        }
+        Text("Understand file-based routing, visual components, headless modules, and server boundaries.") @navCardDesc
+      }
     }
   }
 
-  @page { flow: vertical gap: xl inset: hero maxWidth: 960 marginX: auto }
-  @eyebrow { typography: label.sm color: sapphire-600 }
-  @lead { typography: body.xl color: cloud-600 }
-  @section { flow: vertical gap: md }
-  @codeBlock { flow: vertical gap: xs typography: mono.md surface: code color: cloud-100 corner: lg inset: lg overflow: auto }
-  @note { surface: sapphire-50 border: sapphire-200 corner: lg inset: lg }
-  @next { flow: vertical gap: sm borderTop: subtle insetY: lg }
+  @pageBody { flow: vertical gap: 2xl width: fill }
+
+  @breadcrumb { flow: horizontal align: items.center gap: xs typography: label.xs color: cloud-400 }
+  @breadcrumbLink { color: cloud-500 decoration: none when hover { color: sapphire-600 } }
+  @breadcrumbSep { color: cloud-300 }
+  @breadcrumbCurrent { color: sapphire-700 weight: 600 }
+
+  @contentHeader { flow: vertical gap: sm borderBottom: subtle paddingBottom: xl }
+  @tagBadge { flow: horizontal align: items.center gap: xs surface: sapphire-50 color: sapphire-700 corner: pill insetX: sm insetY: xs typography: label.xs weight: 700 width: fit }
+  @tagText { weight: 700 }
+  @pageTitle { typography: display.sm color: sapphire-950 weight: 800 letterSpacing: -0.02rem }
+  @pageSubtitle { typography: body.lg color: cloud-600 lineHeight: 1.6 }
+
+  @prereqBox { flow: vertical gap: sm surface: cloud-50 border: subtle corner: xl inset: lg }
+  @prereqHeader { flow: horizontal align: items.center gap: sm color: sapphire-700 }
+  @prereqTitle { typography: title.sm weight: 700 color: cloud-900 }
+  @prereqDesc { typography: body.sm color: cloud-600 }
+  @prereqBadges { flow: horizontal wrap: wrap gap: xs }
+  @codeBadge { typography: mono.xs surface: base border: subtle corner: md insetX: sm insetY: xs color: cloud-700 weight: 600 }
+
+  @sectionBlock { flow: vertical gap: lg }
+  @sectionHeader { flow: vertical gap: xs maxWidth: 44rem }
+  @sectionEyebrow { typography: label.xs color: sapphire-600 weight: 700 letterSpacing: 0.08rem textTransform: uppercase }
+  @sectionTitle { typography: heading.xl color: sapphire-950 weight: 800 letterSpacing: -0.02rem }
+  @sectionDesc { typography: body.md color: cloud-600 lineHeight: 1.6 }
+
+  @codeShowcaseFrame { flow: vertical surface: steel-950 border: steel-800 corner: xl elevation: md overflow: hidden width: fill textAlign: left }
+  @terminalHeader { flow: horizontal align: items.center justify: content.between insetX: lg insetY: sm surface: steel-900 borderBottom: steel-800 }
+  @terminalDots { flow: horizontal gap: xs align: items.center }
+  @dotRed { surface: cherry-500 width: 0.65rem height: 0.65rem corner: pill flexShrink: 0 }
+  @dotYellow { surface: sunset-500 width: 0.65rem height: 0.65rem corner: pill flexShrink: 0 }
+  @dotGreen { surface: emerald-500 width: 0.65rem height: 0.65rem corner: pill flexShrink: 0 }
+  @terminalFileName { typography: mono.xs color: cloud-400 weight: 600 letterSpacing: 0.04rem marginLeft: sm }
+  @terminalBadge { typography: mono.xs surface: steel-800 color: cloud-300 corner: md insetX: sm insetY: 2px border: steel-700 }
+  
+  @packageTabs { flow: horizontal gap: xs }
+  @tabActive { typography: mono.xs surface: steel-800 color: cloud-50 weight: 700 insetX: md insetY: xs corner: md border: steel-700 cursor: pointer }
+  @tabInactive { typography: mono.xs surface: transparent color: cloud-400 weight: 500 insetX: md insetY: xs corner: md border: none cursor: pointer when hover { color: cloud-100 surface: steel-800 } }
+
+  @terminalBody { flow: vertical gap: xs inset: lg typography: mono.sm overflow: auto lineHeight: 1.6 color: cloud-100 }
+  @codeLine { flow: horizontal align: items.center whiteSpace: pre }
+  @tokenComment { color: cloud-500 fontStyle: italic }
+  @tokenSection { color: cherry-400 weight: 700 }
+  @tokenKeyword { color: sapphire-400 weight: 600 }
+  @tokenString { color: emerald-400 }
+
+  @interactiveCard { flow: vertical gap: md surface: raised border: subtle corner: xl inset: xl elevation: sm }
+  @interactiveHeader { flow: horizontal align: items.center gap: sm color: sapphire-700 }
+  @interactiveTitle { typography: title.sm weight: 700 color: sapphire-950 }
+  @counterRow { flow: horizontal align: items.center gap: md wrap: wrap }
+  @counterBtnMinus { surface: cloud-200 color: cloud-900 corner: md insetX: md insetY: sm typography: title.sm weight: 700 border: none cursor: pointer when hover { surface: cloud-300 } }
+  @counterBtnPlus { surface: sapphire-600 color: cloud-50 corner: md insetX: md insetY: sm typography: title.sm weight: 700 border: none cursor: pointer when hover { surface: sapphire-700 } }
+  @counterBtnReset { surface: cloud-100 color: cloud-600 corner: md insetX: sm insetY: sm typography: label.xs border: subtle cursor: pointer when hover { color: cloud-900 } }
+  @counterDisplay { flow: horizontal align: items.center gap: sm }
+  @counterLabel { typography: body.sm color: cloud-600 }
+  @counterVal { typography: display.xs color: sapphire-700 weight: 800 }
+  @counterNote { typography: body.xs color: cloud-500 lineHeight: 1.5 }
+
+  @navCardsGrid { flow: horizontal gap: md marginY: xl when viewport(max: sm) { flow: vertical } }
+  @navCardCol { flow: vertical gap: xs surface: base border: subtle corner: lg inset: lg flexGrow: 1 decoration: none when hover { border: primary shadow: md } }
+  @navCardKicker { typography: label.xs color: sapphire-600 weight: 700 letterSpacing: 0.05rem textTransform: uppercase }
+  @navCardTitleRow { flow: horizontal align: items.center gap: xs color: cloud-900 }
+  @navCardTitle { typography: title.sm color: cloud-900 weight: 700 decoration: none when hover { color: sapphire-600 } }
+  @navCardDesc { typography: body.xs color: cloud-500 lineHeight: 1.5 }
+
+  @bentoGrid { display: grid columns: auto minColumn: 18rem gap: lg width: fill }
+  @bentoCard { flow: vertical gap: sm inset: xl surface: raised border: subtle corner: xl elevation: sm when hover { elevation: md border: sapphire-300 } }
+  @bentoCardHeader { flow: horizontal align: items.center justify: content.between width: fill }
+  @bentoBadge { typography: label.xs color: sapphire-700 surface: sapphire-50 insetX: sm insetY: xs corner: pill width: fit weight: 700 letterSpacing: 0.04rem }
+  @bentoCardTitle { typography: heading.sm color: sapphire-900 weight: 700 }
+  @bentoCardText { typography: body.sm color: cloud-600 lineHeight: 1.6 }
 #end view

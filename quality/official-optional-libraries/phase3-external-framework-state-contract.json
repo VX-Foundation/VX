@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "phase": "P3",
+  "stateVersion": 1,
+  "policy": "ExternalFrameworkApplicationState",
+  "modes": [
+    "pure-vx",
+    "external-framework"
+  ],
+  "conflictDiagnostic": "VX_EXTERNAL_FRAMEWORK_CONFLICT",
+  "rules": {
+    "zeroExternalFrameworksYieldsPureVX": true,
+    "oneExternalFrameworkIsAllowed": true,
+    "multipleExternalFrameworksAreRejected": true,
+    "capabilityLibrariesDoNotCountAsExternalFrameworks": true,
+    "registryRemainsMultiRecord": true,
+    "selectionOccursAfterMetadataValidation": true,
+    "selectionExecutesAdapterCode": false,
+    "sourceExtensionAutodetection": false,
+    "concreteFrameworkNamesForbiddenInPolicy": true,
+    "conflictOrderingIsDeterministic": true,
+    "resolvedStateIsImmutable": true
+  }
+}

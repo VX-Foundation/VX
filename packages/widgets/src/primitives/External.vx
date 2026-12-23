@@ -1,0 +1,6 @@
+#script
+  prop component: Any
+  prop props: Optional<Any> = {}
+  prop client: Optional<String> = "visible"
+  content default: optional
+#end script

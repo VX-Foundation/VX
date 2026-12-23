@@ -14,6 +14,8 @@ A route may provide:
 - `endpoint.ts`
 - `route.json`
 
+Page and layout search metadata belongs in the colocated `#meta` region. Route JSON remains the static rendering, generation, navigation, redirect, and preservation policy surface. Metadata in route JSON is retained for compatibility during the unstable release line, but is not the primary authoring model.
+
 ## Rendering policy
 
 `render` is `client`, `server`, or `static`. Generation is `dynamic`, `static`, or `incremental`. Incremental generation requires a revalidation interval.

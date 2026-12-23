@@ -64,14 +64,13 @@ documents.onDidClose((event) => { pendingAnalysis.get(event.document.uri)?.abort
 
 connection.onCompletion((params): CompletionItem[] => withDocument(params.textDocument.uri, (document) => service.completions(document.uri, document.offsetAt(params.position)).map(toCompletionItem), []));
 connection.onHover((params) => withDocument(params.textDocument.uri, (document) => {
-  const symbol = service.definition(document.uri, document.offsetAt(params.position));
-  if (!symbol) return null;
-  const detail = symbol.detail ? `: ${symbol.detail}` : '';
-  return { contents: { kind: 'markdown', value: `**${symbol.kind}** \`${symbol.name}${detail}\`` }, range: toRange(symbol.selectionSpan) };
+  const hoverInfo = service.hover(document.uri, document.offsetAt(params.position));
+  if (!hoverInfo) return null;
+  return { contents: { kind: 'markdown', value: hoverInfo.contents }, range: toRange(hoverInfo.span) };
 }, null));
 connection.onDefinition((params): Location | null => withDocument(params.textDocument.uri, (document) => {
-  const symbol = service.definition(document.uri, document.offsetAt(params.position));
-  return symbol ? Location.create(document.uri, toRange(symbol.selectionSpan)) : null;
+  const resolved = service.definitionLocation(document.uri, document.offsetAt(params.position));
+  return resolved ? Location.create(resolved.uri, toRange(resolved.symbol.selectionSpan)) : null;
 }, null));
 connection.onReferences((params): Location[] => withDocument(params.textDocument.uri, (document) => service.references(document.uri, document.offsetAt(params.position), params.context.includeDeclaration).map((reference) => Location.create(document.uri, toRange(reference.span))), []));
 connection.onPrepareRename((params): Range | null => withDocument(params.textDocument.uri, (document) => {

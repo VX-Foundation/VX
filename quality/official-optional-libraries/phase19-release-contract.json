@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "phase": "P19",
+  "contract": "ExternalFrameworkIntegrationReleaseContract",
+  "profiles": ["pure-vx", "react", "vue", "svelte"],
+  "officialLibraries": ["@vx-foundation/react", "@vx-foundation/vue", "@vx-foundation/svelte"],
+  "requiredEvidence": ["implementation", "tests", "docs", "appsDocs", "examples", "diagnostics", "devtools", "releaseGate"],
+  "rules": {
+    "profilesDocumentedSeparately": true,
+    "manualExternalEcosystemAssemblyForbidden": true,
+    "devtoolsUsesNeutralProtocol": true,
+    "releaseGateRequired": true
+  },
+  "diagnostics": ["VX_EXTERNAL_FRAMEWORK_RELEASE_CONTRACT_INCOMPLETE", "VX_EXTERNAL_FRAMEWORK_DOCUMENTATION_POLICY_VIOLATION"]
+}

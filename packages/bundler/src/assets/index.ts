@@ -7,3 +7,4 @@ export * from './responsive.js';
 export * from './image-transformer.js';
 export * from './hints.js';
 export * from './pipeline.js';
+export * from './image-discovery.js';

@@ -1,13 +1,20 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { generateStaticEntries, type RuntimeServerRouteRecord, type ServerApplication } from '@vx-foundation/router/server';
+import {
+  FileSystemRenderCacheStore,
+  generateStaticEntries,
+  type RuntimeServerRouteRecord,
+  type ServerApplication
+} from '@vx-foundation/router/server';
 
 export interface StaticAdapterOptions {
   serverEntry?: string;
   clientEntry?: string;
   clientEntryIntegrity?: string;
   styleAssets?: readonly Readonly<{ href: string; integrity?: string; crossOrigin?: 'anonymous' }>[];
+  icons?: readonly Readonly<{ rel: 'icon' | 'apple-touch-icon'; href: string; type?: string; sizes?: string }>[];
+  documentLinks?: readonly Readonly<{ rel: 'manifest'; href: string; crossOrigin?: 'anonymous' | 'use-credentials' }>[];
   resourceHints?: readonly Readonly<Record<string, unknown>>[];
 }
 
@@ -26,10 +33,15 @@ export async function runStaticAdapter(outDir: string, options: StaticAdapterOpt
   if (!Array.isArray(module.routes) || typeof module.createVXServerApplication !== 'function') {
     throw new TypeError('Compiled VX server entry does not expose routes and createVXServerApplication().');
   }
+  const isrCacheDir = path.join(outDir, 'server', 'isr-cache');
+  const cacheStore = new FileSystemRenderCacheStore({ cacheDir: isrCacheDir });
   const application = module.createVXServerApplication({
     clientEntry: options.clientEntry ?? '/assets/vx-client.js',
+    cacheStore,
     ...(options.clientEntryIntegrity ? { clientEntryIntegrity: options.clientEntryIntegrity } : {}),
     ...(options.styleAssets ? { styleAssets: options.styleAssets } : {}),
+    ...(options.icons ? { icons: options.icons } : {}),
+    ...(options.documentLinks ? { documentLinks: options.documentLinks } : {}),
     ...(options.resourceHints ? { resourceHints: options.resourceHints } : {})
   });
   const entries = generateStaticEntries(module.routes);
@@ -43,6 +55,14 @@ export async function runStaticAdapter(outDir: string, options: StaticAdapterOpt
     fs.writeFileSync(filePath, await response.text());
     written.push(filePath);
     manifest.push({ routeId: entry.routeId, pathname: entry.pathname, file: path.relative(clientDir, filePath).split(path.sep).join('/'), ...(entry.revalidateSeconds ? { revalidateSeconds: entry.revalidateSeconds } : {}) });
+  }
+  for (const pathname of ['/robots.txt', '/sitemap.xml']) {
+    const response = await application.render(pathname);
+    if (response.status === 404) continue;
+    if (!response.ok) throw new Error(`Static SEO generation failed for '${pathname}' with HTTP ${response.status}.`);
+    const filePath = path.join(clientDir, pathname.slice(1));
+    fs.writeFileSync(filePath, await response.text());
+    written.push(filePath);
   }
   fs.writeFileSync(path.join(clientDir, 'vx.static.json'), JSON.stringify({ version: 1, entries: manifest }, null, 2));
   return written;

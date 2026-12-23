@@ -33,7 +33,7 @@ const packagePolicy = validatePackagePolicy({
   keywords: ['vx', 'valid', 'framework'], exports: { '.': './dist/index.js' },
   engines: { node: '>=22.11.0 <23 || >=24.11.0 <25' },
   repository: { type: 'git', url: 'git+https://github.com/VX-Foundation/vx.git' },
-  homepage: 'https://github.com/VX-Foundation/vx/tree/main/packages/valid#readme', bugs: { url: 'https://github.com/VX-Foundation/vx/issues' },
+  homepage: 'https://vx.veellv.tech/packages/valid', bugs: { url: 'https://github.com/VX-Foundation/vx/issues' },
   publishConfig: { access: 'public', registry: 'https://registry.npmjs.org/' }
 });
 assert.equal(packagePolicy.valid, true);
@@ -55,5 +55,5 @@ try {
 console.log('Phase 9 runtime and release verification passed.');
 
 function snapshot(version, symbols) {
-  return { schema: 'https://vx.veelv.site/schemas/public-api-snapshot/v1', version: 1, packages: [{ name: '@vx-foundation/example', version, peerDependencies: {}, entrypoints: [{ subpath: '.', typesPath: 'dist/index.d.ts', symbols }] }] };
+  return { schema: 'https://vx.veellv.tech/schemas/public-api-snapshot/v1', version: 1, packages: [{ name: '@vx-foundation/example', version, peerDependencies: {}, entrypoints: [{ subpath: '.', typesPath: 'dist/index.d.ts', symbols }] }] };
 }

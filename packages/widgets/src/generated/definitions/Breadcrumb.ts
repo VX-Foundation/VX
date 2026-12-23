@@ -13,8 +13,8 @@ export const definition = Object.freeze({
     ],
     "callProperty": null,
     "defaults": {},
-    "source": "#script\n  prop separator: String = \"/\"\n  prop class: String = \"\"\n  content default: optional\n#end script\n\n#view\n  View @breadcrumbPath {\n    Content(default)\n  }\n\n  @breadcrumbPath {\n    flow: horizontal\n    items: center\n    gap: sm\n    tone: cloud-400\n  }\n#end view\n",
-    "contractSource": "#script\n  prop separator: String = \"/\"\n  prop class: String = \"\"\n  content default: optional\n#end script\n",
+    "source": "#script\n  prop separator: String = \"/\"\n\n  content default: optional\n  part root: container\n  forward attributes\n  forward class\n#end script\n\n#view\n  View @forward @part(name: root) @breadcrumbPath {\n    role: \"navigation\"\n    ariaLabel: \"Breadcrumb\"\n    dataSeparator: separator\n\n    Content(default)\n  }\n\n  @breadcrumbPath {\n    flow: horizontal\n    items: center\n    gap: sm\n    tone: cloud-400\n  }\n#end view\n",
+    "contractSource": "#script\n  prop separator: String = \"/\"\n  content default: optional\n  prop class: Optional<String>\n#end script\n",
     "properties": [
       {
         "name": "separator",
@@ -25,9 +25,9 @@ export const definition = Object.freeze({
       },
       {
         "name": "class",
-        "type": "String",
+        "type": "Optional<String>",
         "required": false,
-        "defaultValue": "\"\"",
+        "defaultValue": null,
         "event": false
       }
     ],

@@ -1,4 +1,5 @@
 import type { ComponentContract, VisualRoleDeclarationNode } from '@vx-foundation/types';
+import { primitiveTypeDeclarations } from './primitive-types.js';
 
 /**
  * Generates a TypeScript declaration file (.d.ts) for a VX module contract.
@@ -10,6 +11,8 @@ export function generateContractDTS(contract: ComponentContract): string {
   lines.push('// Auto-generated .d.ts for VX module type checking');
   lines.push(`// Module: ${contract.name}`);
   lines.push(`// Kind: ${contract.kind}`);
+  lines.push('export {};', ...primitiveTypeDeclarations);
+  for (const generic of contract.generics) lines.push(`type ${generic.name} = ${generic.constraint ?? 'unknown'};`);
   lines.push('');
   
   // Generate exports based on module kind
@@ -53,7 +56,7 @@ function generateComponentDTS(contract: ComponentContract, lines: string[]): voi
   if (contract.exports.length > 0) {
     lines.push('');
     for (const exp of contract.exports) {
-      lines.push(`export declare const ${exp.name}: ${exp.type ?? 'any'};`);
+      lines.push(exportDeclaration(exp));
     }
   }
 }
@@ -61,8 +64,13 @@ function generateComponentDTS(contract: ComponentContract, lines: string[]): voi
 function generateHeadlessDTS(contract: ComponentContract, lines: string[]): void {
   // Only named exports for headless modules
   for (const exp of contract.exports) {
-    lines.push(`export declare const ${exp.name}: ${exp.type ?? 'any'};`);
+    lines.push(exportDeclaration(exp));
   }
+}
+
+function exportDeclaration(exp: ComponentContract['exports'][number]): string {
+  const type = exp.kind === 'action' ? `(...args: any[]) => Promise<${exp.type ?? 'any'}>` : exp.type ?? 'any';
+  return `export declare const ${exp.name}: ${type};`;
 }
 
 function generateVisualDTS(contract: ComponentContract, lines: string[]): void {

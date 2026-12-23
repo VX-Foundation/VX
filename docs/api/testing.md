@@ -2,7 +2,7 @@
 
 Official VX unit, component, DOM, SSR, hydration, route, action, endpoint, visual, accessibility, and performance testing contracts.
 
-Current package line: `0.2.0`.
+Current package line: `0.3.0`.
 
 ## Public entries
 

@@ -1,39 +1,23 @@
 # Lexical Structure
 
-## Source encoding
+## Top-level regions
 
-A VX source file MUST be valid UTF-8. A byte-order mark MAY be accepted and MUST NOT affect source offsets after normalization.
+The tokenizer recognizes exactly `#script`, `#meta`, and `#view`, plus top-level `model Name { ... }` declarations. Duplicate regions, unmatched endings, unknown regions, and unterminated regions are diagnostics.
 
-Line endings MAY be LF or CRLF. Tools MUST preserve semantic source spans across either representation.
-
-## Regions
-
-A visual component uses these top-level regions:
-
-```vx
-#script
-  // declarations
-#end script
-
-#view
-  // visual tree
-#end view
-```
-
-A module without `#view` is headless. A file MUST NOT contain duplicate `#script` or `#view` regions. Unknown regions are errors.
-
-## Comments and whitespace
-
-Line comments begin with `//`. Whitespace separates tokens but is otherwise insignificant inside `#script`. Indentation is conventional rather than semantic.
+`#data`, `#state`, `#logic`, and `#style` are superseded syntax. Visual roles belong inside `#view`.
 
 ## Identifiers
 
-Identifiers are Unicode-aware language identifiers. Reserved keywords cannot be used as declaration names without escaping. Public package names and route parameter names MUST additionally satisfy their platform-specific portability rules.
+The current scanner is ASCII-oriented. `Scanner.readIdentifier()` requires `[A-Za-z_]` for the first character and accepts `[A-Za-z0-9_.]` afterwards. Specialized subgrammars may be narrower. Arbitrary Unicode identifiers are not a current parser guarantee.
 
-## Literals
+## Comments and whitespace
 
-The language supports Boolean, integer, floating-point, string, null-like optional values, list, map, duration, and structured literals where allowed by the grammar. String interpolation uses `{{ expression }}` and is parsed as an expression, not textual substitution.
+`//` line comments are recognized by the regional parsers in comment-aware positions. Indentation is not semantic. Expressions can contain balanced brackets and quoted strings while the parser searches for the declaration delimiter.
 
-## Source stability
+## Expressions and interpolation
 
-Formatters MUST preserve comments, string contents, public names, and diagnostic source mapping. Generated output MUST refer back to the original `.vx` spans through source maps.
+Most expressions are preserved as raw source text plus spans and are analyzed by the compiler. `{{ expression }}` interpolation is expanded only when the complete VX expression is itself a string literal/no-substitution template literal.
+
+## Source positions
+
+AST nodes and diagnostics use original-file line, column, and absolute offsets through `SourceSpan`.

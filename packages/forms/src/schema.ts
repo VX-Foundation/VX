@@ -9,10 +9,16 @@ interface Rule<T> {
 abstract class BaseSchema<T> implements Schema<T> {
   abstract readonly kind: string;
   protected readonly rules: Rule<T>[] = [];
+  protected schemaId: string | undefined;
   constructor(public readonly optional = false) {}
 
   protected abstract coerce(input: unknown, context: ValidationContext): { value?: T; issue?: ValidationIssue };
   protected abstract recreate(optional: boolean): BaseSchema<T>;
+
+  id(name: string): this {
+    this.schemaId = name.trim() || undefined;
+    return this;
+  }
 
   protected addRule(rule: Rule<T>): this {
     this.rules.push(rule);
@@ -20,7 +26,11 @@ abstract class BaseSchema<T> implements Schema<T> {
   }
 
   optionalValue(): BaseSchema<T | undefined> {
-    return this.recreate(true) as unknown as BaseSchema<T | undefined>;
+    const next = this.recreate(true);
+    next.schemaId = this.schemaId;
+    // An optional field keeps every rule of the schema it wraps; only absence becomes acceptable.
+    next.rules.push(...this.rules);
+    return next as unknown as BaseSchema<T | undefined>;
   }
 
   parse(input: unknown, partial: Partial<ValidationContext> = {}): ValidationResult<T> {
@@ -48,7 +58,31 @@ abstract class BaseSchema<T> implements Schema<T> {
   }
 
   describe(): SchemaDescription {
-    return { kind: this.kind, optional: this.optional, rules: this.rules.map((rule) => ({ name: rule.name, ...rule.params })) };
+    return {
+      ...(this.schemaId ? { id: this.schemaId } : {}),
+      kind: this.kind,
+      optional: this.optional,
+      rules: this.rules.map((rule) => ({ name: rule.name, ...rule.params }))
+    };
+  }
+
+  get '~standard'() {
+    return Object.freeze({
+      version: 1 as const,
+      vendor: 'vx-forms',
+      validate: async (value: unknown) => {
+        const result = await this.parseAsync(value, { phase: 'server', root: value });
+        if (result.success) {
+          return { value: result.value as T };
+        }
+        return {
+          issues: result.issues.map((item) => ({
+            message: item.message,
+            ...(item.path ? { path: item.path.split('.') } : {})
+          }))
+        };
+      }
+    });
   }
 }
 
@@ -62,7 +96,7 @@ class StringSchema extends BaseSchema<string> {
   min(length: number, message = `Must contain at least ${length} characters.`): this { return this.addRule({ name: 'min', params: { length }, run: (value) => value.length < length ? message : undefined }); }
   max(length: number, message = `Must contain at most ${length} characters.`): this { return this.addRule({ name: 'max', params: { length }, run: (value) => value.length > length ? message : undefined }); }
   pattern(pattern: RegExp, message = 'Invalid format.'): this { return this.addRule({ name: 'pattern', params: { source: pattern.source, flags: pattern.flags }, run: (value) => pattern.test(value) ? undefined : message }); }
-  email(message = 'Enter a valid email address.'): this { return this.pattern(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, message); }
+  email(message = 'Enter a valid email address.'): this { return this.addRule({ name: 'pattern', params: { source: EMAIL_PATTERN.source, flags: EMAIL_PATTERN.flags }, run: (value) => isEmailAddress(value) ? undefined : message }); }
   url(message = 'Enter a valid URL.'): this { return this.addRule({ name: 'url', params: {}, run: (value) => { try { new URL(value); } catch { return message; } } }); }
   trim(): this { return this.addRule({ name: 'trim', params: {}, run: (value) => value === value.trim() ? undefined : 'Leading or trailing whitespace is not allowed.' }); }
   sensitive(): this { return this.addRule({ name: 'sensitive', params: {}, run: () => undefined }); }
@@ -81,6 +115,41 @@ class NumberSchema extends BaseSchema<number> {
   }
   min(limit: number, message = `Must be at least ${limit}.`): this { return this.addRule({ name: 'min', params: { limit }, run: (value) => value < limit ? message : undefined }); }
   max(limit: number, message = `Must be at most ${limit}.`): this { return this.addRule({ name: 'max', params: { limit }, run: (value) => value > limit ? message : undefined }); }
+  override describe(): SchemaDescription {
+    return {
+      ...super.describe(),
+      ...(this.integerOnly ? { integer: true } : {})
+    };
+  }
+}
+
+class EnumSchema<const TValues extends readonly [string, ...string[]]> extends BaseSchema<TValues[number]> {
+  readonly kind = 'enum';
+  private readonly allowedSet: ReadonlySet<string>;
+  constructor(private readonly allowedValues: TValues, optional = false) {
+    super(optional);
+    this.allowedSet = new Set(allowedValues);
+  }
+  protected recreate(optional: boolean): EnumSchema<TValues> {
+    return new EnumSchema(this.allowedValues, optional);
+  }
+  protected coerce(input: unknown, context: ValidationContext) {
+    if ((input === undefined || input === null || input === '') && this.optional) {
+      return { value: undefined as unknown as TValues[number] };
+    }
+    if (typeof input === 'string' && this.allowedSet.has(input)) {
+      return { value: input as TValues[number] };
+    }
+    return {
+      issue: issue(context, 'type.enum', `Expected one of: ${this.allowedValues.join(', ')}.`)
+    };
+  }
+  override describe(): SchemaDescription {
+    return {
+      ...super.describe(),
+      values: Object.freeze([...this.allowedValues])
+    };
+  }
 }
 
 class BooleanSchema extends BaseSchema<boolean> {
@@ -90,7 +159,8 @@ class BooleanSchema extends BaseSchema<boolean> {
     if ((input === undefined || input === null || input === '') && this.optional) return { value: undefined as unknown as boolean };
     if (typeof input === 'boolean') return { value: input };
     if (input === 'true' || input === 'on' || input === '1') return { value: true };
-    if (input === 'false' || input === '0' || input === '') return { value: false };
+    // An unchecked checkbox is absent from a native form submission.
+    if (input === 'false' || input === '0' || input === '' || input === undefined || input === null) return { value: false };
     return { issue: issue(context, 'type.boolean', 'Expected a boolean value.') };
   }
 }
@@ -124,6 +194,8 @@ class ArraySchema<T> extends BaseSchema<T[]> {
   protected recreate(optional: boolean): ArraySchema<T> { return new ArraySchema(this.itemSchema, optional); }
   protected coerce(input: unknown, _context: ValidationContext) {
     if ((input === undefined || input === null) && this.optional) return { value: undefined as unknown as T[] };
+    // A multi-value control with nothing selected submits no entry at all.
+    if (input === undefined || input === null) return { value: [] as T[] };
     return { value: (Array.isArray(input) ? input : [input]) as T[] };
   }
   min(length: number): this { return this.addRule({ name: 'min', params: { length }, run: (value) => value.length < length ? `Select at least ${length} item(s).` : undefined }); }
@@ -204,6 +276,106 @@ class CustomSchema<T> extends BaseSchema<T> {
   }
 }
 
+export interface ExternalStandardValidator<T = unknown> {
+  readonly '~standard'?: {
+    readonly version: 1;
+    readonly vendor: string;
+    readonly validate: (
+      value: unknown
+    ) =>
+      | { readonly value: T; readonly issues?: undefined }
+      | { readonly issues: ReadonlyArray<{ readonly message: string; readonly path?: ReadonlyArray<PropertyKey | { readonly key: PropertyKey }> }> }
+      | Promise<
+          | { readonly value: T; readonly issues?: undefined }
+          | { readonly issues: ReadonlyArray<{ readonly message: string; readonly path?: ReadonlyArray<PropertyKey | { readonly key: PropertyKey }> }> }
+        >;
+  };
+  safeParse?: (data: unknown) =>
+    | { readonly success: true; readonly data: T }
+    | { readonly success: false; readonly error: { readonly issues: ReadonlyArray<{ readonly path: ReadonlyArray<string | number>; readonly message: string; readonly code?: string }> } };
+  safeParseAsync?: (data: unknown) => Promise<
+    | { readonly success: true; readonly data: T }
+    | { readonly success: false; readonly error: { readonly issues: ReadonlyArray<{ readonly path: ReadonlyArray<string | number>; readonly message: string; readonly code?: string }> } }
+  >;
+}
+
+class StandardAdapterSchema<T> extends BaseSchema<T> {
+  readonly kind = 'object';
+  constructor(private readonly external: ExternalStandardValidator<T>, optional = false) { super(optional); }
+  protected recreate(optional: boolean): StandardAdapterSchema<T> { return new StandardAdapterSchema(this.external, optional); }
+  protected coerce(input: unknown) { return { value: input as T }; }
+  override parse(input: unknown, partial: Partial<ValidationContext> = {}): ValidationResult<T> {
+    const context = makeContext(input, partial);
+    if ((input === undefined || input === null) && this.optional) return { success: true, value: undefined as unknown as T, issues: [] };
+    if (this.external['~standard']) {
+      const out = this.external['~standard'].validate(input);
+      if (out instanceof Promise) throw new TypeError('Standard schema validator is asynchronous; use parseAsync().');
+      return mapStandardResult(out, context);
+    }
+    if (typeof this.external.safeParse === 'function') {
+      const out = this.external.safeParse(input);
+      if (out.success) return { success: true, value: out.data, issues: [] };
+      return {
+        success: false,
+        issues: out.error.issues.map((entry) => ({
+          path: joinPath(context.path, entry.path.map(String).join('.')),
+          code: entry.code ?? 'external',
+          message: entry.message,
+          phase: context.phase
+        }))
+      };
+    }
+    throw new TypeError('Unsupported external validator passed to schema.standard().');
+  }
+  override async parseAsync(input: unknown, partial: Partial<ValidationContext> = {}): Promise<ValidationResult<T>> {
+    const context = makeContext(input, partial);
+    if ((input === undefined || input === null) && this.optional) return { success: true, value: undefined as unknown as T, issues: [] };
+    if (this.external['~standard']) {
+      const out = await this.external['~standard'].validate(input);
+      return mapStandardResult(out, context);
+    }
+    if (typeof this.external.safeParseAsync === 'function') {
+      const out = await this.external.safeParseAsync(input);
+      if (out.success) return { success: true, value: out.data, issues: [] };
+      return {
+        success: false,
+        issues: out.error.issues.map((entry) => ({
+          path: joinPath(context.path, entry.path.map(String).join('.')),
+          code: entry.code ?? 'external',
+          message: entry.message,
+          phase: context.phase
+        }))
+      };
+    }
+    return this.parse(input, partial);
+  }
+}
+
+function mapStandardResult<T>(
+  out:
+    | { readonly value: T; readonly issues?: undefined }
+    | { readonly issues: ReadonlyArray<{ readonly message: string; readonly path?: ReadonlyArray<PropertyKey | { readonly key: PropertyKey }> }> },
+  context: ValidationContext
+): ValidationResult<T> {
+  if (!out.issues || out.issues.length === 0) {
+    return { success: true, value: (out as { readonly value: T }).value, issues: [] };
+  }
+  return {
+    success: false,
+    issues: out.issues.map((entry) => {
+      const subPath = (entry.path ?? [])
+        .map((seg) => (typeof seg === 'object' && seg !== null && 'key' in seg ? String(seg.key) : String(seg)))
+        .join('.');
+      return {
+        path: joinPath(context.path, subPath),
+        code: 'standard_schema',
+        message: entry.message,
+        phase: context.phase
+      };
+    })
+  };
+}
+
 export const schema = Object.freeze({
   string: () => new StringSchema(),
   email: () => new StringSchema().email(),
@@ -212,15 +384,29 @@ export const schema = Object.freeze({
   boolean: () => new BooleanSchema(),
   date: () => new DateSchema(),
   file: () => new FileSchema(),
+  enum: <const TValues extends readonly [string, ...string[]]>(values: TValues) => new EnumSchema(values),
   array: <T>(item: Schema<T>) => new ArraySchema(item),
   object: <T extends Record<string, unknown>>(fields: { [K in keyof T]: Schema<T[K]> }) => new ObjectSchema(fields),
   custom: <T>(validator: (input: unknown, context: ValidationContext) => T | string | ValidationIssue | Promise<T | string | ValidationIssue>) => new CustomSchema(validator),
+  standard: <T>(validator: ExternalStandardValidator<T>): Schema<T> => new StandardAdapterSchema(validator),
   optional: <T>(value: Schema<T>): Schema<T | undefined> => value instanceof BaseSchema ? value.optionalValue() : ({ ...value, optional: true } as Schema<T | undefined>)
 });
 
 export function refine<T>(value: Schema<T>, name: string, validator: (value: T, context: ValidationContext) => string | ValidationIssue | void | Promise<string | ValidationIssue | void>, params: Readonly<Record<string, unknown>> = {}): Schema<T> {
   if (!(value instanceof BaseSchema)) throw new TypeError('refine() requires a VX schema instance.');
   return value['addRule']({ name, params, run: validator });
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_EMAIL_LENGTH = 320;
+
+/** Same language as EMAIL_PATTERN, evaluated in linear time and bounded in length. */
+function isEmailAddress(value: string): boolean {
+  if (value.length > MAX_EMAIL_LENGTH || /\s/.test(value)) return false;
+  const at = value.indexOf('@');
+  if (at <= 0 || at !== value.lastIndexOf('@')) return false;
+  const dot = value.indexOf('.', at + 2);
+  return dot !== -1 && dot < value.length - 1;
 }
 
 function makeContext(root: unknown, partial: Partial<ValidationContext>): ValidationContext {

@@ -48,3 +48,6 @@ scratch/
 
 # Changesets prerelease state
 .changeset/pre.json
+
+# Bundler test workspaces (removed by the test; kept out of git if a run is interrupted)
+.vx-build-test-*/

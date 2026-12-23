@@ -128,6 +128,6 @@ function alignment(value: string): string {
   return map[value] ?? value;
 }
 function color(kind: string, value: string): string {
-  if (value.startsWith('theme.')) return `var(--vx-${value.replace(/\./g, '-')})`;
+  if (value.startsWith('theme.')) return `var(--vx-${value.slice('theme.'.length).replace(/\./g, '-')})`;
   return `var(--vx-${kind}-${value}, ${kind === 'tone' ? 'currentColor' : 'transparent'})`;
 }

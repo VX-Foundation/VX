@@ -1,4 +1,5 @@
-import type { AdapterCapabilities, DeploymentAdapter, DeploymentContext, DeploymentResult } from './types.js';
+import type { DeploymentAdapter, DeploymentContext, DeploymentResult, ResolvedAdapterCapabilities } from './types.js';
+import { resolveAdapterCapabilities } from './capabilities.js';
 import { awsLambdaAdapter } from './aws-lambda.js';
 import { bunAdapter } from './bun.js';
 import { cloudflarePagesAdapter, cloudflareWorkersAdapter } from './cloudflare.js';
@@ -20,10 +21,10 @@ const ALIASES: Readonly<Record<string, string>> = Object.freeze({
 
 export function normalizeAdapterName(name: string): string { return ALIASES[name] ?? name; }
 
-export function adapterCapabilities(name: string): AdapterCapabilities {
+export function adapterCapabilities(name: string): ResolvedAdapterCapabilities {
   const adapter = ADAPTERS.get(normalizeAdapterName(name));
   if (!adapter) throw new TypeError(`Unknown VX adapter '${name}'. Official adapters: ${[...ADAPTERS.keys()].sort().join(', ')}.`);
-  return adapter;
+  return resolveAdapterCapabilities(adapter);
 }
 
 export async function runDeploymentAdapter(name: string, context: DeploymentContext): Promise<DeploymentResult> {
@@ -32,6 +33,6 @@ export async function runDeploymentAdapter(name: string, context: DeploymentCont
   return await adapter.deploy(context);
 }
 
-export function officialAdapters(): readonly AdapterCapabilities[] {
-  return Object.freeze([...ADAPTERS.values()].map(({ deploy: _deploy, ...capabilities }) => Object.freeze(capabilities)).sort((a, b) => a.name.localeCompare(b.name)));
+export function officialAdapters(): readonly ResolvedAdapterCapabilities[] {
+  return Object.freeze([...ADAPTERS.values()].map(({ deploy: _deploy, ...capabilities }) => resolveAdapterCapabilities(capabilities)).sort((a, b) => a.name.localeCompare(b.name)));
 }

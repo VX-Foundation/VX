@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/devtools",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Browser DevTools protocol, inspector store, performance timeline, and runtime bridge for VX.",
   "type": "module",
   "main": "./dist/index.js",
@@ -17,6 +17,14 @@
     "./protocol": {
       "import": "./dist/protocol.js",
       "types": "./dist/protocol.d.ts"
+    },
+    "./render-fabric": {
+      "import": "./dist/render-fabric.js",
+      "types": "./dist/render-fabric.d.ts"
+    },
+    "./pwa": {
+      "import": "./dist/pwa.js",
+      "types": "./dist/pwa.d.ts"
     }
   },
   "scripts": {
@@ -24,6 +32,9 @@
     "test": "vitest run",
     "lint": "eslint src test",
     "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@vx-foundation/router": "workspace:*"
   },
   "devDependencies": {
     "typescript": "catalog:",
@@ -51,7 +62,7 @@
     "url": "git+https://github.com/VX-Foundation/vx.git",
     "directory": "packages/devtools"
   },
-  "homepage": "https://github.com/VX-Foundation/vx/tree/main/packages/devtools#readme",
+  "homepage": "https://vx.veellv.tech/packages/devtools",
   "bugs": {
     "url": "https://github.com/VX-Foundation/vx/issues"
   },

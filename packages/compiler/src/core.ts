@@ -1,4 +1,4 @@
-import type { ASTNode, DataProgramIR, ScriptBlockNode, ViewBlockNode, ProgramNode, Diagnostic, VisualDesignSystem, VisualProgramIR, VisualRoleDeclarationNode, ComponentContract } from '@vx-foundation/types';
+import type { ASTNode, DataProgramIR, MetaBlockNode, ScriptBlockNode, ViewBlockNode, ProgramNode, Diagnostic, VisualDesignSystem, VisualProgramIR, VisualRoleDeclarationNode, ComponentContract } from '@vx-foundation/types';
 import { DiagnosticCollector } from './analyze/diagnostics.js';
 import { buildReactiveGraph } from './analyze/graph-builder.js';
 import type { ReactiveGraph } from './analyze/graph-builder.js';
@@ -13,6 +13,7 @@ import type { ComponentBindingContext } from './components/context.js';
 import { validateComponentModule } from './components/validation.js';
 import { validateForms } from './forms/validation.js';
 import { analyzeScriptWithTSProgram } from './typecheck/ts-program-cache.js';
+import { validateFragmentCacheSemantics } from './analyze/fragment-cache-semantics.js';
 
 export type { ReactiveGraph, ReactiveNode } from './analyze/graph-builder.js';
 export { DiagnosticCollector } from './analyze/diagnostics.js';
@@ -49,6 +50,18 @@ export interface AnalyzeResult {
   data: DataProgramIR;
 }
 
+function externalTypecheckContract(id: string, filePath: string): ComponentContract {
+  return Object.freeze({
+    id,
+    name: 'ExternalComponent',
+    filePath,
+    kind: 'interop',
+    generics: [], props: [], outputs: [], content: [], parts: [],
+    forwarding: { attributes: false, events: false, class: false, style: false },
+    exports: [], visualExports: []
+  });
+}
+
 /**
  * The 'Analyze' pass of the VX compilation pipeline.
  * Constructs the reactive graph from the AST, validates boundaries and performs static type-checking.
@@ -61,6 +74,7 @@ export function analyze(ast: ASTNode, options: AnalyzeOptions = {}): AnalyzeResu
 
   // Find the top-level Script and View blocks
   let scriptBlock: ScriptBlockNode | undefined;
+  let metaBlock: MetaBlockNode | undefined;
   let viewBlock: ViewBlockNode | undefined;
 
   if (ast.kind === 'Program') {
@@ -68,6 +82,8 @@ export function analyze(ast: ASTNode, options: AnalyzeOptions = {}): AnalyzeResu
     for (const block of program.blocks) {
       if (block.kind === 'ScriptBlock') {
         scriptBlock = block;
+      } else if (block.kind === 'MetaBlock') {
+        metaBlock = block;
       } else if (block.kind === 'ViewBlock') {
         viewBlock = block;
       }
@@ -83,6 +99,9 @@ export function analyze(ast: ASTNode, options: AnalyzeOptions = {}): AnalyzeResu
   // 2. Build target-neutral data/action/effect/store IR.
   const data = buildDataProgram(scriptBlock, graph, diagnostics);
 
+  // 3. Validate fragment cache safety before general script semantics.
+  validateFragmentCacheSemantics(scriptBlock, data, options.component, diagnostics);
+
   // 3. Validate ownership, managed data contracts, and mutation boundaries.
   if (scriptBlock) {
     validateScriptSemantics(scriptBlock, graph, data, diagnostics);
@@ -93,7 +112,7 @@ export function analyze(ast: ASTNode, options: AnalyzeOptions = {}): AnalyzeResu
 
   // 5. Perform Type Checking on the View
   if (viewBlock && graph) {
-    checkViewTypes(viewBlock, graph, diagnostics, options.component);
+    checkViewTypes(viewBlock, graph, diagnostics, options.component, scriptBlock);
   }
 
   // 6. Validate visual-role invariants without lowering them.
@@ -129,15 +148,17 @@ export function analyze(ast: ASTNode, options: AnalyzeOptions = {}): AnalyzeResu
   }
 
   // 11. Real TypeScript Compiler API analysis over #script (opt-in)
-  if (scriptBlock && options.tsCheck) {
+  if ((scriptBlock || metaBlock) && options.tsCheck) {
     // Build imported contracts map from component binding context
-    const importedContracts = new Map<string, ComponentContract>();
+    const importedContracts = new Map(options.importedContracts);
     if (options.component) {
       for (const imported of options.component.module.imports) {
-        const target = options.component.project.modules.get(imported.moduleId);
-        if (target) {
-          importedContracts.set(imported.source, target.contract);
+        if (imported.external) {
+          importedContracts.set(imported.source, externalTypecheckContract(imported.external.id, imported.external.resolvedPath));
+          continue;
         }
+        const target = options.component.project.modules.get(imported.moduleId);
+        if (target) importedContracts.set(imported.source, target.contract);
       }
     }
     
@@ -147,7 +168,9 @@ export function analyze(ast: ASTNode, options: AnalyzeOptions = {}): AnalyzeResu
       ast.span,
       undefined,
       importedContracts,
-      options.rootDir
+      options.rootDir,
+      metaBlock,
+      ast.kind === 'Program' ? ast.blocks.filter((block) => block.kind === 'ModelDeclaration') : []
     );
     for (const diag of tsResult.diagnostics) {
       diagnostics.addDiagnostic(diag);

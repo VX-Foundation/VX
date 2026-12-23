@@ -16,10 +16,14 @@ Bun.serve({
   port: Number(process.env.PORT ?? 3000),
   async fetch(request) {
     if (request.method === 'GET' || request.method === 'HEAD') {
-      const target = new URL('.' + decodeURIComponent(new URL(request.url).pathname), clientRoot);
-      if (target.href.startsWith(clientRoot.href)) {
-        const file = Bun.file(target);
-        if (await file.exists()) return new Response(request.method === 'HEAD' ? null : file, { headers: { 'content-type': file.type || 'application/octet-stream', 'cache-control': target.pathname.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'public, max-age=0, must-revalidate' } });
+      let decoded;
+      try { decoded = decodeURIComponent(new URL(request.url).pathname); } catch { return new Response('Bad Request', { status: 400 }); }
+      if (!decoded.split('/').some((seg) => seg.startsWith('.') && seg !== '.' && seg !== '..')) {
+        const target = new URL('.' + decoded, clientRoot);
+        if (target.href.startsWith(clientRoot.href)) {
+          const file = Bun.file(target);
+          if (await file.exists()) return new Response(request.method === 'HEAD' ? null : file, { headers: { 'content-type': file.type || 'application/octet-stream', 'cache-control': target.pathname.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'public, max-age=0, must-revalidate' } });
+        }
       }
     }
     return application.handle(request);

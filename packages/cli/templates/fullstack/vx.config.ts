@@ -3,7 +3,7 @@ import { defineConfig } from '@vx-foundation/core';
 export default defineConfig({
   adapter: 'node',
   styles: {
-    mode: 'compiler'
+    mode: 'static'
   },
   build: {
     targets: ['browser', 'server'],

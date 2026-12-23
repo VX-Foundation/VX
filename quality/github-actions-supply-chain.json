@@ -1,0 +1,11 @@
+{
+  "schema": "vx.github-actions-supply-chain",
+  "version": 1,
+  "policy": "full-sha-reviewed-allowlist",
+  "rules": [
+    "Every third-party GitHub Action reference must use a full 40-character commit SHA.",
+    "Every action must be explicitly reviewed and allowlisted.",
+    "Release write/OIDC permissions must be scoped to the publish job.",
+    "Changing an action SHA is a supply-chain policy change and must pass security:actions."
+  ]
+}

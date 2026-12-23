@@ -1,0 +1,19 @@
+{
+  "description": "Phase 4 application dependency shape. The application chooses the VX React integration and does not manually declare React runtime/toolchain packages.",
+  "packageJsonExcerpt": {
+    "dependencies": {
+      "@vx-foundation/react": "0.2.0"
+    }
+  },
+  "manualExternalDependencies": [],
+  "integrationOwns": [
+    "react",
+    "react-dom",
+    "@vitejs/plugin-react",
+    "typescript"
+  ],
+  "sourceOwnership": [
+    ".tsx",
+    ".jsx"
+  ]
+}

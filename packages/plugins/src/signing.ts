@@ -8,7 +8,9 @@ export function signPluginManifest(manifest: PluginManifest, privateKey: string 
   const key = typeof privateKey === 'string' ? createPrivateKey(privateKey) : privateKey;
   if (key.asymmetricKeyType !== 'ed25519') throw new TypeError('VX plugin signatures require an Ed25519 private key.');
   const { signature: _signature, ...withoutSignature } = manifest;
-  const unsigned: PluginManifest = { ...withoutSignature, signer, signatureAlgorithm: 'ed25519' };
-  const signature = sign(null, new TextEncoder().encode(canonicalPluginManifest(unsigned)), key).toString('base64');
+  const unsigned = { ...withoutSignature, signer, signatureAlgorithm: 'ed25519' } as const;
+  // canonicalPluginManifest validates complete signing metadata; a fixed placeholder is safe because the signature field is excluded from the canonical payload.
+  const signingDraft: PluginManifest = { ...unsigned, signature: Buffer.alloc(64).toString('base64') };
+  const signature = sign(null, new TextEncoder().encode(canonicalPluginManifest(signingDraft)), key).toString('base64');
   return Object.freeze({ ...unsigned, signature, capabilities: Object.freeze([...unsigned.capabilities]), permissions: Object.freeze([...unsigned.permissions]) });
 }

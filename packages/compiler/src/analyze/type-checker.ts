@@ -1,5 +1,6 @@
 import type {
   ViewBlockNode,
+  ScriptBlockNode,
   ViewNode,
   ExpressionNode,
   WidgetProperty,
@@ -14,7 +15,7 @@ import { expandInterpolatedExpression } from '../interpolation.js';
 const primitivePropsCache = new Map<string, Set<string>>();
 const GLOBAL_WIDGET_PROPERTIES = new Set([
   'id', 'role', 'tabIndex', 'ariaLabel', 'ariaLabelledBy', 'ariaDescribedBy', 'ariaControls', 'ariaExpanded',
-  'ariaPressed', 'ariaCurrent', 'ariaLive', 'ariaAtomic', 'ariaHidden', 'dataTestId'
+  'ariaPressed', 'ariaCurrent', 'ariaLive', 'ariaAtomic', 'ariaHidden', 'dataTestId', 'dataIcon'
 ]);
 
 /** Reads the generated public contract produced from the canonical widget registry. */
@@ -22,7 +23,7 @@ function getPrimitiveProps(tagName: string): Set<string> | null {
   const cached = primitivePropsCache.get(tagName);
   if (cached) return cached;
 
-  const definition = WIDGET_REGISTRY[tagName as keyof typeof WIDGET_REGISTRY];
+  const definition = Object.hasOwn(WIDGET_REGISTRY, tagName) ? WIDGET_REGISTRY[tagName as keyof typeof WIDGET_REGISTRY] : undefined;
   if (!definition) return null;
 
   const props = new Set(definition.properties.map((property) => property.name));
@@ -38,15 +39,30 @@ export function checkViewTypes(
   viewBlock: ViewBlockNode,
   graph: ReactiveGraph,
   diagnostics: DiagnosticCollector,
-  component?: ComponentBindingContext
+  component?: ComponentBindingContext,
+  script?: ScriptBlockNode
 ) {
   // Start with the root scope containing all declarations from #script
   const rootScope = new Set(graph.nodes.keys());
   for (const name of component?.values.keys() ?? []) rootScope.add(name);
   for (const name of component?.components.keys() ?? []) rootScope.add(name);
+  for (const name of component?.externals.keys() ?? []) rootScope.add(name);
   if (component?.module.contract.kind === 'component') rootScope.add('Self');
   // Built-in globals
-  const globals = new Set(['console', 'Math', 'Date', 'String', 'Number', 'Boolean', 'Object', 'Array', 'JSON', 'Promise', '$event']);
+  const globals = new Set([
+    'console', 'Math', 'Date', 'String', 'Number', 'Boolean', 'Object', 'Array', 'JSON', 'Promise', '$event', '$nativeEvent',
+    'undefined', 'NaN', 'Infinity', 'globalThis', 'parseInt', 'parseFloat', 'isNaN', 'isFinite',
+    'encodeURIComponent', 'decodeURIComponent', 'encodeURI', 'decodeURI', 'structuredClone',
+    'BigInt', 'Symbol', 'Map', 'Set', 'WeakMap', 'WeakSet', 'RegExp', 'Error', 'TypeError', 'RangeError', 'Intl', 'URL', 'URLSearchParams'
+  ]);
+
+  if (script) {
+    for (const stmt of script.statements) {
+      if (stmt.kind !== 'ImportDeclaration') continue;
+      if (stmt.defaultImport) rootScope.add(stmt.defaultImport);
+      for (const spec of stmt.specifiers) rootScope.add(spec.local);
+    }
+  }
 
   function checkExpression(expr: ExpressionNode, localScope: Set<string>) {
     const interpolation = expandInterpolatedExpression(expr?.text || '');
@@ -71,11 +87,18 @@ export function checkViewTypes(
     // 1. Check expression scope validity
     checkExpression(prop.expression, localScope);
 
-    // 2. Check if the primitive accepts this property (if it's a known primitive)
-    const acceptedProps = getPrimitiveProps(widgetName);
+    // External output bindings are intentionally open-ended. They are converted
+    // to adapter callback props by the runtime and never enter serialized props.
+    if (widgetName === 'External' && prop.kind === 'EventBinding') return;
+
+    // 2. Check if the primitive accepts this property (if it's a known primitive).
+    // A name bound to a component is checked against that component's contract instead.
+    const acceptedProps = component?.components.has(widgetName) ? null : getPrimitiveProps(widgetName);
     if (acceptedProps) {
       // It's a primitive widget. Verify the property exists.
-      if (!acceptedProps.has(prop.name) && !GLOBAL_WIDGET_PROPERTIES.has(prop.name) && prop.name !== 'key' && prop.name !== 'ref') {
+      // Every ARIA state and `data-*` attribute is valid on any element, so none of them needs a widget to declare it.
+      const universalAttribute = /^(?:aria|data)[A-Z][A-Za-z0-9]*$/.test(prop.name);
+      if (!acceptedProps.has(prop.name) && !GLOBAL_WIDGET_PROPERTIES.has(prop.name) && !universalAttribute && prop.name !== 'key' && prop.name !== 'ref') {
         // Special case for 'key' or 'ref' if we want them globally, but for now strict checking
         diagnostics.error(
           'VX_UNKNOWN_PROPERTY',
@@ -90,6 +113,42 @@ export function checkViewTypes(
   function walk(node: ViewNode, currentScope: Set<string>) {
     switch (node.kind) {
       case 'Widget': {
+        const isExternal = component?.externals.has(node.tagName) === true;
+        if (isExternal) {
+          diagnostics.error(
+            'VX_EXTERNAL_BOUNDARY_REQUIRED',
+            `External framework component '${node.tagName}' must be mounted through the External widget.`,
+            node.span,
+            `Use External { component: ${node.tagName}, props: { ... }, client: "visible" } so VX retains the routing, Visual, hydration, and serialization boundary.`
+          );
+        }
+        if (node.tagName === 'External') {
+          const componentProperty = node.properties.find((property) => property.kind === 'PropBinding' && property.name === 'component');
+          const externalName = componentProperty?.expression.text.trim();
+          const isValidExternal = component
+            ? Boolean(externalName && component.externals.has(externalName))
+            : Boolean(externalName);
+          if (!componentProperty) {
+            diagnostics.error('VX_EXTERNAL_COMPONENT_REQUIRED', 'External requires a component imported from a source owned by the enabled external framework adapter.', node.span);
+          } else if (!externalName || !/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(externalName) || !isValidExternal) {
+            diagnostics.error(
+              'VX_EXTERNAL_COMPONENT_IMPORT',
+              `External component expression '${externalName || '<missing>'}' is not a recognized external framework import.`,
+              componentProperty.span,
+              'Use a static default import from a local source owned by the enabled external framework adapter.'
+            );
+          }
+          const strategy = node.properties.find((property) => property.kind === 'PropBinding' && property.name === 'client');
+          const literal = strategy?.expression.text.trim();
+          if (literal && /^['"]/u.test(literal)) {
+            const value = literal.slice(1, -1);
+            if (!['load', 'lazy', 'idle', 'visible', 'interaction', 'none'].includes(value)) {
+              diagnostics.error('VX_EXTERNAL_CLIENT_STRATEGY', `Unknown External client strategy '${value}'.`, strategy!.span, 'Use load, lazy, idle, visible, interaction, or none.');
+            } else if (value === 'none' && node.properties.some((property) => property.kind === 'EventBinding')) {
+              diagnostics.error('VX_EXTERNAL_EVENT_DISABLED', 'External event bindings require a client hydration strategy.', strategy!.span, 'Use load, lazy, idle, visible, or interaction; or remove the event binding.');
+            }
+          }
+        }
         if (node.isCall && node.callArgument && node.tagName !== 'Content') {
           checkExpression(node.callArgument, currentScope);
         }

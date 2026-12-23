@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/server",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "VX production server platform with request context, sessions, middleware, security, observability, and Node adapters.",
   "main": "./dist/index.js",
@@ -30,6 +30,50 @@
       "types": "./dist/observability.d.ts",
       "import": "./dist/observability.js"
     },
+    "./problem": {
+      "types": "./dist/problem.d.ts",
+      "import": "./dist/problem.js"
+    },
+    "./container": {
+      "types": "./dist/container.d.ts",
+      "import": "./dist/container.js"
+    },
+    "./guards": {
+      "types": "./dist/guards.d.ts",
+      "import": "./dist/guards.js"
+    },
+    "./modules": {
+      "types": "./dist/modules.d.ts",
+      "import": "./dist/modules.js"
+    },
+    "./resilience": {
+      "types": "./dist/resilience.d.ts",
+      "import": "./dist/resilience.js"
+    },
+    "./schema": {
+      "types": "./dist/schema.d.ts",
+      "import": "./dist/schema.js"
+    },
+    "./openapi": {
+      "types": "./dist/openapi.d.ts",
+      "import": "./dist/openapi.js"
+    },
+    "./auth": {
+      "types": "./dist/auth.d.ts",
+      "import": "./dist/auth.js"
+    },
+    "./database": {
+      "types": "./dist/database.d.ts",
+      "import": "./dist/database.js"
+    },
+    "./events": {
+      "types": "./dist/events.d.ts",
+      "import": "./dist/events.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "import": "./dist/client.js"
+    },
     "./node": {
       "types": "./dist/node.d.ts",
       "import": "./dist/node.js"
@@ -51,6 +95,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
+    "@vx-foundation/forms": "workspace:*",
     "vitest": "catalog:"
   },
   "license": "MIT",
@@ -70,7 +115,7 @@
     "url": "git+https://github.com/VX-Foundation/vx.git",
     "directory": "packages/server"
   },
-  "homepage": "https://github.com/VX-Foundation/vx/tree/main/packages/server#readme",
+  "homepage": "https://vx.veellv.tech/packages/server",
   "bugs": {
     "url": "https://github.com/VX-Foundation/vx/issues"
   },

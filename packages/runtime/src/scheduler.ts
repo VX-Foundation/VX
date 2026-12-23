@@ -99,8 +99,11 @@ export function scheduleTask(callback: SchedulerCallback, options: ScheduleTaskO
   });
 
   if (options.signal?.aborted) {
+    // The task never entered a queue, so it is settled here instead of through the queued-task cancellation path.
     task.state = 'cancelled';
-    cancelTask(task, options.signal.reason);
+    cancelledTasks += 1;
+    if (!task.controller.signal.aborted) task.controller.abort(options.signal.reason ?? new DOMException('VX scheduler task cancelled.', 'AbortError'));
+    finishTask(task);
     return publicTask;
   }
   if (options.signal) {

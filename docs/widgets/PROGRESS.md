@@ -1,6 +1,6 @@
 # PROGRESS
 
-This guide groups 8 canonical widgets used for feedback scenarios.
+This generated guide groups 8 canonical widgets used for feedback scenarios.
 
 ## Widgets
 
@@ -10,11 +10,11 @@ This guide groups 8 canonical widgets used for feedback scenarios.
 - [ProgressBar](./components/ProgressBar.md) — `<progress>`, 6 properties, 0 events.
 - [Skeleton](./components/Skeleton.md) — `<div>`, 3 properties, 0 events.
 - [Spinner](./components/Spinner.md) — `<span>`, 2 properties, 0 events.
-- [Toast](./components/Toast.md) — `<div>`, 6 properties, 1 events.
+- [Toast](./components/Toast.md) — `<div>`, 9 properties, 1 events.
 - [Tooltip](./components/Tooltip.md) — `<span>`, 3 properties, 0 events.
 
 ## Guidance
 
-- Start from the native widget contract and compose behavior through typed state, actions, content regions, and Visual roles.
+- Start from the canonical native widget and compose higher-level application behavior through VX components when needed.
 - Preserve accessible names, keyboard behavior, focus visibility, deterministic SSR output, and stable collection identity.
-- Do not maintain independent property or native-element maps in application code.
+- Use Visual roles for styling; do not maintain independent native-element/property maps in application code.

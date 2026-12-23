@@ -28,7 +28,8 @@ export function validateScriptSemantics(
   const queryPolicies = new Map(data.queries.map((query) => [query.name, query.policy]));
 
   for (const statement of script.statements) {
-    if (!statement.name || isContractMetadata(statement) || statement.kind === 'ContextProvideDeclaration') continue;
+    // A lifecycle directive is not a binding: `@mount` may repeat and never clashes with a declaration named `mount`.
+    if (!statement.name || isContractMetadata(statement) || statement.kind === 'ContextProvideDeclaration' || statement.kind === 'LifecycleDirective') continue;
     const previous = declarations.get(statement.name);
     if (previous) {
       diagnostics.error(

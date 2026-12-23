@@ -1,0 +1,17 @@
+{
+  "schema": "vx.external-ssr-confinement-contract",
+  "version": 1,
+  "status": "implemented",
+  "authority": "VX host module graph",
+  "rules": [
+    "moduleId is identity/diagnostics only and MUST NOT be resolved by an adapter",
+    "host resolves and authorizes the module before invoking adapter SSR",
+    "adapter receives only a module namespace and exportName",
+    "React/Vue/Svelte SSR runtimes contain no dynamic import(moduleId)"
+  ],
+  "diagnostics": [
+    "VX_REACT_SSR_MODULE_NAMESPACE_INVALID",
+    "VX_VUE_SSR_MODULE_NAMESPACE_INVALID",
+    "VX_SVELTE_SSR_MODULE_NAMESPACE_INVALID"
+  ]
+}

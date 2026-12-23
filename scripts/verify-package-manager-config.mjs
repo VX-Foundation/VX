@@ -60,6 +60,9 @@ const workspace = await readFile(workspacePath, 'utf8');
 const npmrc = await readFile(path.join(rootDirectory, '.npmrc'), 'utf8').catch(() => '');
 const keys = readTopLevelKeys(workspace);
 const violations = [];
+if (packageJson.overrides !== undefined) {
+  violations.push('package.json#overrides must not duplicate repository overrides. pnpm-workspace.yaml#overrides is the single source of truth for the pnpm workspace.');
+}
 if (/^ignore-scripts\s*=\s*true\s*$/imu.test(npmrc)) {
   violations.push('.npmrc must not disable all lifecycle scripts because approved native builds are governed by allowBuilds and strictDepBuilds.');
 }

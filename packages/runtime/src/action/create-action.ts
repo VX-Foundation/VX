@@ -64,7 +64,9 @@ export function createAction<TArgs extends unknown[], TResult>(
         );
         snapshot.value = { ...snapshot.value, attempt };
         try {
-          const value = await batch(() => handler(context, ...args));
+          // Raced with the time limit so it settles the action even when the handler ignores the signal.
+          const value = await settleUnlessTimedOut(batch(() => handler(context, ...args)), controller.signal);
+          timeout();
           assertCurrent(controller, executionGeneration, generation);
           commitTransaction(transaction);
           succeed(snapshot, value);
@@ -75,7 +77,12 @@ export function createAction<TArgs extends unknown[], TResult>(
           timeout();
           if (controller.signal.aborted || executionGeneration !== generation) {
             rollbackTransaction(transaction);
-            if (executionGeneration === generation) cancelSnapshot(snapshot);
+            // Running out of time is a failure the interface must show, not a cancellation the user asked for.
+            const timedOut = (controller.signal.reason as { name?: string } | undefined)?.name === 'TimeoutError';
+            if (executionGeneration === generation) {
+              if (timedOut) fail(snapshot, controller.signal.reason);
+              else cancelSnapshot(snapshot);
+            }
             clearCurrent(executionGeneration);
             throw controller.signal.reason ?? caught;
           }
@@ -219,6 +226,20 @@ function createTransaction<TArgs extends unknown[]>(options: ActionOptions<TArgs
     refreshes: [],
     ...(options.queryClient ? { queryClient: options.queryClient } : {})
   };
+}
+
+/**
+ * Settles with the handler, or as soon as the time limit is reached. Only the time limit cuts the wait short: a run
+ * that was cancelled or superseded still reports when its handler finishes, as callers of this API have always seen.
+ */
+function settleUnlessTimedOut<T>(work: T | Promise<T>, signal: AbortSignal): Promise<T> {
+  const timedOut = (): boolean => (signal.reason as { name?: string } | undefined)?.name === 'TimeoutError';
+  if (signal.aborted && timedOut()) return Promise.reject(signal.reason);
+  return new Promise<T>((resolve, reject) => {
+    const abort = (): void => { if (timedOut()) reject(signal.reason); };
+    signal.addEventListener('abort', abort, { once: true });
+    Promise.resolve(work).then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
+  });
 }
 
 function createTimeout(controller: AbortController, timeoutMs: number | undefined): () => void {

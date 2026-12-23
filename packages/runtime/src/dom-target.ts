@@ -63,6 +63,14 @@ export function resolveDOMNamespace(namespace?: DOMNamespace, parent?: Node | nu
 
 export function setDOMAttribute(element: Element, name: string, value: unknown, options: DOMAttributeOptions = {}): void {
   assertAttributeName(name);
+  // Attributes that take markup are never written, the same as in server rendering: a value that reaches
+  // `srcdoc` is parsed as a whole document.
+  if (MARKUP_ATTRIBUTES.has(name.toLowerCase())) {
+    element.removeAttribute(name);
+    return;
+  }
+  // ARIA states are enumerated strings: `false` is a value to announce ("collapsed"), and a bare attribute is invalid.
+  if (typeof value === 'boolean' && name.startsWith('aria-')) value = String(value);
   if (value === undefined || value === null || value === false) {
     if (options.namespace) element.removeAttributeNS(options.namespace, localAttributeName(name));
     else element.removeAttribute(name);
@@ -214,12 +222,14 @@ function assertTagName(value: string): void {
   if (!/^[A-Za-z][A-Za-z0-9._:-]*$/.test(value)) throw new TypeError(`Invalid VX DOM tag name '${value}'.`);
 }
 
+const MARKUP_ATTRIBUTES = new Set(['srcdoc', 'innerhtml', 'outerhtml']);
+
 function assertAttributeName(value: string): void {
   if (!/^[A-Za-z_:][A-Za-z0-9:._-]*$/.test(value) || /^on/i.test(value)) throw new TypeError(`Invalid VX DOM attribute '${value}'.`);
 }
 
 function assertPropertyName(value: string): void {
-  if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(value) || ['__proto__', 'prototype', 'constructor'].includes(value)) {
+  if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(value) || ['__proto__', 'prototype', 'constructor'].includes(value) || MARKUP_ATTRIBUTES.has(value.toLowerCase())) {
     throw new TypeError(`Invalid VX DOM property '${value}'.`);
   }
 }

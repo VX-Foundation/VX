@@ -224,3 +224,88 @@ test('parses the final Phase 11 component contract', () => {
     expect(view.children[0].forwardTarget).toBe(true);
   }
 });
+
+test('parses colocated page metadata expressions', () => {
+  const { ast, diagnostics } = parse(`#script
+  prop product: Any
+#end script
+#meta
+  title: product.name
+  description: "Product details"
+  index: true
+#end meta
+#view
+  Title(product.name)
+#end view`, 'product.vx');
+
+  expect(diagnostics).toHaveLength(0);
+  const meta = ast.blocks.find((block) => block.kind === 'MetaBlock');
+  expect(meta?.kind).toBe('MetaBlock');
+  if (meta?.kind === 'MetaBlock') {
+    expect(meta.entries.map((entry) => [entry.name, entry.expression.text])).toEqual([
+      ['title', 'product.name'],
+      ['description', '"Product details"'],
+      ['index', 'true']
+    ]);
+  }
+});
+
+test('parses a component render fragment cache policy', () => {
+  const { ast, diagnostics } = parse(`#script
+  prop slug: String
+  cache fragment {
+    strategy: swr
+    scope: public
+    delivery: stream
+    fresh: 30s
+    stale: 5m
+    staleIfError: 1h
+    tags: ["catalog", "products"]
+  }
+#end script
+#view
+  Text(slug)
+#end view`, 'cached-fragment.vx');
+
+  expect(diagnostics).toHaveLength(0);
+  const script = ast.blocks.find((block) => block.kind === 'ScriptBlock');
+  expect(script?.kind).toBe('ScriptBlock');
+  if (script?.kind !== 'ScriptBlock') return;
+  const declaration = script.statements.find((statement) => statement.kind === 'CacheDeclaration');
+  expect(declaration?.kind).toBe('CacheDeclaration');
+  if (declaration?.kind !== 'CacheDeclaration') return;
+  expect(declaration.target).toBe('fragment');
+  expect(declaration.side).toBe('server');
+  expect(declaration.entries.map((entry) => [entry.name, entry.expression.text])).toEqual([
+    ['strategy', 'swr'],
+    ['scope', 'public'],
+    ['delivery', 'stream'],
+    ['fresh', '30s'],
+    ['stale', '5m'],
+    ['staleIfError', '1h'],
+    ['tags', '["catalog", "products"]']
+  ]);
+});
+
+test('rejects cache fragment modifiers and unknown cache targets', () => {
+  const modified = parse(`#script
+  server cache fragment {
+    strategy: ttl
+    fresh: 30s
+  }
+#end script
+#view
+  View {}
+#end view`, 'modified-cache-fragment.vx');
+  expect(modified.diagnostics.some((diagnostic) => diagnostic.message.includes('already server-owned'))).toBe(true);
+
+  const unknown = parse(`#script
+  cache route {
+    strategy: ttl
+  }
+#end script
+#view
+  View {}
+#end view`, 'unknown-cache-target.vx');
+  expect(unknown.diagnostics.some((diagnostic) => diagnostic.message.includes("Unknown cache target 'route'"))).toBe(true);
+});

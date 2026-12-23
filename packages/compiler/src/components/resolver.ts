@@ -6,20 +6,33 @@
 import type {
   ComponentModuleIR,
   ComponentProjectResult,
+  ExternalComponentDescriptor,
   Diagnostic,
   ImportDeclaration,
   ProgramNode,
   ResolvedComponentImport,
   SourceSpan,
+  ViewNode,
   ViewBlockNode
 } from '@vx-foundation/types';
 import { parse } from '@vx-foundation/language';
+import { hashContent } from '@vx-foundation/shared';
 import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, extname, isAbsolute, relative, resolve, sep } from 'node:path';
 
 import { verifyFileIntegrity } from '../package/manifest.js';
-import { extractComponentContract, findScriptBlock } from './contract.js';
+import { extractComponentContract, findScriptBlock, findViewBlock } from './contract.js';
+import { COMPOSITE_WIDGET_SOURCES, WIDGET_REGISTRY } from '../visual/primitives.js';
+import { SERVER_MODULE_EXTENSIONS } from './server-module.js';
 import { resolveVXPackageImport } from './package-resolver.js';
+import { loadTSConfigPathAliases, resolveTypeScriptPathAlias, type TypeScriptPathAlias } from '../typecheck/tsconfig-loader.js';
+import { discoverExternalFrameworkSourceOwnership } from './external-source-ownership.js';
+import {
+  externalFrameworkImportDiagnostic,
+  externalSourceOwnedBy,
+  type ExternalFrameworkDiagnosticHint,
+  type ExternalFrameworkSourceOwnership
+} from './external-source-contract.js';
 
 export interface ResolveComponentProjectOptions {
   rootDir: string;
@@ -27,6 +40,8 @@ export interface ResolveComponentProjectOptions {
   maxModules?: number;
   maxDepth?: number;
   maxFileBytes?: number;
+  /** Product-level hints used only to enrich external-framework diagnostics. */
+  externalFrameworkDiagnosticHints?: readonly ExternalFrameworkDiagnosticHint[];
 }
 
 const DEFAULT_MAX_MODULES = 512;
@@ -64,14 +79,29 @@ export function resolveComponentProject(
   const maxModules = options.maxModules ?? DEFAULT_MAX_MODULES;
   const maxDepth = options.maxDepth ?? DEFAULT_MAX_DEPTH;
   const maxFileBytes = options.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES;
-  const frameworkVersion = options.frameworkVersion ?? '0.0.0';
+  const frameworkVersion = options.frameworkVersion ?? '0.2.0';
+  const ownershipResolution = discoverExternalFrameworkSourceOwnership(rootDir, frameworkVersion);
+  for (const diagnostic of ownershipResolution.diagnostics) {
+    diagnostics.push({
+      code: diagnostic.code,
+      severity: 'error',
+      message: diagnostic.message,
+      span: emptySpan(entry),
+      ...(diagnostic.suggestion ? { suggestion: diagnostic.suggestion } : {}),
+      ...(diagnostic.notes ? { notes: [...diagnostic.notes] } : {})
+    });
+  }
+  if (diagnostics.some((diagnostic) => diagnostic.severity === 'error')) return { diagnostics };
+  const externalFrameworkSourceOwnership = ownershipResolution.ownership;
   const integrityByPath = new Map<string, string>();
+  const pathAliases = loadTSConfigPathAliases(rootDir);
 
   const load = (
     filePath: string,
     depth: number,
     importSpan?: SourceSpan,
-    boundary: string = rootDir
+    boundary: string = rootDir,
+    widgetName?: string
   ): ComponentModuleIR | undefined => {
     if (depth > maxDepth) {
       diagnostics.push(error('VX_COMPONENT_MAX_DEPTH', `Component import depth exceeds the configured limit of ${maxDepth}.`, importSpan ?? emptySpan(filePath)));
@@ -95,11 +125,16 @@ export function resolveComponentProject(
       return undefined;
     }
 
-    const source = readSource(filePath, maxFileBytes, diagnostics, importSpan, integrityByPath.get(filePath));
+    const source = widgetName === undefined
+      ? readSource(filePath, maxFileBytes, diagnostics, importSpan, integrityByPath.get(filePath))
+      : COMPOSITE_WIDGET_SOURCES[widgetName];
     if (source === undefined) return undefined;
     const parsed = parse(source, filePath);
     diagnostics.push(...parsed.diagnostics);
-    const contract = extractComponentContract(parsed.ast);
+    const callProperty = widgetName === undefined ? undefined : (WIDGET_REGISTRY as Readonly<Record<string, { callProperty: string | null }>>)[widgetName]?.callProperty;
+    const contract = callProperty
+      ? { ...extractComponentContract(parsed.ast), callProperty }
+      : extractComponentContract(parsed.ast);
     const module: ComponentModuleIR = {
       id: contract.id,
       filePath,
@@ -118,14 +153,52 @@ export function resolveComponentProject(
         declaration,
         boundary,
         frameworkVersion,
+        externalFrameworkSourceOwnership,
+        options.externalFrameworkDiagnosticHints ?? [],
+        pathAliases,
         integrityByPath,
         diagnostics
       );
       if (!target) continue;
+      if (target.kind === 'external') {
+        const resolvedImport = validateExternalImportBindings(declaration, target.descriptor, diagnostics);
+        if (resolvedImport) module.imports.push(resolvedImport);
+        continue;
+      }
+      if (target.kind === 'server-module') {
+        (module.serverImports ??= []).push({
+          source: declaration.source,
+          resolvedPath: target.filePath,
+          ...(declaration.defaultImport ? { defaultImport: declaration.defaultImport } : {}),
+          bindings: declaration.specifiers.map((specifier) => ({ local: specifier.local, imported: specifier.imported })),
+          span: declaration.span
+        });
+        continue;
+      }
       const importedModule = load(target.filePath, depth + 1, declaration.span, target.boundary);
       if (!importedModule) continue;
       const resolvedImport = validateImportBindings(declaration, importedModule, diagnostics);
       if (resolvedImport) module.imports.push(resolvedImport);
+    }
+
+    // A built-in widget with an internal structure is a component the author never has to import.
+    // An explicit import of the same name wins, and inside its own source the name is the native element.
+    const declaredNames = new Set(importDeclarations(parsed.ast).flatMap((declaration) => [
+      ...(declaration.defaultImport ? [declaration.defaultImport] : []),
+      ...declaration.specifiers.map((specifier) => specifier.local)
+    ]));
+    for (const [name, span] of compositeWidgetUses(parsed.ast)) {
+      if (name === widgetName || declaredNames.has(name)) continue;
+      const widgetModule = load(compositeWidgetFilePath(name), depth + 1, span, rootDir, name);
+      if (!widgetModule) continue;
+      module.imports.push({
+        source: `@vx-foundation/widgets/${name}`,
+        resolvedPath: widgetModule.filePath,
+        moduleId: widgetModule.id,
+        moduleKind: 'component',
+        bindings: [{ local: name, imported: 'default' }],
+        span
+      });
     }
 
     visiting.pop();
@@ -140,6 +213,36 @@ export function resolveComponentProject(
     project: { rootDir, entryId: entryModule.id, modules, order },
     diagnostics
   };
+}
+
+/** Stable identity of a built-in widget component. It is not a file: the source ships inside the compiler. */
+export function compositeWidgetFilePath(name: string): string {
+  return `@vx-foundation/widgets/primitives/${name}.vx`;
+}
+
+export function isCompositeWidgetFilePath(filePath: string): boolean {
+  return filePath.startsWith('@vx-foundation/widgets/primitives/');
+}
+
+function compositeWidgetUses(program: ProgramNode): Map<string, SourceSpan> {
+  const uses = new Map<string, SourceSpan>();
+  const walk = (node: ViewNode): void => {
+    if (node.kind === 'Widget') {
+      if (Object.hasOwn(COMPOSITE_WIDGET_SOURCES, node.tagName) && !uses.has(node.tagName)) uses.set(node.tagName, node.span);
+      node.children.forEach(walk);
+      node.contentRegions.forEach((region) => region.children.forEach(walk));
+    } else if (node.kind === 'IfBlock') {
+      node.branches.forEach((branch) => branch.children.forEach(walk));
+    } else if (node.kind === 'WhenBlock') {
+      node.branches.forEach((branch) => branch.children.forEach(walk));
+      node.fallback?.forEach(walk);
+    } else if (node.kind === 'KeyedCollection') {
+      node.children.forEach(walk);
+      node.fallbacks.forEach((fallback) => fallback.children.forEach(walk));
+    }
+  };
+  findViewBlock(program)?.children.forEach(walk);
+  return uses;
 }
 
 function importDeclarations(program: ProgramNode): ImportDeclaration[] {
@@ -239,9 +342,38 @@ function validateImportBindings(
   };
 }
 
-interface ResolvedImportTarget {
+interface ResolvedVXImportTarget {
+  kind: 'vx';
   filePath: string;
   boundary: string;
+}
+
+interface ResolvedExternalImportTarget {
+  kind: 'external';
+  descriptor: ExternalComponentDescriptor;
+}
+
+interface ResolvedServerModuleTarget {
+  kind: 'server-module';
+  filePath: string;
+}
+
+type ResolvedImportTarget = ResolvedVXImportTarget | ResolvedExternalImportTarget | ResolvedServerModuleTarget;
+
+/** An ordinary module of the project, inside the project boundary, that only server declarations may use. */
+function canonicalServerModule(candidate: string, boundary: string, span: SourceSpan, diagnostics: Diagnostic[]): string | undefined {
+  try {
+    const real = realpathSync(candidate);
+    if (!statSync(real).isFile()) throw new Error('resolved path is not a file');
+    if (!isWithin(boundary, real)) {
+      diagnostics.push(error('VX_COMPONENT_BOUNDARY_ESCAPE', `Import resolves outside the module boundary: '${real}'.`, span));
+      return undefined;
+    }
+    return real;
+  } catch (cause) {
+    diagnostics.push(error('VX_SERVER_MODULE_RESOLUTION', `Unable to resolve server module '${candidate}': ${message(cause)}.`, span));
+    return undefined;
+  }
 }
 
 function resolveImportTarget(
@@ -249,6 +381,9 @@ function resolveImportTarget(
   declaration: ImportDeclaration,
   boundary: string,
   frameworkVersion: string,
+  externalFrameworkSourceOwnership: ExternalFrameworkSourceOwnership | undefined,
+  externalFrameworkDiagnosticHints: readonly ExternalFrameworkDiagnosticHint[],
+  pathAliases: readonly TypeScriptPathAlias[],
   integrityByPath: Map<string, string>,
   diagnostics: Diagnostic[]
 ): ResolvedImportTarget | undefined {
@@ -264,8 +399,50 @@ function resolveImportTarget(
 
   if (specifier.startsWith('.')) {
     const candidate = resolve(dirname(importerPath), specifier);
+    if (externalSourceOwnedBy(candidate, externalFrameworkSourceOwnership)) {
+      const external = canonicalExternalFile(candidate, boundary, declaration, externalFrameworkSourceOwnership!, diagnostics);
+      return external ? { kind: 'external', descriptor: external } : undefined;
+    }
+    if (SERVER_MODULE_EXTENSIONS.has(extname(candidate).toLowerCase())) {
+      const serverModule = canonicalServerModule(candidate, boundary, declaration.span, diagnostics);
+      return serverModule ? { kind: 'server-module', filePath: serverModule } : undefined;
+    }
+    if (extname(candidate).toLowerCase() !== '.vx') {
+      diagnostics.push(externalFrameworkNotEnabled(candidate, declaration.span, externalFrameworkSourceOwnership, externalFrameworkDiagnosticHints));
+      return undefined;
+    }
     const filePath = canonicalVXFile(candidate, boundary, declaration.span, diagnostics, 'module boundary');
-    return filePath ? { filePath, boundary } : undefined;
+    return filePath ? { kind: 'vx', filePath, boundary } : undefined;
+  }
+
+  const aliasTargets = resolveTypeScriptPathAlias(specifier, pathAliases);
+  if (aliasTargets) {
+    let externalCandidate: string | undefined;
+    for (const candidate of aliasTargets) {
+      if (externalSourceOwnedBy(candidate, externalFrameworkSourceOwnership)) {
+        const external = canonicalExternalFile(candidate, boundary, declaration, externalFrameworkSourceOwnership!, diagnostics, false);
+        if (external) return { kind: 'external', descriptor: external };
+      } else if (SERVER_MODULE_EXTENSIONS.has(extname(candidate).toLowerCase())) {
+        try {
+          if (statSync(candidate).isFile()) {
+            const serverModule = canonicalServerModule(candidate, boundary, declaration.span, diagnostics);
+            return serverModule ? { kind: 'server-module', filePath: serverModule } : undefined;
+          }
+        } catch { /* not this alias target */ }
+        externalCandidate ??= candidate;
+      } else if (extname(candidate) && extname(candidate).toLowerCase() !== '.vx') {
+        externalCandidate ??= candidate;
+      }
+      const filePath = resolveAliasVXFile(candidate, boundary);
+      if (filePath) return { kind: 'vx', filePath, boundary };
+    }
+    if (externalCandidate) diagnostics.push(externalFrameworkNotEnabled(externalCandidate, declaration.span, externalFrameworkSourceOwnership, externalFrameworkDiagnosticHints));
+    else diagnostics.push(error(
+      'VX_COMPONENT_ALIAS_RESOLUTION',
+      `TypeScript path alias '${specifier}' did not resolve to a readable VX module or a source owned by the enabled external framework adapter.`,
+      declaration.span
+    ));
+    return undefined;
   }
 
   const resolvedPackage = resolveVXPackageImport(
@@ -277,7 +454,113 @@ function resolveImportTarget(
   );
   if (!resolvedPackage) return undefined;
   for (const [filePath, expected] of resolvedPackage.integrity) integrityByPath.set(filePath, expected);
-  return { filePath: resolvedPackage.filePath, boundary: resolvedPackage.boundary };
+  return { kind: 'vx', filePath: resolvedPackage.filePath, boundary: resolvedPackage.boundary };
+}
+
+function validateExternalImportBindings(
+  declaration: ImportDeclaration,
+  descriptor: ExternalComponentDescriptor,
+  diagnostics: Diagnostic[]
+): ResolvedComponentImport | undefined {
+  if (!declaration.defaultImport) {
+    diagnostics.push(error(
+      'VX_EXTERNAL_DEFAULT_IMPORT_REQUIRED',
+      `External ${descriptor.framework} component '${declaration.source}' requires a default import.`,
+      declaration.span
+    ));
+    return undefined;
+  }
+  if (declaration.specifiers.length > 0) {
+    diagnostics.push(error(
+      'VX_EXTERNAL_NAMED_IMPORT_UNSUPPORTED',
+      `External component '${declaration.source}' cannot expose named imports through the VX component graph. Import framework utilities from a native TypeScript module instead.`,
+      declaration.span
+    ));
+    return undefined;
+  }
+  return {
+    source: declaration.source,
+    resolvedPath: descriptor.resolvedPath,
+    moduleId: descriptor.id,
+    moduleKind: 'interop',
+    bindings: [{ local: declaration.defaultImport, imported: 'default' }],
+    external: descriptor,
+    span: declaration.span
+  };
+}
+
+function canonicalExternalFile(
+  candidate: string,
+  boundary: string,
+  declaration: ImportDeclaration,
+  ownership: ExternalFrameworkSourceOwnership,
+  diagnostics: Diagnostic[],
+  reportFailure = true
+): ExternalComponentDescriptor | undefined {
+  try {
+    const real = realpathSync(candidate);
+    if (!isWithin(boundary, real)) {
+      if (reportFailure) diagnostics.push(error('VX_COMPONENT_BOUNDARY_ESCAPE', `External import resolves outside the module boundary: '${real}'.`, declaration.span));
+      return undefined;
+    }
+    if (!statSync(real).isFile()) throw new Error('resolved path is not a regular file');
+    if (!externalSourceOwnedBy(real, ownership)) throw new Error(`resolved extension is not owned by adapter '${ownership.adapterId}'`);
+    return Object.freeze({
+      id: `vx:external:${hashContent(real, 20)}`,
+      framework: ownership.adapterId,
+      source: declaration.source,
+      resolvedPath: real,
+      exportName: 'default' as const
+    });
+  } catch (cause) {
+    if (reportFailure) diagnostics.push(error('VX_EXTERNAL_RESOLUTION', `Unable to resolve external component '${declaration.source}' for adapter '${ownership.adapterId}': ${message(cause)}.`, declaration.span));
+    return undefined;
+  }
+}
+
+function externalFrameworkNotEnabled(
+  candidate: string,
+  span: SourceSpan,
+  ownership: ExternalFrameworkSourceOwnership | undefined,
+  hints: readonly ExternalFrameworkDiagnosticHint[]
+): Diagnostic {
+  let diagnostic: ReturnType<typeof externalFrameworkImportDiagnostic>;
+  try {
+    diagnostic = externalFrameworkImportDiagnostic(candidate, ownership, hints);
+  } catch (cause) {
+    return {
+      code: 'VX_EXTERNAL_DIAGNOSTIC_HINTS_INVALID',
+      severity: 'error',
+      message: message(cause),
+      span,
+      suggestion: 'Fix the host-provided external framework diagnostic hint catalog before compiling.'
+    };
+  }
+  return {
+    code: diagnostic.code,
+    severity: 'error',
+    message: diagnostic.message,
+    span,
+    ...(diagnostic.suggestion ? { suggestion: diagnostic.suggestion } : {}),
+    ...(diagnostic.notes ? { notes: [...diagnostic.notes] } : {})
+  };
+}
+
+function resolveAliasVXFile(
+  candidate: string,
+  boundary: string
+): string | undefined {
+  const candidates = extname(candidate) ? [candidate] : [candidate, `${candidate}.vx`, resolve(candidate, 'index.vx')];
+  for (const target of candidates) {
+    try {
+      const real = realpathSync(target);
+      if (!isWithin(boundary, real) || !statSync(real).isFile() || extname(real).toLowerCase() !== '.vx') continue;
+      return real;
+    } catch {
+      // Try the next TypeScript-compatible VX candidate.
+    }
+  }
+  return undefined;
 }
 
 function readSource(
@@ -314,7 +597,7 @@ function readSource(
   }
 }
 
-const SUPPORTED_INTEROP_EXTENSIONS = new Set(['.vx', '.tsx', '.jsx', '.vue', '.svelte']);
+const SUPPORTED_COMPONENT_EXTENSIONS = new Set(['.vx']);
 
 function canonicalVXFile(
   candidate: string,
@@ -324,8 +607,12 @@ function canonicalVXFile(
   boundaryLabel: string
 ): string | undefined {
   const ext = extname(candidate).toLowerCase();
-  if (!SUPPORTED_INTEROP_EXTENSIONS.has(ext)) {
-    diagnostics.push(error('VX_COMPONENT_EXTENSION', `VX imports must resolve to a supported component file (.vx, .tsx, .jsx, .vue, .svelte): '${candidate}'.`, span));
+  if (!SUPPORTED_COMPONENT_EXTENSIONS.has(ext)) {
+    diagnostics.push(error(
+      'VX_COMPONENT_EXTENSION',
+      `VX component imports must resolve to .vx or to a source extension owned by the enabled external framework adapter: '${candidate}'.`,
+      span
+    ));
     return undefined;
   }
   try {

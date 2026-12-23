@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const read = (p) => readFileSync(p, 'utf8');
+const sandbox = read('packages/plugins/src/sandbox.ts');
+const loader = read('packages/plugins/src/sandbox-loader.ts');
+const source = read('packages/plugins/src/source-integrity.ts');
+const processSource = read('packages/plugins/src/sandbox-process.ts');
+const tests = read('packages/plugins/test/plugins.test.ts');
+for (const token of ['VX_PLUGIN_IPC_CALL_ID_INVALID','VX_PLUGIN_MEDIATED_REQUEST_BUDGET','VX_PLUGIN_CACHE_INVALID','O_NOFOLLOW',"flag: 'wx'",'renameSync(temporary, path)','integrityControlDirectory','VX_PLUGIN_INTEGRITY_MANIFEST']) assert.ok(sandbox.includes(token), `sandbox missing ${token}`);
+for (const token of ['blocked import of internal VX module','VX_PLUGIN_SOURCE_CHANGED_AFTER_SNAPSHOT','blocked unpinned module','moduleDigests']) assert.ok(loader.includes(token), `loader missing ${token}`);
+for (const token of ['snapshotImportableModuleDigests','50_000','512 * 1024 * 1024','moduleDigests']) assert.ok(source.includes(token), `source snapshot missing ${token}`);
+assert.ok(processSource.includes('mediatedRequestsInActiveCall'), 'child process request amplification budget missing');
+for (const phrase of ['blocks plugins from importing VX sandbox internals','caps mediated API request amplification per host call','rejects a plugin module swapped after the parent integrity snapshot','fails closed on corrupted persistent plugin cache instead of treating it as a miss']) assert.ok(tests.includes(phrase), `adversarial test missing: ${phrase}`);
+assert.ok(!loader.includes('[internalRoot, ...parsed]'), 'internal VX root must not be merged into plugin allowed roots');
+console.log('VX P1-G.1 plugin sandbox adversarial contract verified: internal trust-domain isolation, source pinning, IPC budgets and fail-closed cache protections are present.');

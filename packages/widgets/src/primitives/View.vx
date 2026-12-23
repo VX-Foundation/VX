@@ -25,4 +25,6 @@
   prop click: Optional<Event<Void>>
   prop mouseEnter: Optional<Event<Void>>
   prop mouseLeave: Optional<Event<Void>>
+  prop keyDown: Optional<Event<String>>
+  prop keyUp: Optional<Event<String>>
 #end script

@@ -28,6 +28,7 @@ export function collectSourceFiles(root, policy, { requireDeclaredTopLevel = tru
       continue;
     }
     if (entry.isDirectory()) {
+      if (isExcluded(entry.name, policy)) continue;
       if (!policy.includeDirectories.has(entry.name)) undeclared.push(`${entry.name}/`);
       else visit(resolve(root, entry.name), entry.name, output, policy);
       continue;

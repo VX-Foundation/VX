@@ -1,0 +1,10 @@
+{
+  "name": "vx-svelte-example",
+  "private": true,
+  "dependencies": {
+    "@vx-foundation/core": "0.2.0",
+    "@vx-foundation/runtime": "0.2.0",
+    "@vx-foundation/svelte": "0.2.0"
+  },
+  "note": "The application declares only the official VX Svelte integration; Svelte runtime/compiler/Vite tooling are owned by @vx-foundation/svelte."
+}

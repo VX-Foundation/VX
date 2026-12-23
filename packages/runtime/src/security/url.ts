@@ -1,4 +1,4 @@
-const URL_ATTRIBUTES = new Set(['href', 'src', 'action', 'formaction', 'poster', 'cite', 'srcset', 'data']);
+const URL_ATTRIBUTES = new Set(['href', 'xlink:href', 'src', 'action', 'formaction', 'poster', 'cite', 'srcset', 'data', 'ping', 'background', 'manifest']);
 const EXECUTABLE_PROTOCOLS = new Set(['javascript:', 'vbscript:', 'file:']);
 const NETWORK_PROTOCOLS = new Set(['http:', 'https:']);
 const LINK_PROTOCOLS = new Set(['mailto:', 'tel:', 'sms:']);
@@ -56,18 +56,9 @@ function sanitizeSingleURL(source: string, context: URLSanitizationContext): str
 }
 
 function sanitizeSrcset(source: string, context: URLSanitizationContext): string | undefined {
-  const candidates = source.split(',');
   const safeCandidates: string[] = [];
 
-  for (const candidate of candidates) {
-    const trimmed = candidate.trim();
-    if (!trimmed) continue;
-
-    const parts = trimmed.split(/\s+/);
-    const url = parts[0];
-    if (!url) continue;
-    const descriptor = parts.slice(1).join(' ');
-
+  for (const { url, descriptor } of parseSrcsetCandidates(source)) {
     const safeUrl = sanitizeSingleURL(url, { ...context, attribute: 'src' });
     if (safeUrl) {
       safeCandidates.push(descriptor ? `${safeUrl} ${descriptor}` : safeUrl);
@@ -75,6 +66,38 @@ function sanitizeSrcset(source: string, context: URLSanitizationContext): string
   }
 
   return safeCandidates.length > 0 ? safeCandidates.join(', ') : undefined;
+}
+
+/**
+ * Splits a `srcset` the way browsers do. A comma only separates candidates after whitespace or at the end
+ * of an address: `image,w_200.jpg 1x` and `data:image/png;base64,AAAA 2x` are single addresses.
+ */
+function parseSrcsetCandidates(source: string): Array<{ url: string; descriptor: string }> {
+  const candidates: Array<{ url: string; descriptor: string }> = [];
+  let index = 0;
+  while (index < source.length) {
+    while (index < source.length && /[\s,]/.test(source[index]!)) index += 1;
+    if (index >= source.length) break;
+    const urlStart = index;
+    while (index < source.length && !/\s/.test(source[index]!)) index += 1;
+    let url = source.slice(urlStart, index);
+    if (url.endsWith(',')) {
+      url = url.replace(/,+$/, '');
+      if (url) candidates.push({ url, descriptor: '' });
+      continue;
+    }
+    const descriptorStart = index;
+    let depth = 0;
+    while (index < source.length) {
+      const character = source[index]!;
+      if (character === '(') depth += 1;
+      else if (character === ')' && depth > 0) depth -= 1;
+      else if (character === ',' && depth === 0) break;
+      index += 1;
+    }
+    candidates.push({ url, descriptor: source.slice(descriptorStart, index).trim().replace(/\s+/g, ' ') });
+  }
+  return candidates;
 }
 
 export function isURLAttribute(name: string): boolean {

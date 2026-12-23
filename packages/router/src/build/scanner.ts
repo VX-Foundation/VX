@@ -19,8 +19,7 @@ function getNodePath(): NodePath | null {
         const pathMod = process.getBuiltinModule('node:path');
         if (pathMod) return pathMod as unknown as NodePath;
       }
-      const fn = new Function('m', 'try { return typeof require !== "undefined" ? require(m) : (typeof process !== "undefined" && process.mainModule ? process.mainModule.require(m) : null); } catch { return null; }');
-      return (fn('node:path') ?? fn('path')) as NodePath | null;
+      return null;
     }
     return null;
   } catch {
@@ -56,7 +55,7 @@ import type {
   RoutePolicy,
   RouteRecord
 } from '../types.js';
-import { DEFAULT_ROUTE_POLICY, mergeRoutePolicy, readRouteConfig } from './config.js';
+import { DEFAULT_ROUTE_POLICY, mergeMetadata, mergeRoutePolicy, readRouteConfig } from './config.js';
 import { compareRouteSpecificity } from './segments.js';
 import {
   analyzeLayout,
@@ -81,6 +80,15 @@ import {
   type ModuleData
 } from './scanner-analysis.js';
 
+import {
+  bindSlotsAndInterceptionsToRoutes,
+  extractSlotName,
+  parseInterceptPrefix,
+  type DiscoveredInterceptEntry,
+  type DiscoveredSlotEntry
+} from './slots-interception.js';
+import type { RouteInterceptionConvention } from '../types.js';
+
 export interface RouteDef {
   path: string;
   componentPath: string;
@@ -103,6 +111,8 @@ export interface ScannerOptions {
   fsModule?: Partial<ScannerFileSystem>;
   maxRoutes?: number;
   maxDepth?: number;
+  /** Treat convention-owned pages as static when the consuming build targets static output. */
+  staticOutput?: boolean;
 }
 
 interface WalkContext {
@@ -153,8 +163,12 @@ export function buildApplicationGraph(options: ScannerOptions): ApplicationGraph
   const layoutDataCache = new Map<string, ModuleData>();
   const validatedUtilityModules = new Set<string>();
   const visitedDirectories = new Set<string>();
+  const slotEntries: DiscoveredSlotEntry[] = [];
+  const interceptEntries: DiscoveredInterceptEntry[] = [];
 
-  walkDirectory(pagesDir, { routeParts: [], layouts: [], loaders: [], middleware: [], boundaries: {}, policy: DEFAULT_ROUTE_POLICY, depth: 0 });
+  const initialPolicy = options.staticOutput ? mergeRoutePolicy(DEFAULT_ROUTE_POLICY, { render: 'static' }) : DEFAULT_ROUTE_POLICY;
+  walkDirectory(pagesDir, { routeParts: [], layouts: [], loaders: [], middleware: [], boundaries: {}, policy: initialPolicy, depth: 0 });
+  bindSlotsAndInterceptionsToRoutes(routes, slotEntries, interceptEntries, diagnostics);
   detectRouteConflicts(routes, diagnostics);
   detectEndpointConflicts(endpoints, diagnostics);
   detectRouteNameConflicts(routes, diagnostics);
@@ -239,6 +253,12 @@ export function buildApplicationGraph(options: ScannerOptions): ApplicationGraph
       if (extensions.has(extension) && !RESERVED_VX_NAMES.has(name)) {
         const base = path.basename(name, extension);
         if (base.startsWith('_') || base.startsWith('+')) continue;
+        const interceptFile = parseInterceptPrefix(base);
+        if (interceptFile) {
+          const remParts = interceptFile.remainder === 'index' || interceptFile.remainder === 'page' ? [] : [interceptFile.remainder];
+          addInterceptFile(fullPath, interceptFile.convention, parent.routeParts, remParts, undefined, undefined);
+          continue;
+        }
         pageBases.add(base);
         addPage(fullPath, base, policy, layouts, loaders, middleware, boundaries, parent.routeParts, nameSet, directory);
         continue;
@@ -246,9 +266,9 @@ export function buildApplicationGraph(options: ScannerOptions): ApplicationGraph
 
       const endpointMatch = name.match(ENDPOINT_PATTERN);
       if (endpointMatch) {
-        addEndpoint(fullPath, endpointMatch[1]!, parent.routeParts, middleware);
+        addEndpoint(fullPath, endpointMatch[1]!, parent.routeParts, middleware, policy, layouts);
       } else if (DIRECTORY_ENDPOINTS.has(name)) {
-        addEndpoint(fullPath, 'index', parent.routeParts, middleware);
+        addEndpoint(fullPath, 'index', parent.routeParts, middleware, policy, layouts);
       }
     }
 
@@ -259,9 +279,135 @@ export function buildApplicationGraph(options: ScannerOptions): ApplicationGraph
       let stat: fs.Stats;
       try { stat = fileSystem.statSync(fullPath) as fs.Stats; } catch { continue; }
       if (!stat.isDirectory() || name.startsWith('.') || name.startsWith('_')) continue;
+      const slotName = extractSlotName(name);
+      if (slotName) {
+        if (layouts.length === 0) {
+          diagnostics.push({
+            code: 'VX_ROUTE_SLOT_REQUIRES_LAYOUT',
+            severity: 'error',
+            message: `Parallel route slot '@${slotName}' requires an enclosing route layout.`,
+            filePath: fullPath,
+            suggestion: 'Create a _layout.vx in the same directory or an ancestor directory.'
+          });
+          continue;
+        }
+        walkSlotDirectory(fullPath, slotName, layouts.length - 1, layouts[layouts.length - 1], parent.routeParts, [], parent.depth + 1);
+        continue;
+      }
+      const interceptDir = parseInterceptPrefix(name);
+      if (interceptDir) {
+        walkInterceptDirectory(fullPath, interceptDir.convention, parent.routeParts, [interceptDir.remainder], undefined, undefined, parent.depth + 1);
+        continue;
+      }
       const routeParts = isRouteGroup(name) ? parent.routeParts : [...parent.routeParts, name];
       walkDirectory(fullPath, { routeParts, layouts, loaders, middleware, boundaries, policy, depth: parent.depth + 1 });
     }
+  }
+
+  function walkSlotDirectory(
+    directory: string,
+    slotName: string,
+    layoutIndex: number,
+    layoutFilePath: string | undefined,
+    ownerRouteParts: readonly string[],
+    relativeParts: readonly string[],
+    depth: number
+  ): void {
+    if (depth > maxDepth) return;
+    let names: string[];
+    try { names = (fileSystem.readdirSync(directory) as Array<string | Buffer>).map(String).sort(); } catch { return; }
+    for (const name of names) {
+      const fullPath = joinPath(directory, name);
+      let stat: fs.Stats;
+      try { stat = fileSystem.statSync(fullPath) as fs.Stats; } catch { continue; }
+      if (stat.isFile()) {
+        const ext = path.extname(name);
+        if (!extensions.has(ext)) continue;
+        const base = path.basename(name, ext);
+        const isDefault = base === '_default' || base === 'default' || base === '+default';
+        if (!isDefault && (base.startsWith('_') || base.startsWith('+'))) continue;
+        const interceptFile = !isDefault ? parseInterceptPrefix(base) : undefined;
+        if (interceptFile) {
+          const rem = interceptFile.remainder === 'index' || interceptFile.remainder === 'page' ? [] : [interceptFile.remainder];
+          addInterceptFile(fullPath, interceptFile.convention, [...ownerRouteParts, ...relativeParts], rem, slotName, layoutIndex);
+          continue;
+        }
+        const entryRelative = isDefault || base === 'index' || base === 'page' ? relativeParts : [...relativeParts, base];
+        const source = readSource(fullPath, fileSystem, diagnostics);
+        const moduleData = source === undefined ? emptyData() : analyzeVXModule(fullPath, source, [], true, diagnostics);
+        slotEntries.push({
+          slotName,
+          layoutIndex,
+          ...(layoutFilePath ? { layoutFilePath } : {}),
+          ownerRouteParts,
+          relativeParts: entryRelative,
+          filePath: fullPath,
+          isDefault,
+          queries: moduleData.queries,
+          actions: moduleData.actions
+        });
+      } else if (stat.isDirectory() && !name.startsWith('.') && !name.startsWith('_')) {
+        const interceptDir = parseInterceptPrefix(name);
+        if (interceptDir) {
+          walkInterceptDirectory(fullPath, interceptDir.convention, [...ownerRouteParts, ...relativeParts], [interceptDir.remainder], slotName, layoutIndex, depth + 1);
+          continue;
+        }
+        const nextRelative = isRouteGroup(name) ? relativeParts : [...relativeParts, name];
+        walkSlotDirectory(fullPath, slotName, layoutIndex, layoutFilePath, ownerRouteParts, nextRelative, depth + 1);
+      }
+    }
+  }
+
+  function walkInterceptDirectory(
+    directory: string,
+    convention: RouteInterceptionConvention,
+    sourceRouteParts: readonly string[],
+    interceptParts: readonly string[],
+    slotName: string | undefined,
+    layoutIndex: number | undefined,
+    depth: number
+  ): void {
+    if (depth > maxDepth) return;
+    let names: string[];
+    try { names = (fileSystem.readdirSync(directory) as Array<string | Buffer>).map(String).sort(); } catch { return; }
+    for (const name of names) {
+      const fullPath = joinPath(directory, name);
+      let stat: fs.Stats;
+      try { stat = fileSystem.statSync(fullPath) as fs.Stats; } catch { continue; }
+      if (stat.isFile()) {
+        const ext = path.extname(name);
+        if (!extensions.has(ext) || RESERVED_VX_NAMES.has(name) && !PAGE_NAMES.has(name)) continue;
+        const base = path.basename(name, ext);
+        if (base.startsWith('_') || base.startsWith('+')) continue;
+        const nextIntercept = base === 'index' || base === 'page' ? interceptParts : [...interceptParts, base];
+        addInterceptFile(fullPath, convention, sourceRouteParts, nextIntercept, slotName, layoutIndex);
+      } else if (stat.isDirectory() && !name.startsWith('.') && !name.startsWith('_')) {
+        const nextIntercept = isRouteGroup(name) ? interceptParts : [...interceptParts, name];
+        walkInterceptDirectory(fullPath, convention, sourceRouteParts, nextIntercept, slotName, layoutIndex, depth + 1);
+      }
+    }
+  }
+
+  function addInterceptFile(
+    filePath: string,
+    convention: RouteInterceptionConvention,
+    sourceRouteParts: readonly string[],
+    interceptParts: readonly string[],
+    slotName: string | undefined,
+    layoutIndex: number | undefined
+  ): void {
+    const source = readSource(filePath, fileSystem, diagnostics);
+    const moduleData = source === undefined ? emptyData() : analyzeVXModule(filePath, source, [], true, diagnostics);
+    interceptEntries.push({
+      convention,
+      sourceRouteParts,
+      interceptParts,
+      filePath,
+      ...(slotName ? { slotName } : {}),
+      ...(layoutIndex !== undefined ? { layoutIndex } : {}),
+      queries: moduleData.queries,
+      actions: moduleData.actions
+    });
   }
 
   function addPage(
@@ -301,6 +447,14 @@ export function buildApplicationGraph(options: ScannerOptions): ApplicationGraph
     const pageData = source === undefined ? emptyData() : analyzeVXModule(filePath, source, parsed.parameters, false, diagnostics);
     const layoutData = layouts.map((layout) => analyzeLayout(layout, fileSystem, diagnostics, layoutDataCache));
     const data = mergeModuleData([...layoutData, pageData]);
+    // A rule declared in the page refines the inherited one field by field; it must not drop the rest of it
+    // (a page that only sets `redirectTo` still requires the sign-in its folder configuration asks for).
+    const effectiveAccess = data.access || policy.access ? { ...policy.access, ...data.access } : undefined;
+    const policyWithMetadata = {
+      ...policy,
+      metadata: mergeMetadata(policy.metadata, data.metadata),
+      ...(effectiveAccess ? { access: effectiveAccess } : {})
+    };
     validateRouteActionNames(data.actions, filePath, diagnostics);
     routes.push({
       id: routeId(parsed.path),
@@ -313,7 +467,7 @@ export function buildApplicationGraph(options: ScannerOptions): ApplicationGraph
       loaderPaths,
       middlewarePaths,
       boundaries: { ...boundaries },
-      policy,
+      policy: policyWithMetadata,
       queries: data.queries,
       actions: data.actions,
       forms: data.forms,
@@ -321,13 +475,17 @@ export function buildApplicationGraph(options: ScannerOptions): ApplicationGraph
     });
   }
 
-  function addEndpoint(filePath: string, base: string, parentParts: string[], middleware: RouteMiddlewareDeclaration[]): void {
+  function addEndpoint(filePath: string, base: string, parentParts: string[], middleware: RouteMiddlewareDeclaration[], policy: RoutePolicy, layouts: readonly string[]): void {
     if (!reserveGraphEntry(endpoints.length, maxRoutes, 'endpoints', filePath, diagnostics)) return;
     const routeParts = base === 'index' || base === '' ? parentParts : [...parentParts, base];
     const parsed = safeParsePath(routeParts, filePath, diagnostics);
     if (!parsed) return;
     const source = readSource(filePath, fileSystem, diagnostics) ?? '';
-    const methods = HTTP_METHODS.filter((method) => new RegExp(`\\bexport\\s+(?:async\\s+)?(?:function|const|let|var)\\s+${method}\\b`).test(source));
+    const methods = HTTP_METHODS.filter((method) =>
+      new RegExp(
+        `(?:\\bexport\\s+(?:async\\s+)?(?:function|const|let|var)\\s+${method}\\b|\\bexport\\s+(?:const|let|var)\\s*\\{[^}]*\\b${method}\\b[^}]*\\})`,
+      ).test(source)
+    );
     if (methods.length === 0) {
       diagnostics.push({
         code: 'VX_ROUTE_ENDPOINT_EMPTY', severity: 'error',
@@ -335,7 +493,10 @@ export function buildApplicationGraph(options: ScannerOptions): ApplicationGraph
         suggestion: `Export one or more of ${HTTP_METHODS.join(', ')}.`
       });
     }
-    endpoints.push({ id: `endpoint:${parsed.path}`, path: parsed.path, segments: parsed.segments, parameters: parsed.parameters, modulePath: filePath, middlewarePaths: [...middleware], methods, score: parsed.score });
+    // An endpoint is data of the same area as the pages beside it: the folder's sign-in, role and permission rule covers it too.
+    const layoutAccess = mergeModuleData(layouts.map((layout) => analyzeLayout(layout, fileSystem, diagnostics, layoutDataCache))).access;
+    const access = policy.access || layoutAccess ? { ...policy.access, ...layoutAccess } : undefined;
+    endpoints.push({ id: `endpoint:${parsed.path}`, path: parsed.path, segments: parsed.segments, parameters: parsed.parameters, modulePath: filePath, middlewarePaths: [...middleware], ...(access ? { access } : {}), methods, score: parsed.score });
   }
 
   function addRedirectOnlyRoutes(

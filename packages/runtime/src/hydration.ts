@@ -306,7 +306,7 @@ function captureInteractiveState(root: Node): InteractiveSnapshot {
   const elements = root instanceof Element ? [root, ...root.querySelectorAll('input,textarea,select,[contenteditable]')] : [...(root as ParentNode).querySelectorAll?.('input,textarea,select,[contenteditable]') ?? []];
   for (const element of elements) {
     if (!(element instanceof HTMLElement)) continue;
-    const key = element.dataset['vxSource'] ?? element.id ?? element.getAttribute('name');
+    const key = element.dataset['vxSource'] || element.id || element.getAttribute('name');
     if (!key) continue;
     if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) {
       values.set(key, {

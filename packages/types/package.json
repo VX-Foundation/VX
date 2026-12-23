@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/types",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -39,7 +39,7 @@
     "url": "git+https://github.com/VX-Foundation/vx.git",
     "directory": "packages/types"
   },
-  "homepage": "https://github.com/VX-Foundation/vx/tree/main/packages/types#readme",
+  "homepage": "https://vx.veellv.tech/packages/types",
   "bugs": {
     "url": "https://github.com/VX-Foundation/vx/issues"
   },

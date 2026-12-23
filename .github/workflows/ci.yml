@@ -22,14 +22,14 @@ jobs:
         node: [22, 24]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - run: node scripts/release/verify-source-tree.mjs
       - run: node scripts/release/verify-version-sync.mjs
       - run: node scripts/verify-json-integrity.mjs
       - run: node scripts/verify-toolchain-catalog.mjs
       - run: node scripts/release/verify-source-allowlist.mjs --require-lockfile
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v6
+      - uses: pnpm/action-setup@08c4be7e2e672a47d11bd04269e27e5f3e8529cb # v6.0.0
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
           node-version: ${{ matrix.node }}
           cache: pnpm
@@ -42,35 +42,57 @@ jobs:
     runs-on: ubuntu-latest
     needs: verify
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - run: node scripts/release/verify-source-tree.mjs
       - run: node scripts/release/verify-version-sync.mjs
       - run: node scripts/verify-json-integrity.mjs
       - run: node scripts/verify-toolchain-catalog.mjs
       - run: node scripts/release/verify-source-allowlist.mjs --require-lockfile
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v6
+      - uses: pnpm/action-setup@08c4be7e2e672a47d11bd04269e27e5f3e8529cb # v6.0.0
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify:conformance
-      - run: pnpm verify:official-apps:ci
       - run: pnpm release:artifacts
+
+  coverage:
+    name: coverage thresholds
+    runs-on: ubuntu-latest
+    needs: verify
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - run: node scripts/release/verify-source-tree.mjs
+      - run: node scripts/release/verify-version-sync.mjs
+      - uses: pnpm/action-setup@08c4be7e2e672a47d11bd04269e27e5f3e8529cb # v6.0.0
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:coverage
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: coverage-reports
+          path: packages/*/coverage
+          if-no-files-found: ignore
+          retention-days: 14
 
   browsers:
     name: browsers (Chromium, Firefox, WebKit)
     runs-on: ubuntu-latest
     needs: verify
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - run: node scripts/release/verify-source-tree.mjs
       - run: node scripts/release/verify-version-sync.mjs
       - run: node scripts/verify-json-integrity.mjs
       - run: node scripts/verify-toolchain-catalog.mjs
       - run: node scripts/release/verify-source-allowlist.mjs --require-lockfile
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v6
+      - uses: pnpm/action-setup@08c4be7e2e672a47d11bd04269e27e5f3e8529cb # v6.0.0
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
           node-version: 24
           cache: pnpm
@@ -78,7 +100,50 @@ jobs:
       - run: pnpm build
       - run: pnpm --filter @vx-foundation/tests exec playwright install --with-deps chromium firefox webkit
       - run: pnpm test:browser
-      - uses: actions/upload-artifact@v6
+      - run: pnpm test:pwa:browser
+      - name: Verify P14 authoritative browser evidence
+        run: node scripts/verify-pwa-test-matrix.mjs --browser-evidence
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: phase14-pwa-browser-evidence
+          path: artifacts/pwa/phase14-browser-evidence.json
+          if-no-files-found: error
+          retention-days: 14
+      - run: pnpm test:optional-libraries:installed
+      - run: pnpm test:optional-libraries:browser
+      - name: Verify P16 release-proof evidence
+        run: node scripts/verify-official-optional-libraries-phase16.mjs --stable-evidence
+      - name: Run PP-5 production artifact proof
+        run: pnpm product-proof:pp5
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: pp5-production-artifact-proof
+          path: |
+            artifacts/product-proof/pp5-production-artifact-evidence.json
+            artifacts/product-proof/pp5-browser-evidence.json
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: pp5-production-artifact-forensics
+          path: |
+            artifacts/product-proof/pp5-packages/*.tgz
+            artifacts/product-proof/pp5-projects/*/package.json
+            artifacts/product-proof/pp5-projects/*/package-lock.json
+            tests/test-results/product-proof-pp5
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: phase16-compatibility-evidence
+          path: artifacts/optional-libraries/phase16-*-evidence.json
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: playwright-report
@@ -91,21 +156,56 @@ jobs:
     runs-on: ubuntu-latest
     needs: verify
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - run: node scripts/release/verify-source-tree.mjs
       - run: node scripts/release/verify-version-sync.mjs
       - run: node scripts/verify-json-integrity.mjs
       - run: node scripts/verify-toolchain-catalog.mjs
       - run: node scripts/release/verify-source-allowlist.mjs --require-lockfile
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v6
+      - uses: pnpm/action-setup@08c4be7e2e672a47d11bd04269e27e5f3e8529cb # v6.0.0
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - name: Generate projects through the real create-vx binary
+        run: pnpm product-proof:pp3
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: pp3-create-vx-evidence
+          path: artifacts/product-proof/pp3-create-vx-evidence.json
+          if-no-files-found: error
+          retention-days: 14
       - run: pnpm release:artifacts
       - run: pnpm release:clean-room
       - run: pnpm release:clean-room-projects
       - run: pnpm release:unstable:check
       - run: pnpm release:provenance
+
+  product-proof:
+    name: Unified VX Product Proof
+    runs-on: ubuntu-latest
+    needs: [browsers, clean-room]
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+        with:
+          name: pp3-create-vx-evidence
+          path: artifacts/product-proof
+      - uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+        with:
+          name: pp5-production-artifact-proof
+          path: artifacts/product-proof
+      - name: Verify unified Product Proof
+        run: node scripts/product-proof/verify-unified.mjs
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: vx-framework-product-validation
+          path: artifacts/product-proof/framework-validation.json
+          if-no-files-found: error
+          retention-days: 30

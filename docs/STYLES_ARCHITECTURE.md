@@ -1,79 +1,80 @@
-# VX Framework: Dual-Mode Visual CSS Architecture
+# VX styling architecture
 
-The VX Framework provides a dual-mode styling architecture that balances extreme native performance with flexible web ecosystem integration.
+VX has a native compiler-owned styling system named **Visual** plus an explicit static-CSS boundary. The complete authoring manual lives under [`docs/visual/`](./visual/README.md) and is published in `apps/docs` at `/visual`.
 
----
+## Styling surfaces
 
-## 🏛️ Architecture Overview
+VX supports three intentional styling surfaces:
 
-```text
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                       VX DUAL-MODE STYLING PIPELINE                         │
-├─────────────────────────────────────────────┬───────────────────────────────┤
-│ 1. DEFAULT MODE: Compiler-Scoped            │ 2. OPT-IN MODE: Static CSS    │
-│    - mode: "compiler" (DEFAULT)             │    - mode: "static"           │
-│    - Maximum Direct DOM performance         │    - Activated via vx.config.ts │
-│    - Zero HTTP requests for .css files      │    - Extracts static .css     │
-│    - Compiler-owned visual lowering         │    - Custom CSS & Frameworks  │
-└─────────────────────────────────────────────┴───────────────────────────────┘
-```
+1. **Component-local Visual** — local `@role` declarations inside the component's `#view`.
+2. **Compiled Visual modules** — reusable `.vx` styling modules that contain only exported roles such as `export @card { ... }`. The `.visual.vx` suffix is a convention; the compiler classifies the module by its parsed contract. Consumers use named imports.
+3. **Static stylesheets** — global CSS files registered through `styles.files` in `vx.config.ts`.
 
----
-
-## 1. Default Mode: Native VX Compiler Performance (`mode: "compiler"`)
-
-### How It Works
-- **Enabled by Default**: Requires no additional configuration in `vx.config.ts`.
-- **Zero Static Stylesheets**: Visual role declarations (`@role`) in `.vx` files are compiled directly into lowering targets for the Direct DOM Reactive Engine.
-- **No Extra HTTP Requests**: The bundler **does not generate** extra static `.css` asset files for visual roles.
-
-### Key Benefits
-- **Zero FOUC (Flash of Unstyled Content)**: Styles are immediately applied upon DOM node creation.
-- **Extraordinary Performance**: Surgical node-level DOM updates without CSS tree comparison or diffing overhead.
-- **Instant Load Times**: Reduced network payload and immediate browser rendering.
-
----
-
-## 2. Opt-In Static Mode (`mode: "static"`)
-
-### How It Works
-- **Explicitly Activated in `vx.config.ts`**:
 ```ts
 import { defineConfig } from '@vx-foundation/core';
 
 export default defineConfig({
   styles: {
     mode: 'static',
-    files: ['src/styles/custom.css']
+    files: ['src/styles/fonts.css', 'src/styles/global.css']
   }
 });
 ```
-- **Build-Time Extraction**: During compilation and `vx build`, the visual compiler extracts all visual role declarations (`@role`) into static physical `.css` bundle files (`dist/assets/vx-[hash].css`).
-- **Static Asset Serving**: The SSR server injects the static stylesheet via a `<link rel="stylesheet">` tag in the initial HTML document.
 
-### Key Benefits
-- **Ecosystem Integration**: Allows importing custom `.css` files or third-party frameworks (Bootstrap, Tailwind v4, global utility classes).
-- **Fine-Grained `class:` Overriding**: Allows passing `class: "..."` attributes on widgets to selectively override target visual properties (e.g. background color or shadow) while preserving non-conflicting default widget styles (padding, corners, cursor, transition).
+`StyleMode` currently supports only `static`. Each configured file must remain inside the project root and resolve to a regular non-symlink file.
 
----
+## Compiled Visual modules
 
-## 🎯 Style Cascading Specification
+A reusable Visual stylesheet can be authored as a VX module:
 
-When a component or widget uses default styles, visual roles, and explicit `class:` attributes:
-
-```text
-Cascade Priority:
-1. Component Default Styles  (Default properties on Button/View/Text)
-       ▼
-2. Visual Roles (@role)       (Declared in .vx files via @btnPrimary)
-       ▼
-3. Explicit class: ""         (Targeted attribute overrides)
-```
-
-### Practical Example:
 ```vx
-Button("Delete Account") @dangerButton {
-  class: "bg-red-600 shadow-xl"
+// src/styles/cards.visual.vx
+#view
+export @productCard uses @card {
+  gap: md
+  corner: xl
+  when hover { elevation: md }
 }
+#end view
 ```
-- **Result**: The background color and shadow are overridden by `bg-red-600 shadow-xl`, while default button padding, rounded corners, cursor, and micro-animations remain **100% intact**.
+
+A component imports the exported role by name:
+
+```vx
+#script
+  import { productCard } from '../../styles/cards.visual.vx'
+#end script
+
+#view
+  View @productCard {
+    Text("Compiled reusable styling")
+  }
+
+  @productCard {
+    gap: md
+    corner: xl
+  }
+#end view
+```
+
+Visual modules do not render widgets and do not declare component props/outputs/content/parts. Their roles are resolved into the consuming component's Visual IR and final scoped CSS.
+
+## CSS delivery
+
+VX uses static build assets for compiler-generated static styling. In development, documents receive the framework foundation stylesheet, configured global styles, and a generated Visual stylesheet for the active graph. Client virtual components also expose their Visual CSS through virtual Vite CSS modules.
+
+In production, Vite emits CSS assets consumed by SSR/static adapters. Styling therefore does not depend on hydration, including on routes with `hydration: none`.
+
+Generated component JavaScript does not install compiler-generated `<style>` elements for static Visual properties. Reactive Visual properties are a different contract: client code updates only the affected inline CSS declarations through reactive effects, while SSR writes the current value into the rendered style map.
+
+## Foundation baseline
+
+VX emits a small foundation stylesheet that provides infrastructure defaults such as box sizing, document/body margins, inherited control typography, media sizing, and `#vx-app` minimum viewport height. It is not an application theme.
+
+## Design Systems
+
+A configured Design System projects into `VisualDesignSystem`, carrying typed roles, tokens, token kinds, modes, breakpoints, and verified assets. Visual then remains the single component-styling compiler path.
+
+For provider acquisition, Tokens Studio/DTCG/Figma, plugin publication, trust, cache, lockfiles, and attestations, use [`docs/design-systems/`](./design-systems/README.md).
+
+For the complete native styling language—roles, 167 properties, 25 conditions, compiled Visual modules, dynamic values, pseudos, selectors, raw CSS, SSR, HMR, diagnostics, and production behavior—use [`docs/visual/`](./visual/README.md).

@@ -2,10 +2,19 @@
   prop open: Bool = false
   prop title: String = ""
   prop closeable: Bool = true
-  prop class: String = ""
+  prop dismissOnBackdrop: Bool = true
+  prop dismissOnEscape: Bool = true
+  prop ariaLabel: Optional<String>
+  prop ariaDescribedBy: Optional<String>
+  prop slot: String = "modal"
 
   output onClose: Void
   content default: optional
+  content header: optional
+  content footer: optional
+  part root: container
+  forward attributes
+  forward class
 
   action close() {
     emit("onClose")
@@ -14,30 +23,38 @@
 
 #view
   if open {
-    View @modalBackdrop {
-      View @modalCard {
-        View @modalHeader {
-          Title(title) @modalTitle
-          if closeable {
-            Button("✕") @closeButton {
-              click => close()
-            }
+    Modal @forward @part(name: root) @modalCard {
+      open: open
+      ariaLabel: ariaLabel ?? title
+      ariaDescribedBy: ariaDescribedBy
+      dismissOnBackdrop: dismissOnBackdrop
+      dismissOnEscape: dismissOnEscape
+      dataSlot: slot
+      onClose => close()
+
+      View @modalHeader {
+        Content(header)
+        if title != "" {
+          Title(title) @modalTitle {
+            level: 2
           }
         }
-        View @modalBody {
-          Content(default)
+        if closeable {
+          Button("✕") @closeButton {
+            ariaLabel: "Close"
+            click => close()
+          }
         }
       }
-    }
-  }
 
-  @modalBackdrop {
-    flow: vertical
-    items: center
-    content: center
-    surface: rock-950
-    inset: xl
-    z: overlay
+      View @modalBody {
+        Content(default)
+      }
+
+      View @modalFooter {
+        Content(footer)
+      }
+    }
   }
 
   @modalCard {
@@ -74,5 +91,11 @@
     flow: vertical
     gap: md
     tone: cloud-200
+  }
+
+  @modalFooter {
+    flow: horizontal
+    content: end
+    gap: sm
   }
 #end view

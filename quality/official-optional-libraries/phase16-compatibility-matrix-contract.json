@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "phase": "P16",
+  "contract": "ExternalFrameworkCompatibilityMatrix",
+  "rules": {
+    "pureVxIsTestedSeparately": true,
+    "eachOfficialExternalFrameworkIsTestedSeparately": true,
+    "productionAndDevelopmentPathsAreCovered": true,
+    "ssrSpaIslandsHydrationAndLazyHydrationAreCovered": true,
+    "hmrAndSourceMapsAreCovered": true,
+    "routerFormsAndRenderFabricRemainVxOwned": true,
+    "errorBoundaryAndDiagnosticsAreCovered": true,
+    "negativeFrameworkCombinationsAreRejected": true,
+    "browserE2EUsesChromiumFirefoxAndWebkit": true,
+    "stableReleaseRequiresInstalledEvidence": true,
+    "stableReleaseRequiresBrowserEvidence": true,
+    "phase17MigrationNotImplemented": true
+  },
+  "diagnostics": [
+    "VX_EXTERNAL_COMPATIBILITY_MATRIX_INVALID",
+    "VX_EXTERNAL_COMPATIBILITY_MATRIX_INCOMPLETE",
+    "VX_EXTERNAL_COMPATIBILITY_INSTALLED_EVIDENCE_MISSING",
+    "VX_EXTERNAL_COMPATIBILITY_BROWSER_EVIDENCE_MISSING",
+    "VX_EXTERNAL_COMPATIBILITY_PHASE16_TEST_FAILURE"
+  ]
+}

@@ -99,9 +99,11 @@ try {
   writeFileSync(path.join(outDir, 'server', 'chunks', 'render.mjs'), `export const renderPath = (pathname) => '<!doctype html><title>Static ' + pathname + '</title>';\n`);
   writeFileSync(path.join(outDir, 'server', 'vx-server.mjs'), fakeServerModule());
   const written = await runStaticAdapter(outDir);
-  assert.equal(written.length, 2);
+  assert.equal(written.length, 4);
   assert.match(readFileSync(path.join(outDir, 'client', 'index.html'), 'utf8'), /Static \/</);
   assert.match(readFileSync(path.join(outDir, 'client', 'docs', 'guide', 'index.html'), 'utf8'), /Static \/docs\/guide/);
+  assert.match(readFileSync(path.join(outDir, 'client', 'robots.txt'), 'utf8'), /User-agent: \*/);
+  assert.match(readFileSync(path.join(outDir, 'client', 'sitemap.xml'), 'utf8'), /<urlset/);
   const nodeEntry = runNodeAdapter(outDir);
   const nodeSource = readFileSync(nodeEntry, 'utf8');
   assert.match(nodeSource, /(?:createServer|startNodeServer)\(/);
@@ -129,7 +131,11 @@ export const routes = [
   { id: 'root', path: '/', segments: [], parameters: [], pagePath: '/index.vx', layoutPaths: [], boundaries: {}, policy: { render: 'static', preload: 'none', hydration: 'none', streaming: 'blocking', generation: { mode: 'static', entries: [] }, metadata: {}, preserve: { state: false, scroll: true, focus: true } }, queries: [], actions: [], score: 0, loadLayouts: [] },
   { id: 'guide', path: '/docs/:slug', segments: [{ kind: 'static', value: 'docs' }, { kind: 'parameter', value: 'slug', parameter: { name: 'slug', kind: 'slug', catchAll: false, optional: false, source: '[slug.slug]' } }], parameters: [{ name: 'slug', kind: 'slug', catchAll: false, optional: false, source: '[slug.slug]' }], pagePath: '/guide.vx', layoutPaths: [], boundaries: {}, policy: { render: 'static', preload: 'none', hydration: 'none', streaming: 'blocking', generation: { mode: 'static', entries: [{ slug: 'guide' }] }, metadata: {}, preserve: { state: false, scroll: true, focus: true } }, queries: [], actions: [], score: 1, loadLayouts: [] }
 ];
-export function createVXServerApplication() { return { render: async (pathname) => new Response(renderPath(pathname), { status: 200, headers: { 'content-type': 'text/html' } }) }; }
+export function createVXServerApplication() { return { render: async (pathname) => {
+  if (pathname === '/robots.txt') return new Response('User-agent: *\\nAllow: /\\n');
+  if (pathname === '/sitemap.xml') return new Response('<?xml version="1.0"?><urlset></urlset>');
+  return new Response(renderPath(pathname), { status: 200, headers: { 'content-type': 'text/html' } });
+} }; }
 export default createVXServerApplication;
 `;
 }

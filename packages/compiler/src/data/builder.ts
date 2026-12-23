@@ -12,6 +12,7 @@ import { bodyContainsAwait } from '../codegen/javascript.js';
 import type { DiagnosticCollector } from '../analyze/diagnostics.js';
 import type { ReactiveGraph } from '../analyze/graph-builder.js';
 import { resolveQueryPolicy } from './policy.js';
+import { resolveFragmentCachePolicy } from './render-cache.js';
 
 export function buildDataProgram(
   script: ScriptBlockNode | undefined,
@@ -51,6 +52,19 @@ export function buildDataProgram(
           span: statement.span
         };
         program.forms.push(form);
+        break;
+      }
+      case 'CacheDeclaration': {
+        if (program.fragmentCache) {
+          diagnostics.error(
+            'VX_RENDER_FRAGMENT_DUPLICATE_DECLARATION',
+            'A VX component may declare only one fragment cache boundary.',
+            statement.span,
+            'Merge the policies into a single cache fragment block.'
+          );
+        } else {
+          program.fragmentCache = resolveFragmentCachePolicy(statement, diagnostics);
+        }
         break;
       }
       case 'QueryDeclaration': {

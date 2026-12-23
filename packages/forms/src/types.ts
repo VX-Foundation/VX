@@ -25,14 +25,18 @@ export interface ValidationResult<T> {
 export interface Schema<T = unknown> {
   readonly kind: string;
   readonly optional: boolean;
+  id?(name: string): this;
   parse(input: unknown, context?: Partial<ValidationContext>): ValidationResult<T>;
   parseAsync(input: unknown, context?: Partial<ValidationContext>): Promise<ValidationResult<T>>;
   describe(): SchemaDescription;
 }
 
 export interface SchemaDescription {
+  id?: string;
   kind: string;
   optional: boolean;
+  integer?: boolean;
+  values?: readonly string[];
   rules?: readonly Readonly<Record<string, unknown>>[];
   fields?: Readonly<Record<string, SchemaDescription>>;
   item?: SchemaDescription;
@@ -73,7 +77,20 @@ export interface FormSnapshot<T> {
   submitCount: number;
   activeStep: string | null;
   errors: readonly ValidationIssue[];
+  progress?: FormSubmissionProgress;
   result?: unknown;
+}
+
+export interface FormSubmissionProgress {
+  loaded: number;
+  total?: number;
+  ratio?: number;
+}
+
+/** Query/tag invalidation committed by a successful server form action. */
+export interface FormInvalidation {
+  readonly tags: readonly string[];
+  readonly queries: readonly string[];
 }
 
 export interface FormSubmissionSuccess<R = unknown> {
@@ -82,6 +99,7 @@ export interface FormSubmissionSuccess<R = unknown> {
   data?: R;
   redirect?: string;
   reset?: boolean;
+  invalidation?: FormInvalidation;
 }
 
 export interface FormSubmissionFailure {

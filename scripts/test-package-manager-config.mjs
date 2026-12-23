@@ -16,12 +16,14 @@ async function createFixture({
   workspace = validWorkspace,
   workflow = 'steps:\n  - uses: pnpm/action-setup@v6\n',
   npmrc = 'registry=https://registry.npmjs.org/\n',
+  overrides,
 } = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'vx-package-manager-'));
   await mkdir(path.join(root, '.github', 'workflows'), { recursive: true });
   await writeFile(path.join(root, 'package.json'), `${JSON.stringify({
     packageManager,
     engines: { pnpm: engine },
+    ...(overrides ? { overrides } : {}),
   }, null, 2)}\n`);
   await writeFile(path.join(root, 'pnpm-workspace.yaml'), workspace);
   await writeFile(path.join(root, '.npmrc'), npmrc);
@@ -60,6 +62,9 @@ await runCase('rejects duplicated workflow versions', {
 await runCase('rejects global ignore-scripts', {
   npmrc: 'ignore-scripts=true\n',
 }, 1, /must not disable all lifecycle scripts/u);
+await runCase('rejects duplicated root overrides', {
+  overrides: { postcss: '^8.5.18' },
+}, 1, /single source of truth/u);
 await runCase('rejects engine drift', { engine: '>=10.0.0' }, 1, /engines\.pnpm must equal/u);
 await runCase('rejects removed pnpm 10 strictness setting', {
   workspace: validWorkspace.replace('pmOnFail: download', 'packageManagerStrictVersion: true'),

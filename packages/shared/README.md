@@ -2,7 +2,7 @@
 
 VX framework package.
 
-> VX 0.1 is an unstable release line. Use the `next` dist-tag for evaluated release candidates and review migration notes before upgrading.
+> VX 0.2 is an unstable release line. Use the `next` dist-tag for evaluated release candidates and review migration notes before upgrading.
 
 ## Installation
 

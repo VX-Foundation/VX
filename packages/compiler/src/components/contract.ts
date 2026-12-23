@@ -89,7 +89,7 @@ export function extractComponentContract(program: ProgramNode): ComponentContrac
   }
 
   return {
-    id: `vx:${hashContent(program.filePath, 16)}`,
+    id: `vx:${hashContent(normalizeContractFilePath(program.filePath), 16)}`,
     name,
     filePath: program.filePath,
     kind,
@@ -102,6 +102,13 @@ export function extractComponentContract(program: ProgramNode): ComponentContrac
     exports,
     visualExports
   };
+}
+
+/** The prop that receives the argument of call syntax: the declared one, else the single required prop. */
+export function componentCallProp(contract: ComponentContract): string | undefined {
+  if (contract.callProperty && contract.props.some((prop) => prop.name === contract.callProperty)) return contract.callProperty;
+  const required = contract.props.filter((prop) => prop.required);
+  return required.length === 1 ? required[0]!.name : undefined;
 }
 
 export function findScriptBlock(program: ProgramNode): ScriptBlockNode | undefined {
@@ -127,6 +134,13 @@ export function classifyModule(program: ProgramNode, view: ViewBlockNode | undef
   const allExported = view.roles.length > 0 && view.roles.every((role) => role.exported);
   if (!hasWidgets && exportedRoles.length > 0 && allExported) return 'visual';
   return 'component';
+}
+
+function normalizeContractFilePath(filePath: string): string {
+  const normalized = filePath.replace(/\\/g, '/');
+  return /^[a-zA-Z]:\//.test(normalized)
+    ? normalized.charAt(0).toUpperCase() + normalized.slice(1)
+    : normalized;
 }
 
 function componentName(filePath: string): string {

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://vx.veellv.tech/schemas/pwa-native-installation-evidence/v1",
+  "schema": "vx.pwa-native-installation-evidence",
+  "version": 1,
+  "status": "pending",
+  "scope": "Native browser/OS install surface that cannot be represented as a universal programmatic Web API.",
+  "requiredChecks": [
+    "user-triggered install UX only; no framework-owned automatic banner",
+    "installed standalone launch where supported",
+    "browser/OS uninstall",
+    "reinstall after uninstall",
+    "update after installed launch",
+    "offline launch after an existing install"
+  ],
+  "results": [],
+  "integrity": null,
+  "sourceRevision": "unbound",
+  "sourceRepository": "unbound",
+  "policy": "release/evidence/pwa-native-installation-policy.json",
+  "requiredSurfaces": [
+    "android-chrome",
+    "windows-edge",
+    "macos-safari"
+  ]
+}

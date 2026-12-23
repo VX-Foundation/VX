@@ -1,75 +1,72 @@
+#meta
+  title: "About — VX Starter"
+  description: "About this VX starter application."
+#end meta
+
 #view
-  View @page {
-    View @header {
-      Text("About") @heading
-      Text("This project was created with VX.") @subheading
+  View @aboutCard {
+    Title("About VX") @title
+    Text("VX is a compiler-first full-stack web framework designed for maximum performance, direct DOM reactivity, zero virtual DOM overhead, and deterministic server-side rendering.") @body
+
+    View @infoBox {
+      Text("This page demonstrates nested filesystem routing (/about) sharing the top-level layout.") @infoText
     }
 
-    View @featuresGrid {
-      View @item {
-        Text("Compiler-first") @itemTitle
-        Text("The VX compiler owns diagnostics, source maps, and typed data flows end-to-end.") @itemBody
-      }
-      View @item {
-        Text("Fine-grained reactivity") @itemTitle
-        Text("Direct DOM updates without a Virtual DOM. Only what changed gets updated.") @itemBody
-      }
-      View @item {
-        Text("Production SSR") @itemTitle
-        Text("Deterministic streaming, hydration recovery, islands, and resumable boundaries.") @itemBody
-      }
-      View @item {
-        Text("Portable adapters") @itemTitle
-        Text("Node, Bun, Deno, Cloudflare, Vercel, Netlify, AWS Lambda, and static targets.") @itemBody
-      }
+    Link("← Back to Home") @backLink {
+      href: "/"
     }
   }
 
-  @page {
+  @aboutCard {
     flow: vertical
-    gap: 2xl
-  }
-
-  @header {
-    flow: vertical
-    gap: sm
-    insetY: xl
-  }
-
-  @heading {
-    typography: heading.xl
-    tone: strong
-    letterSpacing: -0.02em
-  }
-
-  @subheading {
-    typography: body.md
-    tone: muted
-  }
-
-  @featuresGrid {
-    columns: 2
-    gap: md
-  }
-
-  @item {
-    flow: vertical
-    gap: xs
+    align: items.center
+    justify: content.center
+    gap: lg
+    inset: 2xl
     surface: raised
-    corner: lg
     border: subtle
-    inset: lg
-    elevation: xs
+    corner: 2xl
+    elevation: sm
+    maxWidth: 36rem
+    width: fill
+    textAlign: center
   }
 
-  @itemTitle {
-    typography: heading.sm
-    tone: strong
+  @title {
+    typography: display.sm
+    color: cloud-900
+    weight: 800
   }
 
-  @itemBody {
-    typography: body.sm
-    tone: muted
+  @body {
+    typography: body.md
+    color: cloud-600
+    maxWidth: prose
     lineHeight: 1.6
+  }
+
+  @infoBox {
+    flow: vertical
+    inset: md
+    surface: sapphire-50
+    border: sapphire-200
+    corner: lg
+    width: fill
+  }
+
+  @infoText {
+    typography: body.sm
+    color: sapphire-800
+  }
+
+  @backLink {
+    typography: label.sm
+    color: sapphire-700
+    weight: 600
+    decoration: none
+    when hover {
+      color: sapphire-900
+      decoration: underline
+    }
   }
 #end view

@@ -334,9 +334,21 @@ export function collectionMount<T>(
         entry.index.value = index;
       }
 
-      const fragment = document.createDocumentFragment();
-      for (const node of entry.nodes) fragment.appendChild(node);
-      parent.insertBefore(fragment, cursor.nextSibling);
+      // A row already sitting right after the cursor stays untouched: re-inserting it would drop focus and the caret,
+      // reload iframes and restart media and animations on every update of the list.
+      let inPlace = !created && entry.nodes.length > 0;
+      if (inPlace) {
+        let expected: Node | null = cursor.nextSibling;
+        for (const node of entry.nodes) {
+          if (node !== expected) { inPlace = false; break; }
+          expected = node.nextSibling;
+        }
+      }
+      if (!inPlace) {
+        const fragment = document.createDocumentFragment();
+        for (const node of entry.nodes) fragment.appendChild(node);
+        parent.insertBefore(fragment, cursor.nextSibling);
+      }
       cursor = entry.nodes.at(-1) ?? cursor;
       next.set(key, entry);
       if (created) runEnterTransition(entry.nodes, transition?.());

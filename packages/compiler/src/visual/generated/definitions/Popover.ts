@@ -14,7 +14,7 @@ export const definition = Object.freeze({
     ],
     "callProperty": null,
     "defaults": {},
-    "contractSource": "#script\n  prop open: Bool = false\n  prop class: String = \"\"\n  output onClose: Void\n  content default: optional\n#end script\n",
+    "contractSource": "#script\n  prop open: Bool = false\n  prop placement: String = \"bottom-start\"\n  prop dismissOnEscape: Bool = true\n  prop ariaLabel: Optional<String>\n  output onClose: Void\n  output onOpen: Void\n  content default: optional\n  content trigger: optional\n  prop class: Optional<String>\n#end script\n",
     "properties": [
       {
         "name": "open",
@@ -23,8 +23,20 @@ export const definition = Object.freeze({
         "event": false
       },
       {
-        "name": "class",
+        "name": "placement",
         "type": "String",
+        "required": false,
+        "event": false
+      },
+      {
+        "name": "dismissOnEscape",
+        "type": "Bool",
+        "required": false,
+        "event": false
+      },
+      {
+        "name": "ariaLabel",
+        "type": "Optional<String>",
         "required": false,
         "event": false
       },
@@ -33,17 +45,38 @@ export const definition = Object.freeze({
         "type": "Optional<Event<Void>>",
         "required": false,
         "event": true
+      },
+      {
+        "name": "onOpen",
+        "type": "Optional<Event<Void>>",
+        "required": false,
+        "event": true
+      },
+      {
+        "name": "class",
+        "type": "Optional<String>",
+        "required": false,
+        "event": false
       }
     ],
     "events": [
       {
         "name": "onClose",
         "payloadType": "Void"
+      },
+      {
+        "name": "onOpen",
+        "payloadType": "Void"
       }
     ],
     "content": [
       {
         "name": "default",
+        "cardinality": "optional",
+        "required": false
+      },
+      {
+        "name": "trigger",
         "cardinality": "optional",
         "required": false
       }

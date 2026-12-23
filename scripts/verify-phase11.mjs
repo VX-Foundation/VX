@@ -13,6 +13,7 @@ installFakeDom();
 const workspace = dirname(dirname(fileURLToPath(import.meta.url)));
 const root = await mkdtemp(join(tmpdir(), 'vx-phase11-'));
 try {
+  await writeFile(join(root, 'package.json'), JSON.stringify({ name: 'phase11-fixture', version: '0.0.0', type: 'module' }), 'utf8');
   const fieldPath = join(root, 'Field.vx');
   const appPath = join(root, 'App.vx');
   await writeFile(fieldPath, `#script
@@ -176,6 +177,7 @@ try {
 
   const conflictRoot = await mkdtemp(join(tmpdir(), 'vx-phase11-conflict-'));
   try {
+    await writeFile(join(conflictRoot, 'package.json'), JSON.stringify({ name: 'conflict-fixture', version: '0.0.0', type: 'module' }), 'utf8');
     await writeFile(join(conflictRoot, 'Generic.vx'), `#script
   generic T
   prop first: T

@@ -54,6 +54,7 @@ export function collectReferences(ast: ProgramNode, source: string, symbols: rea
     if (existing) continue;
     const candidates = byName.get(name);
     if (!candidates?.length) continue;
+    if (isMemberOrKeyName(source, offset, name.length)) continue;
     const symbol = selectVisibleSymbol(candidates, offset);
     if (!symbol) continue;
     const start = offsetToPosition(source, offset);
@@ -62,6 +63,27 @@ export function collectReferences(ast: ProgramNode, source: string, symbols: rea
   }
 
   return references.sort((left, right) => left.span.start.offset - right.span.start.offset);
+}
+
+/**
+ * A name after a dot (`user.count`) or used as a key (`{ count: 1 }`, `Card(count: total)`) belongs to another
+ * object. It only happens to be spelled like a local symbol, so it is not a reference to it.
+ */
+function isMemberOrKeyName(source: string, offset: number, length: number): boolean {
+  let before = offset - 1;
+  while (before >= 0 && /[ \t]/.test(source[before]!)) before -= 1;
+  const previous = before >= 0 ? source[before]! : '';
+  if (previous === '.') {
+    const spread = source[before - 1] === '.' && source[before - 2] === '.';
+    if (!spread) return true;
+  }
+  let after = offset + length;
+  while (after < source.length && /[ \t]/.test(source[after]!)) after += 1;
+  if (source[after] !== ':' || source[after + 1] === ':') return false;
+  let keyStart = before;
+  while (keyStart >= 0 && /\s/.test(source[keyStart]!)) keyStart -= 1;
+  const opener = keyStart >= 0 ? source[keyStart]! : '';
+  return opener === '{' || opener === ',' || opener === '(';
 }
 
 export function wordAtOffset(source: string, offset: number): { word: string; start: number; end: number } | undefined {

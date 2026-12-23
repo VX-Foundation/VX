@@ -1,0 +1,1 @@
+{"core":"ExternalFrameworkAdapter + opaque adapterId","concreteOwnership":["@vx-foundation/react","@vx-foundation/vue","@vx-foundation/svelte"],"rule":"Concrete framework code never returns to compiler/bundler/runtime/server/core."}

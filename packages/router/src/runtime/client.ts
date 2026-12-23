@@ -7,37 +7,63 @@ import type {
   RuntimeRouteRecord
 } from '../types.js';
 import { applyRouteMetadata } from './metadata.js';
+import { mergeRouteMetadata } from '../metadata-merge.js';
+import { PRIVATE_ROBOTS_DIRECTIVE, resolveSEOMetadata } from '@vx-foundation/seo';
+import type { SEOConfig } from '@vx-foundation/types';
+import type { SEOMetadata } from '@vx-foundation/types';
 import { createRouteLocation, matchRoute, type MatchedRoute } from './matcher.js';
 import { createRouteCatalog } from './catalog.js';
-import { executeRoutePipeline, isRedirectResult } from './lifecycle.js';
+import { isRedirectResult } from './lifecycle.js';
 import { decodeRouteSearch, normalizeRoutePathname } from './search.js';
-import { loadRouteModules, mountBoundary, mountRouteModules, preloadRouteData, routeActions, type LoadedRouteModules, type MountedRouteBranch } from './module.js';
-import { QueryClient, StoreRegistry, createHydrationRegistry, hydrateQueryClient, installStreamingPatches, readHydrationState, runRouteTransition, type DehydratedQueryState, type HydrationRegistry } from '@vx-foundation/runtime/client';
+import { mountBoundary, mountRouteModules, resolveMountedRouteMetadata, routeActions, tryRetainLayoutBranch, type MountedRouteBranch } from './module.js';
+import { matchRouteInterception } from '../build/slots-interception.js';
+import { QueryClient, StoreRegistry, createHydrationRegistry, hydrateQueryClient, installStreamingPatches, readHydrationState, type DehydratedQueryState, type HydrationRegistry } from '@vx-foundation/runtime/client';
+import { createPerformanceTrace, type PerformanceTrace, type PerformanceTraceMetadata } from '@vx-foundation/runtime/client';
+import type { RuntimeInvalidation, RuntimeInvalidationContext } from '@vx-foundation/runtime/client';
+import { VX_RENDER_INVALIDATION_EVENT, createRenderInvalidationEnvelope } from '@vx-foundation/shared';
+import type { NavigationPayloadTransport } from './client-payload.js';
+import { announceRouteNavigation } from './client-announcer.js';
 import {
-  HISTORY_KEY,
   assertActive,
-  closestAnchor,
   createHistoryKey,
+  currentHistoryIndex,
   currentHistoryKey,
+  emitClientRouteDevtools,
   ensureHistoryKey,
-  findFocusTarget,
-  focusElement,
-  focusIdentity,
-  focusRouteStart,
   interpolateRedirect,
-  isRecord,
-  isTextControl,
+  mountInterceptedRouteBranch,
   navigationContext,
   normalizeBasePath,
+  prepareInterceptedMount,
   resolveURL,
   routeCacheKey,
   routeProps,
-  safeDecodeHash,
   selectNotFoundRoute,
-  shouldHandleAnchor,
-  stripBasePath,
+  routePrefix, stripBasePath,
   withBasePath
 } from './client-navigation.js';
+import {
+  bindRouterDomEvents,
+  captureRouteSnapshot,
+  commitHistoryState,
+  commitRouteDOM as commitRouteDOMOperation,
+  createVisibleAnchorObserver,
+  emitTransactionEvent,
+  initRouter,
+  mountRouteErrorBoundary,
+  mountRouteLoadingBoundary,
+  resolvePreloadEntry,
+  restoreBlockedHistoryState,
+  restoreRouteNavigation,
+  runNavigationBlockers,
+  scheduleEagerRoutePreloads,
+  type ActiveRoute,
+  type CommitRouteDOMTransitionOptions,
+  type PreloadEntry,
+  type PreservedRoute
+} from './client-dom.js';
+
+export { initRouter };
 
 
 export interface RouterConfig<T> {
@@ -47,10 +73,24 @@ export interface RouterConfig<T> {
 }
 
 export interface NavigationOptions {
-  replace?: boolean;
-  history?: 'push' | 'replace' | 'pop' | 'none';
+  replace?: boolean | undefined;
+  history?: 'push' | 'replace' | 'pop' | 'none' | undefined;
   state?: unknown;
-  bypassBlockers?: boolean;
+  bypassBlockers?: boolean | undefined;
+  viewTransition?: boolean | undefined;
+  transitionTypes?: readonly string[] | undefined;
+  optimistic?: boolean | undefined;
+}
+
+export type NavigationTransactionStatus = 'pending' | 'committed' | 'cancelled' | 'failed';
+
+export interface NavigationTransaction {
+  id: string;
+  url: URL;
+  options: NavigationOptions;
+  signal: AbortSignal;
+  status: NavigationTransactionStatus;
+  startedAt: number;
 }
 
 export interface BeforeNavigationContext {
@@ -71,7 +111,12 @@ export interface ApplicationRouterConfig {
   document?: Document;
   maxPreservedRoutes?: number;
   basePath?: string;
+  /** Locales that may prefix a route address (`/pt-BR/products`). The prefix is kept across navigations. */
+  i18n?: { readonly locales: readonly string[] };
   adoptServerDocument?: boolean;
+  /** Uses server-generated data/query payloads for non-client route transitions. */
+  navigationPayloads?: NavigationPayloadTransport;
+  seo?: SEOConfig;
   onBeforeNavigate?: (context: BeforeNavigationContext) => boolean | void | Promise<boolean | void>;
   onAfterNavigate?: (location: RouteLocation) => void;
   onBeforeLoad?: (context: BeforeNavigationContext) => void | Promise<void>;
@@ -79,38 +124,23 @@ export interface ApplicationRouterConfig {
   confirmNavigation?: (message: string, context: BeforeNavigationContext) => boolean | Promise<boolean>;
   onNotFound?: (url: URL) => void;
   onError?: (error: unknown, location?: RouteLocation) => void;
+  /** Runs after Client Query Cache invalidation and after the Render Fabric event is emitted. */
+  onInvalidation?: (invalidation: RuntimeInvalidation, context: RuntimeInvalidationContext) => void | Promise<void>;
 }
+
 
 export interface ApplicationRouter {
   readonly current: RouteLocation | undefined;
   readonly actions: Readonly<Record<string, unknown>>;
   readonly routes: RouteCatalog;
+  readonly performance: PerformanceTrace;
+  readonly currentTransaction: NavigationTransaction | undefined;
   start(): Promise<void>;
   navigate(target: string | URL, options?: NavigationOptions): Promise<void>;
   navigateRoute(route: string | RouteReference, params?: Readonly<Record<string, unknown>>, hrefOptions?: RouteHrefOptions, options?: NavigationOptions): Promise<void>;
   block(blocker: NavigationBlocker): () => void;
   preload(target: string | URL): Promise<void>;
-  dispose(): void;
-}
-
-
-interface ActiveRoute {
-  key: string;
-  data: Readonly<Record<string, unknown>>;
-  historyKey: string;
-  route: RuntimeRouteRecord;
-  location: RouteLocation;
-  mounted: MountedRouteBranch;
-}
-
-interface PreservedRoute extends ActiveRoute {
-  fragment: DocumentFragment;
-}
-
-interface PreloadEntry {
-  loaded: LoadedRouteModules;
-  data: Readonly<Record<string, unknown>>;
-  completed: boolean;
+  dispose(options?: { preserveDOM?: boolean }): void;
 }
 
 
@@ -123,12 +153,37 @@ export function createApplicationRouter(config: ApplicationRouterConfig): Applic
   const suppliedStores = config.runtime?.['stores'];
   const queryClient = suppliedQueryClient instanceof QueryClient ? suppliedQueryClient : new QueryClient();
   const stores = suppliedStores instanceof StoreRegistry ? suppliedStores : new StoreRegistry();
+  let activeHydration = hydration;
   if (hydrationState?.queries) hydrateQueryClient(queryClient, hydrationState.queries as DehydratedQueryState);
-  const runtime = Object.freeze({ ...config.runtime, queryClient, stores, ...(hydration ? { hydration } : {}), ...(hydrationState?.forms ? { formStates: hydrationState.forms } : {}) });
+  const runtime = Object.freeze({
+    ...config.runtime,
+    queryClient,
+    stores,
+    navigate: (location: string) => navigateInternal(resolveURL(location, windowTarget), {}),
+    onInvalidation: async (invalidation: RuntimeInvalidation, context: RuntimeInvalidationContext) => {
+      try {
+        const detail = createRenderInvalidationEnvelope({
+          tags: invalidation.tags,
+          queries: invalidation.queries,
+          ...(context.mutationId ? { mutationId: context.mutationId } : {}),
+          source: context.source
+        });
+        const event = documentTarget.createEvent('CustomEvent'); event.initCustomEvent(VX_RENDER_INVALIDATION_EVENT, false, false, detail); windowTarget.dispatchEvent(event);
+      } catch (error) {
+        config.onError?.(error, active?.location ?? adoptedLocation);
+      }
+      await config.onInvalidation?.(invalidation, context);
+    },
+    get hydration() { return activeHydration; },
+    ...(hydrationState?.forms ? { formStates: hydrationState.forms } : {})
+  });
   const stopStreaming = installStreamingPatches(documentTarget);
   let hydrating = Boolean(hydration);
   const maxPreservedRoutes = config.maxPreservedRoutes ?? 20;
   const basePath = normalizeBasePath(config.basePath);
+  const locales = config.i18n?.locales;
+  /** Base path plus the locale segment of the given address, so a route keeps the language it was opened in. */
+  const prefixOf = (url: { readonly pathname: string }): string => routePrefix(url.pathname, basePath, locales);
   const catalog = createRouteCatalog(config.routes);
   const blockers = new Set<NavigationBlocker>();
   const preserved = new Map<string, PreservedRoute>();
@@ -137,31 +192,76 @@ export function createApplicationRouter(config: ApplicationRouterConfig): Applic
   let active: ActiveRoute | undefined;
   let adoptedLocation: RouteLocation | undefined;
   let controller: AbortController | undefined;
+  let currentTransaction: NavigationTransaction | undefined;
+  let restoringBlockedHistory = false;
   let loadingDispose: (() => void) | undefined;
   let started = false;
   let disposed = false;
   let currentActions: Readonly<Record<string, unknown>> = Object.freeze({});
-  let visibleObserver: IntersectionObserver | undefined;
+  let visibleObserver: { observeAll(): void; disconnect(): void } | undefined;
+  let unbindDomEvents: (() => void) | undefined;
+  const performanceTrace = createPerformanceTrace({ emitDevtools: true });
+
+  function startNavigationTransaction(url: URL, options: NavigationOptions): NavigationTransaction {
+    const previous = currentTransaction;
+    if (previous?.status === 'pending') {
+      previous.status = 'cancelled';
+      emitTransactionEvent(previous, 'end', { reason: 'superseded' });
+    }
+    controller?.abort(new DOMException('Navigation superseded.', 'AbortError'));
+    const navigation = new AbortController();
+    controller = navigation;
+    const transaction: NavigationTransaction = {
+      id: createHistoryKey(),
+      url: new URL(url.href),
+      options: { ...options },
+      signal: navigation.signal,
+      status: 'pending',
+      startedAt: Date.now()
+    };
+    currentTransaction = transaction;
+    emitTransactionEvent(transaction, 'start', { stage: 'created' });
+    return transaction;
+  }
+
+  function updateNavigationTransaction(transaction: NavigationTransaction, url: URL, options: NavigationOptions, metadata: Readonly<Record<string, unknown>> = {}): void {
+    transaction.url = new URL(url.href);
+    transaction.options = { ...options };
+    emitTransactionEvent(transaction, 'update', metadata);
+  }
+
+  function finishNavigationTransaction(transaction: NavigationTransaction, status: 'committed' | 'cancelled' | 'failed', metadata: Readonly<Record<string, unknown>> = {}): void {
+    if (transaction.status !== 'pending') return;
+    transaction.status = status;
+    emitTransactionEvent(transaction, 'end', metadata);
+  }
 
   const router: ApplicationRouter = {
     get current() { return active?.location ?? adoptedLocation; },
     get actions() { return currentActions; },
     get routes() { return catalog; },
+    performance: performanceTrace,
+    get currentTransaction() { return currentTransaction; },
     async start() {
       if (started) return;
       assertAvailable();
+      const startupSpan = performanceTrace.start('startup', 'router.start', { routeCount: config.routes.length });
       started = true;
-      installListeners();
-      ensureHistoryKey(windowTarget);
-      if (config.adoptServerDocument) {
+      try {
+        installListeners();
+        ensureHistoryKey(windowTarget);
+        if (config.adoptServerDocument) {
         const url = new URL(windowTarget.location.href);
-        const matchedPath = stripBasePath(url.pathname, basePath);
+        const matchedPath = stripBasePath(url.pathname, prefixOf(url));
         const match = matchedPath === undefined ? null : matchRoute(matchedPath, config.routes);
-        if (match) adoptedLocation = createRouteLocation(match.route, url, match.params);
-      } else {
-        await navigateInternal(new URL(windowTarget.location.href), { history: 'pop' });
+        if (match) { adoptedLocation = createRouteLocation(match.route, url, match.params); emitRouteDevtools(match.route, adoptedLocation, match.route.policy.metadata); }
+        } else {
+          await navigateInternal(new URL(windowTarget.location.href), { history: 'pop' });
+        }
+        scheduleConfiguredPreloads();
+      } finally {
+        startupSpan.end({ hydratedDocument: Boolean(hydration) });
       }
-      scheduleConfiguredPreloads();
     },
     navigate(target, options = {}) {
       assertAvailable();
@@ -170,7 +270,7 @@ export function createApplicationRouter(config: ApplicationRouterConfig): Applic
     navigateRoute(route, params = {}, hrefOptions = {}, options = {}) {
       assertAvailable();
       const reference = typeof route === 'string' ? catalog.get(route) : route;
-      const href = withBasePath(reference.build(params, hrefOptions), basePath);
+      const href = withBasePath(reference.build(params, hrefOptions), prefixOf(windowTarget.location));
       return navigateInternal(resolveURL(href, windowTarget), options);
     },
     block(blocker) {
@@ -182,12 +282,14 @@ export function createApplicationRouter(config: ApplicationRouterConfig): Applic
       assertAvailable();
       return preloadURL(resolveURL(target, windowTarget));
     },
-    dispose() {
+    dispose(options?: { preserveDOM?: boolean }) {
       if (disposed) return;
       disposed = true;
       controller?.abort(new DOMException('Router disposed.', 'AbortError'));
       loadingDispose?.();
-      active?.mounted.dispose();
+      if (!options?.preserveDOM) {
+        active?.mounted.dispose();
+      }
       for (const entry of preserved.values()) entry.mounted.dispose();
       preserved.clear();
       preloads.clear();
@@ -198,96 +300,144 @@ export function createApplicationRouter(config: ApplicationRouterConfig): Applic
       hydration?.dispose();
       if (!(suppliedQueryClient instanceof QueryClient)) queryClient.dispose();
       if (!(suppliedStores instanceof StoreRegistry)) stores.dispose();
-      config.root.replaceChildren();
       active = undefined;
       adoptedLocation = undefined;
       currentActions = Object.freeze({});
+      currentTransaction = undefined;
     }
   };
 
   return router;
 
-  async function navigateInternal(url: URL, options: NavigationOptions, redirectDepth = 0): Promise<void> {
-    if (redirectDepth > 10) throw new Error('VX router detected a redirect loop.');
+  async function navigateInternal(url: URL, options: NavigationOptions, redirectDepth = 0, transaction?: NavigationTransaction): Promise<void> {
+    if (redirectDepth > 10) {
+      if (transaction) finishNavigationTransaction(transaction, 'failed', { reason: 'redirect-loop' });
+      throw new Error('VX router detected a redirect loop.');
+    }
     if (url.origin !== windowTarget.location.origin) {
+      // Only web addresses may leave the application: `javascript:` and `data:` would run script in this page.
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+        if (transaction) finishNavigationTransaction(transaction, 'failed', { reason: 'unsafe-protocol' });
+        throw new Error(`VX router refused to navigate to a '${url.protocol}' address.`);
+      }
       windowTarget.location.assign(url.href);
       return;
     }
 
-    const matchedPath = stripBasePath(url.pathname, basePath);
+    const navigationTransaction = transaction ?? startNavigationTransaction(url, options);
+    updateNavigationTransaction(navigationTransaction, url, options, { stage: 'route-resolution' });
+    const resolutionSpan = performanceTrace.start('route-resolution', 'match route', { pathname: url.pathname });
+    const matchedPath = stripBasePath(url.pathname, prefixOf(url));
     const match = matchedPath === undefined ? null : matchRoute(matchedPath, config.routes);
+    resolutionSpan.end({ matched: Boolean(match) });
     if (!match) {
-      await showNotFound(url, options);
+      await showNotFound(url, options, navigationTransaction);
       return;
     }
     const route = match.route;
     const canonicalPath = normalizeRoutePathname(matchedPath!, route.policy.navigation?.trailingSlash ?? 'never');
     if (canonicalPath !== matchedPath) {
       url = new URL(url.href);
-      url.pathname = withBasePath(canonicalPath, basePath);
+      url.pathname = withBasePath(canonicalPath, prefixOf(url));
       options = { ...options, history: 'replace', replace: true };
+      updateNavigationTransaction(navigationTransaction, url, options, { stage: 'canonicalize' });
     }
     if (route.policy.redirect) {
       const redirectPath = interpolateRedirect(route.policy.redirect.to, match.params);
-      const target = new URL(redirectPath.startsWith('/') ? withBasePath(redirectPath, basePath) : redirectPath, url);
+      const target = new URL(redirectPath.startsWith('/') ? withBasePath(redirectPath, prefixOf(url)) : redirectPath, url);
       const redirectOptions: NavigationOptions = {
         ...options,
         replace: route.policy.redirect.replace,
         ...(route.policy.redirect.replace ? { history: 'replace' as const } : options.history ? { history: options.history } : {})
       };
-      await navigateInternal(target, redirectOptions, redirectDepth + 1);
+      updateNavigationTransaction(navigationTransaction, target, redirectOptions, { stage: 'redirect', redirectFrom: url.href });
+      await navigateInternal(target, redirectOptions, redirectDepth + 1, navigationTransaction);
       return;
     }
     if (!route.pagePath || !route.loadPage) {
+      finishNavigationTransaction(navigationTransaction, 'failed', { stage: 'route-resolution', reason: 'missing-page-component' });
       throw new Error(`Route '${route.path}' has no page component and does not redirect.`);
     }
 
     const rawLocation = createRouteLocation(route, url, match.params);
     const location: RouteLocation = Object.freeze({ ...rawLocation, searchValues: decodeRouteSearch(rawLocation.search, route.policy.search) });
-    controller?.abort(new DOMException('Navigation superseded.', 'AbortError'));
-    const navigation = new AbortController();
-    controller = navigation;
+    const navigationSpan = performanceTrace.start('navigation', 'navigate', {
+      route: route.path,
+      history: options.history ?? (options.replace ? 'replace' : 'push')
+    });
+    let navigationCompleted = false;
+    const finishNavigation = (status: string, metadata: PerformanceTraceMetadata = {}) => {
+      if (navigationCompleted) return;
+      navigationCompleted = true;
+      navigationSpan.end({ status, ...metadata });
+    };
     let approved: boolean | void;
     try {
-      const context = navigationContext(active?.location ?? adoptedLocation, location, navigation.signal, options);
+      updateNavigationTransaction(navigationTransaction, url, options, { stage: 'before-load' });
+      const context = navigationContext(active?.location ?? adoptedLocation, location, navigationTransaction.signal, options);
       approved = await config.onBeforeNavigate?.(context);
       if (approved !== false && !options.bypassBlockers) approved = await runBlockers(context);
       if (approved !== false) await config.onBeforeLoad?.(context);
-      assertActive(navigation.signal);
+      assertActive(navigationTransaction.signal);
     } catch (error) {
-      if (navigation.signal.aborted) return;
+      if (navigationTransaction.signal.aborted) {
+        finishNavigationTransaction(navigationTransaction, 'cancelled', { stage: 'before-load', reason: 'aborted' });
+        finishNavigation('aborted');
+        return;
+      }
+      finishNavigationTransaction(navigationTransaction, 'failed', { stage: 'before-load' });
+      finishNavigation('failed', { stage: 'before-load' });
       config.onError?.(error, location);
       return;
     }
     if (approved === false) {
-      if (options.history === 'pop' && active) windowTarget.history.replaceState(windowTarget.history.state, '', active.location.url.href);
+      if (options.history === 'pop') restoreBlockedHistory(active?.location ?? adoptedLocation);
+      finishNavigationTransaction(navigationTransaction, 'cancelled', { stage: 'before-load', reason: 'blocked' });
+      finishNavigation('blocked');
       return;
     }
 
     const key = routeCacheKey(route, location);
     const restored = preserved.get(key);
     if (restored) {
+      updateNavigationTransaction(navigationTransaction, url, options, { stage: 'commit', source: 'preserved-route' });
       preserveOrDisposeActive();
       hideLoading();
       preserved.delete(key);
-      await commitRouteDOM(route, () => config.root.replaceChildren(restored.fragment), navigation.signal);
+      await commitRouteDOM(route, () => config.root.replaceChildren(restored.fragment), navigationTransaction.signal, {
+        viewTransition: options.viewTransition,
+        types: options.transitionTypes,
+        optimistic: options.optimistic
+      });
       commitHistory(url, options);
       const historyKey = currentHistoryKey(windowTarget);
-      active = { key, historyKey, route, location, data: restored.data, mounted: restored.mounted };
+      active = { key, historyKey, historyIndex: currentHistoryIndex(windowTarget) ?? 0, route, location, data: restored.data, mounted: restored.mounted, metadata: restored.metadata };
       adoptedLocation = undefined;
       currentActions = routeActions(route, restored.mounted);
-      applyRouteMetadata(route.policy.metadata, documentTarget);
-      announceNavigation(route, location);
+      const resolvedMetadata = resolveSEOMetadata(config.seo, mergeRouteMetadata(route.policy.metadata, restored.metadata), location.url);
+      applyRouteMetadata(resolvedMetadata, documentTarget);
+      emitRouteDevtools(route, location, resolvedMetadata);
+      announceRouteNavigation(route, location, documentTarget);
       restoreNavigation(location, historyKey, options.history === 'pop');
       observeVisibleAnchors();
       config.onAfterNavigate?.(location);
+      finishNavigationTransaction(navigationTransaction, 'committed', { source: 'preserved-route' });
+      finishNavigation('restored', { source: 'preserved-route' });
       return;
     }
 
     try {
-      preserveOrDisposeActive();
-      if (!hydrating) await showLoading(route, location, navigation.signal);
-      const entry = await getPreloadEntry(route, location, navigation.signal, true);
+      updateNavigationTransaction(navigationTransaction, url, options, { stage: 'load' });
+      if (!hydrating) await showLoading(route, location, navigationTransaction.signal);
+      const moduleSpan = performanceTrace.start('module-resolution', 'load route modules and data', { route: route.path });
+      let entry: PreloadEntry;
+      try {
+        entry = await getPreloadEntry(route, location, navigationTransaction.signal, true);
+        moduleSpan.end({ status: 'ready', data: Object.keys(entry.data).length > 0 });
+      } catch (error) {
+        moduleSpan.end({ status: 'failed' });
+        throw error;
+      }
       if (entry.data && Object.prototype.hasOwnProperty.call(entry.data, '__vxMiddlewareResult')) {
         const result = entry.data['__vxMiddlewareResult'];
         if (result === false) { hideLoading(); return; }
@@ -302,40 +452,146 @@ export function createApplicationRouter(config: ApplicationRouterConfig): Applic
         }
         if (isRedirectResult(result)) {
           hideLoading();
-          const target = new URL(result.redirect.startsWith('/') ? withBasePath(result.redirect, basePath) : result.redirect, url);
-          await navigateInternal(target, { ...options, bypassBlockers: true, ...(result.replace === false ? (options.history ? { history: options.history } : {}) : { history: 'replace' as const }) }, redirectDepth + 1);
+          const target = new URL(result.redirect.startsWith('/') ? withBasePath(result.redirect, prefixOf(url)) : result.redirect, url);
+            const redirectOptions = { ...options, bypassBlockers: true, ...(result.replace === false ? (options.history ? { history: options.history } : {}) : { history: 'replace' as const }) };
+            updateNavigationTransaction(navigationTransaction, target, redirectOptions, { stage: 'redirect', redirectFrom: url.href, source: 'middleware' });
+            await navigateInternal(target, redirectOptions, redirectDepth + 1, navigationTransaction);
           return;
         }
       }
-      assertActive(navigation.signal);
+      assertActive(navigationTransaction.signal);
       hideLoading();
+      updateNavigationTransaction(navigationTransaction, url, options, { stage: 'commit' });
       const props = routeProps(location, entry.data);
       let mounted: MountedRouteBranch | undefined;
-      await commitRouteDOM(route, () => { mounted = mountRouteModules(config.root, route, entry.loaded, props, runtime); }, navigation.signal);
+      let previousFragment: DocumentFragment | undefined;
+      let retainedBranch: MountedRouteBranch | null = null;
+      const previousActive = active;
+      const softInterception = !hydrating && options.history !== 'pop' && options.history !== 'none' && previousActive
+        ? matchRouteInterception(canonicalPath, previousActive.route.loadInterceptions)
+        : null;
+      const interceptedBundle = softInterception && previousActive ? await prepareInterceptedMount(previousActive.route, softInterception) : null;
+      const nextRoot = documentTarget.createElement('div');
+      const hydrationSpan = hydrating ? performanceTrace.start('hydration', 'hydrate route', { route: route.path }) : undefined;
+      const commitSpan = performanceTrace.start('navigation', 'commit route', { route: route.path });
+      try {
+        const isInterception = Boolean(softInterception && previousActive && interceptedBundle);
+        const slotName = softInterception?.interception.slotName ?? previousActive?.interception?.slotName;
+        const isDismissal = Boolean(!isInterception && previousActive?.interception);
+        const transitionTypes = [
+          ...(options.transitionTypes ?? []),
+          ...(options.optimistic ? ['optimistic'] : [])
+        ];
+
+        await commitRouteDOM(route, () => {
+          if (!hydrating && !isInterception && !isDismissal && previousActive) {
+            retainedBranch = tryRetainLayoutBranch(
+              previousActive.mounted,
+              previousActive.route,
+              previousActive.location,
+              route,
+              location,
+              entry.loaded,
+              props,
+              runtime
+            );
+          }
+
+          if (retainedBranch) {
+            mounted = retainedBranch;
+            return;
+          }
+
+          mounted = softInterception && previousActive && interceptedBundle
+            ? mountInterceptedRouteBranch(nextRoot, previousActive.route, previousActive.location, previousActive.data, route, url, entry.data, softInterception, interceptedBundle, runtime)
+            : mountRouteModules(nextRoot, route, entry.loaded, props, runtime);
+          if (previousActive) {
+            captureCurrentSnapshot(previousActive);
+            previousFragment = documentTarget.createDocumentFragment();
+            while (config.root.firstChild) previousFragment.appendChild(config.root.firstChild);
+          }
+          config.root.replaceChildren(...Array.from(nextRoot.childNodes));
+          if (mounted) mounted.root = config.root;
+        }, navigationTransaction.signal, {
+          viewTransition: options.viewTransition,
+          types: transitionTypes,
+          slotName,
+          isInterception,
+          isDismissal,
+          optimistic: options.optimistic
+        });
+        commitSpan.end({ status: 'ready' });
+      } catch (error) {
+        if (previousFragment) config.root.replaceChildren(...Array.from(previousFragment.childNodes));
+        else if (!previousActive) config.root.replaceChildren();
+        mounted?.dispose();
+        commitSpan.end({ status: 'failed' });
+        hydrationSpan?.end({ status: 'failed' });
+        throw error;
+      }
       if (!mounted) throw new Error(`Route '${route.path}' did not mount.`);
+      if (previousActive) {
+        if (retainedBranch) {
+          // Layout retention preserved ancestor layout instances; old child segments were disposed.
+        } else if (previousFragment && previousActive.route.policy.preserve.state) {
+          preserved.set(previousActive.key, { ...previousActive, fragment: previousFragment });
+          enforcePreservationLimit();
+        } else {
+          previousActive.mounted.dispose();
+        }
+        if (active === previousActive) active = undefined;
+      }
       completeHydration();
+      hydrationSpan?.end({ status: 'complete' });
       commitHistory(url, options);
       const historyKey = currentHistoryKey(windowTarget);
-      active = { key, historyKey, route, location, data: entry.data, mounted };
+      const effectiveRoute = softInterception && previousActive ? previousActive.route : route;
+      const metadata = resolveMountedRouteMetadata(effectiveRoute, entry.loaded, mounted);
+      active = {
+        key,
+        historyKey,
+        historyIndex: currentHistoryIndex(windowTarget) ?? 0,
+        route: effectiveRoute,
+        location,
+        data: entry.data,
+        mounted,
+        metadata,
+        ...(softInterception ? {
+          interception: {
+            slotName: softInterception.interception.slotName,
+            targetRoute: route
+          }
+        } : {})
+      };
       adoptedLocation = undefined;
       currentActions = routeActions(route, mounted);
-      applyRouteMetadata(route.policy.metadata, documentTarget);
-      announceNavigation(route, location);
+      const resolvedMetadata = resolveSEOMetadata(config.seo, mergeRouteMetadata(route.policy.metadata, metadata), location.url);
+      applyRouteMetadata(resolvedMetadata, documentTarget);
+      emitRouteDevtools(route, location, resolvedMetadata);
+      announceRouteNavigation(route, location, documentTarget);
       restoreNavigation(location, historyKey, options.history === 'pop');
       observeVisibleAnchors();
       await config.onAfterLoad?.(location, entry.data);
       config.onAfterNavigate?.(location);
+      finishNavigationTransaction(navigationTransaction, 'committed', { stage: 'commit', moduleCount: entry.loaded.layouts.length + 1, data: Object.keys(entry.data).length > 0 });
+      finishNavigation('committed', { moduleCount: entry.loaded.layouts.length + 1, data: Object.keys(entry.data).length > 0 });
     } catch (error) {
-      if (navigation.signal.aborted) return;
+      if (navigationTransaction.signal.aborted) {
+        finishNavigationTransaction(navigationTransaction, 'cancelled', { stage: 'load-or-commit', reason: 'aborted' });
+        finishNavigation('aborted');
+        return;
+      }
       hideLoading();
       await showError(route, location, error);
+      finishNavigationTransaction(navigationTransaction, 'failed', { stage: 'load-or-commit', errorBoundary: Boolean(route.loadError) });
+      finishNavigation('failed', { stage: 'commit', errorBoundary: Boolean(route.loadError) });
       config.onError?.(error, location);
     }
   }
 
   async function preloadURL(url: URL): Promise<void> {
     if (url.origin !== windowTarget.location.origin) return;
-    const pathname = stripBasePath(url.pathname, basePath);
+    const pathname = stripBasePath(url.pathname, prefixOf(url));
     const match = pathname === undefined ? null : matchRoute(pathname, config.routes);
     if (!match || match.route.policy.preload === 'none' || match.route.policy.redirect || !match.route.pagePath) return;
     const location = createRouteLocation(match.route, url, match.params);
@@ -348,36 +604,26 @@ export function createApplicationRouter(config: ApplicationRouterConfig): Applic
     signal: AbortSignal | undefined,
     includeData: boolean
   ): Promise<PreloadEntry> {
-    const preparedLocation: RouteLocation = location.searchValues
-      ? location
-      : Object.freeze({ ...location, searchValues: decodeRouteSearch(location.search, route.policy.search) });
-    const key = routeCacheKey(route, preparedLocation);
-    const existing = preloads.get(key);
-    if (existing) return existing.then((entry) => { assertActive(signal); return entry; });
-    const task = (async () => {
-      const loaded = await loadRouteModules(route, signal);
-      let data: Readonly<Record<string, unknown>> = Object.freeze({});
-      if (includeData) {
-        const pipelineController = signal ? undefined : new AbortController();
-        const activeSignal = signal ?? pipelineController!.signal;
-        const pipeline = await executeRoutePipeline({ route, location: preparedLocation, signal: activeSignal, runtime });
-        data = pipeline.middlewareResult === undefined
-          ? pipeline.data
-          : Object.freeze({ ...pipeline.data, __vxMiddlewareResult: pipeline.middlewareResult });
-        await preloadRouteData(route, loaded, routeProps(preparedLocation, data), runtime, signal);
-      }
-      return { loaded, data, completed: includeData };
-    })();
-    preloads.set(key, task);
-    task.catch(() => preloads.delete(key));
-    return task;
+    return resolvePreloadEntry({
+      route,
+      location,
+      signal,
+      includeData,
+      preloads,
+      navigationPayloads: config.navigationPayloads,
+      windowTarget,
+      queryClient,
+      runtime
+    });
   }
 
   function completeHydration(): void {
     if (!hydrating) return;
     hydrating = false;
     config.root.removeAttribute('data-vx-ssr');
-    hydration?.dispose();
+    const completedHydration = activeHydration;
+    activeHydration = undefined;
+    completedHydration?.dispose();
   }
 
   function preserveOrDisposeActive(): void {
@@ -390,7 +636,6 @@ export function createApplicationRouter(config: ApplicationRouterConfig): Applic
       enforcePreservationLimit();
     } else {
       active.mounted.dispose();
-      config.root.replaceChildren();
     }
     active = undefined;
     currentActions = Object.freeze({});
@@ -408,47 +653,30 @@ export function createApplicationRouter(config: ApplicationRouterConfig): Applic
 
   async function showLoading(route: RuntimeRouteRecord, location: RouteLocation, signal: AbortSignal): Promise<void> {
     hideLoading();
-    if (!route.loadLoading) {
-      config.root.replaceChildren();
-      return;
-    }
-    const module = await route.loadLoading();
-    assertActive(signal);
-    loadingDispose = mountBoundary(config.root, module, routeProps(location), runtime);
+    loadingDispose = await mountRouteLoadingBoundary(config.root, documentTarget, route, location, signal, runtime);
   }
 
   async function showError(route: RuntimeRouteRecord, location: RouteLocation, error: unknown): Promise<void> {
-    if (!route.loadError) {
-      config.root.replaceChildren();
-      return;
-    }
-    try {
-      const module = await route.loadError();
-      loadingDispose = mountBoundary(config.root, module, { ...routeProps(location), error }, runtime);
-    } catch (boundaryError) {
-      config.root.replaceChildren();
-      config.onError?.(boundaryError, location);
-    }
+    loadingDispose = await mountRouteErrorBoundary(config.root, route, location, error, runtime, config.onError);
   }
 
-  async function showNotFound(url: URL, options: NavigationOptions): Promise<void> {
-    controller?.abort(new DOMException('Navigation superseded.', 'AbortError'));
-    const navigation = new AbortController();
-    controller = navigation;
-    const logicalPath = stripBasePath(url.pathname, basePath) ?? url.pathname;
+  async function showNotFound(url: URL, options: NavigationOptions, navigationTransaction: NavigationTransaction): Promise<void> {
+    updateNavigationTransaction(navigationTransaction, url, options, { stage: 'not-found' });
+    const logicalPath = stripBasePath(url.pathname, prefixOf(url)) ?? url.pathname;
     const location: RouteLocation = Object.freeze({
       id: '__vx_not_found__', name: 'not-found', path: logicalPath, pathname: url.pathname,
       search: url.searchParams, searchValues: Object.freeze(Object.fromEntries(url.searchParams.entries())),
       hash: url.hash, params: Object.freeze({}), url
     });
     try {
-      const context = navigationContext(active?.location ?? adoptedLocation, location, navigation.signal, options);
+      const context = navigationContext(active?.location ?? adoptedLocation, location, navigationTransaction.signal, options);
       let approved = await config.onBeforeNavigate?.(context);
       if (approved !== false && !options.bypassBlockers) approved = await runBlockers(context);
       if (approved !== false) await config.onBeforeLoad?.(context);
-      assertActive(navigation.signal);
+      assertActive(navigationTransaction.signal);
       if (approved === false) {
-        if (options.history === 'pop' && router.current) windowTarget.history.replaceState(windowTarget.history.state, '', router.current.url.href);
+        if (options.history === 'pop') restoreBlockedHistory(router.current);
+        finishNavigationTransaction(navigationTransaction, 'cancelled', { stage: 'not-found', reason: 'blocked' });
         return;
       }
       hideLoading();
@@ -456,23 +684,34 @@ export function createApplicationRouter(config: ApplicationRouterConfig): Applic
       const boundaryRoute = selectNotFoundRoute(logicalPath, config.routes);
       if (boundaryRoute?.loadNotFound) {
         const module = await boundaryRoute.loadNotFound();
-        assertActive(navigation.signal);
+        assertActive(navigationTransaction.signal);
         loadingDispose = mountBoundary(config.root, module, { path: logicalPath, route: location, url }, runtime);
-        applyRouteMetadata(boundaryRoute.policy.metadata, documentTarget);
-        announceNavigation(boundaryRoute, location);
+        const resolvedMetadata = resolveSEOMetadata(config.seo, { ...boundaryRoute.policy.metadata, robots: PRIVATE_ROBOTS_DIRECTIVE }, location.url);
+        applyRouteMetadata(resolvedMetadata, documentTarget);
+        emitRouteDevtools(boundaryRoute, location, resolvedMetadata);
+        announceRouteNavigation(boundaryRoute, location, documentTarget);
       } else {
         config.root.replaceChildren();
         config.onNotFound?.(url);
       }
-      assertActive(navigation.signal);
+      assertActive(navigationTransaction.signal);
       commitHistory(url, options);
       adoptedLocation = location;
       config.onAfterNavigate?.(location);
+      finishNavigationTransaction(navigationTransaction, 'committed', { stage: 'not-found' });
     } catch (error) {
-      if (navigation.signal.aborted) return;
+      if (navigationTransaction.signal.aborted) {
+        finishNavigationTransaction(navigationTransaction, 'cancelled', { stage: 'not-found', reason: 'aborted' });
+        return;
+      }
       config.root.replaceChildren();
+      finishNavigationTransaction(navigationTransaction, 'failed', { stage: 'not-found' });
       config.onError?.(error, location);
     }
+  }
+
+  function emitRouteDevtools(route: RuntimeRouteRecord, location: RouteLocation, metadata: SEOMetadata): void {
+    emitClientRouteDevtools(route, location, metadata);
   }
 
   function hideLoading(): void {
@@ -481,184 +720,139 @@ export function createApplicationRouter(config: ApplicationRouterConfig): Applic
   }
 
   function captureCurrentSnapshot(entry: ActiveRoute): void {
-    const historyKey = entry.historyKey;
-    const activeElement = documentTarget.activeElement;
-    const snapshot: NavigationSnapshot = {
-      key: historyKey,
-      scrollX: windowTarget.scrollX,
-      scrollY: windowTarget.scrollY
-    };
-    if (entry.route.policy.preserve.focus && activeElement instanceof HTMLElement && config.root.contains(activeElement)) {
-      snapshot.focusedId = focusIdentity(activeElement);
-      if (isTextControl(activeElement)) {
-        if (activeElement.selectionStart !== null) snapshot.selectionStart = activeElement.selectionStart;
-        if (activeElement.selectionEnd !== null) snapshot.selectionEnd = activeElement.selectionEnd;
-      }
-    }
-    snapshots.set(historyKey, snapshot);
+    captureRouteSnapshot(entry, config.root, windowTarget, documentTarget, snapshots);
   }
 
   function restoreNavigation(location: RouteLocation, historyKey: string, pop: boolean): void {
-    queueMicrotask(() => {
-      if (location.hash) {
-        const target = documentTarget.getElementById(safeDecodeHash(location.hash));
-        target?.scrollIntoView();
-        focusElement(target);
-        return;
-      }
-      const snapshot = pop ? snapshots.get(historyKey) : undefined;
-      if (snapshot && active?.route.policy.preserve.scroll) windowTarget.scrollTo(snapshot.scrollX, snapshot.scrollY);
-      else windowTarget.scrollTo(0, 0);
-      if (snapshot?.focusedId && active?.route.policy.preserve.focus) {
-        const target = findFocusTarget(snapshot.focusedId, documentTarget);
-        focusElement(target);
-        if (isTextControl(target) && snapshot.selectionStart !== undefined && snapshot.selectionEnd !== undefined) {
-          target.setSelectionRange(snapshot.selectionStart, snapshot.selectionEnd);
-        }
-      } else if (active?.route.policy.preserve.focus) {
-        focusRouteStart(config.root);
-      }
+    restoreRouteNavigation({
+      location,
+      historyKey,
+      pop,
+      active,
+      root: config.root,
+      windowTarget,
+      documentTarget,
+      snapshots
     });
   }
 
   function commitHistory(url: URL, options: NavigationOptions): void {
-    const mode = options.history ?? (options.replace ? 'replace' : 'push');
-    if (mode === 'none' || mode === 'pop') return;
-    const state = { ...(isRecord(options.state) ? options.state : {}), [HISTORY_KEY]: createHistoryKey() };
-    if (mode === 'replace') windowTarget.history.replaceState(state, '', url.href);
-    else windowTarget.history.pushState(state, '', url.href);
+    commitHistoryState(url, options, windowTarget);
+  }
+
+  function restoreBlockedHistory(location: RouteLocation | undefined): void {
+    restoreBlockedHistoryState(location, active, windowTarget, () => {
+      restoringBlockedHistory = true;
+    });
   }
 
   function installListeners(): void {
-    windowTarget.addEventListener('popstate', onPopState);
-    windowTarget.addEventListener('beforeunload', onBeforeUnload);
-    if ('scrollRestoration' in windowTarget.history) windowTarget.history.scrollRestoration = 'manual';
-    documentTarget.addEventListener('click', onClick);
-    documentTarget.addEventListener('pointerover', onIntent);
-    documentTarget.addEventListener('focusin', onIntent);
-    installVisiblePreloading();
-  }
-
-  function removeListeners(): void {
-    windowTarget.removeEventListener('popstate', onPopState);
-    windowTarget.removeEventListener('beforeunload', onBeforeUnload);
-    documentTarget.removeEventListener('click', onClick);
-    documentTarget.removeEventListener('pointerover', onIntent);
-    documentTarget.removeEventListener('focusin', onIntent);
-  }
-
-  function onBeforeUnload(event: BeforeUnloadEvent): string | undefined {
-    if (blockers.size === 0) return undefined;
-    event.preventDefault();
-    event.returnValue = '';
-    return '';
-  }
-
-  function onPopState(): void {
-    scheduleNavigation(new URL(windowTarget.location.href), { history: 'pop' });
-  }
-
-  function onClick(event: MouseEvent): void {
-    if (event.button !== 0 || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey || event.defaultPrevented) return;
-    const anchor = closestAnchor(event.target);
-    if (!shouldHandleAnchor(anchor, windowTarget)) return;
-    const url = new URL(anchor!.href);
-    if (url.pathname === windowTarget.location.pathname && url.search === windowTarget.location.search && url.hash) return;
-    event.preventDefault();
-    scheduleNavigation(url, { history: anchor!.hasAttribute('data-vx-replace') ? 'replace' : 'push' });
-  }
-
-  function onIntent(event: Event): void {
-    const anchor = closestAnchor(event.target);
-    if (!shouldHandleAnchor(anchor, windowTarget)) return;
-    const url = new URL(anchor!.href);
-    const pathname = stripBasePath(url.pathname, basePath);
-    const match = pathname === undefined ? null : matchRoute(pathname, config.routes);
-    if (match?.route.policy.preload === 'intent' && anchor!.dataset['vxPreload'] !== 'none') schedulePreload(url);
-  }
-
-  function installVisiblePreloading(): void {
-    const Observer = (windowTarget as Window & { IntersectionObserver?: typeof IntersectionObserver }).IntersectionObserver;
-    if (!Observer) return;
-    const observer = new Observer((entries: IntersectionObserverEntry[]) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting || !(entry.target instanceof HTMLAnchorElement)) continue;
-        const url = new URL(entry.target.href);
-        const pathname = stripBasePath(url.pathname, basePath);
-        const match = pathname === undefined ? null : matchRoute(pathname, config.routes);
-        if (match?.route.policy.preload === 'visible') schedulePreload(url);
-        observer.unobserve(entry.target);
-      }
+    unbindDomEvents = bindRouterDomEvents({
+      windowTarget,
+      documentTarget,
+      basePath,
+      ...(locales ? { locales } : {}),
+      routes: config.routes,
+      hasBlockers: () => blockers.size > 0,
+      consumeRestoringBlockedHistory: () => {
+        if (restoringBlockedHistory) {
+          restoringBlockedHistory = false;
+          return true;
+        }
+        return false;
+      },
+      getCurrentLocation: () => active?.location ?? adoptedLocation,
+      onScheduleNavigation: scheduleNavigation,
+      onScheduleHashNavigation: scheduleHashNavigation,
+      onSchedulePreload: schedulePreload
     });
-    visibleObserver = observer;
+    visibleObserver = createVisibleAnchorObserver({
+      windowTarget,
+      root: config.root,
+      basePath,
+      ...(locales ? { locales } : {}),
+      routes: config.routes,
+      onPreload: schedulePreload
+    });
     observeVisibleAnchors();
   }
 
+  function removeListeners(): void {
+    unbindDomEvents?.();
+    unbindDomEvents = undefined;
+  }
+
   function observeVisibleAnchors(): void {
-    if (!visibleObserver) return;
-    for (const anchor of config.root.querySelectorAll<HTMLAnchorElement>('a[href]')) {
-      if (anchor.dataset['vxPreload'] !== 'none') visibleObserver.observe(anchor);
-    }
+    visibleObserver?.observeAll();
   }
 
   function scheduleConfiguredPreloads(): void {
-    for (const route of config.routes) {
-      if (route.policy.preload !== 'eager' || route.parameters.length > 0) continue;
-      schedulePreload(new URL(withBasePath(route.path, basePath), windowTarget.location.origin));
-    }
+    scheduleEagerRoutePreloads(config.routes, prefixOf(windowTarget.location), windowTarget, schedulePreload);
   }
 
   function scheduleNavigation(url: URL, options: NavigationOptions): void {
     void navigateInternal(url, options).catch((error) => config.onError?.(error, active?.location));
   }
 
+  function scheduleHashNavigation(url: URL, options: NavigationOptions): void {
+    void navigateHash(url, options).catch((error) => config.onError?.(error, active?.location));
+  }
+
+  async function navigateHash(url: URL, options: NavigationOptions): Promise<void> {
+    const navigationTransaction = startNavigationTransaction(url, options);
+    const current = active?.location ?? adoptedLocation;
+    const pathname = stripBasePath(url.pathname, prefixOf(url));
+    const match = pathname === undefined ? null : matchRoute(pathname, config.routes);
+    if (!match || (current && (current.pathname !== url.pathname || current.search.toString() !== url.searchParams.toString()))) {
+      await navigateInternal(url, options, 0, navigationTransaction);
+      return;
+    }
+    const rawLocation = createRouteLocation(match.route, url, match.params);
+    const location: RouteLocation = Object.freeze({ ...rawLocation, searchValues: decodeRouteSearch(rawLocation.search, match.route.policy.search) });
+    updateNavigationTransaction(navigationTransaction, url, options, { stage: 'before-load', kind: 'hash' });
+    try {
+      const context = navigationContext(current, location, navigationTransaction.signal, options);
+      let approved = await config.onBeforeNavigate?.(context);
+      if (approved !== false && !options.bypassBlockers) approved = await runBlockers(context);
+      assertActive(navigationTransaction.signal);
+      if (approved === false) {
+        if (options.history === 'pop' && current) windowTarget.history.replaceState(windowTarget.history.state, '', current.url.href);
+        finishNavigationTransaction(navigationTransaction, 'cancelled', { stage: 'before-load', kind: 'hash', reason: 'blocked' });
+        return;
+      }
+      updateNavigationTransaction(navigationTransaction, url, options, { stage: 'commit', kind: 'hash' });
+      commitHistory(url, options);
+      const historyKey = currentHistoryKey(windowTarget);
+      if (active) active = { ...active, location, historyKey, historyIndex: currentHistoryIndex(windowTarget) ?? 0 };
+      else adoptedLocation = location;
+      restoreNavigation(location, historyKey, options.history === 'pop');
+      config.onAfterNavigate?.(location);
+      finishNavigationTransaction(navigationTransaction, 'committed', { stage: 'commit', kind: 'hash' });
+    } catch (error) {
+      if (navigationTransaction.signal.aborted) {
+        finishNavigationTransaction(navigationTransaction, 'cancelled', { stage: 'hash', reason: 'aborted' });
+        return;
+      }
+      finishNavigationTransaction(navigationTransaction, 'failed', { stage: 'hash' });
+      throw error;
+    }
+  }
+
   function schedulePreload(url: URL): void {
     void preloadURL(url).catch((error) => config.onError?.(error, active?.location));
   }
 
-
-
-  async function commitRouteDOM(route: RuntimeRouteRecord, operation: () => void, signal: AbortSignal): Promise<void> {
-    await runRouteTransition(operation, {
-      skip: !route.policy.navigation?.viewTransition,
-      signal,
-      document: documentTarget,
-      name: route.id
-    });
-  }
-
-  function announceNavigation(route: RuntimeRouteRecord, location: RouteLocation): void {
-    if (route.policy.navigation?.announce === false) return;
-    const compatibleDocument = documentTarget as Document & { body?: HTMLElement; getElementById?: (id: string) => HTMLElement | null };
-    if (!compatibleDocument.body || typeof compatibleDocument.getElementById !== 'function') return;
-    let region = compatibleDocument.getElementById('__vx-route-announcer');
-    if (!region) {
-      region = documentTarget.createElement('div');
-      region.id = '__vx-route-announcer';
-      region.setAttribute('role', 'status');
-      region.setAttribute('aria-live', 'polite');
-      region.setAttribute('aria-atomic', 'true');
-      region.setAttribute('data-vx-router-announcer', '');
-      region.setAttribute('style', 'position:fixed;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap');
-      compatibleDocument.body.appendChild(region);
-    }
-    region.textContent = '';
-    queueMicrotask(() => { region!.textContent = documentTarget.title || location.pathname; });
+  async function commitRouteDOM(
+    route: RuntimeRouteRecord,
+    operation: () => void,
+    signal: AbortSignal,
+    transitionOptions?: CommitRouteDOMTransitionOptions
+  ): Promise<void> {
+    await commitRouteDOMOperation(route, operation, signal, documentTarget, transitionOptions);
   }
 
   async function runBlockers(context: BeforeNavigationContext): Promise<boolean> {
-    for (const blocker of blockers) {
-      const result = await blocker(context);
-      assertActive(context.signal);
-      if (result === false) return false;
-      if (typeof result === 'string') {
-        const confirmed = config.confirmNavigation
-          ? await config.confirmNavigation(result, context)
-          : windowTarget.confirm(result);
-        if (!confirmed) return false;
-      }
-    }
-    return true;
+    return runNavigationBlockers(blockers, context, windowTarget, config.confirmNavigation);
   }
 
   function assertAvailable(): void {
@@ -666,29 +860,3 @@ export function createApplicationRouter(config: ApplicationRouterConfig): Applic
   }
 }
 
-
-/** Original callback router retained for low-level integrations. */
-export function initRouter<T extends { path: string }>(config: RouterConfig<T>): () => void {
-  function handleLocationChange(): void {
-    const path = window.location.pathname;
-    const match = matchRoute(path, config.routes);
-    if (match) config.onNavigate(match);
-    else if (config.onNotFound) config.onNotFound(path);
-    else console.error(`[VX Router] No route matched for ${path}`);
-  }
-  function handleClick(event: MouseEvent): void {
-    if (event.button !== 0 || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey || event.defaultPrevented) return;
-    const anchor = closestAnchor(event.target);
-    if (!shouldHandleAnchor(anchor, window)) return;
-    event.preventDefault();
-    window.history.pushState(null, '', anchor!.href);
-    handleLocationChange();
-  }
-  window.addEventListener('click', handleClick);
-  window.addEventListener('popstate', handleLocationChange);
-  handleLocationChange();
-  return () => {
-    window.removeEventListener('click', handleClick);
-    window.removeEventListener('popstate', handleLocationChange);
-  };
-}

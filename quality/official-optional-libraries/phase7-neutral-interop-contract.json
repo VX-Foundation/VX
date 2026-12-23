@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "phase": "P7",
+  "contract": "NeutralInteropInfrastructure",
+  "adapterAbiVersion": 1,
+  "rules": {
+    "interopContainsNoConcreteFrameworkIdentity": true,
+    "interopContainsNoClosedFrameworkUnion": true,
+    "interopContainsNoSourceExtensionAutodetection": true,
+    "sharedExternalFrameworkIdentityIsOpaque": true,
+    "runtimeExternalIdentityValidationIsGeneric": true,
+    "devtoolsTransportIdentityIsGeneric": true,
+    "externalIslandLifecycleRemainsVXOwned": true,
+    "serializationBoundaryRemainsVXOwned": true,
+    "hydrationStrategyContractRemainsVXOwned": true,
+    "adapterAbiRemainsVXOwned": true,
+    "optionalLibraryRegistryRemainsVXOwned": true,
+    "compilerLegacySelectorRemainsUntilP8": true,
+    "bundlerLegacySelectorRemainsUntilP9": true,
+    "concreteAdaptersRemainOutsideFoundation": true
+  },
+  "forbiddenConcreteTokens": [
+    "react",
+    "vue",
+    "svelte"
+  ],
+  "diagnostics": [
+    "VX_INTEROP_NEUTRALITY_BROKEN",
+    "VX_INTEROP_CLOSED_FRAMEWORK_UNION_REMAINS",
+    "VX_INTEROP_SOURCE_AUTODETECTION_REMAINS",
+    "VX_INTEROP_RUNTIME_IDENTITY_NOT_NEUTRAL",
+    "VX_INTEROP_PHASE_BOUNDARY_BROKEN",
+    "VX_INTEROP_RELEASE_CONTRACT_MISSING",
+    "VX_INTEROP_TEST_FAILURE"
+  ]
+}

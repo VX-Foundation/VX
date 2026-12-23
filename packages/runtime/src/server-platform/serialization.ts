@@ -76,6 +76,7 @@ function encode(value: unknown, seen: Set<object>, depth: number, state: Travers
       return { [TAG]: 'date', [VALUE]: value.toISOString() };
     }
     if (value instanceof URL) return { [TAG]: 'url', [VALUE]: value.href };
+    if (value instanceof URLSearchParams) return { [TAG]: 'search-params', [VALUE]: value.toString() };
     if (Array.isArray(value)) return value.map((item) => encode(item, seen, depth + 1, state));
     if (value instanceof Map) {
       return { [TAG]: 'map', [VALUE]: [...value].map(([key, item]) => [encode(key, seen, depth + 1, state), encode(item, seen, depth + 1, state)]) };
@@ -86,8 +87,17 @@ function encode(value: unknown, seen: Set<object>, depth: number, state: Travers
     if (prototype !== Object.prototype && prototype !== null) {
       throw new TypeError('VX server state must use plain objects or supported built-in values.');
     }
+    const entries = Object.entries(value);
+    if (Object.prototype.hasOwnProperty.call(value, TAG)) {
+      const encodedEntries = entries.map(([key, item]) => {
+        if (FORBIDDEN_KEYS.has(key)) throw new TypeError(`VX server state contains forbidden key '${key}'.`);
+        assertByteLength(key, state.limits.maxStringBytes, 'VX server object key');
+        return [key, encode(item, seen, depth + 1, state)];
+      });
+      return { [TAG]: 'object', [VALUE]: encodedEntries };
+    }
     const output = Object.create(null) as Record<string, unknown>;
-    for (const [key, item] of Object.entries(value)) {
+    for (const [key, item] of entries) {
       if (FORBIDDEN_KEYS.has(key)) throw new TypeError(`VX server state contains forbidden key '${key}'.`);
       assertByteLength(key, state.limits.maxStringBytes, 'VX server object key');
       output[key] = encode(item, seen, depth + 1, state);
@@ -120,6 +130,7 @@ function decode(value: unknown, depth: number, state: TraversalState): unknown {
         return date;
       }
       case 'url': return new URL(expectString(taggedValue, tag, state));
+      case 'search-params': return new URLSearchParams(expectString(taggedValue, tag, state));
       case 'map': {
         if (!Array.isArray(taggedValue)) throw new TypeError('Invalid VX map payload.');
         return new Map(taggedValue.map((entry) => {
@@ -130,6 +141,19 @@ function decode(value: unknown, depth: number, state: TraversalState): unknown {
       case 'set': {
         if (!Array.isArray(taggedValue)) throw new TypeError('Invalid VX set payload.');
         return new Set(taggedValue.map((item) => decode(item, depth + 1, state)));
+      }
+      case 'object': {
+        if (!Array.isArray(taggedValue)) throw new TypeError('Invalid VX object payload.');
+        const output = Object.create(null) as Record<string, unknown>;
+        for (const entry of taggedValue) {
+          if (!Array.isArray(entry) || entry.length !== 2 || typeof entry[0] !== 'string') {
+            throw new TypeError('Invalid VX object entry.');
+          }
+          if (FORBIDDEN_KEYS.has(entry[0])) throw new TypeError(`VX serialized state contains forbidden key '${entry[0]}'.`);
+          assertByteLength(entry[0], state.limits.maxStringBytes, 'VX serialized object key');
+          output[entry[0]] = decode(entry[1], depth + 1, state);
+        }
+        return output;
       }
       default: throw new TypeError(`Unknown VX serialization tag '${tag}'.`);
     }

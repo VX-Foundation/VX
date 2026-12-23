@@ -1,0 +1,26 @@
+{
+  "phase": "P11",
+  "default": {
+    "command": "npm create @vx-foundation/vx@next my-app",
+    "mode": "pure-vx",
+    "addedIntegration": null
+  },
+  "explicit": [
+    {
+      "command": "npm create @vx-foundation/vx@next my-app -- --external-framework react",
+      "mode": "external-framework",
+      "addedIntegration": "@vx-foundation/react"
+    },
+    {
+      "command": "npm create @vx-foundation/vx@next my-app -- --external-framework vue",
+      "mode": "external-framework",
+      "addedIntegration": "@vx-foundation/vue"
+    },
+    {
+      "command": "npm create @vx-foundation/vx@next my-app -- --external-framework svelte",
+      "mode": "external-framework",
+      "addedIntegration": "@vx-foundation/svelte"
+    }
+  ],
+  "invariant": "Generated applications never declare the selected integration's encapsulated runtime/compiler/tooling dependencies directly."
+}

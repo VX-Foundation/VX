@@ -11,8 +11,8 @@ export const definition = Object.freeze({
     "groups": [],
     "callProperty": null,
     "defaults": {},
-    "source": "#script\n  prop width: String = \"fill\"\n  prop height: String = \"md\"\n  prop class: String = \"\"\n#end script\n\n#view\n  View @skeletonBox {}\n\n  @skeletonBox {\n    surface: steel-800\n    corner: md\n    motion: smooth\n    opacity: loading\n  }\n#end view\n",
-    "contractSource": "#script\n  prop width: String = \"fill\"\n  prop height: String = \"md\"\n  prop class: String = \"\"\n#end script\n",
+    "source": "#script\n  prop width: String = \"fill\"\n  prop height: String = \"md\"\n\n  derive boxWidth: String = width == \"fill\" ? \"100%\" : width\n  derive boxHeight: String = height == \"sm\" ? \"12px\" : height == \"md\" ? \"20px\" : height == \"lg\" ? \"32px\" : height\n\n  part root: container\n  forward attributes\n  forward class\n#end script\n\n#view\n  View @forward @part(name: root) @skeletonBox {\n    ariaHidden: true\n    width: boxWidth\n    height: boxHeight\n  }\n\n  @skeletonBox {\n    surface: steel-800\n    corner: md\n    motion: smooth\n    opacity: loading\n  }\n#end view\n",
+    "contractSource": "#script\n  prop width: String = \"fill\"\n  prop height: String = \"md\"\n  prop class: Optional<String>\n#end script\n",
     "properties": [
       {
         "name": "width",
@@ -30,9 +30,9 @@ export const definition = Object.freeze({
       },
       {
         "name": "class",
-        "type": "String",
+        "type": "Optional<String>",
         "required": false,
-        "defaultValue": "\"\"",
+        "defaultValue": null,
         "event": false
       }
     ],

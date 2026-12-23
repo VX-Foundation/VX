@@ -13,7 +13,7 @@ export const definition = Object.freeze({
     ],
     "callProperty": null,
     "defaults": {},
-    "contractSource": "#script\n  prop itemHeight: Int = 40\n  prop class: String = \"\"\n  content default: optional\n#end script\n",
+    "contractSource": "#script\n  prop itemHeight: Int = 40\n  content default: optional\n  prop class: Optional<String>\n#end script\n",
     "properties": [
       {
         "name": "itemHeight",
@@ -23,7 +23,7 @@ export const definition = Object.freeze({
       },
       {
         "name": "class",
-        "type": "String",
+        "type": "Optional<String>",
         "required": false,
         "event": false
       }

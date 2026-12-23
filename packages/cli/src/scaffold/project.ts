@@ -16,6 +16,7 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import type { ProjectTemplate, TemplateDescriptor } from './templates.js';
 import { resolveTemplate } from './templates.js';
+import { resolveExternalFrameworkChoice, type ExternalFrameworkChoice } from './external-framework.js';
 
 const PACKAGE_NAME_PATTERN = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
 const WINDOWS_DEVICE_NAME = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i;
@@ -30,6 +31,9 @@ export interface ScaffoldProjectOptions {
   library?: boolean;
   frameworkVersion: string;
   packageManager?: string;
+  externalFramework?: ExternalFrameworkChoice | string;
+  /** Replace an existing target directory transactionally. Defaults to false. */
+  overwrite?: boolean;
 }
 
 export interface InitializeProjectOptions {
@@ -38,6 +42,7 @@ export interface InitializeProjectOptions {
   library?: boolean;
   frameworkVersion: string;
   packageManager?: string;
+  externalFramework?: ExternalFrameworkChoice | string;
 }
 
 export interface ScaffoldResult {
@@ -45,6 +50,7 @@ export interface ScaffoldResult {
   packageName: string;
   template: ProjectTemplate;
   createdFiles: readonly string[];
+  externalFramework: ExternalFrameworkChoice;
 }
 
 export function scaffoldProject(options: ScaffoldProjectOptions): ScaffoldResult {
@@ -53,18 +59,40 @@ export function scaffoldProject(options: ScaffoldProjectOptions): ScaffoldResult
   const target = resolveProjectTarget(cwd, options.name);
   const packageName = normalizePackageName(options.name);
 
-  if (existsSync(target)) throw new Error(`Target path '${target}' already exists.`);
+  const targetExists = existsSync(target);
+  if (targetExists) {
+    const details = lstatSync(target);
+    if (details.isSymbolicLink() || !details.isDirectory()) throw new Error(`Target path '${target}' exists and is not a replaceable directory.`);
+    if (options.overwrite !== true) throw new Error(`Target path '${target}' already exists. Pass --overwrite to replace it.`);
+  }
   const createdParents: string[] = [];
   ensureDirectoryPath(dirname(target), cwd, createdParents);
-  const staging = join(dirname(target), `.vx-create-${basename(target)}-${randomUUID()}`);
+  const transactionId = randomUUID();
+  const staging = join(dirname(target), `.vx-create-${basename(target)}-${transactionId}`);
+  const backup = join(dirname(target), `.vx-backup-${basename(target)}-${transactionId}`);
+  let existingMoved = false;
+  let stagedInstalled = false;
 
   try {
     copyTemplate(staging, descriptor);
-    normalizeManifest(staging, packageName, options.frameworkVersion, options.packageManager ?? 'pnpm@11.19.0');
+    const externalFramework = resolveExternalFrameworkChoice(options.externalFramework);
+    normalizeManifest(staging, packageName, options.frameworkVersion, options.packageManager ?? 'npm', externalFramework.id);
+    normalizeReadme(staging, options.packageManager ?? 'npm', externalFramework.id);
+    normalizeProjectConfig(staging, packageName);
     validateScaffold(staging, descriptor);
+    if (targetExists) { renameSync(target, backup); existingMoved = true; }
     renameSync(staging, target);
+    stagedInstalled = true;
+    if (existingMoved) rmSync(backup, { recursive: true, force: true });
   } catch (cause) {
     rmSync(staging, { recursive: true, force: true });
+    if (stagedInstalled) rmSync(target, { recursive: true, force: true });
+    if (existingMoved && existsSync(backup) && !existsSync(target)) {
+      try { renameSync(backup, target); }
+      catch (restoreCause) {
+        throw new AggregateError([cause, restoreCause], `VX scaffold replacement failed and automatic rollback could not restore the previous target. The backup is preserved at '${backup}'.`);
+      }
+    }
     for (const directory of createdParents.reverse()) {
       try { rmdirSync(directory); }
       catch { /* Never remove a directory populated by another writer. */ }
@@ -76,7 +104,8 @@ export function scaffoldProject(options: ScaffoldProjectOptions): ScaffoldResult
     root: target,
     packageName,
     template: descriptor.name,
-    createdFiles: Object.freeze(listFiles(target))
+    createdFiles: Object.freeze(listFiles(target)),
+    externalFramework: resolveExternalFrameworkChoice(options.externalFramework).id
   });
 }
 
@@ -99,7 +128,10 @@ export function initializeProject(options: InitializeProjectOptions): ScaffoldRe
   const installedDirectories: string[] = [];
   try {
     copyTemplate(staging, descriptor);
-    normalizeManifest(staging, packageName, options.frameworkVersion, options.packageManager ?? 'pnpm@11.19.0');
+    const externalFramework = resolveExternalFrameworkChoice(options.externalFramework);
+    normalizeManifest(staging, packageName, options.frameworkVersion, options.packageManager ?? 'npm', externalFramework.id);
+    normalizeReadme(staging, options.packageManager ?? 'npm', externalFramework.id);
+    normalizeProjectConfig(staging, packageName);
     validateScaffold(staging, descriptor);
     const createdFiles = listFiles(staging);
     for (const path of createdFiles) {
@@ -109,7 +141,7 @@ export function initializeProject(options: InitializeProjectOptions): ScaffoldRe
       renameSync(source, destination);
       installedFiles.push(destination);
     }
-    return Object.freeze({ root, packageName, template: descriptor.name, createdFiles: Object.freeze(createdFiles) });
+    return Object.freeze({ root, packageName, template: descriptor.name, createdFiles: Object.freeze(createdFiles), externalFramework: resolveExternalFrameworkChoice(options.externalFramework).id });
   } catch (cause) {
     for (const file of installedFiles.reverse()) rmSync(file, { force: true });
     for (const directory of installedDirectories.reverse()) {
@@ -135,7 +167,7 @@ export function validateScaffold(root: string, descriptor: TemplateDescriptor): 
     throw new Error(`Generated package name '${String(manifest['name'])}' is invalid.`);
   }
   if (manifest['type'] !== 'module') throw new Error(`Template '${descriptor.name}' must generate an ESM package.`);
-  if (typeof manifest['packageManager'] !== 'string') throw new Error(`Template '${descriptor.name}' must pin a package manager.`);
+  if (typeof manifest['packageManager'] !== 'string') throw new Error(`Generated project '${descriptor.name}' must record the selected package manager.`);
 
   const scripts = recordValue(manifest['scripts']);
   const mandatoryScripts = descriptor.library
@@ -254,12 +286,12 @@ function templateRoot(template: ProjectTemplate): string {
 
 const FORBIDDEN_PROPERTY_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
-function normalizeManifest(root: string, packageName: string, frameworkVersion: string, packageManagerInput: string): void {
+function normalizeManifest(root: string, packageName: string, frameworkVersion: string, packageManagerInput: string, externalFrameworkInput: ExternalFrameworkChoice): void {
   const path = join(root, 'package.json');
   const manifest = parseRecord(readFileSync(path, 'utf8'), path);
   manifest['name'] = packageName;
 
-  const pmName = packageManagerInput.split('@')[0]?.toLowerCase().trim() || 'pnpm';
+  const pmName = packageManagerInput.split('@')[0]?.toLowerCase().trim() || 'npm';
   let pinnedPm = packageManagerInput;
   const engines: Record<string, string> = { node: '>=22.11.0 <23 || >=24.11.0 <25' };
 
@@ -272,13 +304,21 @@ function normalizeManifest(root: string, packageName: string, frameworkVersion: 
   } else if (pmName === 'bun') {
     pinnedPm = packageManagerInput.includes('@') ? packageManagerInput : 'bun@1.1.0';
     engines['bun'] = '>=1.1.0';
-  } else {
+  } else if (pmName === 'pnpm') {
     pinnedPm = packageManagerInput.includes('@') ? packageManagerInput : 'pnpm@11.19.0';
     engines['pnpm'] = '>=11.19.0 <12';
+  } else {
+    throw new TypeError(`Unsupported package manager '${packageManagerInput}'. Choose npm, pnpm, yarn, or bun.`);
   }
 
   manifest['packageManager'] = pinnedPm;
   manifest['engines'] = engines;
+  const externalFramework = resolveExternalFrameworkChoice(externalFrameworkInput);
+  if (externalFramework.integrationPackage) {
+    const dependencies = recordValue(manifest['dependencies']);
+    dependencies[externalFramework.integrationPackage] = frameworkDependencyVersion(frameworkVersion);
+    manifest['dependencies'] = dependencies;
+  }
   for (const field of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
     const rawDeps = recordValue(manifest[field]);
     const dependencies: Record<string, string> = {};
@@ -291,6 +331,67 @@ function normalizeManifest(root: string, packageName: string, frameworkVersion: 
     }
   }
   writeFileSync(path, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+}
+
+function normalizeReadme(root: string, packageManagerInput: string, externalFrameworkInput: ExternalFrameworkChoice): void {
+  const path = join(root, 'README.md');
+  if (!existsSync(path)) return;
+  const manager = packageManagerInput.split('@')[0]?.toLowerCase().trim();
+  if (manager !== 'pnpm' && manager !== 'npm' && manager !== 'yarn' && manager !== 'bun') {
+    throw new TypeError(`Unsupported package manager '${packageManagerInput}'. Choose npm, pnpm, yarn, or bun.`);
+  }
+  const install = `${manager} install`;
+  const run = manager === 'npm' || manager === 'bun' ? `${manager} run` : manager;
+  const source = readFileSync(path, 'utf8');
+  const externalFramework = resolveExternalFrameworkChoice(externalFrameworkInput);
+  const frameworkInstructions = [
+    '<!-- vx:external-framework -->',
+    externalFramework.integrationPackage
+      ? `External framework integration: \`${externalFramework.integrationPackage}\`. VX owns Router, Forms, Render Fabric, server/runtime, and the External Island lifecycle.`
+      : 'External framework integration: Pure VX. No external framework library is installed.',
+    '<!-- /vx:external-framework -->'
+  ].join('\n');
+  const instructions = [
+    '<!-- vx:package-manager -->',
+    `Run \`${install}\`, then \`${run} verify\`.`,
+    '<!-- /vx:package-manager -->'
+  ].join('\n');
+  let normalized = source.replace(
+    /<!-- vx:package-manager -->[\s\S]*?<!-- \/vx:package-manager -->/u,
+    instructions
+  );
+  if (/<!-- vx:external-framework -->[\s\S]*?<!-- \/vx:external-framework -->/u.test(normalized)) {
+    normalized = normalized.replace(/<!-- vx:external-framework -->[\s\S]*?<!-- \/vx:external-framework -->/u, frameworkInstructions);
+  } else {
+    normalized = `${normalized.trimEnd()}\n\n${frameworkInstructions}\n`;
+  }
+  writeFileSync(path, normalized, 'utf8');
+}
+
+function normalizeProjectConfig(root: string, packageName: string): void {
+  const path = join(root, 'vx.config.ts');
+  if (!existsSync(path)) return;
+  const title = humanizeProjectName(packageName);
+  const description = `${title} is built with VX.`;
+  const replacements = new Map<string, string>([
+    ['"__VX_PROJECT_TITLE__"', JSON.stringify(title)],
+    ['"__VX_PROJECT_TITLE_TEMPLATE__"', JSON.stringify(`{title} · ${title}`)],
+    ['"__VX_PROJECT_DESCRIPTION__"', JSON.stringify(description)]
+  ]);
+  let source = readFileSync(path, 'utf8');
+  for (const [token, value] of replacements) source = source.replaceAll(token, value);
+  writeFileSync(path, source, 'utf8');
+}
+
+function humanizeProjectName(packageName: string): string {
+  const bare = packageName.includes('/') ? packageName.slice(packageName.lastIndexOf('/') + 1) : packageName;
+  const words = bare.split(/[._-]+/u).filter(Boolean);
+  if (words.length === 0) return 'VX App';
+  return words.map((word) => {
+    const upper = word.toUpperCase();
+    if (upper === 'VX' || upper === 'API' || upper === 'UI' || upper === 'SDK' || upper === 'CLI') return upper;
+    return `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
+  }).join(' ');
 }
 
 function frameworkDependencyVersion(version: string): string {

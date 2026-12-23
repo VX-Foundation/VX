@@ -1,0 +1,62 @@
+{
+  "name": "@vx-foundation/design-system-acquisition",
+  "version": "0.3.0",
+  "type": "module",
+  "description": "Controlled remote acquisition for VX Design Systems with SSRF defenses, isolated credentials, bounded HTTPS, and offline response cache.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "lint": "eslint src test",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.11.0 <23 || >=24.11.0 <25"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "sideEffects": false,
+  "dependencies": {
+    "@vx-foundation/design-system": "workspace:*",
+    "@vx-foundation/design-system-security": "workspace:*",
+    "@vx-foundation/types": "workspace:*"
+  },
+  "devDependencies": {
+    "vitest": "catalog:"
+  },
+  "author": {
+    "name": "Veelv"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VX-Foundation/vx.git",
+    "directory": "packages/design-system-acquisition"
+  },
+  "homepage": "https://vx.veellv.tech/packages/design-system-acquisition",
+  "bugs": {
+    "url": "https://github.com/VX-Foundation/vx/issues"
+  },
+  "keywords": [
+    "vx",
+    "design-system",
+    "remote",
+    "figma",
+    "ssrf",
+    "supply-chain"
+  ]
+}

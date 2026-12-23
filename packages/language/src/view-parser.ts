@@ -11,7 +11,7 @@ import type {
 } from '@vx-foundation/types';
 
 import { createDiagnostic, DiagnosticCodes } from './errors.js';
-import { readLineExpression, readParenExpression } from './expression.js';
+import { readParenExpression, readPropertyExpression } from './expression.js';
 import { Scanner } from './scanner.js';
 import { extractPublicPart, parseContentRegionUse, parseVisualPartBinding } from './component-view-parser.js';
 import { parseIfBlock, parseKeyedCollection, parseWhenBlock } from './view-control-parser.js';
@@ -148,7 +148,7 @@ function parseWidget(scanner: Scanner, tagName: string, start: SourcePosition, d
 
   if (scanner.peek() === '(') {
     isCall = true;
-    const argument = readParenExpression(scanner);
+    const argument = readParenExpression(scanner, diagnostics);
     if (argument.text.trim().length > 0) callArgument = argument;
   }
 
@@ -194,12 +194,12 @@ function parseWidget(scanner: Scanner, tagName: string, start: SourcePosition, d
             if (scanner.peek() === ':') {
               scanner.advance();
               scanner.skipInlineWhitespace();
-              const expression = readLineExpression(scanner, ['}']);
+              const expression = readPropertyExpression(scanner, ['}']);
               properties.push({ kind: 'PropBinding', name: identifier, expression, span: scanner.span(position) });
             } else {
               scanner.match('=>');
               scanner.skipInlineWhitespace();
-              const expression = readLineExpression(scanner, ['}']);
+              const expression = readPropertyExpression(scanner, ['}']);
               properties.push({ kind: 'EventBinding', name: identifier, expression, span: scanner.span(position) });
             }
           } else {
@@ -229,12 +229,12 @@ function parseWidget(scanner: Scanner, tagName: string, start: SourcePosition, d
         if (scanner.peek() === ':') {
           scanner.advance();
           scanner.skipInlineWhitespace();
-          const expression = readLineExpression(scanner, ['}']);
+          const expression = readPropertyExpression(scanner, ['}']);
           properties.push({ kind: 'PropBinding', name: identifier, expression, span: scanner.span(position) });
         } else {
           scanner.match('=>');
           scanner.skipInlineWhitespace();
-          const expression = readLineExpression(scanner, ['}']);
+          const expression = readPropertyExpression(scanner, ['}']);
           properties.push({ kind: 'EventBinding', name: identifier, expression, span: scanner.span(position) });
         }
         continue;

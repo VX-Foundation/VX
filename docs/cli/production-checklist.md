@@ -1,0 +1,22 @@
+# CLI production checklist
+
+- [ ] Use a Node version inside the package's declared supported engine range.
+- [ ] Keep the project `packageManager` field aligned with the manager used by CI.
+- [ ] Run `vx doctor` as a diagnostic aid, but do not treat its current Node check as a complete engine-range verifier.
+- [ ] Run `vx check` before production build.
+- [ ] Run `vx lint` without `--fix` in the final CI gate.
+- [ ] Run the project test layers required by your release policy.
+- [ ] Run `vx build` with the intended adapter/targets, not only `vx dev`.
+- [ ] Preview the actual production output when applicable.
+- [ ] For PWA builds, verify the deployed origin with `validatePWADeployment()` / `assertPWADeployment()` so Service Worker, manifest, PWA metadata, and revisioned-asset Cache-Control drift fails CI.
+- [ ] For libraries, run `vx package` and inspect the generated public entries.
+- [ ] Keep `vx publish` in dry-run mode outside the protected publication job.
+- [ ] Require explicit `--execute` only where actual registry publication is authorized.
+- [ ] Protect registry OTPs and signing keys; do not commit private keys.
+- [ ] Run `vx design:verify` when the project uses a governed external/plugin Design System.
+- [ ] Run `vx plugins:verify` when plugin policy is part of the project/release contract.
+- [ ] Run `vx release:check` for the selected release channel.
+- [ ] For stable releases, satisfy protected-check/readiness evidence requirements rather than setting release environment flags casually.
+- [ ] If enterprise governance is enabled, verify/synchronize policy and produce/verify the required evidence bundle according to organization policy.
+- [ ] Treat `--overwrite` as a destructive full-directory replacement: review or commit existing work before opting in.
+- [ ] Do not rely on currently documented implementation limits (dev `server.host`, `lint --fix` exit behavior) as if they were completed features.

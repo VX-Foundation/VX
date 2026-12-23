@@ -1,0 +1,909 @@
+{
+  "version": 1,
+  "effectiveFrom": "P0",
+  "requiredEvidence": [
+    "implementation",
+    "tests",
+    "docs",
+    "appsDocs",
+    "examples",
+    "diagnostics",
+    "devtools",
+    "releaseGate"
+  ],
+  "policy": "Every Official Optional Libraries phase must ship implementation or executable architecture evidence, tests, canonical docs, generated apps/docs evidence, examples, explicit diagnostics, DevTools applicability and a release gate.",
+  "phases": [
+    {
+      "id": "P0",
+      "title": "Current coupling audit and preservation map",
+      "implementation": [
+        "scripts/architecture/official-optional-libraries-audit.mjs",
+        "quality/official-optional-libraries/phase0-coupling-baseline.json"
+      ],
+      "tests": [
+        "tests/architecture/official-optional-libraries-phase0.test.mjs",
+        "scripts/verify-official-optional-libraries-phase0.mjs"
+      ],
+      "docs": [
+        "docs/framework/OFFICIAL-OPTIONAL-LIBRARIES-PHASE-0.md"
+      ],
+      "appsDocs": [],
+      "examples": [
+        "quality/official-optional-libraries/examples/phase0-target-architecture.md"
+      ],
+      "diagnostics": [
+        "VX_OPTIONAL_LIBRARY_AUDIT_DRIFT",
+        "VX_OPTIONAL_LIBRARY_AUDIT_UNMAPPED_COUPLING",
+        "VX_OPTIONAL_LIBRARY_AUDIT_CONTRACT_MISSING",
+        "VX_OPTIONAL_LIBRARY_AUDIT_PURE_VX_BASELINE_BROKEN"
+      ],
+      "devtools": {
+        "applicable": false,
+        "reason": "P0 is an audit-only architecture phase and introduces no new runtime state. It maps current DevTools hardcoding and defines preservation requirements for the later neutral External Framework inspector contract."
+      },
+      "releaseGate": [
+        "test:optional-libraries:phase0",
+        "verify:optional-libraries:phase0"
+      ]
+    },
+    {
+      "id": "P1",
+      "title": "Neutral External Framework Adapter ABI",
+      "implementation": [
+        "packages/interop/src/adapter.ts",
+        "packages/core/src/external-framework-adapter.ts",
+        "quality/official-optional-libraries/phase1-adapter-contract.json"
+      ],
+      "tests": [
+        "tests/architecture/official-optional-libraries-phase1.test.mts",
+        "scripts/verify-official-optional-libraries-phase1.mjs"
+      ],
+      "docs": [
+        "docs/framework/OFFICIAL-OPTIONAL-LIBRARIES-PHASE-1.md"
+      ],
+      "appsDocs": [],
+      "examples": [
+        "quality/official-optional-libraries/examples/phase1-neutral-adapter.ts"
+      ],
+      "diagnostics": [
+        "VX_EXTERNAL_ADAPTER_INVALID",
+        "VX_EXTERNAL_ADAPTER_ABI_MISMATCH",
+        "VX_EXTERNAL_ADAPTER_INVALID_ID",
+        "VX_EXTERNAL_ADAPTER_INVALID_VERSION",
+        "VX_EXTERNAL_ADAPTER_EXTENSION_INVALID",
+        "VX_EXTERNAL_ADAPTER_DUPLICATE_EXTENSION",
+        "VX_EXTERNAL_ADAPTER_CAPABILITY_INVALID",
+        "VX_EXTERNAL_ADAPTER_HOOK_MISSING",
+        "VX_EXTERNAL_ADAPTER_CAPABILITY_UNDECLARED",
+        "VX_EXTERNAL_ADAPTER_CAPABILITY_DENIED",
+        "VX_EXTERNAL_ADAPTER_RESULT_INVALID",
+        "VX_EXTERNAL_ADAPTER_HOOK_FAILED"
+      ],
+      "devtools": {
+        "applicable": false,
+        "reason": "P1 defines a neutral adapter ABI but creates no installed-adapter registry or runtime adapter selection. The common diagnostic, hydration and HMR shapes are structured for later DevTools consumption without concrete adapter internals."
+      },
+      "releaseGate": [
+        "test:optional-libraries:phase1",
+        "verify:optional-libraries:phase1"
+      ]
+    },
+    {
+      "id": "P2",
+      "title": "Official Optional Library Registry and package metadata",
+      "implementation": [
+        "packages/interop/src/optional-library-registry.ts",
+        "packages/core/src/optional-library-registry.ts",
+        "packages/pwa/package.json",
+        "quality/official-optional-libraries/phase2-registry-contract.json"
+      ],
+      "tests": [
+        "tests/architecture/official-optional-libraries-phase2.test.mjs",
+        "scripts/verify-official-optional-libraries-phase2.mjs"
+      ],
+      "docs": [
+        "docs/framework/OFFICIAL-OPTIONAL-LIBRARIES-PHASE-2.md"
+      ],
+      "appsDocs": [],
+      "examples": [
+        "quality/official-optional-libraries/examples/phase2-package-metadata.json"
+      ],
+      "diagnostics": [
+        "VX_OPTIONAL_LIBRARY_MANIFEST_INVALID",
+        "VX_OPTIONAL_LIBRARY_METADATA_MISSING",
+        "VX_OPTIONAL_LIBRARY_METADATA_SCHEMA_UNSUPPORTED",
+        "VX_OPTIONAL_LIBRARY_AUTHORITY_INVALID",
+        "VX_OPTIONAL_LIBRARY_IDENTITY_INVALID",
+        "VX_OPTIONAL_LIBRARY_IDENTITY_MISMATCH",
+        "VX_OPTIONAL_LIBRARY_PACKAGE_VERSION_INVALID",
+        "VX_OPTIONAL_LIBRARY_HOST_VERSION_INVALID",
+        "VX_OPTIONAL_LIBRARY_KIND_INVALID",
+        "VX_OPTIONAL_LIBRARY_COMPATIBILITY_INVALID",
+        "VX_OPTIONAL_LIBRARY_VERSION_INCOMPATIBLE",
+        "VX_OPTIONAL_LIBRARY_ADAPTER_METADATA_INVALID",
+        "VX_OPTIONAL_LIBRARY_ADAPTER_ABI_MISMATCH",
+        "VX_OPTIONAL_LIBRARY_ADAPTER_EXPORT_MISSING",
+        "VX_OPTIONAL_LIBRARY_DUPLICATE",
+        "VX_OPTIONAL_LIBRARY_NOT_INSTALLED",
+        "VX_OPTIONAL_LIBRARY_PROJECT_ROOT_INVALID"
+      ],
+      "devtools": {
+        "applicable": false,
+        "reason": "P2 creates installed-package identity and registry state but does not select a runtime external framework or create island telemetry. The neutral registry data is intentionally reserved for the common External Framework DevTools protocol implemented in Phase 14."
+      },
+      "releaseGate": [
+        "test:optional-libraries:phase2",
+        "verify:optional-libraries:phase2"
+      ]
+    },
+    {
+      "id": "P3",
+      "title": "External-framework exclusivity and application state",
+      "implementation": [
+        "packages/interop/src/external-framework-state.ts",
+        "packages/core/src/external-framework-state.ts",
+        "quality/official-optional-libraries/phase3-external-framework-state-contract.json"
+      ],
+      "tests": [
+        "tests/architecture/official-optional-libraries-phase3.test.mjs",
+        "scripts/verify-official-optional-libraries-phase3.mjs"
+      ],
+      "docs": [
+        "docs/framework/OFFICIAL-OPTIONAL-LIBRARIES-PHASE-3.md"
+      ],
+      "appsDocs": [],
+      "examples": [
+        "quality/official-optional-libraries/examples/phase3-application-state.json"
+      ],
+      "diagnostics": [
+        "VX_EXTERNAL_FRAMEWORK_CONFLICT",
+        "VX_EXTERNAL_FRAMEWORK_STATE_INVALID"
+      ],
+      "devtools": {
+        "applicable": false,
+        "reason": "P3 defines the neutral zero-or-one external-framework application state that Phase 14 will expose, but no concrete adapter has migrated to the new ABI and legacy island/hydration telemetry is still active, so a final External Framework inspector would be premature."
+      },
+      "releaseGate": [
+        "test:optional-libraries:phase3",
+        "verify:optional-libraries:phase3"
+      ]
+    },
+    {
+      "id": "P4",
+      "title": "Extract React into @vx-foundation/react",
+      "implementation": [
+        "packages/react/src/adapter.ts",
+        "packages/react/src/client.ts",
+        "packages/react/src/testing.ts",
+        "packages/react/src/server.ts",
+        "packages/react/src/vite.ts",
+        "packages/bundler/src/interop.ts",
+        "quality/official-optional-libraries/phase4-react-extraction-contract.json",
+        "packages/react/src/compiler.ts",
+        "packages/react/src/hmr.ts",
+        "packages/react/src/ssr-runtime.ts",
+        "packages/react/src/source-contract.ts"
+      ],
+      "tests": [
+        "tests/architecture/official-optional-libraries-phase4.test.mjs",
+        "scripts/verify-official-optional-libraries-phase4.mjs",
+        "packages/react/test/react.test.ts"
+      ],
+      "docs": [
+        "docs/framework/OFFICIAL-OPTIONAL-LIBRARIES-PHASE-4.md"
+      ],
+      "appsDocs": [],
+      "examples": [
+        "quality/official-optional-libraries/examples/phase4-react-application.json"
+      ],
+      "diagnostics": [
+        "VX_EXTERNAL_FRAMEWORK_NOT_ENABLED",
+        "VX_REACT_SOURCE_EXTENSION_UNSUPPORTED",
+        "VX_EXTERNAL_TOOLCHAIN_INVALID",
+        "VX_REACT_SSR_MODULE_INVALID",
+        "VX_REACT_SSR_EXPORT_INVALID",
+        "VX_REACT_SSR_EXPORT_MISSING",
+        "VX_REACT_TS_*"
+      ],
+      "devtools": {
+        "applicable": false,
+        "reason": "Phase 4 moves React ownership into the official optional package, but the common External Framework DevTools surface belongs to Phase 14 after all concrete adapters use the neutral telemetry contract. Existing island telemetry remains available and is not replaced with a React-specific inspector."
+      },
+      "releaseGate": [
+        "test:optional-libraries:phase4",
+        "verify:optional-libraries:phase4"
+      ],
+      "retiredBaselineEvidence": [
+        "packages/interop/src/react.ts"
+      ]
+    },
+    {
+      "id": "P5",
+      "title": "Extract Vue into @vx-foundation/vue",
+      "implementation": [
+        "packages/vue/src/adapter.ts",
+        "packages/vue/src/client.ts",
+        "packages/vue/src/testing.ts",
+        "packages/vue/src/server.ts",
+        "packages/vue/src/vite.ts",
+        "packages/bundler/src/interop.ts",
+        "quality/official-optional-libraries/phase5-vue-extraction-contract.json",
+        "packages/vue/src/compiler.ts",
+        "packages/vue/src/hmr.ts",
+        "packages/vue/src/ssr-runtime.ts",
+        "packages/vue/src/source-contract.ts"
+      ],
+      "tests": [
+        "tests/architecture/official-optional-libraries-phase5.test.mjs",
+        "scripts/verify-official-optional-libraries-phase5.mjs",
+        "packages/vue/test/vue.test.ts"
+      ],
+      "docs": [
+        "docs/framework/OFFICIAL-OPTIONAL-LIBRARIES-PHASE-5.md"
+      ],
+      "appsDocs": [],
+      "examples": [
+        "quality/official-optional-libraries/examples/phase5-vue-application.json"
+      ],
+      "diagnostics": [
+        "VX_EXTERNAL_FRAMEWORK_NOT_ENABLED",
+        "VX_VUE_SOURCE_EXTENSION_UNSUPPORTED",
+        "VX_EXTERNAL_TOOLCHAIN_INVALID",
+        "VX_VUE_SSR_MODULE_INVALID",
+        "VX_VUE_SSR_EXPORT_INVALID",
+        "VX_VUE_SSR_EXPORT_MISSING",
+        "VX_VUE_SFC_PARSE_ERROR",
+        "VX_VUE_SFC_COMPILE_ERROR",
+        "VX_VUE_TEMPLATE_COMPILE_ERROR",
+        "VX_VUE_TEMPLATE_COMPILE_WARNING",
+        "VX_VUE_CUSTOM_BLOCK_DEFERRED"
+      ],
+      "devtools": {
+        "applicable": false,
+        "reason": "Phase 5 moves Vue ownership into the official optional package, but the common External Framework DevTools surface belongs to Phase 14 after all concrete adapters use the neutral telemetry contract. Existing island telemetry remains available and is not replaced with a Vue-specific inspector."
+      },
+      "releaseGate": [
+        "test:optional-libraries:phase5",
+        "verify:optional-libraries:phase5"
+      ],
+      "retiredBaselineEvidence": [
+        "packages/interop/src/vue.ts"
+      ]
+    },
+    {
+      "id": "P6",
+      "title": "Extract Svelte into @vx-foundation/svelte",
+      "implementation": [
+        "packages/svelte/src/adapter.ts",
+        "packages/svelte/src/client.ts",
+        "packages/svelte/src/testing.ts",
+        "packages/svelte/src/server.ts",
+        "packages/svelte/src/vite.ts",
+        "packages/bundler/src/interop.ts",
+        "quality/official-optional-libraries/phase6-svelte-extraction-contract.json",
+        "packages/svelte/src/compiler.ts",
+        "packages/svelte/src/hmr.ts",
+        "packages/svelte/src/ssr-runtime.ts",
+        "packages/svelte/src/source-contract.ts"
+      ],
+      "tests": [
+        "tests/architecture/official-optional-libraries-phase6.test.mjs",
+        "scripts/verify-official-optional-libraries-phase6.mjs",
+        "packages/svelte/test/svelte.test.ts"
+      ],
+      "docs": [
+        "docs/framework/OFFICIAL-OPTIONAL-LIBRARIES-PHASE-6.md"
+      ],
+      "appsDocs": [],
+      "examples": [
+        "quality/official-optional-libraries/examples/phase6-svelte-application.json"
+      ],
+      "diagnostics": [
+        "VX_EXTERNAL_FRAMEWORK_NOT_ENABLED",
+        "VX_SVELTE_SOURCE_EXTENSION_UNSUPPORTED",
+        "VX_EXTERNAL_TOOLCHAIN_INVALID",
+        "VX_SVELTE_SSR_MODULE_INVALID",
+        "VX_SVELTE_SSR_EXPORT_INVALID",
+        "VX_SVELTE_SSR_EXPORT_MISSING",
+        "VX_SVELTE_COMPILE_ERROR",
+        "VX_SVELTE_*"
+      ],
+      "devtools": {
+        "applicable": false,
+        "reason": "Phase 6 moves Svelte ownership into the official optional package, but the common External Framework DevTools surface belongs to Phase 14 after all concrete adapters share the neutral telemetry contract. Existing island telemetry remains available and is not replaced with a Svelte-specific inspector."
+      },
+      "releaseGate": [
+        "test:optional-libraries:phase6",
+        "verify:optional-libraries:phase6"
+      ],
+      "retiredBaselineEvidence": [
+        "packages/interop/src/svelte.ts"
+      ]
+    },
+    {
+      "id": "P7",
+      "title": "Neutralize packages/interop and shared external identity",
+      "implementation": [
+        "packages/interop/src/framework.ts",
+        "packages/interop/src/external.ts",
+        "packages/types/src/component-ir.ts",
+        "packages/runtime/src/external-islands.ts",
+        "packages/devtools/src/protocol.ts",
+        "quality/official-optional-libraries/phase7-neutral-interop-contract.json"
+      ],
+      "tests": [
+        "tests/architecture/official-optional-libraries-phase7.test.mjs",
+        "scripts/verify-official-optional-libraries-phase7.mjs"
+      ],
+      "docs": [
+        "docs/framework/OFFICIAL-OPTIONAL-LIBRARIES-PHASE-7.md"
+      ],
+      "appsDocs": [],
+      "examples": [
+        "quality/official-optional-libraries/examples/phase7-neutral-external-island.json"
+      ],
+      "diagnostics": [
+        "VX_INTEROP_NEUTRALITY_BROKEN",
+        "VX_INTEROP_CLOSED_FRAMEWORK_UNION_REMAINS",
+        "VX_INTEROP_SOURCE_AUTODETECTION_REMAINS",
+        "VX_INTEROP_RUNTIME_IDENTITY_NOT_NEUTRAL",
+        "VX_INTEROP_PHASE_BOUNDARY_BROKEN",
+        "VX_INTEROP_RELEASE_CONTRACT_MISSING",
+        "VX_INTEROP_TEST_FAILURE"
+      ],
+      "devtools": {
+        "applicable": false,
+        "reason": "Phase 7 neutralizes the transport identity consumed by DevTools but intentionally does not create the final External Framework inspector. The common inspector, hydration cost aggregation, lazy/server-only state, and adapter diagnostic presentation remain governed by Phase 14 after registry-driven activation is complete."
+      },
+      "releaseGate": [
+        "test:optional-libraries:phase7",
+        "verify:optional-libraries:phase7"
+      ],
+      "retiredBaselineEvidence": [
+        "packages/interop/src/framework.ts#closed-concrete-union",
+        "packages/interop/src/external.ts#extension-autodetection"
+      ]
+    },
+    {
+      "id": "P8",
+      "title": "Remove compiler source-extension autodetection",
+      "implementation": [
+        "packages/bundler/src/interop.ts",
+        "packages/compiler/package.json",
+        "packages/compiler/src/analyze/type-checker.ts",
+        "packages/compiler/src/components/external-source-contract.ts",
+        "packages/compiler/src/components/external-source-ownership.ts",
+        "packages/compiler/src/components/resolver.ts",
+        "packages/compiler/src/core.ts",
+        "packages/compiler/src/project.ts",
+        "packages/compiler/src/typecheck/virtual-ts.ts",
+        "packages/interop/src/optional-library-registry.ts",
+        "packages/react/package.json",
+        "packages/svelte/package.json",
+        "packages/vue/package.json",
+        "quality/official-optional-libraries/phase8-compiler-source-ownership-contract.json"
+      ],
+      "tests": [
+        "tests/architecture/official-optional-libraries-phase8.test.mjs",
+        "scripts/verify-official-optional-libraries-phase8.mjs"
+      ],
+      "docs": [
+        "docs/framework/OFFICIAL-OPTIONAL-LIBRARIES-PHASE-8.md"
+      ],
+      "appsDocs": [],
+      "examples": [
+        "quality/official-optional-libraries/examples/phase8-registry-driven-source-ownership.json"
+      ],
+      "diagnostics": [
+        "VX_EXTERNAL_FRAMEWORK_NOT_ENABLED",
+        "VX_EXTERNAL_ADAPTER_SOURCE_OWNERSHIP_MISSING",
+        "VX_EXTERNAL_FRAMEWORK_CONFLICT",
+        "VX_EXTERNAL_FRAMEWORK_REGISTRY_INVALID",
+        "VX_OPTIONAL_LIBRARY_ADAPTER_EXTENSIONS_INVALID"
+      ],
+      "devtools": {
+        "applicable": false,
+        "reason": "Phase 8 changes compiler source ownership and adapter activation semantics but does not add a user-facing DevTools surface. The common External Framework inspector remains Phase 14 work after compiler and bundler activation are both registry-driven and share telemetry."
+      },
+      "releaseGate": [
+        "test:optional-libraries:phase8",
+        "verify:optional-libraries:phase8"
+      ],
+      "retiredBaselineEvidence": [
+        "packages/compiler/src/components/resolver.ts#extension-to-framework-selector",
+        "packages/compiler/src/typecheck/virtual-ts.ts#concrete-extension-regex",
+        "packages/compiler/src/analyze/type-checker.ts",
+        "packages/compiler/src/components/resolver.ts",
+        "packages/compiler/src/project.ts",
+        "packages/compiler/src/typecheck/virtual-ts.ts"
+      ]
+    },
+    {
+      "id": "P9",
+      "title": "Remove bundler external-framework autodetection",
+      "implementation": [
+        "packages/bundler/src/interop.ts",
+        "packages/bundler/src/plugin.ts",
+        "packages/bundler/package.json",
+        "packages/react/src/client.ts",
+        "packages/react/src/vite.ts",
+        "packages/vue/src/client.ts",
+        "packages/vue/src/vite.ts",
+        "packages/svelte/src/client.ts",
+        "packages/svelte/src/vite.ts",
+        "quality/official-optional-libraries/phase9-bundler-adapter-pipeline-contract.json"
+      ],
+      "tests": [
+        "tests/architecture/official-optional-libraries-phase9.test.mjs",
+        "scripts/verify-official-optional-libraries-phase9.mjs"
+      ],
+      "docs": [
+        "docs/framework/OFFICIAL-OPTIONAL-LIBRARIES-PHASE-9.md"
+      ],
+      "appsDocs": [],
+      "examples": [
+        "quality/official-optional-libraries/examples/phase9-registry-driven-bundler.json"
+      ],
+      "diagnostics": [
+        "VX_EXTERNAL_FRAMEWORK_NOT_ENABLED",
+        "VX_EXTERNAL_FRAMEWORK_CONFLICT",
+        "VX_EXTERNAL_TOOLCHAIN_INVALID",
+        "VX_BUNDLER_EXTERNAL_AUTODETECTION_REMAINS",
+        "VX_BUNDLER_ADAPTER_PIPELINE_BROKEN",
+        "VX_BUNDLER_PHASE_BOUNDARY_BROKEN",
+        "VX_BUNDLER_RELEASE_CONTRACT_MISSING",
+        "VX_BUNDLER_PHASE9_TEST_FAILURE"
+      ],
+      "devtools": {
+        "applicable": false,
+        "reason": "Phase 9 makes the bundler consume only the common adapter identity and standardized toolchain entrypoints, but the final External Framework DevTools inspector, hydration-cost aggregation and adapter diagnostic presentation remain Phase 14 work after the remaining CLI, dependency, diagnostics and security contracts are established."
+      },
+      "releaseGate": [
+        "test:optional-libraries:phase9",
+        "verify:optional-libraries:phase9"
+      ],
+      "retiredBaselineEvidence": [
+        "packages/bundler/src/interop.ts",
+        "packages/bundler/src/plugin.ts"
+      ]
+    },
+    {
+      "id": "P10",
+      "title": "Enforce application dependency isolation",
+      "implementation": [
+        "packages/interop/src/optional-library-registry.ts",
+        "packages/react/package.json",
+        "packages/vue/package.json",
+        "packages/svelte/package.json",
+        "scripts/architecture/official-optional-library-dependency-isolation.mjs",
+        "quality/official-optional-libraries/phase10-dependency-isolation-contract.json"
+      ],
+      "tests": [
+        "tests/architecture/official-optional-libraries-phase10.test.mjs",
+        "scripts/verify-official-optional-libraries-phase10.mjs"
+      ],
+      "docs": [
+        "docs/framework/OFFICIAL-OPTIONAL-LIBRARIES-PHASE-10.md"
+      ],
+      "appsDocs": [],
+      "examples": [
+        "quality/official-optional-libraries/examples/phase10-dependency-isolation-matrix.json"
+      ],
+      "diagnostics": [
+        "VX_EXTERNAL_DEPENDENCY_LEAK",
+        "VX_EXTERNAL_INTEGRATION_DEPENDENCY_SECTION_INVALID",
+        "VX_EXTERNAL_DEPENDENCY_ISOLATION_METADATA_MISSING",
+        "VX_EXTERNAL_DEPENDENCY_ISOLATION_METADATA_INVALID",
+        "VX_EXTERNAL_DEPENDENCY_OWNERSHIP_INVALID",
+        "VX_EXTERNAL_FRAMEWORK_CONFLICT",
+        "VX_DEPENDENCY_ISOLATION_RELEASE_CONTRACT_MISSING",
+        "VX_DEPENDENCY_ISOLATION_PHASE10_TEST_FAILURE"
+      ],
+      "devtools": {
+        "applicable": false,
+        "reason": "Phase 10 governs application package manifests and dependency ownership. It does not add runtime observability, hydration telemetry, or framework-specific inspection; the common External Framework DevTools surface remains Phase 14 work after CLI selection, diagnostics, SSR/hydration consolidation, and the shared telemetry contract are complete."
+      },
+      "releaseGate": [
+        "test:optional-libraries:phase10",
+        "verify:optional-libraries:phase10"
+      ]
+    },
+    {
+      "id": "P11",
+      "title": "Add explicit create-vx external-framework selection",
+      "implementation": [
+        "packages/cli/src/scaffold/external-framework.ts",
+        "packages/cli/src/scaffold/prompt.ts",
+        "packages/cli/src/scaffold/project.ts",
+        "packages/cli/src/commands/create.ts",
+        "packages/cli/src/cli.ts",
+        "packages/create-vx/src/index.ts",
+        "quality/official-optional-libraries/phase11-create-vx-contract.json"
+      ],
+      "tests": [
+        "tests/architecture/official-optional-libraries-phase11.test.mjs",
+        "scripts/verify-official-optional-libraries-phase11.mjs",
+        "packages/cli/test/cli.test.ts"
+      ],
+      "docs": [
+        "docs/framework/OFFICIAL-OPTIONAL-LIBRARIES-PHASE-11.md",
+        "docs/cli/command-reference.md"
+      ],
+      "appsDocs": [],
+      "examples": [
+        "quality/official-optional-libraries/examples/phase11-create-vx-selection-matrix.json"
+      ],
+      "diagnostics": [
+        "VX_EXTERNAL_FRAMEWORK_SELECTION_INVALID",
+        "VX_EXTERNAL_FRAMEWORK_CONFLICT",
+        "VX_EXTERNAL_DEPENDENCY_LEAK",
+        "VX_CREATE_VX_PHASE11_RELEASE_CONTRACT_MISSING",
+        "VX_CREATE_VX_PHASE11_TEST_FAILURE"
+      ],
+      "devtools": {
+        "applicable": false,
+        "reason": "Phase 11 governs project creation and package-manifest selection only. It does not add runtime hydration telemetry, island inspection, adapter-cost aggregation, or framework diagnostics presentation; the shared External Framework DevTools surface remains Phase 14 work after import diagnostics and SSR/hydration contracts are consolidated."
+      },
+      "releaseGate": [
+        "test:optional-libraries:phase11",
+        "verify:optional-libraries:phase11"
+      ],
+      "allowedFrameworkSpecificEvidence": [
+        "packages/cli/src/scaffold/external-framework.ts",
+        "packages/cli/src/cli.ts"
+      ]
+    },
+    {
+      "id": "P12",
+      "title": "Add precise external-framework import diagnostics",
+      "implementation": [
+        "packages/compiler/src/components/external-source-contract.ts",
+        "packages/compiler/src/components/resolver.ts",
+        "packages/compiler/src/index.ts",
+        "packages/compiler/src/project.ts",
+        "packages/cli/src/scaffold/external-framework.ts",
+        "packages/cli/src/cli.ts",
+        "packages/core/src/index.ts",
+        "packages/dev-server/src/index.ts",
+        "packages/bundler/src/plugin.ts",
+        "packages/bundler/src/interop.ts",
+        "packages/bundler/src/build.ts",
+        "packages/bundler/src/build/types.ts",
+        "packages/bundler/src/build/options.ts",
+        "packages/bundler/src/build/validation.ts",
+        "quality/official-optional-libraries/phase12-import-diagnostics-contract.json"
+      ],
+      "tests": [
+        "tests/architecture/official-optional-libraries-phase12.test.mjs",
+        "scripts/verify-official-optional-libraries-phase12.mjs"
+      ],
+      "docs": [
+        "docs/framework/OFFICIAL-OPTIONAL-LIBRARIES-PHASE-12.md"
+      ],
+      "appsDocs": [],
+      "examples": [
+        "quality/official-optional-libraries/examples/phase12-import-diagnostics.json"
+      ],
+      "diagnostics": [
+        "VX_EXTERNAL_FRAMEWORK_NOT_ENABLED",
+        "VX_EXTERNAL_SOURCE_OWNED_BY_OTHER_ADAPTER",
+        "VX_EXTERNAL_DIAGNOSTIC_HINTS_INVALID",
+        "VX_EXTERNAL_IMPORT_DIAGNOSTICS_RELEASE_CONTRACT_MISSING",
+        "VX_EXTERNAL_IMPORT_DIAGNOSTICS_PHASE12_TEST_FAILURE"
+      ],
+      "devtools": {
+        "applicable": false,
+        "reason": "Phase 12 enriches compiler/build diagnostics and carries structured source/required/active/correction notes, but it does not create the final External Framework DevTools section, hydration cost aggregation, island-state inspector, or adapter diagnostic timeline; those remain Phase 14 work after the Phase 13 SSR and hydration contract is consolidated."
+      },
+      "releaseGate": [
+        "test:optional-libraries:phase12",
+        "verify:optional-libraries:phase12"
+      ]
+    },
+    {
+      "id": "P13",
+      "title": "Consolidate SSR, External Islands, and hydration ownership",
+      "implementation": [
+        "packages/interop/src/external.ts",
+        "packages/runtime/src/external-islands.ts",
+        "packages/runtime/src/islands.ts",
+        "packages/runtime/src/server-platform/render.ts",
+        "packages/runtime/src/server-platform/render-markup.ts",
+        "packages/runtime/src/server.ts",
+        "packages/compiler/src/codegen/server.ts",
+        "packages/bundler/src/interop.ts",
+        "packages/bundler/src/plugin.ts",
+        "packages/react/src/adapter.ts",
+        "packages/react/src/client.ts",
+        "packages/react/src/server.ts",
+        "packages/vue/src/adapter.ts",
+        "packages/vue/src/client.ts",
+        "packages/vue/src/server.ts",
+        "packages/svelte/src/adapter.ts",
+        "packages/svelte/src/client.ts",
+        "packages/svelte/src/server.ts",
+        "quality/official-optional-libraries/phase13-ssr-islands-hydration-contract.json"
+      ],
+      "tests": [
+        "tests/architecture/official-optional-libraries-phase13.test.mjs",
+        "scripts/verify-official-optional-libraries-phase13.mjs",
+        "scripts/verify-official-optional-libraries-ssr-confinement.mjs"
+      ],
+      "docs": [
+        "docs/framework/OFFICIAL-OPTIONAL-LIBRARIES-PHASE-13.md"
+      ],
+      "appsDocs": [],
+      "examples": [
+        "quality/official-optional-libraries/examples/phase13-ssr-hydration-lifecycle.json"
+      ],
+      "diagnostics": [
+        "VX_EXTERNAL_ISLAND_HOST_MISMATCH",
+        "VX_EXTERNAL_HYDRATION_BOUNDARY_INVALID",
+        "VX_EXTERNAL_SSR_RESULT_INVALID",
+        "VX_EXTERNAL_LIFECYCLE_RELEASE_CONTRACT_MISSING",
+        "VX_EXTERNAL_LIFECYCLE_PHASE13_TEST_FAILURE"
+      ],
+      "devtools": {
+        "applicable": false,
+        "reason": "Phase 13 emits common lifecycle states and hydration timing through existing runtime telemetry, but the dedicated External Framework DevTools inspector, aggregate costs, adapter-version panel, and diagnostic timeline remain Phase 14 work."
+      },
+      "releaseGate": [
+        "test:optional-libraries:phase13",
+        "verify:optional-libraries:phase13"
+      ]
+    },
+    {
+      "id": "P14",
+      "title": "Add neutral External Framework DevTools observability",
+      "implementation": [
+        "packages/devtools/src/protocol.ts",
+        "packages/devtools/src/store.ts",
+        "packages/devtools/src/external-framework.ts",
+        "packages/devtools/src/overlay.ts",
+        "packages/runtime/src/devtools.ts",
+        "packages/runtime/src/external-islands.ts",
+        "packages/runtime/src/islands.ts",
+        "packages/bundler/src/interop.ts",
+        "packages/bundler/src/plugin.ts",
+        "packages/bundler/src/plugin-entry-modules.ts",
+        "quality/official-optional-libraries/phase14-devtools-external-framework-contract.json"
+      ],
+      "tests": [
+        "tests/architecture/official-optional-libraries-phase14.test.mjs",
+        "scripts/verify-official-optional-libraries-phase14.mjs"
+      ],
+      "docs": [
+        "docs/framework/OFFICIAL-OPTIONAL-LIBRARIES-PHASE-14.md",
+        "docs/devtools/external-framework.md",
+        "docs/devtools/README.md"
+      ],
+      "appsDocs": [],
+      "examples": [
+        "quality/official-optional-libraries/examples/phase14-devtools-external-framework.json"
+      ],
+      "diagnostics": [
+        "VX_EXTERNAL_ISLAND_ACTIVATION_FAILED",
+        "VX_EXTERNAL_DEVTOOLS_RELEASE_CONTRACT_MISSING",
+        "VX_EXTERNAL_DEVTOOLS_PHASE14_TEST_FAILURE"
+      ],
+      "devtools": {
+        "applicable": true,
+        "surface": "External Framework",
+        "source": "common-protocol",
+        "frameworkInternals": false
+      },
+      "releaseGate": [
+        "test:optional-libraries:phase14",
+        "verify:optional-libraries:phase14"
+      ]
+    },
+    {
+      "id": "P15",
+      "title": "Harden external-framework security and isolation",
+      "implementation": [
+        "packages/interop/src/adapter.ts",
+        "packages/interop/src/optional-library-registry.ts",
+        "packages/interop/src/optional-library-security.ts",
+        "packages/core/src/optional-library-security.ts",
+        "packages/bundler/src/interop.ts",
+        "packages/react/package.json",
+        "packages/vue/package.json",
+        "packages/svelte/package.json",
+        "quality/official-optional-libraries/phase15-security-isolation-contract.json"
+      ],
+      "tests": [
+        "tests/architecture/official-optional-libraries-phase15.test.mjs",
+        "scripts/verify-official-optional-libraries-phase15.mjs"
+      ],
+      "docs": [
+        "docs/framework/OFFICIAL-OPTIONAL-LIBRARIES-PHASE-15.md"
+      ],
+      "appsDocs": [],
+      "examples": [
+        "quality/official-optional-libraries/examples/phase15-security-metadata.json"
+      ],
+      "diagnostics": [
+        "VX_OPTIONAL_LIBRARY_SECURITY_METADATA_INVALID",
+        "VX_OPTIONAL_LIBRARY_PRIVILEGED_HOST_ACCESS_DENIED",
+        "VX_OPTIONAL_LIBRARY_ENTRYPOINT_ESCAPE",
+        "VX_OPTIONAL_LIBRARY_PRIVILEGED_MODULE_DENIED",
+        "VX_OPTIONAL_LIBRARY_COMPILER_INTERNAL_ACCESS_DENIED",
+        "VX_OPTIONAL_LIBRARY_NETWORK_ACCESS_DENIED",
+        "VX_EXTERNAL_ADAPTER_PRIVILEGED_HOST_ACCESS_DENIED",
+        "VX_EXTERNAL_ADAPTER_PAYLOAD_INVALID",
+        "VX_EXTERNAL_ADAPTER_BUDGET_EXCEEDED",
+        "VX_EXTERNAL_ADAPTER_TIMEOUT",
+        "VX_EXTERNAL_TOOLCHAIN_SECURITY_VIOLATION",
+        "VX_EXTERNAL_TOOLCHAIN_CONFINEMENT_VIOLATION",
+        "VX_EXTERNAL_SECURITY_RELEASE_CONTRACT_MISSING",
+        "VX_EXTERNAL_SECURITY_PHASE15_TEST_FAILURE"
+      ],
+      "devtools": {
+        "applicable": true,
+        "surface": "External Framework",
+        "source": "common security diagnostics",
+        "frameworkInternals": false
+      },
+      "releaseGate": [
+        "test:optional-libraries:phase15",
+        "verify:optional-libraries:phase15"
+      ]
+    },
+    {
+      "id": "P16",
+      "title": "Prove the four-profile compatibility matrix",
+      "implementation": [
+        "quality/official-optional-libraries/phase16-compatibility-matrix.json",
+        "tests/optional-libraries/run-installed-matrix.mjs",
+        "tests/optional-libraries/compatibility.spec.ts",
+        "tests/playwright.optional-libraries.config.ts",
+        "package.json",
+        "tests/package.json",
+        ".github/workflows/ci.yml",
+        ".github/workflows/release.yml",
+        "pnpm-lock.yaml",
+        "quality/official-optional-libraries/phase16-compatibility-matrix-contract.json"
+      ],
+      "tests": [
+        "tests/architecture/official-optional-libraries-phase16.test.mjs",
+        "scripts/verify-official-optional-libraries-phase16.mjs",
+        "tests/optional-libraries/run-installed-matrix.mjs",
+        "tests/optional-libraries/compatibility.spec.ts",
+        "tests/optional-libraries/phase16-evidence-reporter.ts"
+      ],
+      "docs": [
+        "docs/framework/OFFICIAL-OPTIONAL-LIBRARIES-PHASE-16.md"
+      ],
+      "appsDocs": [],
+      "examples": [
+        "quality/official-optional-libraries/examples/phase16-compatibility-evidence.json"
+      ],
+      "diagnostics": [
+        "VX_EXTERNAL_COMPATIBILITY_MATRIX_INVALID",
+        "VX_EXTERNAL_COMPATIBILITY_MATRIX_INCOMPLETE",
+        "VX_EXTERNAL_COMPATIBILITY_INSTALLED_EVIDENCE_MISSING",
+        "VX_EXTERNAL_COMPATIBILITY_BROWSER_EVIDENCE_MISSING",
+        "VX_EXTERNAL_COMPATIBILITY_PHASE16_TEST_FAILURE"
+      ],
+      "devtools": {
+        "applicable": true,
+        "surface": "External Framework",
+        "source": "common-protocol compatibility assertions",
+        "frameworkInternals": false
+      },
+      "releaseGate": [
+        "test:optional-libraries:phase16",
+        "verify:optional-libraries:phase16",
+        "test:optional-libraries:installed",
+        "test:optional-libraries:browser"
+      ]
+    },
+    {
+      "id": "P17",
+      "title": "Migrate existing legacy external-framework projects",
+      "implementation": [
+        "packages/cli/src/migration/external-framework.ts",
+        "packages/cli/src/commands/tooling.ts",
+        "packages/cli/src/cli.ts",
+        "quality/official-optional-libraries/phase17-migration-contract.json"
+      ],
+      "tests": [
+        "tests/architecture/official-optional-libraries-phase17.test.mjs",
+        "tests/optional-libraries/phase17-migration-behavior.test.mjs",
+        "scripts/verify-official-optional-libraries-phase17.mjs"
+      ],
+      "docs": [
+        "docs/framework/OFFICIAL-OPTIONAL-LIBRARIES-PHASE-17.md"
+      ],
+      "appsDocs": [],
+      "examples": [
+        "quality/official-optional-libraries/examples/phase17-migration.json"
+      ],
+      "diagnostics": [
+        "VX_EXTERNAL_FRAMEWORK_MIGRATION_REQUIRED",
+        "VX_EXTERNAL_FRAMEWORK_MIGRATION_CONFLICT",
+        "VX_EXTERNAL_FRAMEWORK_MIGRATION_APPLIED",
+        "VX_EXTERNAL_FRAMEWORK_MIGRATION_CONTRACT_MISSING"
+      ],
+      "devtools": {
+        "applicable": false,
+        "reason": "P17 is a project migration/preflight phase; runtime observability continues through the neutral External Framework inspector."
+      },
+      "allowedFrameworkSpecificEvidence": [
+        "packages/cli/src/migration/external-framework.ts"
+      ],
+      "releaseGate": [
+        "test:optional-libraries:phase17",
+        "verify:optional-libraries:phase17"
+      ]
+    },
+    {
+      "id": "P18",
+      "title": "Remove legacy concrete framework ownership from VX core",
+      "implementation": [
+        "scripts/verify-official-optional-libraries-phase18.mjs",
+        "quality/official-optional-libraries/phase18-legacy-removal-contract.json"
+      ],
+      "tests": [
+        "tests/architecture/official-optional-libraries-phase18.test.mjs",
+        "scripts/verify-official-optional-libraries-phase18.mjs"
+      ],
+      "docs": [
+        "docs/framework/OFFICIAL-OPTIONAL-LIBRARIES-PHASE-18.md"
+      ],
+      "appsDocs": [],
+      "examples": [
+        "quality/official-optional-libraries/examples/phase18-neutral-core.json"
+      ],
+      "diagnostics": [
+        "VX_EXTERNAL_FRAMEWORK_LEGACY_COUPLING_FORBIDDEN",
+        "VX_EXTERNAL_FRAMEWORK_PHASE18_TEST_FAILURE"
+      ],
+      "devtools": {
+        "applicable": true,
+        "surface": "External Framework",
+        "source": "neutral protocol only",
+        "frameworkInternals": false
+      },
+      "releaseGate": [
+        "test:optional-libraries:phase18",
+        "verify:optional-libraries:phase18"
+      ]
+    },
+    {
+      "id": "P19",
+      "title": "Documentation and release contract for official integrations",
+      "implementation": [
+        "quality/official-optional-libraries/phase19-release-contract.json",
+        "docs/framework/EXTERNAL-FRAMEWORK-INTEGRATIONS.md"
+      ],
+      "tests": [
+        "tests/architecture/official-optional-libraries-phase19.test.mjs",
+        "scripts/verify-official-optional-libraries-phase19.mjs"
+      ],
+      "docs": [
+        "docs/framework/OFFICIAL-OPTIONAL-LIBRARIES-PHASE-19.md",
+        "docs/framework/EXTERNAL-FRAMEWORK-INTEGRATIONS.md",
+        "docs/official-optional-libraries/closure-audit.md"
+      ],
+      "appsDocs": [],
+      "examples": [
+        "quality/official-optional-libraries/examples/phase19-profile-contract.json"
+      ],
+      "diagnostics": [
+        "VX_EXTERNAL_FRAMEWORK_RELEASE_CONTRACT_INCOMPLETE",
+        "VX_EXTERNAL_FRAMEWORK_DOCUMENTATION_POLICY_VIOLATION"
+      ],
+      "devtools": {
+        "applicable": true,
+        "surface": "External Framework",
+        "source": "common-protocol",
+        "frameworkInternals": false
+      },
+      "releaseGate": [
+        "test:optional-libraries:phase19",
+        "verify:optional-libraries:phase19"
+      ]
+    }
+  ]
+}

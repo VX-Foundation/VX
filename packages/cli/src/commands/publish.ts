@@ -1,11 +1,10 @@
 import { lstatSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
-import { spawnSync } from 'node:child_process';
 import pc from 'picocolors';
 import { packageLibrary } from '@vx-foundation/core/package';
 import { canonicalJson, createPublicationManifest, signPackagePayload, verifyPublicationManifest } from '@vx-foundation/package-system';
 import { createProvenanceManifest, validatePackagePolicy } from '@vx-foundation/release';
-import { detectPackageManager } from './workspace.js';
+import { detectPackageManager, run } from './workspace.js';
 
 export interface PublishCommandOptions {
   tag?: 'latest' | 'next' | 'canary';
@@ -61,7 +60,7 @@ export function publishCommand(root = process.cwd(), options: PublishCommandOpti
     }
     const signature = signPackagePayload(publicationPayload, readSigningKey(workspace, options.signingKey), options.signer);
     writeFileSync(join(staged.outDir, 'vx.signature.json'), canonicalJson({
-      schema: 'https://vx.veelv.site/schemas/package-signature/v1',
+      schema: 'https://vx.veellv.tech/schemas/package-signature/v1',
       version: 1,
       packageName,
       packageVersion,
@@ -77,9 +76,7 @@ export function publishCommand(root = process.cwd(), options: PublishCommandOpti
   if (!options.execute) args.push('--dry-run');
   if (options.otp) args.push('--otp', validateOtp(options.otp));
   console.log(pc.cyan(`${options.execute ? 'Publishing' : 'Validating publication of'} ${packageName}@${packageVersion}...`));
-  const result = spawnSync(command, args, { cwd: workspace, stdio: 'inherit', shell: false });
-  if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error(`${command} publish exited with code ${result.status ?? 1}.`);
+  run(command, args, workspace);
   console.log(pc.green(options.execute ? 'VX package published.' : 'VX publication dry run passed.'));
 }
 

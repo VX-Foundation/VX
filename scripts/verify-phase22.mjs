@@ -21,7 +21,7 @@ assert.equal(rootManifest.license, 'MIT');
 assert.match(readFileSync(join(root, 'LICENSE'), 'utf8'), /Permission is hereby granted/u);
 
 const publicPackages = discoverWorkspaceManifests().filter(({ manifest }) => manifest.private !== true);
-assert.equal(publicPackages.length, 25, `VX ${VERSION} must publish 25 packages in the @vx-foundation scope.`);
+assert.equal(publicPackages.length, 37, `VX ${VERSION} must publish 37 packages in the @vx-foundation scope.`);
 for (const { path, manifest } of publicPackages) {
   assert.equal(manifest.version, VERSION, `${manifest.name} is not synchronized at ${VERSION}.`);
   assert.equal(manifest.license, 'MIT', `${manifest.name} has no MIT license declaration.`);
@@ -71,8 +71,8 @@ assert.deepEqual(markerFailures, [], `Stub/placeholder markers remain: ${markerF
 
 const readiness = readJson('release/v1-readiness.json');
 assert.equal(readiness.frameworkVersion, VERSION);
-assert.ok(readiness.criteria.some((criterion) => criterion.id === 'external-audit' && criterion.status === 'pending'), 'External audit must remain an honest stable blocker until evidence exists.');
-assert.ok(readiness.criteria.some((criterion) => criterion.id === 'official-applications-in-production' && criterion.status === 'pending'), 'Production application evidence must remain an honest stable blocker.');
+assert.ok(readiness.criteria.some((criterion) => criterion.id === 'external-audit' && criterion.status === 'evidence-gated'), 'External audit must remain an honest stable blocker until evidence exists.');
+assert.ok(readiness.criteria.some((criterion) => criterion.id === 'official-applications-in-production' && criterion.status === 'evidence-gated'), 'Production application evidence must remain an honest stable blocker.');
 const workflow = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
 assert.match(workflow, /node:\s*\[22, 24\]/u);
 assert.match(workflow, /os:\s*\[ubuntu-latest, windows-latest, macos-latest\]/u);

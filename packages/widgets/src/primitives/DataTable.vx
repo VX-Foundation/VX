@@ -1,11 +1,77 @@
 #script
-  prop class: String = ""
+  prop items: List<Any> = []
+  prop page: Number = 1
+  prop pageSize: Number = 10
+  prop totalItems: Optional<Number>
+  prop sortBy: Optional<String>
+  prop sortDirection: String = "asc"
+  prop ariaLabel: String = "Data Table"
+  prop emptyMessage: String = "No records found"
+
+  derive total: Number = totalItems ?? items.length
+  derive pageCount: Number = Math.max(1, Math.ceil(total / Math.max(1, pageSize)))
+
+  output onPageChange: Number
+  output onSortChange: String
+  output onRowClick: Any
   content default: optional
+  content header: optional
+  content pagination: optional
+  part root: container
+  forward attributes
+  forward class
+
+  action nextPage() {
+    if page < pageCount {
+      emit("onPageChange", page + 1)
+    }
+  }
+
+  action prevPage() {
+    if page > 1 {
+      emit("onPageChange", page - 1)
+    }
+  }
+
+  action sort(column: String) {
+    emit("onSortChange", column)
+  }
 #end script
 
 #view
-  View @tableContainer {
-    Content(default)
+  View @forward @part(name: root) @tableContainer {
+    role: "region"
+    ariaLabel: ariaLabel
+    dataSortBy: sortBy
+    dataSortDirection: sortDirection
+
+    View @tableHeader {
+      Content(header)
+    }
+
+    View @tableBody {
+      if total == 0 {
+        Text(emptyMessage) @tableEmpty
+      } else {
+        Content(default)
+      }
+    }
+
+    View @tablePagination {
+      Content(pagination)
+
+      View @paginationControls {
+        Button("Previous") @prevBtn {
+          disabled: page <= 1
+          click => prevPage()
+        }
+        Text("Page " + String(page) + " of " + String(pageCount)) @pageIndicator
+        Button("Next") @nextBtn {
+          disabled: page >= pageCount
+          click => nextPage()
+        }
+      }
+    }
   }
 
   @tableContainer {
@@ -15,5 +81,51 @@
     border: steel-800
     corner: lg
     inset: md
+    gap: md
+  }
+
+  @tableHeader {
+    flow: horizontal
+    content: space-between
+    items: center
+    borderBottom: steel-800
+    inset: sm
+  }
+
+  @tableBody {
+    flow: vertical
+    width: fill
+  }
+
+  @tablePagination {
+    flow: horizontal
+    content: space-between
+    items: center
+    borderTop: steel-800
+    inset: sm
+  }
+
+  @paginationControls {
+    flow: horizontal
+    items: center
+    gap: sm
+  }
+
+  @prevBtn {
+    surface: steel-800
+    tone: cloud-100
+  }
+
+  @pageIndicator {
+    tone: cloud-400
+  }
+
+  @nextBtn {
+    surface: steel-800
+    tone: cloud-100
+  }
+
+  @tableEmpty {
+    tone: cloud-400
   }
 #end view

@@ -3,7 +3,6 @@ import type {
   SourceSpan,
   ViewBlockNode,
   ViewNode,
-  VisualDesignRoleDefinition,
   VisualDesignSystem,
   VisualKeyframeStepNode,
   VisualPseudoBlockNode,
@@ -27,6 +26,7 @@ import { collectReferencedIdentifiers } from '../analyze/expression-identifiers.
 import { getBuiltinRole, STRUCTURAL_ROLE_NAMES } from './catalog.js';
 import { resolveCondition } from './resolver-media.js';
 import { isSupportedVisualProperty, visualPropertyToCss, UNSAFE_VALUE_SENTINEL } from './properties.js';
+import { inspectVisualAssetReference, inspectVisualThemeToken } from './token-contract.js';
 import { collectKeyframeBlocks, emitPseudoRules, emitSelectorRules, emitThemeCss, emitVisualCss, registerKeyframes, resetKeyframesForScope } from './resolver-css.js';
 
 interface RoleMaterial {
@@ -72,14 +72,8 @@ export function resolveVisualProgram(
     exportedNames.add(role.name);
   }
 
-  // Build the merged role lookup: builtin → design system → imported → local
-  // Imported roles are injected as an overlay on top of the design system
-  // so local roles in the consuming file still take highest precedence.
-  const effectiveDesignSystem: VisualDesignSystem | undefined = importedVisualRoles && importedVisualRoles.size > 0
-    ? mergeImportedRolesIntoDesignSystem(designSystem, importedVisualRoles)
-    : designSystem;
-
-  validateCompositions(localRoles, diagnostics, effectiveDesignSystem);
+  const roles = { local: localRoles, imported: importedVisualRoles };
+  validateCompositions(localRoles, diagnostics, designSystem, importedVisualRoles);
 
   const nodes: VisualResolvedNode[] = [];
   let nodeIndex = 0;
@@ -95,8 +89,8 @@ export function resolveVisualProgram(
         const partClassName = `${scopeId}-${nodeIndex++}-part-${binding.name}`;
         return {
           name: binding.name,
-          ...(partStructuralUse ? { structural: resolveUse(partStructuralUse, 'structural', localRoles, graph, diagnostics, effectiveDesignSystem, scopeId) } : {}),
-          ...(partSemanticUse ? { semantic: resolveUse(partSemanticUse, 'semantic', localRoles, graph, diagnostics, effectiveDesignSystem, scopeId) } : {}),
+          ...(partStructuralUse ? { structural: resolveUse(partStructuralUse, 'structural', roles, graph, diagnostics, designSystem, scopeId) } : {}),
+          ...(partSemanticUse ? { semantic: resolveUse(partSemanticUse, 'semantic', roles, graph, diagnostics, designSystem, scopeId) } : {}),
           classNames: binding.roles.length > 0 ? [partClassName] : []
         };
       });
@@ -118,8 +112,8 @@ export function resolveVisualProgram(
       const resolved: VisualResolvedNode = {
         id: className,
         widget: node,
-        ...(structuralUse ? { structural: resolveUse(structuralUse, 'structural', localRoles, graph, diagnostics, effectiveDesignSystem, scopeId) } : {}),
-        ...(semanticUse ? { semantic: resolveUse(semanticUse, 'semantic', localRoles, graph, diagnostics, effectiveDesignSystem, scopeId) } : {}),
+        ...(structuralUse ? { structural: resolveUse(structuralUse, 'structural', roles, graph, diagnostics, designSystem, scopeId) } : {}),
+        ...(semanticUse ? { semantic: resolveUse(semanticUse, 'semantic', roles, graph, diagnostics, designSystem, scopeId) } : {}),
         classNames: node.roles.length > 0 ? [className, ...customClasses] : [...customClasses],
         parts
       };
@@ -140,7 +134,7 @@ export function resolveVisualProgram(
   };
   view.children.forEach(walk);
 
-  const cssText = [emitThemeCss(effectiveDesignSystem), emitVisualCss(scopeId, nodes, diagnostics)].filter(Boolean).join('\n');
+  const cssText = [emitThemeCss(designSystem), emitVisualCss(scopeId, nodes, diagnostics)].filter(Boolean).join('\n');
   const keyframeBlocks = collectKeyframeBlocks(scopeId, nodes);
   const roleNames = Array.from(new Set(nodes.flatMap((node) => [
     node.structural?.name,
@@ -152,16 +146,21 @@ export function resolveVisualProgram(
   return { scopeId, nodes, cssText: fullCss, roleNames, styleChunks, ...(keyframeBlocks.length > 0 ? { keyframeBlocks } : {}) };
 }
 
+interface RoleDeclarations {
+  local: ReadonlyMap<string, VisualRoleDeclarationNode>;
+  imported: ReadonlyMap<string, VisualRoleDeclarationNode> | undefined;
+}
+
 function resolveUse(
   use: VisualRoleUseNode,
   expectedCategory: VisualRoleCategory,
-  localRoles: Map<string, VisualRoleDeclarationNode>,
+  roles: RoleDeclarations,
   graph: ReactiveGraph,
   diagnostics: DiagnosticCollector,
   designSystem: VisualDesignSystem | undefined,
   scopeId: string
 ): VisualResolvedRole {
-  const material = materializeRole(use.name, localRoles, diagnostics, [], use.span, designSystem);
+  const material = materializeRole(use.name, roles, diagnostics, [], use.span, designSystem);
   if (!material) {
     diagnostics.error(
       'VX_VISUAL_UNKNOWN_ROLE',
@@ -185,7 +184,7 @@ function resolveUse(
   for (const argument of use.arguments) {
     if (seenArgs.has(argument.name)) continue;
     seenArgs.add(argument.name);
-    const propertyName = material.argumentMap[argument.name];
+    const propertyName = Object.hasOwn(material.argumentMap, argument.name) ? material.argumentMap[argument.name] : undefined;
     if (!propertyName) {
       diagnostics.error(
         'VX_VISUAL_UNKNOWN_ARGUMENT',
@@ -194,16 +193,28 @@ function resolveUse(
       );
       continue;
     }
-    properties.push({ kind: 'VisualRoleProperty', name: propertyName, expression: argument.expression, span: argument.span });
+    if (propertyName === 'reverse' && (use.name === 'column' || use.name === 'row')) {
+      const axis = use.name;
+      const value = argument.expression.text.trim();
+      if (value === 'false') continue;
+      const reversed = JSON.stringify(`${axis}-reverse`);
+      const text = value === 'true' ? reversed : `(${value}) ? ${reversed} : "${axis}"`;
+      properties.push({ kind: 'VisualRoleProperty', name: 'flexDirection', expression: expression(text, argument.span), span: argument.span });
+    } else {
+      properties.push({ kind: 'VisualRoleProperty', name: propertyName, expression: argument.expression, span: argument.span });
+    }
   }
 
-  for (const property of properties) validateVisualProperty(property, diagnostics);
-  for (const state of material.states) for (const property of state.properties) validateVisualProperty(property, diagnostics);
+  for (const property of properties) validateVisualProperty(property, diagnostics, designSystem);
+  for (const state of material.states) for (const property of state.properties) validateVisualProperty(property, diagnostics, designSystem);
+  for (const step of material.keyframes ?? []) for (const property of step.properties) validateVisualProperty(property, diagnostics, designSystem);
+  for (const pseudo of material.pseudos ?? []) for (const property of pseudo.properties) validateVisualProperty(property, diagnostics, designSystem);
+  for (const selector of material.selectors ?? []) for (const property of selector.properties) validateVisualProperty(property, diagnostics, designSystem);
 
-  const resolvedProperties = mergeResolvedProperties(properties, material.sources.at(-1) ?? use.name, graph);
+  const resolvedProperties = mergeResolvedProperties(properties, material.sources.at(-1) ?? use.name, graph, designSystem);
   const states: VisualResolvedState[] = material.states.map((state) => ({
     condition: state.condition,
-    properties: mergeResolvedProperties(state.properties, material.sources.at(-1) ?? use.name, graph)
+    properties: mergeResolvedProperties(state.properties, material.sources.at(-1) ?? use.name, graph, designSystem)
   }));
 
   for (const state of states) {
@@ -231,14 +242,19 @@ function resolveUse(
     sources: material.sources,
     ...(keyframesName ? { keyframesName } : {}),
     ...(material.pseudos?.length ? { pseudoRules: emitPseudoRules(use.name, material.pseudos, diagnostics) } : {}),
-    ...(material.selectors?.length ? { selectorRules: emitSelectorRules(use.name, material.selectors, diagnostics) } : {}),
+    ...(material.selectors?.length || material.extraCss.length ? {
+      selectorRules: [
+        ...material.extraCss.map((rule) => `__SELECTOR__ ${rule}`),
+        ...(material.selectors?.length ? emitSelectorRules(use.name, material.selectors, diagnostics) : [])
+      ]
+    } : {}),
     ...(material.rawCss ? { rawCss: material.rawCss } : {}),
   };
 }
 
 function materializeRole(
   name: string,
-  localRoles: Map<string, VisualRoleDeclarationNode>,
+  roles: RoleDeclarations,
   diagnostics: DiagnosticCollector,
   stack: string[],
   span: SourceSpan,
@@ -254,9 +270,10 @@ function materializeRole(
   }
 
   const builtin = getBuiltinRole(name);
-  const external = designSystem?.roles?.[name];
-  const local = localRoles.get(name);
-  if (!builtin && !external && !local) return null;
+  const imported = roles.imported?.get(name);
+  const external = imported ? undefined : designSystem?.roles?.[name];
+  const local = roles.local.get(name);
+  if (!builtin && !external && !imported && !local) return null;
 
   const category: VisualRoleCategory = external?.category ?? builtin?.category ?? 'semantic';
   const properties: VisualRolePropertyNode[] = [];
@@ -264,6 +281,21 @@ function materializeRole(
   const sources: string[] = [];
   const extraCss: string[] = [];
   const argumentMap: Record<string, string> = {};
+  const pseudos: VisualPseudoBlockNode[] = [];
+  const selectors: VisualSelectorBlockNode[] = [];
+  const rawCss: string[] = [];
+  let keyframes: VisualKeyframeStepNode[] | undefined;
+  const inherit = (composed: RoleMaterial): void => {
+    properties.push(...composed.properties);
+    states.push(...composed.states);
+    sources.push(...composed.sources);
+    extraCss.push(...composed.extraCss);
+    Object.assign(argumentMap, composed.argumentMap);
+    pseudos.push(...composed.pseudos ?? []);
+    selectors.push(...composed.selectors ?? []);
+    if (composed.rawCss) rawCss.push(composed.rawCss);
+    if (composed.keyframes?.length) keyframes = composed.keyframes;
+  };
 
   if (builtin) {
     sources.push(`builtin:${name}`);
@@ -282,7 +314,7 @@ function materializeRole(
 
   if (external) {
     for (const composedName of external.uses ?? []) {
-      const composed = materializeRole(composedName, localRoles, diagnostics, [...stack, name], span, designSystem);
+      const composed = materializeRole(composedName, roles, diagnostics, [...stack, name], span, designSystem);
       if (!composed) continue;
       if (composed.category !== category) {
         diagnostics.error(
@@ -292,11 +324,7 @@ function materializeRole(
         );
         continue;
       }
-      properties.push(...composed.properties);
-      states.push(...composed.states);
-      sources.push(...composed.sources);
-      extraCss.push(...composed.extraCss);
-      Object.assign(argumentMap, composed.argumentMap);
+      inherit(composed);
     }
     for (const [propertyName, value] of Object.entries(external.properties)) {
       properties.push(makeProperty(propertyName, value, span));
@@ -311,34 +339,47 @@ function materializeRole(
     sources.push(`design:${designSystem?.name ?? 'application'}:${name}`);
   }
 
-  if (local) {
-    for (const composedName of local.uses) {
-      const composed = materializeRole(composedName, localRoles, diagnostics, [...stack, name], local.span, designSystem);
+  for (const declaration of [imported, local]) {
+    if (!declaration) continue;
+    for (const composedName of declaration.uses) {
+      const composed = materializeRole(composedName, roles, diagnostics, [...stack, name], declaration.span, designSystem);
       if (!composed) continue;
       if (composed.category !== 'semantic') {
         diagnostics.error(
           'VX_VISUAL_HIDDEN_LAYOUT_COMPOSITION',
           `Semantic role '@${name}' cannot compose structural role '@${composedName}'.`,
-          local.span,
+          declaration.span,
           'Attach structural capabilities such as @grid directly to the view node.'
         );
         continue;
       }
-      properties.push(...composed.properties);
-      states.push(...composed.states);
-      sources.push(...composed.sources);
-      extraCss.push(...composed.extraCss);
-      Object.assign(argumentMap, composed.argumentMap);
+      inherit(composed);
     }
 
-    properties.push(...local.properties);
-    for (const state of local.states) {
+    properties.push(...declaration.properties);
+    for (const state of declaration.states) {
       states.push({
         condition: resolveCondition(state.condition.name, state.condition.arguments, diagnostics, state.span, designSystem),
         properties: state.properties
       });
     }
-    sources.push(`local:${name}`);
+    pseudos.push(...declaration.pseudos ?? []);
+    selectors.push(...declaration.selectors ?? []);
+    if (declaration.rawCss) {
+      // Raw CSS bypasses the typed vocabulary but still belongs to this role's rule: it may not close it or leave the stylesheet.
+      if (/[{}<]/.test(declaration.rawCss)) {
+        diagnostics.error(
+          'VX_VISUAL_INVALID_RAW_CSS',
+          `The 'css { }' block of role '@${name}' may only contain declarations.`,
+          declaration.span,
+          "Remove '{', '}' and '<'; use 'when', 'before', 'after' or a selector combinator for other rules."
+        );
+      } else {
+        rawCss.push(declaration.rawCss);
+      }
+    }
+    if (declaration.keyframes?.length) keyframes = declaration.keyframes;
+    sources.push(declaration === local ? `local:${name}` : `import:${name}`);
   }
 
   return {
@@ -350,14 +391,14 @@ function materializeRole(
     extraCss,
     argumentMap,
     // Propagate advanced visual fields from the local declaration
-    ...(local?.keyframes?.length ? { keyframes: local.keyframes } : {}),
-    ...(local?.pseudos?.length ? { pseudos: local.pseudos } : {}),
-    ...(local?.selectors?.length ? { selectors: local.selectors } : {}),
-    ...(local?.rawCss ? { rawCss: local.rawCss } : {}),
+    ...(keyframes?.length ? { keyframes } : {}),
+    ...(pseudos.length ? { pseudos } : {}),
+    ...(selectors.length ? { selectors } : {}),
+    ...(rawCss.length ? { rawCss: rawCss.join(' ') } : {}),
   };
 }
 
-function validateVisualProperty(property: VisualRolePropertyNode, diagnostics: DiagnosticCollector): void {
+function validateVisualProperty(property: VisualRolePropertyNode, diagnostics: DiagnosticCollector, designSystem?: VisualDesignSystem): void {
   if (!isSupportedVisualProperty(property.name)) {
     diagnostics.error(
       'VX_VISUAL_UNKNOWN_PROPERTY',
@@ -367,11 +408,28 @@ function validateVisualProperty(property: VisualRolePropertyNode, diagnostics: D
     );
     return;
   }
+  const assetContract = inspectVisualAssetReference(property.name, property.expression.text, designSystem);
+  if (assetContract.issue) {
+    diagnostics.error(assetContract.issue.code, assetContract.issue.message, property.span, 'Declare an integrity-pinned design-system asset and reference it as asset.<name>.');
+    return;
+  }
+  const tokenContract = inspectVisualThemeToken(property.name, property.expression.text, designSystem);
+  if (tokenContract.issue) {
+    diagnostics.error(
+      tokenContract.issue.code,
+      tokenContract.issue.message,
+      property.span,
+      tokenContract.issue.expected
+        ? `Use one of: ${tokenContract.issue.expected.join(', ')}.`
+        : 'Use a typed token supported by this visual property or an explicit non-token visual value.'
+    );
+    return;
+  }
   // Pre-validate the value to detect unsafe raw values early
   const declarations = visualPropertyToCss(property.name, property.expression.text);
   if (declarations) {
     for (const decl of declarations) {
-      if (decl.value === UNSAFE_VALUE_SENTINEL) {
+      if (decl.value.includes(UNSAFE_VALUE_SENTINEL)) {
         diagnostics.error(
           'VX_VISUAL_UNSAFE_VALUE',
           `Visual property '${property.name}' contains a value that cannot be safely emitted: ${property.expression.text}.`,
@@ -387,20 +445,25 @@ function validateVisualProperty(property: VisualRolePropertyNode, diagnostics: D
 function mergeResolvedProperties(
   properties: VisualRolePropertyNode[],
   sourceRole: string,
-  graph: ReactiveGraph
+  graph: ReactiveGraph,
+  designSystem?: VisualDesignSystem
 ): VisualResolvedProperty[] {
   const map = new Map<string, VisualResolvedProperty>();
   for (const property of properties) {
     const references = collectReferencedIdentifiers(property.expression.text);
-    const mode = [...references].some((reference) => graph.nodes.has(reference)) ? 'dynamic' : 'static';
+    const mode = !CATALOG_PROPERTIES.has(property) && [...references].some((reference) => graph.nodes.has(reference)) ? 'dynamic' : 'static';
     const css = visualPropertyToCss(property.name, property.expression.text);
     const cssName = css?.[0]?.name ?? property.name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+    const tokenContract = inspectVisualThemeToken(property.name, property.expression.text, designSystem);
+    const assetContract = inspectVisualAssetReference(property.name, property.expression.text, designSystem);
     map.set(property.name, {
       name: property.name,
       cssName,
       expression: property.expression,
       mode,
-      sourceRole
+      sourceRole,
+      ...(tokenContract.reference ? { tokenName: tokenContract.reference.name, tokenKind: tokenContract.reference.kind } : {}),
+      ...(assetContract.reference ? { assetName: assetContract.reference.name, assetPublicPath: assetContract.reference.publicPath, assetIntegrity: assetContract.reference.integrity } : {})
     });
   }
   return [...map.values()];
@@ -419,55 +482,7 @@ function mergeStates(
 }
 
 
-/**
- * Converts imported VisualRoleDeclarationNodes into VisualDesignRoleDefinition entries
- * and merges them into the effective design system so the existing materializeRole
- * pipeline can resolve them without changes to its core logic.
- *
- * Precedence: builtin → design system → imported visual roles → local
- * Imported roles sit between the design system and local roles, so local
- * declarations in the consuming component always win.
- */
-function mergeImportedRolesIntoDesignSystem(
-  designSystem: VisualDesignSystem | undefined,
-  importedRoles: Map<string, VisualRoleDeclarationNode>
-): VisualDesignSystem {
-  const importedDesignRoles: Record<string, VisualDesignRoleDefinition> = {};
-
-  for (const [name, declaration] of importedRoles) {
-    const properties: Record<string, string> = {};
-    for (const property of declaration.properties) {
-      properties[property.name] = property.expression.text;
-    }
-    const states: Record<string, Record<string, string>> = {};
-    for (const state of declaration.states) {
-      const stateProperties: Record<string, string> = {};
-      for (const property of state.properties) {
-        stateProperties[property.name] = property.expression.text;
-      }
-      states[state.condition.name] = stateProperties;
-    }
-    importedDesignRoles[name] = {
-      category: 'semantic',
-      properties,
-      ...(Object.keys(states).length > 0 ? { states } : {}),
-      uses: declaration.uses
-    };
-  }
-
-  return {
-    name: designSystem?.name ?? '__imported__',
-    ...(designSystem?.tokens !== undefined ? { tokens: designSystem.tokens } : {}),
-    ...(designSystem?.modes !== undefined ? { modes: designSystem.modes } : {}),
-    ...(designSystem?.breakpoints !== undefined ? { breakpoints: designSystem.breakpoints } : {}),
-    roles: {
-      ...designSystem?.roles,
-      ...importedDesignRoles
-    }
-  };
-}
-
-function validateCompositions(localRoles: Map<string, VisualRoleDeclarationNode>, diagnostics: DiagnosticCollector, designSystem?: VisualDesignSystem): void {
+function validateCompositions(localRoles: Map<string, VisualRoleDeclarationNode>, diagnostics: DiagnosticCollector, designSystem?: VisualDesignSystem, imported?: ReadonlyMap<string, VisualRoleDeclarationNode>): void {
   for (const role of localRoles.values()) {
     const seen = new Set<string>();
     for (const used of role.uses) {
@@ -475,7 +490,7 @@ function validateCompositions(localRoles: Map<string, VisualRoleDeclarationNode>
         diagnostics.error('VX_VISUAL_DUPLICATE_COMPOSITION', `Role '@${role.name}' composes '@${used}' more than once.`, role.span);
       }
       seen.add(used);
-      if (!localRoles.has(used) && !getBuiltinRole(used) && !designSystem?.roles?.[used]) {
+      if (!localRoles.has(used) && !imported?.has(used) && !getBuiltinRole(used) && !designSystem?.roles?.[used]) {
         diagnostics.error('VX_VISUAL_UNKNOWN_COMPOSED_ROLE', `Role '@${role.name}' composes unknown role '@${used}'.`, role.span);
       }
     }
@@ -483,8 +498,16 @@ function validateCompositions(localRoles: Map<string, VisualRoleDeclarationNode>
 }
 
 
+/**
+ * Properties that come from the built-in catalog or a design system. Their values are token names,
+ * never references to the component's script, even when a declaration happens to share the name.
+ */
+const CATALOG_PROPERTIES = new WeakSet<VisualRolePropertyNode>();
+
 function makeProperty(name: string, value: string, span: SourceSpan): VisualRolePropertyNode {
-  return { kind: 'VisualRoleProperty', name, expression: expression(value, span), span };
+  const property: VisualRolePropertyNode = { kind: 'VisualRoleProperty', name, expression: expression(value, span), span };
+  CATALOG_PROPERTIES.add(property);
+  return property;
 }
 
 function expression(text: string, span: SourceSpan): ExpressionNode {

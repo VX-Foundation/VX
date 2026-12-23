@@ -17,7 +17,7 @@ export interface ReactiveGraph {
 /**
  * Extracts the relevant code string from a StateStatement to find dependencies.
  */
-function getStatementCode(stmt: StateStatement): string {
+function getStatementCode(stmt: Exclude<StateStatement, { kind: 'QueryDeclaration' }>): string {
   switch (stmt.kind) {
     case 'ConstDeclaration':
     case 'StateDeclaration':
@@ -32,8 +32,6 @@ function getStatementCode(stmt: StateStatement): string {
       return stmt.expression.text;
     case 'FormDeclaration':
       return stmt.options.map((option) => option.expression.text).join(' ');
-    case 'QueryDeclaration':
-      return [stmt.source.text, ...stmt.arguments.map((argument) => argument.expression.text)].join(' ');
     case 'ActionDeclaration':
     case 'EffectDeclaration':
     case 'LifecycleDirective':
@@ -47,21 +45,39 @@ function getStatementCode(stmt: StateStatement): string {
     case 'GenericDeclaration':
     case 'SchemaDeclaration':
     case 'ForwardDeclaration':
+    case 'CacheDeclaration':
       return ''; // Props and stores are leaves/inputs, they don't depend on other local state directly.
     default:
       return '';
   }
 }
 
+function hasBody(statement: StateStatement): boolean {
+  return statement.kind === 'ActionDeclaration' ||
+    statement.kind === 'EffectDeclaration' || statement.kind === 'LifecycleDirective';
+}
 
-function collectQueryIdentifiers(statement: Extract<StateStatement, { kind: 'QueryDeclaration' }>): Set<string> {
-  const references = collectReferencedIdentifiers(statement.source.text);
-  for (const argument of statement.arguments) {
-    for (const identifier of collectReferencedIdentifiers(argument.expression.text)) {
-      references.add(identifier);
+export function collectStatementIdentifiers(statement: StateStatement): Set<string> {
+  if (statement.kind === 'QueryDeclaration') {
+    // Only enabled is a runtime expression. Other policies contain static literals.
+    const enabled = statement.policy.find((entry) => entry.name === 'enabled');
+    const references = collectReferencedIdentifiers(statement.source.text);
+    for (const input of enabled ? [...statement.arguments, enabled] : statement.arguments) {
+      for (const identifier of collectReferencedIdentifiers(input.expression.text)) {
+        references.add(identifier);
+      }
     }
+    return references;
   }
-  return references;
+
+  const code = getStatementCode(statement);
+  if (!code) return new Set();
+  return collectReferencedIdentifiers(code, {
+    mode: hasBody(statement) ? 'body' : 'expression',
+    parameters: statement.kind === 'ActionDeclaration'
+      ? statement.parameters.map((parameter) => parameter.name)
+      : []
+  });
 }
 
 /**
@@ -81,7 +97,8 @@ export function buildReactiveGraph(scriptBlock: ScriptBlockNode, diagnostics: Di
       stmt.kind === 'VisualPartDeclaration' ||
       stmt.kind === 'GenericDeclaration' ||
       stmt.kind === 'SchemaDeclaration' ||
-      stmt.kind === 'ForwardDeclaration'
+      stmt.kind === 'ForwardDeclaration' ||
+      stmt.kind === 'CacheDeclaration'
     ) continue;
 
     let id = stmt.kind === 'ContextProvideDeclaration' ? `__provide_${stmt.name}` : stmt.name;
@@ -104,26 +121,10 @@ export function buildReactiveGraph(scriptBlock: ScriptBlockNode, diagnostics: Di
 
   // 2. Discover dependencies
   for (const node of nodes.values()) {
-    const code = getStatementCode(node.statement);
-    if (!code) continue;
-
-    const idents = node.statement.kind === 'QueryDeclaration'
-      ? collectQueryIdentifiers(node.statement)
-      : collectReferencedIdentifiers(code, {
-          mode:
-            node.statement.kind === 'ActionDeclaration' ||
-            node.statement.kind === 'EffectDeclaration' ||
-            node.statement.kind === 'LifecycleDirective'
-              ? 'body'
-              : 'expression',
-          parameters: node.statement.kind === 'ActionDeclaration'
-            ? node.statement.parameters.map((parameter) => parameter.name)
-            : []
-        });
-    for (const ident of idents) {
-      if (ident !== node.id && nodes.has(ident)) {
-        node.dependencies.add(ident);
-      }
+    for (const ident of collectStatementIdentifiers(node.statement)) {
+      // Actions may recurse. Effect and lifecycle names are labels, not value bindings.
+      if (ident === node.id && hasBody(node.statement)) continue;
+      if (nodes.has(ident)) node.dependencies.add(ident);
     }
   }
 

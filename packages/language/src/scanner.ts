@@ -48,6 +48,17 @@ export class Scanner {
     return this.source[this.offset + ahead] ?? '';
   }
 
+  peekRest(): string {
+    return this.source.slice(this.offset);
+  }
+
+  /** The rest of the current line, at most `limit` characters, without copying the remaining source. */
+  peekLine(limit: number): string {
+    const window = this.source.slice(this.offset, this.offset + limit);
+    const end = window.search(/[\r\n]/);
+    return end === -1 ? window : window.slice(0, end);
+  }
+
   isAtLineStart(): boolean {
     return /^[ \t]*$/.test(this.source.slice(this.lineStartOffset, this.offset));
   }

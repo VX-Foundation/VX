@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/interop",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Typed JavaScript and TypeScript interoperability contracts for VX.",
   "type": "module",
   "main": "./dist/index.js",
@@ -29,6 +29,30 @@
     "./runtime": {
       "import": "./dist/runtime.js",
       "types": "./dist/runtime.d.ts"
+    },
+    "./adapter": {
+      "import": "./dist/adapter.js",
+      "types": "./dist/adapter.d.ts"
+    },
+    "./framework": {
+      "import": "./dist/framework.js",
+      "types": "./dist/framework.d.ts"
+    },
+    "./external": {
+      "import": "./dist/external.js",
+      "types": "./dist/external.d.ts"
+    },
+    "./optional-library-registry": {
+      "import": "./dist/optional-library-registry.js",
+      "types": "./dist/optional-library-registry.d.ts"
+    },
+    "./external-framework-state": {
+      "import": "./dist/external-framework-state.js",
+      "types": "./dist/external-framework-state.d.ts"
+    },
+    "./optional-library-security": {
+      "import": "./dist/optional-library-security.js",
+      "types": "./dist/optional-library-security.d.ts"
     }
   },
   "scripts": {
@@ -36,6 +60,9 @@
     "test": "vitest run",
     "lint": "eslint src test",
     "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@vx-foundation/types": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",
@@ -64,7 +91,7 @@
     "url": "git+https://github.com/VX-Foundation/vx.git",
     "directory": "packages/interop"
   },
-  "homepage": "https://github.com/VX-Foundation/vx/tree/main/packages/interop#readme",
+  "homepage": "https://vx.veellv.tech/packages/interop",
   "bugs": {
     "url": "https://github.com/VX-Foundation/vx/issues"
   },

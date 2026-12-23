@@ -21,3 +21,28 @@ describe('@vx-foundation/testing', () => {
     expect(audit.issues.some((issue) => issue.code === 'VX_A11Y_CONTRAST' && issue.selector === '#copy')).toBe(true);
   });
 });
+
+describe('runner cleanups and asynchronous waits', () => {
+  it('runs each cleanup once, in reverse order, and does not retry a body that passed', async () => {
+    const calls: string[] = [];
+    let runs = 0;
+    const report = await createTestSuite('cleanup').add({
+      id: 'unit:cleanup', name: 'cleanup', kind: 'unit', retries: 2,
+      run(context) {
+        runs += 1;
+        context.cleanup(() => { calls.push('first'); });
+        context.cleanup(() => { calls.push('second'); throw new Error('cleanup broke'); });
+      }
+    } as never).run({ retries: 2 } as never);
+    expect(calls).toEqual(['second', 'first']);
+    expect(runs).toBe(1);
+    expect(report.failed).toBe(1);
+  });
+
+  it('retries an asynchronous assertion until it resolves', async () => {
+    const { waitFor } = await import('../src/dom.js');
+    let attempts = 0;
+    await expect(waitFor(async () => { attempts += 1; if (attempts < 3) throw new Error('not yet'); return 'ok'; }, { timeoutMs: 500, intervalMs: 5 })).resolves.toBe('ok');
+    expect(attempts).toBe(3);
+  });
+});

@@ -2,7 +2,7 @@
 
 Deterministic package metadata, lockfiles, workspaces, integrity, signatures, and dependency mutation for VX.
 
-Current package line: `0.2.0`.
+Current package line: `0.3.0`.
 
 ## Public entries
 
@@ -42,6 +42,7 @@ Current package line: `0.2.0`.
 - `PackageMutationResult` - interface in `types.ts`
 - `PackageSignature` - interface in `signatures.ts`
 - `parseIntegrity` - function in `integrity.ts`
+- `parsePnpmWorkspacePackages` - function in `workspace.ts`
 - `parseSemver` - function in `semver.ts`
 - `parseSpecification` - function in `mutations.ts`
 - `PublicationFile` - interface in `types.ts`

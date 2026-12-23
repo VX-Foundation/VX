@@ -3,9 +3,18 @@ import { createRequestRuntime } from '@vx-foundation/runtime/server';
 import { CookieJar } from './cookies.js';
 import { currentServerContext, runWithServerContext } from './context.js';
 import { composeServerMiddleware } from './middleware.js';
-import { createLogger, createTrace, type LoggerOptions } from './observability.js';
+import {
+  createHealthProbeDispatcher,
+  createLogger,
+  createTrace,
+  createTraceContext,
+  formatTraceParent,
+  type CompletedSpanRecord,
+  type HealthProbeOptions,
+  type LoggerOptions
+} from './observability.js';
 import { applyCors, applySecurityHeaders, type CorsOptions, type SecurityHeadersOptions } from './security.js';
-import type { RateLimiter } from './rate-limit.js';
+import { attachRequestRemoteAddress, getRequestRemoteAddress, rateLimitKeyFromRequest, type RateLimiter } from './rate-limit.js';
 import type { SessionManager } from './sessions.js';
 import type {
   Awaitable,
@@ -14,8 +23,7 @@ import type {
   ServerHandler,
   ServerLogRecord,
   ServerMiddleware,
-  ServerRequestContext,
-  ServerTraceAttribute
+  ServerRequestContext
 } from './types.js';
 
 export interface ServerPlatformOptions<TLocals extends Record<string, unknown> = Record<string, unknown>, TSession extends Record<string, unknown> = Record<string, unknown>> {
@@ -30,9 +38,11 @@ export interface ServerPlatformOptions<TLocals extends Record<string, unknown> =
   requestTimeoutMs?: number;
   logger?: LoggerOptions;
   onLog?: (record: ServerLogRecord) => void;
-  onSpan?: (span: Readonly<{ name: string; startedAt: number; endedAt: number; status: 'ok' | 'error'; attributes: Readonly<Record<string, ServerTraceAttribute>>; exceptions: readonly unknown[] }>) => void;
+  onSpan?: (span: CompletedSpanRecord) => void;
   onError?: (context: ServerErrorContext) => Awaitable<ServerErrorResult | Response | void>;
+  healthChecks?: boolean | HealthProbeOptions;
   trustRequestId?: boolean;
+  trustTraceParent?: boolean;
   trustProxy?: boolean;
   maxWaitUntil?: number;
 }
@@ -49,6 +59,9 @@ export function createServerPlatform<TLocals extends Record<string, unknown> = R
 ): ServerPlatformApplication<TLocals, TSession> {
   const background = new Set<Promise<unknown>>();
   const middleware = composeServerMiddleware(options.middleware ?? [], terminal);
+  const healthHandler = options.healthChecks
+    ? createHealthProbeDispatcher(options.healthChecks === true ? {} : options.healthChecks)
+    : undefined;
 
   return {
     handle,
@@ -58,6 +71,7 @@ export function createServerPlatform<TLocals extends Record<string, unknown> = R
 
   async function handle(incomingRequest: Request): Promise<Response> {
     const requestId = resolveRequestId(incomingRequest, options.trustRequestId === true);
+    const traceContext = createTraceContext(incomingRequest, options.trustTraceParent !== false);
     const startedAt = performance.now();
     const timeout = createRequestDeadline(incomingRequest, options.requestTimeoutMs);
     const request = timeout.request;
@@ -76,10 +90,19 @@ export function createServerPlatform<TLocals extends Record<string, unknown> = R
       runtimeDisposed = true;
       try { runtime.dispose(); } catch (error) { logger.error('Failed to dispose request runtime.', error); }
     };
-    const responseHeaders = new Headers({ 'x-request-id': requestId });
+    const responseHeaders = new Headers({
+      'x-request-id': requestId,
+      traceparent: formatTraceParent(traceContext.traceId, traceContext.spanId, traceContext.sampled)
+    });
     const sink = options.onLog ?? options.logger?.sink;
-    const logger = createLogger({ ...options.logger, requestId, ...(sink ? { sink } : {}) });
-    const trace = createTrace(options.onSpan);
+    const logger = createLogger({
+      ...options.logger,
+      requestId,
+      traceId: traceContext.traceId,
+      spanId: traceContext.spanId,
+      ...(sink ? { sink } : {})
+    });
+    const trace = createTrace(options.onSpan, traceContext);
     const rootSpan = trace.startSpan('vx.server.request', { 'http.method': request.method, 'http.url': request.url });
     const waitUntil = (work: Promise<unknown>): void => {
       if (background.size >= (options.maxWaitUntil ?? 128)) throw new RangeError('Too many background tasks are pending.');
@@ -95,6 +118,7 @@ export function createServerPlatform<TLocals extends Record<string, unknown> = R
       signal: request.signal,
       runtime,
       locals,
+      cookies,
       ...(sessionResolution ? { session: sessionResolution.session } : {}),
       responseHeaders,
       waitUntil,
@@ -102,8 +126,8 @@ export function createServerPlatform<TLocals extends Record<string, unknown> = R
       trace
     };
 
-    const complete = async (response: Response): Promise<Response> => {
-      const finalized = await finalize(response, context, sessionResolution);
+    const complete = async (response: Response, commitSession = true): Promise<Response> => {
+      const finalized = await finalize(response, context, commitSession ? sessionResolution : undefined);
       if (finalized.body && request.method !== 'HEAD') {
         deferredRuntimeDispose = true;
         return responseWithCleanup(finalized, () => {
@@ -115,9 +139,18 @@ export function createServerPlatform<TLocals extends Record<string, unknown> = R
     };
 
     try {
+      if (healthHandler) {
+        const probeResponse = await healthHandler.dispatch(context);
+        if (probeResponse) {
+          rootSpan.setAttribute('http.status_code', probeResponse.status);
+          rootSpan.end('ok');
+          return complete(probeResponse, false);
+        }
+      }
       if (options.rateLimiter) {
-        const trustedForwarded = options.trustProxy ? request.headers.get('x-forwarded-for')?.split(',', 1)[0]?.trim() : undefined;
-        const key = options.rateLimitKey ? await options.rateLimitKey(context) : sessionResolution?.session.principal?.id ?? trustedForwarded ?? 'anonymous';
+        const key = options.rateLimitKey
+          ? await options.rateLimitKey(context)
+          : rateLimitKeyFromRequest(context, { trustProxy: options.trustProxy === true });
         const decision = await options.rateLimiter.consume(key);
         responseHeaders.set('ratelimit-limit', String(decision.limit));
         responseHeaders.set('ratelimit-remaining', String(decision.remaining));
@@ -126,18 +159,18 @@ export function createServerPlatform<TLocals extends Record<string, unknown> = R
           if (decision.retryAfterSeconds) responseHeaders.set('retry-after', String(decision.retryAfterSeconds));
           rootSpan.setAttribute('http.status_code', 429);
           rootSpan.end('ok');
-          return complete(new Response('Too Many Requests', { status: 429, headers: responseHeaders }));
+          return complete(new Response('Too Many Requests', { status: 429, headers: responseHeaders }), false);
         }
       }
       if (options.cors && !applyCors(request, responseHeaders, options.cors)) {
         rootSpan.setAttribute('http.status_code', 403);
         rootSpan.end('ok');
-        return complete(new Response('CORS origin denied.', { status: 403, headers: responseHeaders }));
+        return complete(new Response('CORS origin denied.', { status: 403, headers: responseHeaders }), false);
       }
       if (request.method === 'OPTIONS' && options.cors) {
         rootSpan.setAttribute('http.status_code', 204);
         rootSpan.end('ok');
-        return complete(new Response(null, { status: 204, headers: responseHeaders }));
+        return complete(new Response(null, { status: 204, headers: responseHeaders }), false);
       }
       const work = Promise.resolve(runWithServerContext(context, () => middleware(context)));
       activeWork = work;
@@ -171,6 +204,7 @@ export function createServerPlatform<TLocals extends Record<string, unknown> = R
     const headers = new Headers(response.headers);
     for (const [name, value] of context.responseHeaders) if (!headers.has(name)) headers.set(name, value);
     if (resolution) await resolution.commit(headers);
+    context.cookies?.apply(headers);
     applySecurityHeaders(headers, options.security);
     headers.set('server-timing', appendServerTiming(headers.get('server-timing'), performance.now() - context.startedAt));
     return new Response(requestMethodHasNoBody(context.request.method) ? null : response.body, { status: response.status, statusText: response.statusText, headers });
@@ -213,6 +247,7 @@ function createRequestDeadline(request: Request, timeoutMs: number | undefined):
   }, timeoutMs);
   timer.unref?.();
   const effective = new Request(request, { signal: controller.signal });
+  attachRequestRemoteAddress(effective, getRequestRemoteAddress(request));
   return {
     request: effective,
     deadline,

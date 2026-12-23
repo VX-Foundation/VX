@@ -1,6 +1,6 @@
 {
   "name": "vx-starter-template",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -22,16 +22,17 @@
     "@vx-foundation/forms": "workspace:*",
     "@vx-foundation/router": "workspace:*",
     "@vx-foundation/runtime": "workspace:*",
-    "@vx-foundation/server": "workspace:*"
+    "@vx-foundation/seo": "workspace:*",
+    "@vx-foundation/server": "workspace:*",
+    "@vx-foundation/widgets": "workspace:*"
   },
   "devDependencies": {
     "@vx-foundation/cli": "workspace:*",
+    "@vx-foundation/devtools": "workspace:*",
     "@vx-foundation/tooling": "workspace:*",
     "typescript": "^5.8.3"
   },
   "engines": {
-    "node": ">=22.11.0 <23 || >=24.11.0 <25",
-    "pnpm": ">=11.19.0 <12"
-  },
-  "packageManager": "pnpm@11.19.0"
+    "node": ">=22.11.0 <23 || >=24.11.0 <25"
+  }
 }

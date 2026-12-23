@@ -199,7 +199,7 @@ function traverse<T>(
   }
 }
 
-function executeRouteMatch(
+export function executeRouteMatch(
   segments: readonly RouteSegment[],
   parameters: readonly RouteParameter[],
   pathname: string,

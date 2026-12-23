@@ -1,0 +1,673 @@
+#script
+  import Icon from "@vx-foundation/icons"
+
+  prop currentPath: Optional<String> = ""
+
+  state openGettingStarted: Bool = true
+  state openInternals: Bool = false
+  state openPackages: Bool = false
+  state openLanguage: Bool = false
+  state openTypes: Bool = false
+  state openVisual: Bool = false
+  state openReactivity: Bool = false
+  state openRouting: Bool = false
+  state openWidgetsOverview: Bool = false
+  state openWidgetsOverlays: Bool = false
+  state openWidgetsNav: Bool = false
+  state openWidgetsData: Bool = false
+  state openWidgetsFeedback: Bool = false
+  state openWidgetsForms: Bool = false
+  state openWidgetsAria: Bool = false
+  state openBackend: Bool = false
+  state openData: Bool = false
+  state openForms: Bool = false
+  state openGovernance: Bool = false
+  state openTooling: Bool = false
+  state openTesting: Bool = false
+  state openDeployment: Bool = false
+  state openEcosystem: Bool = false
+
+  action toggleGettingStarted() { openGettingStarted = !openGettingStarted }
+  action toggleInternals() { openInternals = !openInternals }
+  action togglePackages() { openPackages = !openPackages }
+  action toggleLanguage() { openLanguage = !openLanguage }
+  action toggleTypes() { openTypes = !openTypes }
+  action toggleVisual() { openVisual = !openVisual }
+  action toggleReactivity() { openReactivity = !openReactivity }
+  action toggleRouting() { openRouting = !openRouting }
+  action toggleWidgetsOverview() { openWidgetsOverview = !openWidgetsOverview }
+  action toggleWidgetsOverlays() { openWidgetsOverlays = !openWidgetsOverlays }
+  action toggleWidgetsNav() { openWidgetsNav = !openWidgetsNav }
+  action toggleWidgetsData() { openWidgetsData = !openWidgetsData }
+  action toggleWidgetsFeedback() { openWidgetsFeedback = !openWidgetsFeedback }
+  action toggleWidgetsForms() { openWidgetsForms = !openWidgetsForms }
+  action toggleWidgetsAria() { openWidgetsAria = !openWidgetsAria }
+  action toggleBackend() { openBackend = !openBackend }
+  action toggleData() { openData = !openData }
+  action toggleForms() { openForms = !openForms }
+  action toggleGovernance() { openGovernance = !openGovernance }
+  action toggleTooling() { openTooling = !openTooling }
+  action toggleTesting() { openTesting = !openTesting }
+  action toggleDeployment() { openDeployment = !openDeployment }
+  action toggleEcosystem() { openEcosystem = !openEcosystem }
+#end script
+
+#view
+  View @sidebarContainer {
+    View @sidebarNavHeader {
+      View @sidebarHeaderBadgeGroup {
+        Text("DOCUMENTATION") @sidebarNavTitle
+        Text("v1.0") @sidebarNavVersion
+      }
+      Text("38 Packages") @sidebarNavStats
+    }
+
+    View @sidebarScrollArea {
+      Text("FOUNDATION & ARCHITECTURE") @sectionDivider
+
+      View @sidebarGroup {
+        Button @sidebarHeaderBtn {
+          click => toggleGettingStarted()
+          Text("Getting Started") @sidebarHeading
+          View @sidebarHeaderRight {
+            if openGettingStarted {
+              Icon { name: "lucide:chevron-down" size: "14px" }
+            }
+            if !openGettingStarted {
+              Icon { name: "lucide:chevron-right" size: "14px" }
+            }
+          }
+        }
+        if openGettingStarted {
+          View @sidebarTree {
+            Link("Quickstart Guide") @sidebarLink { href: "/getting-started" }
+            Link("Installation & Setup") @sidebarLink { href: "/getting-started/installation" }
+            Link("Project Structure") @sidebarLink { href: "/getting-started/project-structure" }
+            Link("Platform Configuration") @sidebarLink { href: "/getting-started/project-structure#config" }
+            Link("CLI Commands") @sidebarLink { href: "/getting-started/cli-commands" }
+            Link("Monorepo Architecture") @sidebarLink { href: "/getting-started/monorepo-architecture" }
+          }
+        }
+      }
+
+      View @sidebarGroup {
+        Button @sidebarHeaderBtn {
+          click => toggleInternals()
+          Text("Framework Architecture") @sidebarHeading
+          View @sidebarHeaderRight {
+            if openInternals {
+              Icon { name: "lucide:chevron-down" size: "14px" }
+            }
+            if !openInternals {
+              Icon { name: "lucide:chevron-right" size: "14px" }
+            }
+          }
+        }
+        if openInternals {
+          View @sidebarTree {
+            Link("Zero-VDOM Architecture") @sidebarLink { href: "#" }
+            Link("Compiler & AST Lifecycle") @sidebarLink { href: "#" }
+            Link("Layout Retention Engine") @sidebarLink { href: "#" }
+            Link("Reactive Dependency Graph") @sidebarLink { href: "#" }
+            Link("Deterministic Code Gen") @sidebarLink { href: "#" }
+          }
+        }
+      }
+
+      View @sidebarGroup {
+        Button @sidebarHeaderBtn {
+          click => togglePackages()
+          Text("Monorepo Packages") @sidebarHeading
+          View @sidebarHeaderRight {
+            if openPackages {
+              Icon { name: "lucide:chevron-down" size: "14px" }
+            }
+            if !openPackages {
+              Icon { name: "lucide:chevron-right" size: "14px" }
+            }
+          }
+        }
+        if openPackages {
+          View @sidebarTree {
+            Link("Packages Overview") @sidebarLink { href: "#" }
+            Link("@vx-foundation/core") @sidebarLink { href: "#" }
+            Link("@vx-foundation/runtime") @sidebarLink { href: "#" }
+            Link("@vx-foundation/compiler") @sidebarLink { href: "#" }
+            Link("@vx-foundation/server") @sidebarLink { href: "#" }
+            Link("@vx-foundation/router") @sidebarLink { href: "#" }
+            Link("@vx-foundation/data") @sidebarLink { href: "#" }
+            Link("@vx-foundation/cache") @sidebarLink { href: "#" }
+            Link("@vx-foundation/widgets") @sidebarLink { href: "#" }
+            Link("@vx-foundation/icons") @sidebarLink { href: "#" }
+            Link("@vx-foundation/cli") @sidebarLink { href: "#" }
+            Link("@vx-foundation/devtools") @sidebarLink { href: "#" }
+            Link("@vx-foundation/tooling") @sidebarLink { href: "#" }
+          }
+        }
+      }
+
+      Text("LANGUAGE & SYSTEM") @sectionDivider
+
+      View @sidebarGroup {
+        Button @sidebarHeaderBtn {
+          click => toggleLanguage()
+          Text("The .vx Language") @sidebarHeading
+          View @sidebarHeaderRight {
+            if openLanguage {
+              Icon { name: "lucide:chevron-down" size: "14px" }
+            }
+            if !openLanguage {
+              Icon { name: "lucide:chevron-right" size: "14px" }
+            }
+          }
+        }
+        if openLanguage {
+          View @sidebarTree {
+            Link("Syntax & Lexical Structure") @sidebarLink { href: "#" }
+            Link("#meta (SEO, Head & Social)") @sidebarLink { href: "#" }
+            Link("#script (Reactive State)") @sidebarLink { href: "#" }
+            Link("#view (Declarative UI)") @sidebarLink { href: "#" }
+            Link("Control Flow (if, each, match)") @sidebarLink { href: "#" }
+            Link("Props, Events & Bindings") @sidebarLink { href: "#" }
+            Link("Visual Roles & Inheritance") @sidebarLink { href: "#" }
+          }
+        }
+      }
+
+      View @sidebarGroup {
+        Button @sidebarHeaderBtn {
+          click => toggleTypes()
+          Text("Type System & Types") @sidebarHeading
+          View @sidebarHeaderRight {
+            if openTypes {
+              Icon { name: "lucide:chevron-down" size: "14px" }
+            }
+            if !openTypes {
+              Icon { name: "lucide:chevron-right" size: "14px" }
+            }
+          }
+        }
+        if openTypes {
+          View @sidebarTree {
+            Link("Type System Overview") @sidebarLink { href: "#" }
+            Link("Primitives (String, Int, Bool)") @sidebarLink { href: "#" }
+            Link("Containers (List, Map, Optional)") @sidebarLink { href: "#" }
+            Link("Result & Error Handling") @sidebarLink { href: "#" }
+            Link("Reactive Types (State, Query)") @sidebarLink { href: "#" }
+            Link("Schema & Zod Interop") @sidebarLink { href: "#" }
+            Link("TypeScript (.d.ts) Integration") @sidebarLink { href: "#" }
+          }
+        }
+      }
+
+      View @sidebarGroup {
+        Button @sidebarHeaderBtn {
+          click => toggleVisual()
+          Text("Visual IR & Styling") @sidebarHeading
+          View @sidebarHeaderRight {
+            if openVisual {
+              Icon { name: "lucide:chevron-down" size: "14px" }
+            }
+            if !openVisual {
+              Icon { name: "lucide:chevron-right" size: "14px" }
+            }
+          }
+        }
+        if openVisual {
+          View @sidebarTree {
+            Link("Visual Architecture & Native IR") @sidebarLink { href: "#" }
+            Link("Design System Tokens & Palette") @sidebarLink { href: "#" }
+            Link("179 Visual Properties Reference") @sidebarLink { href: "#" }
+            Link("52 Semantic Roles Catalog") @sidebarLink { href: "#" }
+            Link("Responsive Queries (when viewport)") @sidebarLink { href: "#" }
+            Link("Pseudo-States (hover, focus, active)") @sidebarLink { href: "#" }
+            Link("Dark Mode & Color Schemes") @sidebarLink { href: "#" }
+          }
+        }
+      }
+
+      View @sidebarGroup {
+        Button @sidebarHeaderBtn {
+          click => toggleReactivity()
+          Text("Reactivity & Signals") @sidebarHeading
+          View @sidebarHeaderRight {
+            if openReactivity {
+              Icon { name: "lucide:chevron-down" size: "14px" }
+            }
+            if !openReactivity {
+              Icon { name: "lucide:chevron-right" size: "14px" }
+            }
+          }
+        }
+        if openReactivity {
+          View @sidebarTree {
+            Link("Atomic Reactivity Model") @sidebarLink { href: "#" }
+            Link("State Declarations") @sidebarLink { href: "#" }
+            Link("Derived Values & Computeds") @sidebarLink { href: "#" }
+            Link("Actions & State Transactions") @sidebarLink { href: "#" }
+            Link("Watchers & Lifecycle Hooks") @sidebarLink { href: "#" }
+            Link("Optimistic Mutations") @sidebarLink { href: "#" }
+          }
+        }
+      }
+
+      View @sidebarGroup {
+        Button @sidebarHeaderBtn {
+          click => toggleRouting()
+          Text("Routing & Pages") @sidebarHeading
+          View @sidebarHeaderRight {
+            if openRouting {
+              Icon { name: "lucide:chevron-down" size: "14px" }
+            }
+            if !openRouting {
+              Icon { name: "lucide:chevron-right" size: "14px" }
+            }
+          }
+        }
+        if openRouting {
+          View @sidebarTree {
+            Link("File-System Routing Hierarchy") @sidebarLink { href: "#" }
+            Link("Dynamic Routes & Route Params") @sidebarLink { href: "#" }
+            Link("Nested Layouts & Retention") @sidebarLink { href: "#" }
+            Link("Route Guards & Middleware") @sidebarLink { href: "#" }
+            Link("Static & Hybrid Pre-rendering") @sidebarLink { href: "#" }
+          }
+        }
+      }
+
+      Text("COMPONENTS & UI WIDGETS") @sectionDivider
+
+      View @sidebarGroup {
+        Button @sidebarHeaderBtn {
+          click => toggleWidgetsOverview()
+          Text("Overview & Primitives") @sidebarHeading
+          View @sidebarHeaderRight {
+            if openWidgetsOverview {
+              Icon { name: "lucide:chevron-down" size: "14px" }
+            }
+            if !openWidgetsOverview {
+              Icon { name: "lucide:chevron-right" size: "14px" }
+            }
+          }
+        }
+        if openWidgetsOverview {
+          View @sidebarTree {
+            Link("Headless Architecture in VX") @sidebarLink { href: "#" }
+            Link("45 Primitives Catalog") @sidebarLink { href: "#" }
+            Link("Visual IR Composition") @sidebarLink { href: "#" }
+            Link("Slots & Render Lifecycle") @sidebarLink { href: "#" }
+          }
+        }
+      }
+
+      View @sidebarGroup {
+        Button @sidebarHeaderBtn {
+          click => toggleWidgetsOverlays()
+          Text("Overlays & Dialogs") @sidebarHeading
+          View @sidebarHeaderRight {
+            if openWidgetsOverlays {
+              Icon { name: "lucide:chevron-down" size: "14px" }
+            }
+            if !openWidgetsOverlays {
+              Icon { name: "lucide:chevron-right" size: "14px" }
+            }
+          }
+        }
+        if openWidgetsOverlays {
+          View @sidebarTree {
+            Link("Modal & Dialog") @sidebarLink { href: "#" }
+            Link("Drawer & Offcanvas") @sidebarLink { href: "#" }
+            Link("Popover & Floating Panels") @sidebarLink { href: "#" }
+            Link("Tooltip & Hover Cards") @sidebarLink { href: "#" }
+          }
+        }
+      }
+
+      View @sidebarGroup {
+        Button @sidebarHeaderBtn {
+          click => toggleWidgetsNav()
+          Text("Navigation & Layout") @sidebarHeading
+          View @sidebarHeaderRight {
+            if openWidgetsNav {
+              Icon { name: "lucide:chevron-down" size: "14px" }
+            }
+            if !openWidgetsNav {
+              Icon { name: "lucide:chevron-right" size: "14px" }
+            }
+          }
+        }
+        if openWidgetsNav {
+          View @sidebarTree {
+            Link("Tabs & Segmented Control") @sidebarLink { href: "#" }
+            Link("Accordion & Collapsible") @sidebarLink { href: "#" }
+            Link("Dropdown & Context Menu") @sidebarLink { href: "#" }
+            Link("Breadcrumb & Stepper") @sidebarLink { href: "#" }
+          }
+        }
+      }
+
+      View @sidebarGroup {
+        Button @sidebarHeaderBtn {
+          click => toggleWidgetsData()
+          Text("Data Display & Tables") @sidebarHeading
+          View @sidebarHeaderRight {
+            if openWidgetsData {
+              Icon { name: "lucide:chevron-down" size: "14px" }
+            }
+            if !openWidgetsData {
+              Icon { name: "lucide:chevron-right" size: "14px" }
+            }
+          }
+        }
+        if openWidgetsData {
+          View @sidebarTree {
+            Link("DataTable & Virtual Scrolling") @sidebarLink { href: "#" }
+            Link("Tree View & Hierarchies") @sidebarLink { href: "#" }
+            Link("Pagination & Infinite Scroll") @sidebarLink { href: "#" }
+            Link("Badges & Status Tags") @sidebarLink { href: "#" }
+          }
+        }
+      }
+
+      View @sidebarGroup {
+        Button @sidebarHeaderBtn {
+          click => toggleWidgetsFeedback()
+          Text("Feedback & Notifications") @sidebarHeading
+          View @sidebarHeaderRight {
+            if openWidgetsFeedback {
+              Icon { name: "lucide:chevron-down" size: "14px" }
+            }
+            if !openWidgetsFeedback {
+              Icon { name: "lucide:chevron-right" size: "14px" }
+            }
+          }
+        }
+        if openWidgetsFeedback {
+          View @sidebarTree {
+            Link("Toast Notification Center") @sidebarLink { href: "#" }
+            Link("Alert & Callout Cards") @sidebarLink { href: "#" }
+            Link("Progress Bar & Spinners") @sidebarLink { href: "#" }
+            Link("Skeleton Screens & Loading") @sidebarLink { href: "#" }
+          }
+        }
+      }
+
+      View @sidebarGroup {
+        Button @sidebarHeaderBtn {
+          click => toggleWidgetsForms()
+          Text("Form Controls & Pickers") @sidebarHeading
+          View @sidebarHeaderRight {
+            if openWidgetsForms {
+              Icon { name: "lucide:chevron-down" size: "14px" }
+            }
+            if !openWidgetsForms {
+              Icon { name: "lucide:chevron-right" size: "14px" }
+            }
+          }
+        }
+        if openWidgetsForms {
+          View @sidebarTree {
+            Link("Date & Time Picker") @sidebarLink { href: "#" }
+            Link("Select & Combobox (Autocomplete)") @sidebarLink { href: "#" }
+            Link("Slider & Range Inputs") @sidebarLink { href: "#" }
+            Link("Switch, Checkbox & Radio") @sidebarLink { href: "#" }
+          }
+        }
+      }
+
+      View @sidebarGroup {
+        Button @sidebarHeaderBtn {
+          click => toggleWidgetsAria()
+          Text("Accessibility & ARIA") @sidebarHeading
+          View @sidebarHeaderRight {
+            if openWidgetsAria {
+              Icon { name: "lucide:chevron-down" size: "14px" }
+            }
+            if !openWidgetsAria {
+              Icon { name: "lucide:chevron-right" size: "14px" }
+            }
+          }
+        }
+        if openWidgetsAria {
+          View @sidebarTree {
+            Link("WAI-ARIA 1.2 Contracts") @sidebarLink { href: "#" }
+            Link("Focus Trap & Keyboard Focus") @sidebarLink { href: "#" }
+            Link("Keyboard Shortcuts & Hotkeys") @sidebarLink { href: "#" }
+            Link("Automated A11y Audits") @sidebarLink { href: "#" }
+          }
+        }
+      }
+
+      Text("INDUSTRIAL BACKEND & DATA") @sectionDivider
+
+      View @sidebarGroup {
+        Button @sidebarHeaderBtn {
+          click => toggleBackend()
+          Text("Backend Engine & Server") @sidebarHeading
+          View @sidebarHeaderRight {
+            if openBackend {
+              Icon { name: "lucide:chevron-down" size: "14px" }
+            }
+            if !openBackend {
+              Icon { name: "lucide:chevron-right" size: "14px" }
+            }
+          }
+        }
+        if openBackend {
+          View @sidebarTree {
+            Link("Server Architecture Overview") @sidebarLink { href: "#" }
+            Link("Unified Fullstack Handlers") @sidebarLink { href: "#" }
+            Link("Type-Safe RPC Procedures") @sidebarLink { href: "#" }
+            Link("Streaming & WebSockets") @sidebarLink { href: "#" }
+            Link("Database & ORM Connectors") @sidebarLink { href: "#" }
+            Link("Encrypted Sessions & Cookies") @sidebarLink { href: "#" }
+            Link("Auth & Credential Providers") @sidebarLink { href: "#" }
+            Link("Circuit Breakers & Resilience") @sidebarLink { href: "#" }
+            Link("Rate Limiting & Security") @sidebarLink { href: "#" }
+            Link("Multipart File Uploads") @sidebarLink { href: "#" }
+            Link("OpenAPI & Swagger UI Spec") @sidebarLink { href: "#" }
+            Link("RFC 7807 Problem Details") @sidebarLink { href: "#" }
+            Link("Node.js Cluster & Workers") @sidebarLink { href: "#" }
+          }
+        }
+      }
+
+      View @sidebarGroup {
+        Button @sidebarHeaderBtn {
+          click => toggleData()
+          Text("Data Layer & Caching") @sidebarHeading
+          View @sidebarHeaderRight {
+            if openData {
+              Icon { name: "lucide:chevron-down" size: "14px" }
+            }
+            if !openData {
+              Icon { name: "lucide:chevron-right" size: "14px" }
+            }
+          }
+        }
+        if openData {
+          View @sidebarTree {
+            Link("@vx-foundation/data Hub") @sidebarLink { href: "#" }
+            Link("Realtime Broadcast Engine") @sidebarLink { href: "#" }
+            Link("Offline Sync & Storage") @sidebarLink { href: "#" }
+            Link("@vx-foundation/cache Platform") @sidebarLink { href: "#" }
+            Link("Distributed Redis Adapter") @sidebarLink { href: "#" }
+            Link("Cache Tags & Invalidation") @sidebarLink { href: "#" }
+          }
+        }
+      }
+
+      View @sidebarGroup {
+        Button @sidebarHeaderBtn {
+          click => toggleForms()
+          Text("Forms & Validation") @sidebarHeading
+          View @sidebarHeaderRight {
+            if openForms {
+              Icon { name: "lucide:chevron-down" size: "14px" }
+            }
+            if !openForms {
+              Icon { name: "lucide:chevron-right" size: "14px" }
+            }
+          }
+        }
+        if openForms {
+          View @sidebarTree {
+            Link("Declarative Form Bindings") @sidebarLink { href: "#" }
+            Link("Schema Validation (Zod/Native)") @sidebarLink { href: "#" }
+            Link("Real-Time Field Diagnostics") @sidebarLink { href: "#" }
+            Link("Multi-Step Wizard Flows") @sidebarLink { href: "#" }
+            Link("Accessible Error Summaries") @sidebarLink { href: "#" }
+            Link("Optimistic Form Submissions") @sidebarLink { href: "#" }
+          }
+        }
+      }
+
+      Text("ENTERPRISE & ECOSYSTEM") @sectionDivider
+
+      View @sidebarGroup {
+        Button @sidebarHeaderBtn {
+          click => toggleGovernance()
+          Text("Enterprise & Governance") @sidebarHeading
+          View @sidebarHeaderRight {
+            if openGovernance {
+              Icon { name: "lucide:chevron-down" size: "14px" }
+            }
+            if !openGovernance {
+              Icon { name: "lucide:chevron-right" size: "14px" }
+            }
+          }
+        }
+        if openGovernance {
+          View @sidebarTree {
+            Link("Zero-Trust Security Architecture") @sidebarLink { href: "#" }
+            Link("Granular RBAC & Permissions") @sidebarLink { href: "#" }
+            Link("Tamper-Evident Audit Logging") @sidebarLink { href: "#" }
+            Link("Cryptographic SBOM & Integrity") @sidebarLink { href: "#" }
+            Link("FIPS & Regulatory Compliance") @sidebarLink { href: "#" }
+          }
+        }
+      }
+
+      View @sidebarGroup {
+        Button @sidebarHeaderBtn {
+          click => toggleTooling()
+          Text("Tooling & Compiler") @sidebarHeading
+          View @sidebarHeaderRight {
+            if openTooling {
+              Icon { name: "lucide:chevron-down" size: "14px" }
+            }
+            if !openTooling {
+              Icon { name: "lucide:chevron-right" size: "14px" }
+            }
+          }
+        }
+        if openTooling {
+          View @sidebarTree {
+            Link("VX Compiler Pipeline") @sidebarLink { href: "#" }
+            Link("AST & IR Visualizer") @sidebarLink { href: "#" }
+            Link("Hot Module Replacement (HMR)") @sidebarLink { href: "#" }
+            Link("DevTools Browser Profiler") @sidebarLink { href: "#" }
+            Link("Language Server Protocol (LSP)") @sidebarLink { href: "#" }
+          }
+        }
+      }
+
+      View @sidebarGroup {
+        Button @sidebarHeaderBtn {
+          click => toggleTesting()
+          Text("Testing & Quality") @sidebarHeading
+          View @sidebarHeaderRight {
+            if openTesting {
+              Icon { name: "lucide:chevron-down" size: "14px" }
+            }
+            if !openTesting {
+              Icon { name: "lucide:chevron-right" size: "14px" }
+            }
+          }
+        }
+        if openTesting {
+          View @sidebarTree {
+            Link("Testing Overview & Standards") @sidebarLink { href: "#" }
+            Link("Component Unit Testing") @sidebarLink { href: "#" }
+            Link("E2E Integration (Playwright)") @sidebarLink { href: "#" }
+            Link("Visual Regression Harness") @sidebarLink { href: "#" }
+            Link("Automated Accessibility (axe)") @sidebarLink { href: "#" }
+          }
+        }
+      }
+
+      View @sidebarGroup {
+        Button @sidebarHeaderBtn {
+          click => toggleDeployment()
+          Text("Deployment & Adapters") @sidebarHeading
+          View @sidebarHeaderRight {
+            if openDeployment {
+              Icon { name: "lucide:chevron-down" size: "14px" }
+            }
+            if !openDeployment {
+              Icon { name: "lucide:chevron-right" size: "14px" }
+            }
+          }
+        }
+        if openDeployment {
+          View @sidebarTree {
+            Link("Deployment Architecture") @sidebarLink { href: "#" }
+            Link("Static JAMStack Adapter") @sidebarLink { href: "#" }
+            Link("Node.js LTS Clustered Server") @sidebarLink { href: "#" }
+            Link("Cloudflare Workers & Pages") @sidebarLink { href: "#" }
+            Link("Vercel Serverless & Edge") @sidebarLink { href: "#" }
+            Link("AWS Lambda & Generic") @sidebarLink { href: "#" }
+            Link("Docker & OCI Packaging") @sidebarLink { href: "#" }
+            Link("Deno & Bun Runtimes") @sidebarLink { href: "#" }
+          }
+        }
+      }
+
+      View @sidebarGroup {
+        Button @sidebarHeaderBtn {
+          click => toggleEcosystem()
+          Text("Ecosystem & Cookbooks") @sidebarHeading
+          View @sidebarHeaderRight {
+            if openEcosystem {
+              Icon { name: "lucide:chevron-down" size: "14px" }
+            }
+            if !openEcosystem {
+              Icon { name: "lucide:chevron-right" size: "14px" }
+            }
+          }
+        }
+        if openEcosystem {
+          View @sidebarTree {
+            Link("Icons Library (4,700+ SVGs)") @sidebarLink { href: "#" }
+            Link("PWA & Offline Service Workers") @sidebarLink { href: "#" }
+            Link("Multi-Framework Interop (React/Vue)") @sidebarLink { href: "#" }
+            Link("Plugin Authoring System") @sidebarLink { href: "#" }
+            Link("Cookbook: Auth & Permissions") @sidebarLink { href: "#" }
+            Link("Cookbook: High-Speed Data Tables") @sidebarLink { href: "#" }
+            Link("Cookbook: Real-Time Collab Sync") @sidebarLink { href: "#" }
+            Link("Cookbook: Offline-First SQLite") @sidebarLink { href: "#" }
+          }
+        }
+      }
+    }
+  }
+
+  @sidebarContainer { flow: vertical gap: xs width: fill }
+  @sidebarNavHeader { flow: horizontal align: items.center justify: content.between insetX: sm paddingBottom: sm marginBottom: xs borderBottom: subtle }
+  @sidebarHeaderBadgeGroup { flow: horizontal align: items.center gap: xs }
+  @sidebarNavTitle { typography: label.xs color: cloud-400 textTransform: uppercase letterSpacing: 0.08rem weight: 700 }
+  @sidebarNavVersion { typography: mono.xs color: sapphire-700 surface: sapphire-50 corner: pill insetX: xs insetY: 2px weight: 700 border: sapphire-200 }
+  @sidebarNavStats { typography: mono.xs color: cloud-400 }
+
+  @sidebarScrollArea { flow: vertical gap: 2px }
+  @sectionDivider { typography: label.xs color: cloud-400 textTransform: uppercase letterSpacing: 0.08rem weight: 800 insetX: sm paddingTop: md paddingBottom: 2px marginTop: xs }
+
+  @sidebarGroup { flow: vertical gap: none }
+  @sidebarHeaderBtn { flow: horizontal align: items.center justify: content.between width: fill insetX: sm insetY: sm corner: md surface: transparent border: none color: cloud-700 cursor: pointer when hover { surface: cloud-100 color: sapphire-900 } }
+  @sidebarHeaderRight { flow: horizontal align: items.center justify: content.center width: 1rem height: 1rem color: cloud-500 }
+  @sidebarHeading { typography: label.sm weight: 700 color: cloud-900 }
+  
+  @sidebarTree { flow: vertical gap: 2px borderLeft: subtle paddingLeft: md marginLeft: lg marginTop: xs marginBottom: sm }
+  @sidebarLink { typography: body.sm color: cloud-600 decoration: none insetX: sm insetY: xs corner: md when hover { color: sapphire-700 surface: sapphire-50 } }
+  @sidebarLinkActive { typography: body.sm color: sapphire-800 surface: sapphire-50 weight: 700 decoration: none insetX: sm insetY: xs corner: md }
+#end view

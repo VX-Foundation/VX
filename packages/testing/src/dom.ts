@@ -77,14 +77,15 @@ export function accessibleName(element: Element): string {
   return normalize(element.textContent ?? '');
 }
 
-export async function waitFor<T>(assertion: () => T, options: { timeoutMs?: number; intervalMs?: number; signal?: AbortSignal } = {}): Promise<T> {
+export async function waitFor<T>(assertion: () => T | Promise<T>, options: { timeoutMs?: number; intervalMs?: number; signal?: AbortSignal } = {}): Promise<T> {
   const timeoutMs = options.timeoutMs ?? 1_000;
   const intervalMs = options.intervalMs ?? 16;
   const started = now();
   let lastError: unknown;
   while (now() - started <= timeoutMs) {
     if (options.signal?.aborted) throw options.signal.reason ?? new DOMException('Aborted', 'AbortError');
-    try { return assertion(); } catch (error) { lastError = error; }
+    // Awaited inside the try so a rejected asynchronous assertion is retried like a thrown one.
+    try { return await assertion(); } catch (error) { lastError = error; }
     await new Promise((resolve) => setTimeout(resolve, intervalMs));
   }
   throw lastError ?? new Error(`VX waitFor exceeded ${timeoutMs} ms.`);

@@ -6,12 +6,59 @@ import { cac } from 'cac';
 import pc from 'picocolors';
 import { build, dev, preview } from '@vx-foundation/core';
 import { create, init } from './commands/create.js';
-import { addDependencyCommand, removeDependencyCommand, updateDependencyCommand, verifyIntegrationsCommand } from './commands/dependencies.js';
+import { generateCommand } from './commands/generate.js';
+import { officialExternalFrameworkDiagnosticHints } from './scaffold/external-framework.js';
+import { assertNoLegacyExternalFrameworkMigrationRequired } from './migration/external-framework.js';
+import { addDependencyCommand, removeDependencyCommand, updateDependencyCommand } from './commands/dependencies.js';
+import { auditDesignSystemSupplyChainCommand, diffDesignSystemCommand, inspectDesignSystemCommand, lockDesignSystemCommand, validateDesignSystemCommand, verifyDesignSystemSupplyChainCommand } from './commands/design-system.js';
+import { inspectPluginCommand, listPluginsCommand, verifyPluginsCommand } from './commands/plugins.js';
 import { packageCommand } from './commands/package.js';
 import { publishCommand } from './commands/publish.js';
 import { releaseCheckCommand, releaseSnapshotCommand } from './commands/release.js';
 import { formatCommand, inspectCommand, migrateCommand, testComponentCommand } from './commands/tooling.js';
-import { checkCommand, doctorCommand, lintCommand, testCommand } from './commands/workspace.js';
+import { checkCommand, detectPackageManager, doctorCommand, lintCommand, testCommand } from './commands/workspace.js';
+import {
+  appendGovernanceTransparencyLogCommand,
+  auditGovernanceCommand,
+  authorizeGovernanceBreakGlassCommand,
+  authorizeGovernanceBundleCommand,
+  authorizeGovernanceCheckpointCommand,
+  authorizeGovernanceReleaseAttestationCommand,
+  authorizeGovernanceRootCeremonyCommand,
+  authorizeGovernanceRecoveryCeremonyCommand,
+  authorizeGovernanceTransparencyLogCheckpointCommand,
+  createGovernanceBreakGlassCommand,
+  createGovernanceCheckpointCommand,
+  createGovernanceRootCeremonyCommand,
+  createGovernanceRecoveryCeremonyCommand,
+  createGovernanceTransparencyReplicaReceiptCommand,
+  createGovernanceTransparencyEquivocationProofCommand,
+  createGovernanceTransparencyConsistencyProofCommand,
+  createGovernanceTransparencyInclusionProofCommand,
+  createGovernanceTransparencyLogCheckpointCommand,
+  signGovernanceBundleCommand,
+  signGovernancePolicyCommand,
+  signGovernanceReleaseAttestationCommand,
+  syncGovernanceDistributionCommand,
+  verifyGovernanceBreakGlassCommand,
+  verifyGovernanceCheckpointCommand,
+  verifyGovernanceCommand,
+  verifyGovernanceEvidenceCommand,
+  verifyGovernanceReleaseAttestationCommand,
+  verifyGovernanceRootCeremonyCommand,
+  verifyGovernanceRecoveryCeremonyCommand,
+  verifyGovernanceTransparencyReplicaQuorumCommand,
+  verifyGovernanceTransparencyEquivocationProofCommand,
+  verifyGovernanceTransparencyProgressionCommand,
+  verifyGovernanceTransparencyGossipCommand,
+  createGovernanceRecoveryStateCommand,
+  transitionGovernanceRecoveryStateCommand,
+  verifyGovernanceRecoveryStateCommand,
+  verifyGovernanceOperationalAuditCommand,
+  verifyGovernanceTransparencyConsistencyProofCommand,
+  verifyGovernanceTransparencyInclusionProofCommand,
+  verifyGovernanceTransparencyLogCheckpointCommand
+} from './commands/governance.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const pkg = JSON.parse(readFileSync(join(__dirname, '../package.json'), 'utf8')) as { version: string };
@@ -19,26 +66,41 @@ const cli = cac('vx');
 
 cli.command('new <name>', 'Create a new VX project or library')
   .option('-t, --template <template>', 'Template: basic, starter, fullstack, library')
-  .option('-pm, --package-manager <pm>', 'Package manager: pnpm, npm, yarn, bun')
+  .option('--pm, --package-manager <pm>', 'Package manager: npm, pnpm, yarn, bun')
+  .option('--external-framework <integration>', 'External framework: pure-vx, react, vue, svelte')
   .option('-y, --yes', 'Use non-interactive defaults')
   .option('--overwrite', 'Overwrite target directory if not empty')
   .option('--library', 'Create a convention-based VX library')
   .action(create);
 cli.command('create <name>', 'Alias for vx new')
   .option('-t, --template <template>', 'Template: basic, starter, fullstack, library')
-  .option('-pm, --package-manager <pm>', 'Package manager: pnpm, npm, yarn, bun')
+  .option('--pm, --package-manager <pm>', 'Package manager: npm, pnpm, yarn, bun')
+  .option('--external-framework <integration>', 'External framework: pure-vx, react, vue, svelte')
   .option('-y, --yes', 'Use non-interactive defaults')
   .option('--overwrite', 'Overwrite target directory if not empty')
   .option('--library', 'Create a convention-based VX library')
   .action(create);
 cli.command('init', 'Initialize VX in the current directory')
   .option('-t, --template <template>', 'Choose a template', { default: 'basic' })
+  .option('--pm, --package-manager <pm>', 'Package manager: npm, pnpm, yarn, bun')
+  .option('--external-framework <integration>', 'External framework: pure-vx, react, vue, svelte')
   .option('--library', 'Initialize a convention-based VX library')
   .action(init);
+cli.command('generate <schematic> <name>', 'Generate industrial backend schematics (module, controller, service, resource)')
+  .option('--root <root>', 'Target project root directory')
+  .option('--force', 'Overwrite existing files')
+  .action((schematic: string, name: string, options: { root?: string; force?: boolean }) => generateCommand(schematic, name, options));
+cli.command('g <schematic> <name>', 'Alias for vx generate')
+  .option('--root <root>', 'Target project root directory')
+  .option('--force', 'Overwrite existing files')
+  .action((schematic: string, name: string, options: { root?: string; force?: boolean }) => generateCommand(schematic, name, options));
 
 cli.command('dev [root]', 'Start the development server').action(async (root: string = process.cwd()) => {
   console.log(pc.cyan(`Starting VX dev server in ${root}...`));
-  await dev(root);
+  assertNoLegacyExternalFrameworkMigrationRequired(root);
+  await dev(root, {
+    externalFrameworkDiagnosticHints: officialExternalFrameworkDiagnosticHints(detectPackageManager(root))
+  });
 });
 
 interface BuildCliOptions { mode?: 'development' | 'production'; target?: string; adapter?: string; sourcemap?: 'none' | 'linked' | 'hidden' | 'inline'; incremental?: boolean; analysis?: boolean; }
@@ -50,8 +112,10 @@ cli.command('build [root]', 'Build one or more deployment targets')
   .option('--no-incremental', 'Disable incremental build cache')
   .option('--no-analysis', 'Disable bundle analysis')
   .action(async (root: string = process.cwd(), options: BuildCliOptions) => {
+    assertNoLegacyExternalFrameworkMigrationRequired(root);
     const targets = options.target ? options.target.split(',').map((item) => item.trim()).filter(Boolean) as ('browser' | 'server' | 'edge' | 'static' | 'library')[] : undefined;
     await build(root, {
+      externalFrameworkDiagnosticHints: officialExternalFrameworkDiagnosticHints(detectPackageManager(root)),
       ...(options.mode ? { mode: options.mode } : {}),
       ...(targets ? { targets } : {}),
       ...(options.adapter ? { adapter: options.adapter } : {}),
@@ -81,7 +145,7 @@ cli.command('check [target]', 'Run compiler-backed project checks').action((targ
 cli.command('format [target]', 'Format VX files with the canonical printer').option('--check', 'Check without writing').action((target: string = process.cwd(), options: { check?: boolean }) => formatCommand(target, options));
 cli.command('lint [target]', 'Run VX diagnostics and formatting policy').option('--fix', 'Apply safe formatting fixes').action((target: string = process.cwd(), options: { fix?: boolean }) => lintCommand(target, options));
 cli.command('inspect <file>', 'Inspect compiler graphs, boundaries, and generated output').option('--generated', 'Include generated client and server output').action((file: string, options: { generated?: boolean }) => inspectCommand(file, options));
-cli.command('migrate [target]', 'Migrate deterministic legacy VX syntax').option('--write', 'Write safe migrations').action((target: string = process.cwd(), options: { write?: boolean }) => migrateCommand(target, options));
+cli.command('migrate [target]', 'Migrate deterministic legacy VX syntax and external-framework integrations').option('--write', 'Write safe migrations').option('--external-framework', 'Detect legacy .tsx/.jsx/.vue/.svelte usage and add only the matching official VX integration').action((target: string = process.cwd(), options: { write?: boolean; externalFramework?: boolean }) => migrateCommand(target, options));
 cli.command('doctor [root]', 'Diagnose the VX toolchain and workspace').action((root: string = process.cwd()) => doctorCommand(root));
 
 interface DependencyOptions { dev?: boolean; peer?: boolean; optional?: boolean; install?: boolean; }
@@ -96,8 +160,246 @@ dependencyOptions(cli.command('remove <package>', 'Remove a package and synchron
   .action((name: string, options: DependencyOptions) => removeDependencyCommand(name, { ...options, noInstall: options.install === false }));
 dependencyOptions(cli.command('update [package]', 'Update one package or all VX packages'))
   .action((specification: string | undefined, options: DependencyOptions) => updateDependencyCommand(specification, { ...options, noInstall: options.install === false }));
-cli.command('integrations:verify [root]', 'Verify plugin API versions, capabilities, permissions, and signatures').action((root: string = process.cwd()) => verifyIntegrationsCommand(root));
-cli.command('iv [root]', 'Alias for integrations:verify').action((root: string = process.cwd()) => verifyIntegrationsCommand(root));
+cli.command('design:validate <file>', 'Validate a declarative VX Design System IR document').action((file: string) => validateDesignSystemCommand(file));
+cli.command('design:inspect <file>', 'Inspect a declarative VX Design System IR document').action((file: string) => inspectDesignSystemCommand(file));
+cli.command('design:diff <previous> <next>', 'Compare two VX Design System IR documents').action((previous: string, next: string) => diffDesignSystemCommand(previous, next));
+cli.command('design:lock [root]', 'Create an exact VX Design System supply-chain lockfile')
+  .option('--out <file>', 'Project-relative lockfile path')
+  .option('--signing-key <file>', 'Ed25519 private key used to sign the design-system attestation')
+  .option('--signer <identity>', 'Stable signer identity recorded in the attestation')
+  .action((root: string = process.cwd(), options: { out?: string; signingKey?: string; signer?: string }) => lockDesignSystemCommand(root, options));
+cli.command('design:verify [root]', 'Verify the active VX Design System source, lockfile, provenance, and signature policy').action((root: string = process.cwd()) => verifyDesignSystemSupplyChainCommand(root));
+cli.command('design:audit [root]', 'Audit the active VX Design System provider, lock, provenance, policy, and warnings').action((root: string = process.cwd()) => auditDesignSystemSupplyChainCommand(root));
+cli.command('governance:audit [root]', 'Audit the active signed organization policy without activating plugins').action((root: string = process.cwd()) => auditGovernanceCommand(root));
+cli.command('governance:verify [root]', 'Run the organization-governed CI verification gate')
+  .option('--evidence-out <file>', 'Write a tamper-evident CI/release evidence bundle')
+  .option('--checkpoint <file>', 'Bind and verify the Phase 8 state/history transparency checkpoint')
+  .option('--log-checkpoint <file>', 'Bind a witness-federated append-only transparency-log checkpoint')
+  .option('--inclusion-proof <file>', 'Bind proof that the active policy bundle is included in the transparency log')
+  .option('--break-glass <file>', 'Bind an explicitly verified emergency authorization into evidence')
+  .action((root: string = process.cwd(), options: { evidenceOut?: string; checkpoint?: string; logCheckpoint?: string; inclusionProof?: string; breakGlass?: string }) => verifyGovernanceCommand(root, options));
+cli.command('governance:sync [root]', 'Synchronize centrally distributed organization policy and commit anti-rollback state')
+  .option('--url <url>', 'HTTPS organization policy distribution endpoint')
+  .option('--bootstrap-trust-store <file>', 'Externally pinned bootstrap trust store')
+  .option('--distribution-file <file>', 'External cache for the verified distribution chain')
+  .option('--state-file <file>', 'External anti-rollback governance state')
+  .option('--history-file <file>', 'External tamper-evident governance history JSONL')
+  .option('--token-env <name>', 'Environment variable containing a bearer token for the central endpoint')
+  .option('--allow-private-network', 'Explicitly allow a central authority on a private network')
+  .action((root: string = process.cwd(), options: { url?: string; bootstrapTrustStore?: string; distributionFile?: string; stateFile?: string; historyFile?: string; tokenEnv?: string; allowPrivateNetwork?: boolean }) => syncGovernanceDistributionCommand(root, options));
+cli.command('governance:sign <file>', 'Sign a VX organization policy with Ed25519')
+  .option('--signing-key <file>', 'Ed25519 private key used only for signing')
+  .option('--signer <identity>', 'Stable organization signer identity')
+  .option('--out <file>', 'Output path; defaults to replacing the input file')
+  .action((file: string, options: { signingKey?: string; signer?: string; out?: string }) => signGovernancePolicyCommand(file, options));
+cli.command('governance:bundle:sign <file>', 'Sign an epoch-bound VX enterprise policy bundle')
+  .option('--signing-key <file>', 'Ed25519 private key of the currently trusted authority root')
+  .option('--signer <identity>', 'Stable authority signer identity')
+  .option('--out <file>', 'Output path; defaults to replacing the input file')
+  .action((file: string, options: { signingKey?: string; signer?: string; out?: string }) => signGovernanceBundleCommand(file, options));
+cli.command('governance:bundle:authorize <file>', 'Add an independent authority signature to an enterprise policy bundle')
+  .option('--signing-key <file>', 'Ed25519 private key of another trusted authority')
+  .option('--signer <identity>', 'Stable authority signer identity')
+  .option('--out <file>', 'Output path; defaults to replacing the input file')
+  .action((file: string, options: { signingKey?: string; signer?: string; out?: string }) => authorizeGovernanceBundleCommand(file, options));
+cli.command('governance:checkpoint:create [root]', 'Create and sign a transparency checkpoint from the accepted external governance state')
+  .option('--signing-key <file>', 'Ed25519 private key of a transparency witness')
+  .option('--signer <identity>', 'Stable transparency witness identity')
+  .option('--out <file>', 'Checkpoint output file')
+  .action((root: string = process.cwd(), options: { signingKey?: string; signer?: string; out?: string }) => createGovernanceCheckpointCommand(root, options));
+cli.command('governance:checkpoint:authorize <file>', 'Add another transparency witness signature')
+  .option('--signing-key <file>', 'Ed25519 private key of another transparency witness')
+  .option('--signer <identity>', 'Stable transparency witness identity')
+  .option('--out <file>', 'Output path; defaults to replacing the input file')
+  .action((file: string, options: { signingKey?: string; signer?: string; out?: string }) => authorizeGovernanceCheckpointCommand(file, options));
+cli.command('governance:checkpoint:verify <file>', 'Verify transparency witness quorum and checkpoint integrity')
+  .option('--trust-store <file>', 'Active enterprise trust store containing transparency witnesses')
+  .action((file: string, options: { trustStore?: string }) => verifyGovernanceCheckpointCommand(file, options));
+cli.command('governance:root-ceremony:create <candidateTrustStore>', 'Create the first signature for an offline trust-root rotation ceremony')
+  .option('--organization <name>', 'Organization bound to the rotation')
+  .option('--policy-epoch <epoch>', 'Policy epoch that will carry the trust rotation')
+  .option('--from-trust-epoch <epoch>', 'Previously accepted trust epoch')
+  .option('--to-trust-epoch <epoch>', 'Candidate trust epoch; must be previous + 1')
+  .option('--ceremony-id <id>', 'Unique offline ceremony identifier')
+  .option('--signing-key <file>', 'Offline Ed25519 root-ceremony private key')
+  .option('--signer <identity>', 'Root-ceremony signer identity')
+  .option('--out <file>', 'Ceremony output file')
+  .action((candidateTrustStore: string, options: { organization?: string; policyEpoch?: string; fromTrustEpoch?: string; toTrustEpoch?: string; ceremonyId?: string; signingKey?: string; signer?: string; out?: string }) => createGovernanceRootCeremonyCommand(candidateTrustStore, options));
+cli.command('governance:root-ceremony:authorize <file>', 'Add another offline root-ceremony signature')
+  .option('--signing-key <file>', 'Offline Ed25519 root-ceremony private key')
+  .option('--signer <identity>', 'Root-ceremony signer identity')
+  .option('--out <file>', 'Output path; defaults to replacing the ceremony')
+  .action((file: string, options: { signingKey?: string; signer?: string; out?: string }) => authorizeGovernanceRootCeremonyCommand(file, options));
+cli.command('governance:root-ceremony:verify <file>', 'Verify offline root-ceremony quorum/federation and candidate fingerprint')
+  .option('--trust-store <file>', 'Previous trust store containing offline ceremony roots')
+  .option('--candidate-trust-store <file>', 'Optional candidate trust store to compare against the ceremony fingerprint')
+  .action((file: string, options: { trustStore?: string; candidateTrustStore?: string }) => verifyGovernanceRootCeremonyCommand(file, options));
+
+cli.command('governance:recovery:create <candidateTrustStore>', 'Create the first signature for an independently governed disaster-recovery ceremony')
+  .option('--previous-bundle <file>', 'Last known-good accepted policy bundle')
+  .option('--last-checkpoint <file>', 'Optional last known-good signed transparency-log checkpoint')
+  .option('--organization <name>', 'Organization')
+  .option('--policy-epoch <epoch>', 'Recovering policy epoch')
+  .option('--from-trust-epoch <epoch>', 'Current trust epoch')
+  .option('--to-trust-epoch <epoch>', 'Candidate trust epoch')
+  .option('--recovery-id <id>', 'Unique recovery ceremony identifier')
+  .option('--reason <reason>', 'authority-loss, authority-compromise, regional-disaster, or control-plane-loss')
+  .option('--ticket <ticket>', 'Incident/change ticket')
+  .option('--signing-key <file>', 'Recovery-custody Ed25519 private key')
+  .option('--signer <identity>', 'Recovery authority identity')
+  .option('--out <file>', 'Recovery ceremony output')
+  .action((candidateTrustStore: string, options: { previousBundle?: string; lastCheckpoint?: string; organization?: string; policyEpoch?: string; fromTrustEpoch?: string; toTrustEpoch?: string; recoveryId?: string; reason?: 'authority-loss'|'authority-compromise'|'regional-disaster'|'control-plane-loss'; ticket?: string; signingKey?: string; signer?: string; out?: string }) => createGovernanceRecoveryCeremonyCommand(candidateTrustStore, options));
+cli.command('governance:recovery:authorize <file>', 'Add another independent disaster-recovery signature')
+  .option('--signing-key <file>', 'Recovery-custody Ed25519 private key')
+  .option('--signer <identity>', 'Recovery authority identity')
+  .option('--out <file>', 'Output path; defaults to replacing the ceremony')
+  .action((file: string, options: { signingKey?: string; signer?: string; out?: string }) => authorizeGovernanceRecoveryCeremonyCommand(file, options));
+cli.command('governance:recovery:verify <file>', 'Verify recovery quorum/federation and last-known-good anchors')
+  .option('--trust-store <file>', 'Previous trust store containing recovery authority')
+  .option('--candidate-trust-store <file>', 'Candidate trust store to fingerprint')
+  .option('--previous-bundle <file>', 'Last known-good accepted policy bundle')
+  .option('--last-checkpoint <file>', 'Optional last known-good transparency checkpoint')
+  .action((file: string, options: { trustStore?: string; candidateTrustStore?: string; previousBundle?: string; lastCheckpoint?: string }) => verifyGovernanceRecoveryCeremonyCommand(file, options));
+cli.command('governance:transparency-replica:receipt <checkpoint>', 'Create a signed receipt from one transparency-service replica')
+  .option('--signing-key <file>', 'Replica Ed25519 private key')
+  .option('--replica <identity>', 'Replica identity')
+  .option('--out <file>', 'Receipt output file')
+  .action((checkpoint: string, options: { signingKey?: string; replica?: string; out?: string }) => createGovernanceTransparencyReplicaReceiptCommand(checkpoint, options));
+cli.command('governance:transparency-replica:verify <checkpoint>', 'Verify replicated transparency-service quorum/federation')
+  .option('--trust-store <file>', 'Active trust store containing transparencyService replicas')
+  .option('--receipts <files>', 'Comma-separated replica receipt files')
+  .option('--minimum-tree-size <size>', 'Optional freshness floor')
+  .action((checkpoint: string, options: { trustStore?: string; receipts?: string; minimumTreeSize?: string }) => verifyGovernanceTransparencyReplicaQuorumCommand(checkpoint, options));
+cli.command('governance:transparency-equivocation:prove <left> <right>', 'Create a cryptographic proof that a witness signed conflicting roots')
+  .option('--trust-store <file>', 'Active trust store containing transparency witnesses')
+  .option('--out <file>', 'Equivocation proof output')
+  .action((left: string, right: string, options: { trustStore?: string; out?: string }) => createGovernanceTransparencyEquivocationProofCommand(left, right, options));
+cli.command('governance:transparency-equivocation:verify <file>', 'Verify a witness-equivocation proof')
+  .option('--trust-store <file>', 'Active trust store containing transparency witnesses')
+  .action((file: string, options: { trustStore?: string }) => verifyGovernanceTransparencyEquivocationProofCommand(file, options));
+cli.command('governance:transparency-progression:verify <first> <second> <consistency>', 'Verify append-only progression between two signed checkpoints')
+  .option('--trust-store <file>', 'Active trust store containing transparency witnesses')
+  .action((first: string, second: string, consistency: string, options: { trustStore?: string }) => verifyGovernanceTransparencyProgressionCommand(first, second, consistency, options));
+
+cli.command('governance:transparency-gossip:verify <left> <right>', 'Verify signed replica gossip and reject split-view observations')
+  .option('--trust-store <file>', 'Active trust store containing witnesses and transparency replicas')
+  .option('--consistency <file>', 'Required consistency proof when the two gossip checkpoints have different tree sizes')
+  .action((left: string, right: string, options: { trustStore?: string; consistency?: string }) => verifyGovernanceTransparencyGossipCommand(left, right, options));
+cli.command('governance:recovery-state:create <ceremony>', 'Initialize the persistent disaster-recovery state machine from a verified ceremony')
+  .option('--trust-store <file>', 'Trust store containing recovery authority')
+  .option('--out <file>', 'Recovery state file; must not already exist')
+  .action((ceremony: string, options: { trustStore?: string; out?: string }) => createGovernanceRecoveryStateCommand(ceremony, options));
+cli.command('governance:recovery-state:transition <file>', 'Advance the recovery state machine using atomic compare-and-swap persistence')
+  .option('--status <status>', 'applying, committed, or aborted')
+  .option('--bundle-hash <digest>', 'Required recovered bundle digest when committing')
+  .option('--checkpoint-digest <digest>', 'Optional transparency checkpoint digest bound to recovery')
+  .option('--reason <text>', 'Operational reason for the transition')
+  .option('--out <file>', 'Optional output file; default updates the state atomically in place')
+  .action((file: string, options: { status?: 'applying'|'committed'|'aborted'; bundleHash?: string; checkpointDigest?: string; reason?: string; out?: string }) => transitionGovernanceRecoveryStateCommand(file, options));
+cli.command('governance:recovery-state:verify <file>', 'Verify recovery state integrity and binding to its authorized recovery ceremony')
+  .option('--ceremony <file>', 'Authorized recovery ceremony')
+  .option('--trust-store <file>', 'Trust store containing recovery authority')
+  .action((file: string, options: { ceremony?: string; trustStore?: string }) => verifyGovernanceRecoveryStateCommand(file, options));
+cli.command('governance:ops:audit:verify <file>', 'Verify a tamper-evident operational audit JSONL trail and surface security alerts')
+  .option('--include-warnings', 'Include warning-level records in alert output')
+  .action((file: string, options: { includeWarnings?: boolean }) => verifyGovernanceOperationalAuditCommand(file, options));
+cli.command('governance:break-glass:create', 'Create a short-lived, scoped, quorum-governed emergency authorization')
+  .option('--trust-store <file>', 'Active trust store containing emergency authority and TTL policy')
+  .option('--organization <name>', 'Organization')
+  .option('--policy-epoch <epoch>', 'Active policy epoch')
+  .option('--trust-epoch <epoch>', 'Active trust epoch')
+  .option('--scope <scopes>', 'Comma-separated scopes: policy-distribution,transparency,release')
+  .option('--ticket <id>', 'Incident/change ticket')
+  .option('--reason <text>', 'Emergency reason')
+  .option('--ttl-seconds <seconds>', 'Short authorization lifetime bounded by trust policy')
+  .option('--authorization-id <id>', 'Unique replay-resistant authorization identifier')
+  .option('--signing-key <file>', 'Emergency-authority Ed25519 private key')
+  .option('--signer <identity>', 'Emergency signer identity')
+  .option('--out <file>', 'Authorization output file')
+  .action((options: { trustStore?: string; organization?: string; policyEpoch?: string; trustEpoch?: string; scope?: string; ticket?: string; reason?: string; ttlSeconds?: string; authorizationId?: string; signingKey?: string; signer?: string; out?: string }) => createGovernanceBreakGlassCommand(options));
+cli.command('governance:break-glass:authorize <file>', 'Add another independent emergency-authority signature')
+  .option('--signing-key <file>', 'Emergency-authority Ed25519 private key')
+  .option('--signer <identity>', 'Emergency signer identity')
+  .option('--out <file>', 'Output path; defaults to replacing the authorization')
+  .action((file: string, options: { signingKey?: string; signer?: string; out?: string }) => authorizeGovernanceBreakGlassCommand(file, options));
+cli.command('governance:break-glass:verify <file>', 'Verify emergency quorum, region federation, scope, TTL, and expiry')
+  .option('--trust-store <file>', 'Active enterprise trust store')
+  .option('--scope <scope>', 'Require one explicit emergency scope')
+  .action((file: string, options: { trustStore?: string; scope?: 'policy-distribution'|'transparency'|'release' }) => verifyGovernanceBreakGlassCommand(file, options));
+cli.command('governance:transparency-log:append', 'Append a verified governance artifact digest to the organization transparency log')
+  .option('--log-file <file>', 'Transparency JSONL log')
+  .option('--organization <name>', 'Organization')
+  .option('--kind <kind>', 'policy-bundle, governance-evidence, release-attestation, root-ceremony, recovery-ceremony, or break-glass')
+  .option('--artifact <file>', 'Governance artifact whose semantic digest is published')
+  .option('--bootstrap-trust-store <file>', 'Bootstrap trust required when publishing distributed governance evidence')
+  .action((options: { logFile?: string; organization?: string; kind?: 'policy-bundle'|'governance-evidence'|'release-attestation'|'root-ceremony'|'recovery-ceremony'|'break-glass'; artifact?: string; bootstrapTrustStore?: string }) => appendGovernanceTransparencyLogCommand(options));
+cli.command('governance:transparency-log:checkpoint', 'Create the first witness signature over the current append-only Merkle root')
+  .option('--log-file <file>', 'Transparency JSONL log')
+  .option('--signing-key <file>', 'Transparency witness Ed25519 private key')
+  .option('--signer <identity>', 'Witness identity')
+  .option('--out <file>', 'Signed Merkle checkpoint')
+  .action((options: { logFile?: string; signingKey?: string; signer?: string; out?: string }) => createGovernanceTransparencyLogCheckpointCommand(options));
+cli.command('governance:transparency-log:authorize <file>', 'Add another witness signature to a Merkle checkpoint')
+  .option('--signing-key <file>', 'Transparency witness Ed25519 private key')
+  .option('--signer <identity>', 'Witness identity')
+  .option('--out <file>', 'Output path; defaults to replacing the checkpoint')
+  .action((file: string, options: { signingKey?: string; signer?: string; out?: string }) => authorizeGovernanceTransparencyLogCheckpointCommand(file, options));
+cli.command('governance:transparency-log:verify <file>', 'Verify witness quorum/federation and optionally compare a checkpoint to a log')
+  .option('--trust-store <file>', 'Active trust store containing transparency witnesses')
+  .option('--log-file <file>', 'Optional transparency JSONL log to recompute')
+  .action((file: string, options: { trustStore?: string; logFile?: string }) => verifyGovernanceTransparencyLogCheckpointCommand(file, options));
+cli.command('governance:transparency-log:inclusion', 'Create a Merkle inclusion proof for one transparency-log entry')
+  .option('--log-file <file>', 'Transparency JSONL log')
+  .option('--index <index>', 'Zero-based leaf index')
+  .option('--tree-size <size>', 'Optional historical tree size; defaults to the full log')
+  .option('--out <file>', 'Proof output file')
+  .action((options: { logFile?: string; index?: string; treeSize?: string; out?: string }) => createGovernanceTransparencyInclusionProofCommand(options));
+cli.command('governance:transparency-log:inclusion:verify <file>', 'Verify a Merkle inclusion proof and optionally anchor it to a signed checkpoint')
+  .option('--checkpoint <file>', 'Signed Merkle checkpoint')
+  .option('--trust-store <file>', 'Trust store required when a checkpoint is supplied')
+  .action((file: string, options: { checkpoint?: string; trustStore?: string }) => verifyGovernanceTransparencyInclusionProofCommand(file, options));
+cli.command('governance:transparency-log:consistency', 'Create an RFC6962-style consistency proof between two tree sizes')
+  .option('--log-file <file>', 'Transparency JSONL log')
+  .option('--first-size <size>', 'Older tree size')
+  .option('--second-size <size>', 'Newer tree size; defaults to the full log')
+  .option('--out <file>', 'Proof output file')
+  .action((options: { logFile?: string; firstSize?: string; secondSize?: string; out?: string }) => createGovernanceTransparencyConsistencyProofCommand(options));
+cli.command('governance:transparency-log:consistency:verify <file>', 'Verify append-only consistency and optionally anchor both roots to signed checkpoints')
+  .option('--first-checkpoint <file>', 'Older signed Merkle checkpoint')
+  .option('--second-checkpoint <file>', 'Newer signed Merkle checkpoint')
+  .option('--trust-store <file>', 'Trust store required when signed checkpoints are supplied')
+  .action((file: string, options: { firstCheckpoint?: string; secondCheckpoint?: string; trustStore?: string }) => verifyGovernanceTransparencyConsistencyProofCommand(file, options));
+cli.command('governance:release:attest', 'Create a governed release attestation binding evidence, SBOM, provenance, and release subjects')
+  .option('--evidence <file>', 'Verified governance evidence bundle')
+  .option('--bootstrap-trust-store <file>', 'Required bootstrap trust store used to verify distributed evidence')
+  .option('--checkpoint <file>', 'Optional external transparency checkpoint')
+  .option('--sbom <file>', 'SPDX or CycloneDX SBOM file')
+  .option('--sbom-format <format>', 'spdx-json or cyclonedx-json')
+  .option('--provenance <file>', 'Release provenance document')
+  .option('--subject <entries>', 'Comma-separated name=path release subjects')
+  .option('--signing-key <file>', 'Ed25519 private key of a release attestor')
+  .option('--signer <identity>', 'Stable release attestor identity')
+  .option('--out <file>', 'Release attestation output file')
+  .action((options: { evidence?: string; bootstrapTrustStore?: string; checkpoint?: string; sbom?: string; sbomFormat?: 'spdx-json'|'cyclonedx-json'; provenance?: string; subject?: string; signingKey?: string; signer?: string; out?: string }) => signGovernanceReleaseAttestationCommand(options));
+cli.command('governance:release:authorize <file>', 'Add another release-attestor signature')
+  .option('--signing-key <file>', 'Ed25519 private key of another release attestor')
+  .option('--signer <identity>', 'Stable release attestor identity')
+  .option('--out <file>', 'Output path; defaults to replacing the input file')
+  .action((file: string, options: { signingKey?: string; signer?: string; out?: string }) => authorizeGovernanceReleaseAttestationCommand(file, options));
+cli.command('governance:release:verify <file>', 'Verify release-attestor quorum and bound governance evidence/checkpoint')
+  .option('--trust-store <file>', 'Active enterprise trust store containing release attestors')
+  .option('--evidence <file>', 'Governance evidence bundle referenced by the attestation')
+  .option('--bootstrap-trust-store <file>', 'Required bootstrap trust store used to verify distributed evidence')
+  .option('--checkpoint <file>', 'Transparency checkpoint referenced by the attestation')
+  .action((file: string, options: { trustStore?: string; evidence?: string; bootstrapTrustStore?: string; checkpoint?: string }) => verifyGovernanceReleaseAttestationCommand(file, options));
+cli.command('governance:evidence:verify <file>', 'Verify a VX governance CI/release evidence bundle')
+  .option('--bootstrap-trust-store <file>', 'Verify the embedded distribution chain from this bootstrap trust store')
+  .action((file: string, options: { bootstrapTrustStore?: string }) => verifyGovernanceEvidenceCommand(file, options));
+cli.command('plugins:list [root]', 'Discover VX plugin candidates without executing them').action((root: string = process.cwd()) => listPluginsCommand(root));
+cli.command('plugins:inspect <name> [root]', 'Inspect discovered plugin metadata without activation').action((name: string, root: string = process.cwd()) => inspectPluginCommand(name, root));
+cli.command('plugins:verify [root]', 'Resolve, authorize, and verify configured VX plugins').action((root: string = process.cwd()) => verifyPluginsCommand(root));
+cli.command('integrations:verify [root]', 'Compatibility alias for plugins:verify').action((root: string = process.cwd()) => verifyPluginsCommand(root));
+cli.command('iv [root]', 'Alias for plugins:verify').action((root: string = process.cwd()) => verifyPluginsCommand(root));
 
 cli.command('package [root]', 'Validate and stage a VX library for publication').option('-o, --out <directory>', 'Override staging directory').action((root: string = process.cwd(), options: { out?: string }) => packageCommand(root, options));
 cli.command('publish [root]', 'Stage, verify provenance, and publish a VX package')

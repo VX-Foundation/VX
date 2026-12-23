@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "flow": [
+    "VX Router selects route",
+    "VX Server creates ServerRenderContext",
+    "optional library renders only the external component inner HTML",
+    "VX emits the owned external host and island markers",
+    "VX serializes island props and hydration strategy",
+    "VX runtime schedules activation",
+    "optional library hydrates inside the existing VX-owned host",
+    "VX disposes the boundary during route/lifecycle teardown"
+  ],
+  "strategies": {
+    "load": "server-render then hydrate immediately",
+    "lazy": "server-render then VX schedules deferred hydration",
+    "idle": "server-render then VX schedules idle hydration",
+    "visible": "server-render then VX schedules viewport hydration",
+    "interaction": "server-render then VX schedules interaction hydration and event replay",
+    "none": "server-render only; no client island registration"
+  },
+  "ownership": {
+    "vx": ["router", "server render context", "island ids", "serialization", "strategy", "scheduling", "host element", "teardown"],
+    "optionalLibrary": ["framework server render", "framework hydrate/mount", "framework-local update", "framework-local unmount"]
+  }
+}

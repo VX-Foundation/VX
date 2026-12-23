@@ -1,0 +1,90 @@
+{
+  "name": "@vx-foundation/design-system-providers",
+  "version": "0.3.0",
+  "type": "module",
+  "description": "Secure declarative import providers, component mappings, and hot-reload sessions for VX Design System IR.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./dtcg": {
+      "types": "./dist/dtcg.d.ts",
+      "import": "./dist/dtcg.js"
+    },
+    "./tokens-studio": {
+      "types": "./dist/tokens-studio.d.ts",
+      "import": "./dist/tokens-studio.js"
+    },
+    "./figma": {
+      "types": "./dist/figma.d.ts",
+      "import": "./dist/figma.js"
+    },
+    "./file": {
+      "types": "./dist/file.d.ts",
+      "import": "./dist/file.js"
+    },
+    "./vx-ir": {
+      "types": "./dist/vx-ir.d.ts",
+      "import": "./dist/vx-ir.js"
+    },
+    "./session": {
+      "types": "./dist/session.d.ts",
+      "import": "./dist/session.js"
+    },
+    "./style-dictionary": {
+      "types": "./dist/style-dictionary.d.ts",
+      "import": "./dist/style-dictionary.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "lint": "eslint src test",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.11.0 <23 || >=24.11.0 <25"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "sideEffects": false,
+  "dependencies": {
+    "@vx-foundation/design-system": "workspace:*",
+    "@vx-foundation/types": "workspace:*"
+  },
+  "devDependencies": {
+    "vitest": "catalog:"
+  },
+  "author": {
+    "name": "Veelv"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VX-Foundation/vx.git",
+    "directory": "packages/design-system-providers"
+  },
+  "homepage": "https://vx.veellv.tech/packages/design-system-providers",
+  "bugs": {
+    "url": "https://github.com/VX-Foundation/vx/issues"
+  },
+  "keywords": [
+    "vx",
+    "design-system",
+    "design-tokens",
+    "figma",
+    "tokens-studio",
+    "dtcg",
+    "style-dictionary"
+  ]
+}

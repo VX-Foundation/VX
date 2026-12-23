@@ -1,4 +1,5 @@
 import { resolveVXColor } from '@vx-foundation/types';
+import { visualThemeTokenCssVariable } from './token-contract.js';
 
 // ─── Spacing / sizing tokens ────────────────────────────────────────────────
 const SPACING: Record<string, string> = {
@@ -38,14 +39,14 @@ const UNITLESS = new Set(['opacity', 'zIndex', 'fontWeight', 'lineHeight', 'orde
 // ─── Supported visual properties ────────────────────────────────────────────
 export const SUPPORTED_VISUAL_PROPERTIES = new Set([
   // Layout — flex
-  'display','flow','reverse','wrap','gap','space','items','content','place',
-  'flexGrow','flexShrink','order','basis',
+  'display','flow','reverse','wrap','gap','space','items','content','place','align','justify',
+  'flexDirection','flexGrow','flexShrink','order','basis',
   // Layout — grid
   'columns','minColumn','dense','autoColumns','autoRows','autoFlow',
   'gridRows','gridAreas','gridColumn','gridRow','gridArea',
   // Sizing
   'width','height','minWidth','minHeight','maxWidth','maxHeight',
-  'inset','insetX','insetY','margin','marginX','marginY',
+  'inset','insetX','insetY','margin','marginX','marginY','marginTop','marginRight','marginBottom','marginLeft','padding','paddingTop','paddingRight','paddingBottom','paddingLeft',
   // Position
   'position','top','right','bottom','left','stack',
   // Typography
@@ -53,7 +54,7 @@ export const SUPPORTED_VISUAL_PROPERTIES = new Set([
   'letterSpacing','wordSpacing','textTransform','textOverflow','whiteSpace',
   'fontFamily','fontStyle','fontVariant','hyphens',
   // Color / surface
-  'surface','tone','accentColor','colorScheme','caretColor',
+  'surface','tone','color','accentColor','colorScheme','caretColor',
   // Border / outline
   'corner','border','borderTop','borderRight','borderBottom','borderLeft',
   'borderColor','borderStyle','borderWidth','outline','outlineOffset','ring',
@@ -123,14 +124,48 @@ function safe(value: string): string {
 }
 
 // ─── Main mapping function ───────────────────────────────────────────────────
+const RESOURCE_URL_PROPERTIES = new Set(['backgroundImage','mask','cursor','filter','backdropFilter','clip','clipPath']);
+
+export function visualAssetPropertyToCss(property: string, publicPath: string): CssDeclaration[] | null {
+  if (!/^\/assets\/vx-design\/[A-Za-z0-9_.-]+$/u.test(publicPath)) return one(property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`), UNSAFE_VALUE_SENTINEL);
+  const url = `url(${JSON.stringify(publicPath)})`;
+  if (property === 'backgroundImage') return one('background-image', url);
+  if (property === 'mask') return one('mask-image', url);
+  if (property === 'cursor') return one('cursor', `${url}, auto`);
+  return null;
+}
+
+/** True when a declaration value can be written into a stylesheet without ending the declaration or the rule. */
+export function isEmittableCssValue(value: string): boolean {
+  return value !== '' && !value.includes(UNSAFE_VALUE_SENTINEL) && !/[;{}<]/.test(value);
+}
+
 export function visualPropertyToCss(property: string, rawExpression: string): CssDeclaration[] | null {
+  const declarations = mapVisualProperty(property, rawExpression);
+  if (!declarations) return declarations;
+  // A rejected fragment may sit inside a larger value (`rotate: __vx_unsafe__deg`); the whole value is unsafe.
+  return declarations.map((declaration) => declaration.value.includes(UNSAFE_VALUE_SENTINEL) ? { name: declaration.name, value: UNSAFE_VALUE_SENTINEL } : declaration);
+}
+
+function mapVisualProperty(property: string, rawExpression: string): CssDeclaration[] | null {
   if (!isSupportedVisualProperty(property)) return null;
   const raw = rawExpression.trim();
-  const value = stripQuotes(raw);
+  const sourceValue = stripQuotes(raw);
+  if (RESOURCE_URL_PROPERTIES.has(property) && /url\s*\(/iu.test(sourceValue)) return one(property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`), UNSAFE_VALUE_SENTINEL);
+  // Internal --vx-* variables are compiler-owned. Requiring theme.<token> keeps
+  // DesignTokenKind metadata attached to the reference and prevents a raw var() bypass.
+  if (/--vx-/iu.test(sourceValue)) return one(property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`), UNSAFE_VALUE_SENTINEL);
+  const value = visualThemeTokenCssVariable(rawExpression) ?? sourceValue;
 
   switch (property) {
     // ── Display / flow ────────────────────────────────────────────────────────
-    case 'display': return one('display', value);
+    case 'display': {
+      const normalizedDisplay = value === 'inlineFlex' ? 'inline-flex'
+        : value === 'inlineBlock' ? 'inline-block'
+        : value === 'inlineGrid' ? 'inline-grid'
+        : value;
+      return one('display', normalizedDisplay);
+    }
     case 'flow': {
       const dir = value === 'horizontal' || value === 'row' ? 'row'
         : value === 'horizontalReverse' ? 'row-reverse'
@@ -140,8 +175,8 @@ export function visualPropertyToCss(property: string, rawExpression: string): Cs
     case 'reverse': return value === 'true' ? one('flex-direction', 'row-reverse') : [];
     case 'wrap': return one('flex-wrap', value === 'true' ? 'wrap' : value === 'false' ? 'nowrap' : value);
     case 'gap': case 'space': return one('gap', token(value, SPACING));
-    case 'items': return one('align-items', align(value));
-    case 'content': return one('justify-content', align(value));
+    case 'items': case 'align': return one('align-items', align(value));
+    case 'content': case 'justify': return one('justify-content', align(value));
     case 'place': return one('place-items', align(value));
     case 'flexGrow': return one('flex-grow', safe(value));
     case 'flexShrink': return one('flex-shrink', safe(value));
@@ -171,9 +206,18 @@ export function visualPropertyToCss(property: string, rawExpression: string): Cs
     case 'inset': return one('padding', resolveInset(value));
     case 'insetX': return [oneV('padding-left', resolveLength(value)), oneV('padding-right', resolveLength(value))];
     case 'insetY': return [oneV('padding-top', resolveLength(value)), oneV('padding-bottom', resolveLength(value))];
+    case 'padding': return one('padding', resolveInset(value));
+    case 'paddingTop': return one('padding-top', resolveLength(value));
+    case 'paddingRight': return one('padding-right', resolveLength(value));
+    case 'paddingBottom': return one('padding-bottom', resolveLength(value));
+    case 'paddingLeft': return one('padding-left', resolveLength(value));
     case 'margin': return one('margin', resolveInset(value));
     case 'marginX': return [oneV('margin-left', resolveLength(value)), oneV('margin-right', resolveLength(value))];
     case 'marginY': return [oneV('margin-top', resolveLength(value)), oneV('margin-bottom', resolveLength(value))];
+    case 'marginTop': return one('margin-top', resolveLength(value));
+    case 'marginRight': return one('margin-right', resolveLength(value));
+    case 'marginBottom': return one('margin-bottom', resolveLength(value));
+    case 'marginLeft': return one('margin-left', resolveLength(value));
     case 'aspect': return one('aspect-ratio', value.includes('/') ? safe(value) : `${value} / 1`);
 
     // ── Position ─────────────────────────────────────────────────────────────
@@ -186,7 +230,7 @@ export function visualPropertyToCss(property: string, rawExpression: string): Cs
 
     // ── Color / surface ───────────────────────────────────────────────────────
     case 'surface': return one('background-color', colorToken('surface', value));
-    case 'tone': return one('color', colorToken('tone', value));
+    case 'tone': case 'color': return one('color', colorToken('tone', value));
     case 'accentColor': return one('accent-color', colorToken('accent', value));
     case 'colorScheme': return one('color-scheme', value);
     case 'caretColor': return one('caret-color', colorToken('tone', value));
@@ -208,8 +252,8 @@ export function visualPropertyToCss(property: string, rawExpression: string): Cs
     // ── Elevation / shadow / effects ─────────────────────────────────────────
     case 'elevation': return one('box-shadow', token(value, SHADOWS));
     case 'shadow': return one('box-shadow', token(value, SHADOWS));
-    case 'opacity': return one('opacity', token(value, OPACITY));
-    case 'z': return one('z-index', token(value, Z_INDEX));
+    case 'opacity': return one('opacity', OPACITY[value] ?? safe(value));
+    case 'z': return one('z-index', Z_INDEX[value] ?? safe(value));
     case 'blur': return one('filter', `blur(${resolveLength(value)})`);
     case 'brightness': return one('filter', `brightness(${safe(value)})`);
     case 'contrast': return one('filter', `contrast(${safe(value)})`);
@@ -322,7 +366,7 @@ export function visualPropertyToCss(property: string, rawExpression: string): Cs
     // ── Misc ─────────────────────────────────────────────────────────────────
     case 'objectFit': return one('object-fit', value);
     case 'objectPosition': return one('object-position', safe(value));
-    case 'layer': return one('z-index', token(value, Z_INDEX));
+    case 'layer': return one('z-index', Z_INDEX[value] ?? safe(value));
     case 'overlayBehavior': return one('overscroll-behavior', value === 'contain' ? 'contain' : value);
     case 'scrollbar': return value === 'none'
       ? [oneV('scrollbar-width', 'none'), oneV('overflow', '-moz-scrollbars-none')]
@@ -364,11 +408,11 @@ function stripQuotes(value: string): string {
 }
 
 function token(value: string, values: Record<string, string>): string {
-  return values[value] ?? resolveLengthOrSafe(value);
+  return (Object.hasOwn(values, value) ? values[value] : undefined) ?? resolveLengthOrSafe(value);
 }
 
 function resolveLength(value: string): string {
-  if (value in SPACING) return SPACING[value]!;
+  if (Object.hasOwn(SPACING, value)) return SPACING[value]!;
   if (value in WIDTHS) return WIDTHS[value]!;
   if (/^-?\d+(\.\d+)?$/.test(value)) return `${value}px`;
   return safe(value);
@@ -388,15 +432,20 @@ function resolveInset(value: string): string {
 }
 
 function align(value: string): string {
+  const normalized = value.startsWith('items.') ? value.slice('items.'.length)
+    : value.startsWith('content.') ? value.slice('content.'.length)
+    : value;
   const map: Record<string, string> = {
     start: 'flex-start', end: 'flex-end', center: 'center',
-    between: 'space-between', around: 'space-around', evenly: 'space-evenly', stretch: 'stretch'
+    between: 'space-between', around: 'space-around', evenly: 'space-evenly', stretch: 'stretch',
+    baseline: 'baseline'
   };
-  return map[value] ?? safe(value);
+  return map[normalized] ?? safe(normalized);
 }
 
 function colorToken(kind: string, value: string): string {
-  if (value.startsWith('theme.')) return `var(--vx-${value.replace(/\./g, '-')})`;
+  if (value.startsWith('var(--vx-')) return value;
+  if (value.startsWith('theme.')) return `var(--vx-${value.slice('theme.'.length).replace(/\./g, '-')})`;
   if (/^(#|rgb|hsl|oklch|lch|lab|color\(|hwb\()/.test(value)) return safe(value);
   if (value === 'transparent') return 'transparent';
   if (value === 'currentColor') return 'currentColor';
@@ -450,7 +499,6 @@ function backgroundValue(value: string): string {
 
 function gradientOrUrl(value: string): string {
   if (/^(linear|radial|conic)-gradient\(/.test(value)) return safe(value);
-  if (/^url\(/.test(value)) return safe(value);
   if (/^(#|rgb|hsl|oklch)/.test(value)) return safe(value);
   return safe(value);
 }

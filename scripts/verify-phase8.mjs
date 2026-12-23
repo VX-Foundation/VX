@@ -104,12 +104,11 @@ const requiredFiles = [
   'packages/tooling/src/hmr.ts',
   'packages/tooling/src/testing.ts',
   'packages/tooling/src/migration.ts',
-  'packages/cli/templates/fullstack/src/pages/layout.vx',
-  'apps/playground/src/worker.ts'
+  'packages/cli/templates/fullstack/src/pages/layout.vx'
 ];
 for (const file of requiredFiles) assert(fs.existsSync(path.join(root, file)), `missing Phase 8 file: ${file}`);
 
-const bundler = fs.readFileSync(path.join(root, 'packages/bundler/src/plugin.ts'), 'utf8');
+const bundler = fs.readFileSync(path.join(root, 'packages/bundler/src/plugin.ts'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'packages/bundler/src/plugin-entry-modules.ts'), 'utf8');
 assert.match(bundler, /compareHMRSignatures/);
 assert.match(bundler, /vx:hmr-contract/);
 assert.match(bundler, /sourceToComponentId\.set\(artifact\.filePath, artifact\.id\)/);

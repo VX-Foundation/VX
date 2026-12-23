@@ -5,6 +5,7 @@ import type {
   FormPath,
   FormSnapshot,
   FormStatus,
+  FormSubmissionProgress,
   FormSubmissionResult,
   SubmitContext,
   ValidationIssue,
@@ -28,6 +29,7 @@ export class FormController<T extends Record<string, unknown>, R = unknown> {
   private submitted = false;
   private submitCount = 0;
   private result: unknown;
+  private progress: FormSubmissionProgress | undefined;
   private activeStep: string | null;
   private issues: ValidationIssue[] = [];
   private readonly fields = new Map<FormPath, FieldMeta>();
@@ -35,6 +37,8 @@ export class FormController<T extends Record<string, unknown>, R = unknown> {
   private readonly fieldListeners = new Map<FormPath, Set<FieldListener>>();
   private submitController: AbortController | null = null;
   private validateController: AbortController | null = null;
+  private readonly fieldValidations = new Map<AbortController, readonly FormPath[]>();
+  private enhancedSubmissionCancel: (() => void) | null = null;
   private optimisticRollbacks: (() => void)[] = [];
 
   constructor(private readonly options: FormControllerOptions<T, R>) {
@@ -51,13 +55,14 @@ export class FormController<T extends Record<string, unknown>, R = unknown> {
     }
   }
 
-  get config(): Readonly<Pick<FormControllerOptions<T, R>, 'id' | 'action' | 'method' | 'enhance' | 'focusErrors'>> {
+  get config(): Readonly<Pick<FormControllerOptions<T, R>, 'id' | 'action' | 'method' | 'enhance' | 'focusErrors' | 'resetOnSuccess'>> {
     return Object.freeze({
       ...(this.options.id ? { id: this.options.id } : {}),
       ...(this.options.action ? { action: this.options.action } : {}),
       ...(this.options.method ? { method: this.options.method } : {}),
       ...(this.options.enhance !== undefined ? { enhance: this.options.enhance } : {}),
-      ...(this.options.focusErrors !== undefined ? { focusErrors: this.options.focusErrors } : {})
+      ...(this.options.focusErrors !== undefined ? { focusErrors: this.options.focusErrors } : {}),
+      ...(this.options.resetOnSuccess !== undefined ? { resetOnSuccess: this.options.resetOnSuccess } : {})
     });
   }
 
@@ -79,6 +84,7 @@ export class FormController<T extends Record<string, unknown>, R = unknown> {
       errors: [...this.issues]
     };
     if (this.result !== undefined) snapshot.result = this.result;
+    if (this.progress !== undefined) snapshot.progress = Object.freeze({ ...this.progress });
     return snapshot;
   }
 
@@ -120,6 +126,7 @@ export class FormController<T extends Record<string, unknown>, R = unknown> {
 
   setValue(path: FormPath, value: unknown, options: { touch?: boolean; validate?: boolean } = {}): void {
     this.values = setPath(this.values, path, value);
+    this.cancelValidation([path]);
     const meta = this.ensureField(path);
     if (options.touch) meta.touched = true;
     this.clearFieldErrors(path);
@@ -129,9 +136,11 @@ export class FormController<T extends Record<string, unknown>, R = unknown> {
 
   remove(path: FormPath): void {
     this.values = deletePath(this.values, path);
+    this.cancelValidation();
     this.fields.delete(path);
     this.issues = this.issues.filter((issue) => issue.path !== path && !issue.path.startsWith(`${path}.`));
-    this.emit();
+    this.rebuildFieldIssues();
+    this.emit('');
   }
 
   append(path: FormPath, value: unknown): void {
@@ -198,93 +207,102 @@ export class FormController<T extends Record<string, unknown>, R = unknown> {
   }
 
   async validate(phase: ValidationPhase = 'submit'): Promise<boolean> {
-    this.validateController?.abort();
+    this.cancelValidation();
     const controller = new AbortController();
     this.validateController = controller;
     this.status = 'validating';
-    this.markPending('', true);
     this.emit();
     try {
       const result = await this.options.schema.parseAsync(this.values, { phase, root: this.values, signal: controller.signal });
       if (controller.signal.aborted) return false;
       this.applyIssues(result.issues);
       this.status = result.success ? 'idle' : 'failure';
+      this.emit('');
       return result.success;
+    } catch (error) {
+      if (controller.signal.aborted) return false;
+      this.status = 'failure';
+      this.emit();
+      throw error;
     } finally {
       if (this.validateController === controller) this.validateController = null;
-      this.markPending('', false);
-      this.emit();
     }
   }
 
   async validateField(path: FormPath, phase: ValidationPhase = 'input'): Promise<boolean> {
-    const result = await this.options.schema.parseAsync(this.values, { phase, root: this.values });
-    const fieldIssues = result.issues.filter((issue) => issue.path === path || issue.path.startsWith(`${path}.`));
-    this.clearFieldErrors(path);
-    this.issues.push(...fieldIssues);
-    this.rebuildFieldIssues();
-    this.emit(path);
-    return fieldIssues.length === 0;
+    return this.validatePaths([path], phase);
   }
 
   async submit(): Promise<FormSubmissionResult<R>> {
-    this.submitController?.abort();
+    this.cancelSubmission();
+    this.cancelValidation();
     const controller = new AbortController();
     this.submitController = controller;
     this.submitted = true;
     this.submitCount += 1;
     this.status = 'validating';
+    this.progress = undefined;
     this.emit();
 
-    const validation = await this.options.schema.parseAsync(this.values, { phase: 'submit', root: this.values, signal: controller.signal });
-    if (controller.signal.aborted) return { ok: false, status: 499, formError: 'Submission cancelled.', fieldErrors: [] };
-    this.applyIssues(validation.issues);
-    if (!validation.success) {
-      this.status = 'failure';
-      this.emit();
-      return { ok: false, status: 422, fieldErrors: validation.issues };
-    }
-
-    if (!this.options.submit) {
-      this.status = 'success';
-      this.emit();
-      return { ok: true, status: 200, data: validation.value as unknown as R };
-    }
-
-    this.status = 'submitting';
-    this.optimisticRollbacks = [];
-    this.emit();
-    const context: SubmitContext<T> = {
-      values: cloneValue(validation.value as T),
-      signal: controller.signal,
-      optimistic: (apply, rollback) => {
-        const snapshot = apply();
-        this.optimisticRollbacks.push(() => rollback(snapshot));
-        return snapshot;
-      },
-      reportProgress: (loaded, total) => {
-        this.result = { progress: total && total > 0 ? loaded / total : undefined, loaded, total };
-        this.emit();
-      }
-    };
-
+    const cancelled = (): FormSubmissionResult<R> => ({ ok: false, status: 499, formError: 'Submission cancelled.', fieldErrors: [] });
     try {
+      const validation = await this.options.schema.parseAsync(this.values, { phase: 'submit', root: this.values, signal: controller.signal });
+      if (controller.signal.aborted) return cancelled();
+      this.applyIssues(validation.issues);
+      if (!validation.success) {
+        this.status = 'failure';
+        this.emit('');
+        return { ok: false, status: 422, fieldErrors: validation.issues };
+      }
+
+      if (!this.options.submit) {
+        this.status = 'success';
+        this.emit('');
+        return { ok: true, status: 200, data: validation.value as unknown as R };
+      }
+
+      this.status = 'submitting';
+      this.emit('');
+      const context: SubmitContext<T> = {
+        values: cloneValue(validation.value as T),
+        signal: controller.signal,
+        optimistic: (apply, rollback) => {
+          if (this.submitController !== controller) throw new Error('Submission is no longer active.');
+          const snapshot = apply();
+          if (this.submitController === controller) this.optimisticRollbacks.push(() => rollback(snapshot));
+          else rollback(snapshot);
+          return snapshot;
+        },
+        reportProgress: (loaded, total) => {
+          if (this.submitController !== controller) return;
+          this.progress = progressSnapshot(loaded, total);
+          this.emit();
+        }
+      };
+
       const result = await this.options.submit(context);
-      if (controller.signal.aborted) return { ok: false, status: 499, formError: 'Submission cancelled.', fieldErrors: [] };
+      if (controller.signal.aborted) return cancelled();
       this.result = result.ok ? result.data : result.formError;
+      this.progress = undefined;
       if (result.ok) {
         this.status = 'success';
         this.optimisticRollbacks = [];
-        if (result.reset ?? this.options.resetOnSuccess) this.reset();
+        if (result.reset ?? this.options.resetOnSuccess) {
+          this.submitController = null;
+          this.reset();
+          return result;
+        }
       } else {
         this.status = 'failure';
         this.applyIssues(result.fieldErrors);
         this.rollbackOptimistic();
       }
-      this.emit();
+      this.emit('');
       return result;
     } catch (error) {
+      if (controller.signal.aborted) return cancelled();
       this.status = 'failure';
+      this.progress = undefined;
       this.rollbackOptimistic();
       const message = error instanceof Error ? error.message : 'Form submission failed.';
       this.result = message;
@@ -295,30 +313,80 @@ export class FormController<T extends Record<string, unknown>, R = unknown> {
     }
   }
 
-  cancel(): void {
-    this.validateController?.abort();
+  private cancelSubmission(): void {
+    this.enhancedSubmissionCancel?.();
+    this.enhancedSubmissionCancel = null;
     this.submitController?.abort();
+    this.submitController = null;
     this.rollbackOptimistic();
+  }
+
+  cancel(): void {
+    this.cancelSubmission();
+    this.cancelValidation();
     this.status = 'idle';
+    this.progress = undefined;
     this.emit();
   }
 
+  /** Begins a browser-enhanced HTTP submission owned by this controller. */
+  beginEnhancedSubmission(cancel: () => void): void {
+    this.cancelSubmission();
+    this.cancelValidation();
+    this.enhancedSubmissionCancel = cancel;
+    this.submitted = true;
+    this.submitCount += 1;
+    this.status = 'submitting';
+    this.progress = undefined;
+    this.result = undefined;
+    this.emit();
+  }
+
+  /** Reports upload progress for the active enhanced submission. */
+  reportEnhancedProgress(loaded: number, total?: number): void {
+    if (this.status !== 'submitting') return;
+    this.progress = progressSnapshot(loaded, total);
+    this.emit();
+  }
+
+  /** Commits the result of the active enhanced HTTP submission. */
+  finishEnhancedSubmission(result: FormSubmissionResult<R>): void {
+    if (!this.enhancedSubmissionCancel) return;
+    this.cancelValidation();
+    this.enhancedSubmissionCancel = null;
+    this.progress = undefined;
+    this.result = result.ok ? result.data : result.formError;
+    if (result.ok) {
+      this.status = 'success';
+      this.issues = [];
+      this.rebuildFieldIssues();
+    } else {
+      this.status = 'failure';
+      this.applyIssues(result.fieldErrors.map((issue) => ({ ...issue, phase: issue.phase ?? 'server' })));
+    }
+    this.emit('');
+  }
+
   reset(values: T = this.initialValues): void {
+    this.cancelSubmission();
+    this.cancelValidation();
     this.values = cloneValue(values);
     this.initialValues = cloneValue(values);
     this.status = 'idle';
     this.submitted = false;
     this.result = undefined;
+    this.progress = undefined;
     this.issues = [];
     this.fields.clear();
-    this.emit();
+    this.emit('');
   }
 
   setServerErrors(issues: readonly ValidationIssue[], formError?: string): void {
+    this.cancelValidation();
     this.applyIssues(issues.map((issue) => ({ ...issue, phase: 'server' })));
     this.status = 'failure';
     this.result = formError;
-    this.emit();
+    this.emit('');
   }
 
   private shouldValidate(phase: ValidationPhase): boolean { return (this.options.validateOn ?? ['blur', 'submit']).includes(phase); }
@@ -326,10 +394,69 @@ export class FormController<T extends Record<string, unknown>, R = unknown> {
   private clearFieldErrors(path: FormPath): void { this.issues = this.issues.filter((issue) => issue.path !== path && !issue.path.startsWith(`${path}.`)); this.rebuildFieldIssues(); }
   private applyIssues(issues: readonly ValidationIssue[]): void { this.issues = [...issues]; this.rebuildFieldIssues(); }
   private rebuildFieldIssues(): void { for (const meta of this.fields.values()) meta.errors = []; for (const issue of this.issues) this.ensureField(issue.path).errors.push(issue); }
-  private markPending(path: FormPath, pending: boolean): void { if (path) this.ensureField(path).pending = pending; }
   private rollbackOptimistic(): void { for (const rollback of [...this.optimisticRollbacks].reverse()) rollback(); this.optimisticRollbacks = []; }
-  private async validatePaths(paths: readonly FormPath[], phase: ValidationPhase): Promise<boolean> { const result = await this.options.schema.parseAsync(this.values, { phase, root: this.values }); const relevant = result.issues.filter((issue) => paths.some((path) => issue.path === path || issue.path.startsWith(`${path}.`))); this.issues = [...this.issues.filter((issue) => !paths.some((path) => issue.path === path || issue.path.startsWith(`${path}.`))), ...relevant]; this.rebuildFieldIssues(); this.emit(); return relevant.length === 0; }
-  private emit(path?: FormPath): void { const snapshot = this.snapshot; for (const listener of this.listeners) listener(snapshot); if (path) for (const listener of this.fieldListeners.get(path) ?? []) listener(this.field(path)); }
+  private cancelFieldValidations(paths?: readonly FormPath[]): void {
+    for (const [controller, activePaths] of this.fieldValidations) {
+      if (!paths || paths.some((path) => activePaths.some((active) => pathsOverlap(active, path)))) {
+        this.fieldValidations.delete(controller);
+        controller.abort();
+      }
+    }
+  }
+
+  private cancelValidation(paths?: readonly FormPath[]): void {
+    if (this.validateController) {
+      this.validateController.abort();
+      this.validateController = null;
+      if (this.status === 'validating') this.status = 'idle';
+    }
+    this.cancelFieldValidations(paths);
+  }
+
+  private async validatePaths(paths: readonly FormPath[], phase: ValidationPhase): Promise<boolean> {
+    this.cancelFieldValidations(paths);
+    const controller = new AbortController();
+    this.fieldValidations.set(controller, paths);
+    try {
+      const result = await this.options.schema.parseAsync(this.values, { phase, root: this.values, signal: controller.signal });
+      if (controller.signal.aborted) return false;
+      const matches = (issue: ValidationIssue) => paths.some((path) => issue.path === path || issue.path.startsWith(`${path}.`));
+      const relevant = result.issues.filter(matches);
+      this.applyIssues([...this.issues.filter((issue) => !matches(issue)), ...relevant]);
+      this.emit(paths.length === 1 ? paths[0] : '');
+      return relevant.length === 0;
+    } catch (error) {
+      if (controller.signal.aborted) return false;
+      throw error;
+    } finally {
+      this.fieldValidations.delete(controller);
+    }
+  }
+
+  // An empty path represents the entire value tree. Status-only updates omit the path.
+  private emit(path?: FormPath): void {
+    const snapshot = this.snapshot;
+    for (const listener of this.listeners) listener(snapshot);
+    if (path === undefined) return;
+    for (const [name, listeners] of this.fieldListeners) {
+      if (!pathsOverlap(path, name)) continue;
+      const field = this.field(name);
+      for (const listener of listeners) listener(field);
+    }
+  }
+}
+
+function pathsOverlap(left: FormPath, right: FormPath): boolean {
+  return !left || !right || left === right || left.startsWith(`${right}.`) || right.startsWith(`${left}.`);
+}
+
+function progressSnapshot(loaded: number, total?: number): FormSubmissionProgress {
+  const safeLoaded = Number.isFinite(loaded) && loaded >= 0 ? loaded : 0;
+  const safeTotal = total !== undefined && Number.isFinite(total) && total > 0 ? total : undefined;
+  return Object.freeze({
+    loaded: safeLoaded,
+    ...(safeTotal !== undefined ? { total: safeTotal, ratio: Math.min(1, safeLoaded / safeTotal) } : {})
+  });
 }
 
 export function createForm<T extends Record<string, unknown>, R = unknown>(options: FormControllerOptions<T, R>): FormController<T, R> {

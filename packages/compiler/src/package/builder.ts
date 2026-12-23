@@ -10,6 +10,7 @@ import {
   lstatSync,
   mkdirSync,
   readFileSync,
+  readdirSync,
   rmSync,
   statSync,
   writeFileSync
@@ -65,7 +66,7 @@ export function buildVXPackage(
   if (hasErrors(diagnostics)) return result;
   const manifest = createManifest(descriptor, frameworkVersion, discovery.entries, modulePaths, rootDir, integrity);
 
-  prepareOutputDirectory(rootDir, outDir, diagnostics);
+  prepareOutputDirectory(rootDir, outDir, modulePaths, diagnostics);
   if (hasErrors(diagnostics)) return result;
   copyPackageModules(rootDir, outDir, modulePaths, result.copiedModules, diagnostics);
   copyPackageMetadata(rootDir, outDir, diagnostics);
@@ -223,8 +224,8 @@ function copyPackageMetadata(rootDir: string, outDir: string, diagnostics: Diagn
   }
 }
 
-function prepareOutputDirectory(rootDir: string, outDir: string, diagnostics: Diagnostic[]): void {
-  if (!isWithin(rootDir, outDir) || outDir === rootDir) {
+function prepareOutputDirectory(rootDir: string, outDir: string, modulePaths: readonly string[], diagnostics: Diagnostic[]): void {
+  if (!isWithin(rootDir, outDir) || relative(rootDir, outDir) === '') {
     diagnostics.push(error(
       'VX_PACKAGE_OUTPUT_BOUNDARY',
       `VX package output '${outDir}' must be a dedicated directory inside the package root.`,
@@ -233,12 +234,30 @@ function prepareOutputDirectory(rootDir: string, outDir: string, diagnostics: Di
     return;
   }
   if (containsSymlink(rootDir, outDir, diagnostics)) return;
+  const protectedInputs = ['src', 'package.json', ...COPY_METADATA_FILES].map((name) => join(rootDir, name));
+  if (isWithin(join(rootDir, 'src'), outDir) ||
+      [...protectedInputs, ...modulePaths].some((file) => isWithin(outDir, file))) {
+    diagnostics.push(error('VX_PACKAGE_OUTPUT_SOURCE', 'Package output must be separate from the package sources and metadata.', outDir));
+    return;
+  }
   try {
+    if (existsSync(outDir) && (!lstatSync(outDir).isDirectory() ||
+        (readdirSync(outDir).length > 0 && !isPackageStagingDirectory(outDir)))) {
+      diagnostics.push(error('VX_PACKAGE_OUTPUT_OCCUPIED', 'Choose an empty directory or a previous VX package staging directory.', outDir));
+      return;
+    }
     rmSync(outDir, { recursive: true, force: true });
     mkdirSync(outDir, { recursive: true });
   } catch (cause) {
     diagnostics.push(error('VX_PACKAGE_OUTPUT_PREPARE', `Unable to prepare package output '${outDir}': ${message(cause)}.`, outDir));
   }
+}
+
+function isPackageStagingDirectory(outDir: string): boolean {
+  const path = join(outDir, VX_GENERATED_MANIFEST_FILE);
+  if (!existsSync(path) || !lstatSync(path).isFile()) return false;
+  const manifest: unknown = JSON.parse(readFileSync(path, 'utf8'));
+  return isRecord(manifest) && manifest['schema'] === VX_PACKAGE_MANIFEST_SCHEMA && manifest['generated'] === true;
 }
 
 function containsSymlink(rootDir: string, outDir: string, diagnostics: Diagnostic[]): boolean {
@@ -265,7 +284,7 @@ function resolveOutputDirectory(
   diagnostics: Diagnostic[]
 ): string {
   const candidate = configured
-    ? isAbsolute(configured) ? configured : resolve(rootDir, configured)
+    ? resolve(rootDir, configured)
     : join(rootDir, '.vx', 'package');
   if (candidate === rootDir) {
     diagnostics.push(error('VX_PACKAGE_OUTPUT_ROOT', 'VX package output cannot replace the package root.', candidate));

@@ -1,19 +1,17 @@
 import type { Integration } from '@vx-foundation/types';
+import type { PluginSourceIdentity } from './policy.js';
 
-const ISOLATED_INTEGRATION = Symbol.for('@vx-foundation/plugins/isolated-integration');
+const ISOLATED_INTEGRATIONS = new WeakMap<Integration, IsolatedIntegrationMetadata>();
 
-export interface IsolatedIntegrationMetadata {
-  sourceIntegrity: string;
-  moduleSpecifier: string;
+export interface IsolatedIntegrationMetadata extends PluginSourceIdentity {
+  sandbox: 'process';
 }
 
-type TaggedIntegration = Integration & { [ISOLATED_INTEGRATION]?: IsolatedIntegrationMetadata };
-
 export function markIsolatedIntegration(integration: Integration, metadata: IsolatedIntegrationMetadata): Integration {
-  Object.defineProperty(integration, ISOLATED_INTEGRATION, { value: Object.freeze({ ...metadata }), configurable: false, enumerable: false, writable: false });
+  ISOLATED_INTEGRATIONS.set(integration, Object.freeze({ ...metadata }));
   return integration;
 }
 
 export function isolatedIntegrationMetadata(integration: Integration): IsolatedIntegrationMetadata | undefined {
-  return (integration as TaggedIntegration)[ISOLATED_INTEGRATION];
+  return ISOLATED_INTEGRATIONS.get(integration);
 }

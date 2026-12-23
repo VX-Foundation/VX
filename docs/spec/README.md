@@ -1,8 +1,8 @@
 # VX Language Specification
 
-This directory is the normative specification for the VX language and framework source model.
+This directory is the compact specification/reference view of the currently implemented `.vx` source model. The practical, example-driven manual is in [`docs/language/`](../language/README.md), and compiler behavior is documented in [`docs/compiler/`](../compiler/README.md).
 
-Normative keywords such as **MUST**, **MUST NOT**, **SHOULD**, and **MAY** have their usual requirements meaning. A conforming compiler must implement every requirement marked as normative and must emit diagnostics for invalid source instead of silently changing its meaning.
+The parser/compiler implementation is the executable source of truth. Specification text in this directory must describe implemented behavior; future/roadmap syntax belongs in RFCs instead of being presented as current language.
 
 ## Documents
 
@@ -17,5 +17,3 @@ Normative keywords such as **MUST**, **MUST NOT**, **SHOULD**, and **MAY** have 
 9. [JavaScript interoperability](javascript-interoperability.md)
 10. [Diagnostics](diagnostics.md)
 11. [Conformance](conformance.md)
-
-The implementation remains the executable reference, but implementation behavior that contradicts this specification is a defect.

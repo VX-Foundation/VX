@@ -1,0 +1,19 @@
+{
+  "$schema": "https://vx.veellv.tech/schemas/pwa-native-installation-policy/v1",
+  "schema": "vx.pwa-native-installation-policy",
+  "version": 1,
+  "requiredSurfaces": [
+    "android-chrome",
+    "windows-edge",
+    "macos-safari"
+  ],
+  "requiredChecks": [
+    "user-triggered-install-ux",
+    "standalone-launch",
+    "uninstall",
+    "reinstall",
+    "update-after-installed-launch",
+    "offline-launch-existing-install"
+  ],
+  "attachmentPolicy": "Every externally captured artifact referenced by evidence must have a SHA-256 digest verified from repository evidence files."
+}

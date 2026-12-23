@@ -1,0 +1,50 @@
+{
+  "schema": "vx.product-proof-pp5",
+  "version": 1,
+  "id": "PP-5",
+  "status": "implemented-awaiting-installed-artifact-and-browser-proof",
+  "profiles": [
+    "pure-vx",
+    "react",
+    "vue",
+    "svelte"
+  ],
+  "packageProducer": "pnpm pack",
+  "consumerPackageManager": "npm",
+  "browserCells": 12,
+  "engines": [
+    "chromium",
+    "firefox",
+    "webkit"
+  ],
+  "rules": [
+    "no workspace:* in packed public package manifests",
+    "no @vx-foundation resolution from registry.npmjs.org",
+    "every public VX tarball installed in clean consumers",
+    "generated manifest preserved after installation bootstrap",
+    "doctor/check/lint/test/build/preview must pass",
+    "12/12 browser cells must pass",
+    "artifact and browser evidence must share revision/run/attempt/repository"
+  ],
+  "artifacts": [
+    "artifacts/product-proof/pp5-production-artifact-evidence.json",
+    "artifacts/product-proof/pp5-browser-evidence.json",
+    "artifacts/product-proof/pp5-packages/*.tgz",
+    "artifacts/product-proof/pp5-projects/*/package-lock.json"
+  ],
+  "validation": {
+    "structuralGate": "passed",
+    "architectureTests": "5/5 PP-5",
+    "materialNpmInstall": "not-run in source archive",
+    "realBrowsers": "not-run in source archive",
+    "documentationApi": "passed: 36 packages",
+    "documentationPortal": "passed: 992 indexed routes, 958 generated routes",
+    "documentationGeneratedCheck": "passed",
+    "supplyChainRegression": "passed",
+    "releaseEvidenceIntegrityRegression": "passed",
+    "materialHarnessFailClosed": "passed: local execution rejected because pinned pnpm executable/build artifacts are unavailable; no false evidence emitted"
+  },
+  "gate": "scripts/verify-product-proof-pp5-contract.mjs",
+  "evidenceGate": "scripts/verify-product-proof-pp5-evidence.mjs",
+  "next": "PP-6 Unified Framework Validation Gate"
+}

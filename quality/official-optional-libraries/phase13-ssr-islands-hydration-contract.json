@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "phase": "P13",
+  "contract": "ExternalFrameworkSSRIslandsHydration",
+  "boundaryVersion": 1,
+  "rules": {
+    "vxOwnsRoutingAndGlobalLifecycle": true,
+    "vxOwnsIslandRegistrationAndScheduling": true,
+    "vxOwnsSerializationBoundary": true,
+    "vxOwnsHydrationStrategy": true,
+    "optionalLibrariesOwnOnlyBoundaryRendering": true,
+    "externalSSRReturnsInnerHTMLOnly": true,
+    "serverRenderedDOMIsPreservedForHydration": true,
+    "hydrationUsesNativeAdapterHydrationPath": true,
+    "serverOnlyStrategyDoesNotRegisterClientHydration": true,
+    "hostOwnershipIsValidatedBeforeActivation": true,
+    "phase14DevtoolsNotImplemented": true
+  },
+  "standardEntrypoints": {
+    "clientFactory": "createExternalIsland",
+    "clientMount": "mountExternal",
+    "serverRender": "renderExternal"
+  },
+  "diagnostics": [
+    "VX_EXTERNAL_ISLAND_HOST_MISMATCH",
+    "VX_EXTERNAL_HYDRATION_BOUNDARY_INVALID",
+    "VX_EXTERNAL_SSR_RESULT_INVALID",
+    "VX_EXTERNAL_LIFECYCLE_RELEASE_CONTRACT_MISSING",
+    "VX_EXTERNAL_LIFECYCLE_PHASE13_TEST_FAILURE"
+  ]
+}

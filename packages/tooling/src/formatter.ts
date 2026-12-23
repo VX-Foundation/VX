@@ -31,7 +31,18 @@ export function formatVX(source: string, filePath = '<memory>', options: FormatO
   let previousBlank = false;
   let blockComment = false;
 
+  let template = false;
+
   for (const rawLine of lines) {
+    if (template) {
+      // Inside a multi-line template literal every character is content: the line is kept exactly as written.
+      const literalState: LexicalState = { blockComment: false, template: true };
+      depth = Math.max(0, depth + braceDelta(rawLine, literalState));
+      template = literalState.template === true;
+      formatted.push(rawLine);
+      previousBlank = false;
+      continue;
+    }
     const trimmed = rawLine.trim();
     if (!trimmed) {
       if (!previousBlank && formatted.length > 0) formatted.push('');
@@ -50,6 +61,7 @@ export function formatVX(source: string, filePath = '<memory>', options: FormatO
     const deltaState: LexicalState = { blockComment: startsInBlockComment };
     const delta = braceDelta(trimmed, deltaState);
     blockComment = normalizationState.blockComment;
+    template = deltaState.template === true;
     formatted.push(`${' '.repeat(depth * indentWidth)}${normalized}`);
 
     if (isBlockOpen(trimmed)) depth = 1;
@@ -91,11 +103,11 @@ export function printCanonicalVX(source: string, filePath = '<memory>', options:
 }
 
 function isBlockOpen(line: string): boolean {
-  return line === '#script' || line === '#view';
+  return line === '#script' || line === '#meta' || line === '#view';
 }
 
 function isBlockClose(line: string): boolean {
-  return line === '#end script' || line === '#end view';
+  return line === '#end script' || line === '#end meta' || line === '#end view';
 }
 
 function startsWithClosingBrace(line: string): boolean {
@@ -113,13 +125,16 @@ function countLeadingClosingBraces(line: string): number {
 
 interface LexicalState {
   blockComment: boolean;
+  /** True while a template literal opened on an earlier line is still open. */
+  template?: boolean;
 }
 
 function braceDelta(line: string, state: LexicalState): number {
   let delta = 0;
-  let quote: '"' | "'" | '`' | '/' | undefined;
+  let quote: '"' | "'" | '`' | '/' | undefined = state.template ? '`' : undefined;
   let regexClass = false;
   let escaped = false;
+  state.template = false;
 
   for (let index = 0; index < line.length; index += 1) {
     const character = line[index]!;
@@ -138,13 +153,14 @@ function braceDelta(line: string, state: LexicalState): number {
       } else if (character === quote) quote = undefined;
       continue;
     }
-    if (character === '/' && next === '/') break;
+    if (character === '/' && next === '/') return delta;
     if (character === '/' && next === '*') { state.blockComment = true; index += 1; continue; }
     if (character === '"' || character === "'" || character === '`') { quote = character; continue; }
     if (character === '/' && isRegexStart(line, index)) { quote = '/'; regexClass = false; continue; }
     if (character === '{') delta += 1;
     else if (character === '}') delta -= 1;
   }
+  state.template = quote === '`';
   return delta;
 }
 
@@ -155,24 +171,16 @@ function normalizeLine(line: string, state: LexicalState): string {
 }
 
 function normalizeCodeSegment(segment: string): string {
-  const operators = [
-    ['===', '\u0000VX_STRICT_EQUAL\u0000', ' === '],
-    ['!==', '\u0000VX_STRICT_NOT_EQUAL\u0000', ' !== '],
-    ['=>', '\u0000VX_ARROW\u0000', ' => '],
-    ['==', '\u0000VX_EQUAL\u0000', ' == '],
-    ['!=', '\u0000VX_NOT_EQUAL\u0000', ' != '],
-    ['<=', '\u0000VX_LESS_EQUAL\u0000', ' <= '],
-    ['>=', '\u0000VX_GREATER_EQUAL\u0000', ' >= '],
-    ['&&', '\u0000VX_AND\u0000', ' && '],
-    ['||', '\u0000VX_OR\u0000', ' || '],
-    ['++', '\u0000VX_INCREMENT\u0000', '++'],
-    ['--', '\u0000VX_DECREMENT\u0000', '--']
-  ] as const;
-  let output = segment;
+  // Every multi-character operator is set aside before the single-character rules run, longest first, so that
+  // `+=`, `**` or `??=` are never split into pieces. `++` and `--` keep the spacing they were written with, because
+  // `a - --b` and `a-- - b` are different programs.
+  let output = segment.replace(/(\b[A-Z]\w*<[^<>=;(){}]*>)\s*=(?![=>])\s*/g, `$1${GENERIC_ASSIGNMENT}`);
+  const operators = OPERATORS;
   for (const [operator, token] of operators) output = output.replaceAll(operator, token);
-  for (const [, token] of operators) output = output.replace(new RegExp(`\\s*${escapeRegExp(token)}\\s*`, 'g'), token);
+  for (const [, token, , keepSpacing] of operators) {
+    if (!keepSpacing) output = output.replace(new RegExp(`\\s*${escapeRegExp(token)}\\s*`, 'g'), token);
+  }
   output = output
-    .replace(/[ \t]+$/g, '')
     .replace(/\s*:\s*/g, ': ')
     .replace(/,\s*/g, ', ')
     .replace(/\s*=\s*/g, ' = ')
@@ -184,8 +192,19 @@ function normalizeCodeSegment(segment: string): string {
     .replace(/\s+\{/g, ' {')
     .replace(/\{\s+$/g, '{');
   for (const [, token, canonical] of operators) output = output.replaceAll(token, canonical);
-  return output;
+  return output.replaceAll(GENERIC_ASSIGNMENT, ' = ');
 }
+
+const GENERIC_ASSIGNMENT = '\u0000VX_GENERIC_ASSIGN\u0000';
+
+const OPERATORS: ReadonlyArray<readonly [operator: string, token: string, canonical: string, keepSpacing?: boolean]> = ([
+  ['>>>=', ' >>>= '], ['===', ' === '], ['!==', ' !== '], ['**=', ' **= '], ['<<=', ' <<= '], ['>>=', ' >>= '],
+  ['&&=', ' &&= '], ['||=', ' ||= '], ['??=', ' ??= '], ['...', '...', true], ['=>', ' => '], ['==', ' == '],
+  ['!=', ' != '], ['<=', ' <= '], ['>=', ' >= '], ['&&', ' && '], ['||', ' || '], ['??', ' ?? '], ['?.', '?.', true],
+  ['**', ' ** '], ['+=', ' += '], ['-=', ' -= '], ['*=', ' *= '], ['/=', ' /= '], ['%=', ' %= '], ['&=', ' &= '],
+  ['|=', ' |= '], ['^=', ' ^= '], ['++', '++', true], ['--', '--', true]
+] as ReadonlyArray<readonly [string, string, boolean?]>).map(([operator, canonical, keepSpacing], index) =>
+  [operator, `\u0000VX_OP_${index}\u0000`, canonical, keepSpacing === true] as const);
 
 
 function escapeRegExp(value: string): string {
@@ -202,7 +221,15 @@ function mapOutsideLiterals(
   let quote: '"' | "'" | '`' | '/' | undefined;
   let regexClass = false;
   let escaped = false;
-  const flush = (): void => { output += transform(plain); plain = ''; };
+  // Spaces that separate code from a literal belong to the code (`return "a"`), so only the line as a whole is trimmed.
+  const flush = (): void => {
+    const transformed = transform(plain.trim());
+    const body = transformed.trim();
+    const leading = /^\s/.test(plain) || /^\s/.test(transformed);
+    const trailing = body ? /\s$/.test(plain) || /\s$/.test(transformed) : false;
+    output += `${output && leading && !/\s$/.test(output) ? ' ' : ''}${body}${trailing ? ' ' : ''}`;
+    plain = '';
+  };
 
   for (let index = 0; index < line.length; index += 1) {
     const character = line[index]!;
@@ -257,7 +284,7 @@ function mapOutsideLiterals(
     plain += character;
   }
   flush();
-  return output;
+  return quote === '`' ? output : output.trimEnd();
 }
 
 function isRegexStart(line: string, index: number): boolean {

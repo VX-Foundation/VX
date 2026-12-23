@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "phase": "P1",
+  "abiVersion": 1,
+  "contract": "ExternalFrameworkAdapter",
+  "owner": "VX Foundation neutral external-island infrastructure",
+  "implementation": [
+    "packages/interop/src/adapter.ts",
+    "packages/core/src/external-framework-adapter.ts"
+  ],
+  "capabilities": [
+    "compile",
+    "transform",
+    "ssr",
+    "hydration",
+    "hmr",
+    "source-map",
+    "diagnostics"
+  ],
+  "failClosed": true,
+  "rules": {
+    "abiMustMatchExactly": true,
+    "extensionsMustBeExplicit": true,
+    "capabilitiesMustBeExplicit": true,
+    "declaredCapabilityRequiresHook": true,
+    "hookRequiresDeclaredCapability": true,
+    "hostGrantRequiredBeforeCapabilityUse": true,
+    "adapterDefinitionIsImmutable": true,
+    "concreteFrameworkNamesForbiddenInAbi": true,
+    "hostFilesystemCapability": false,
+    "hostProcessCapability": false,
+    "hostEnvironmentCapability": false,
+    "compilerInternalsCapability": false,
+    "hookInvocationRequiresGrant": true,
+    "hookResultsValidated": true
+  },
+  "notImplementedByP1": [
+    "optional library discovery",
+    "adapter registry",
+    "single-adapter exclusivity",
+    "compiler source routing",
+    "bundler plugin routing",
+    "concrete framework extraction"
+  ]
+}

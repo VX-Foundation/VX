@@ -1,10 +1,12 @@
 # @vx-foundation/widgets
 
-Industrial-grade Native Widget Primitives for the VX Framework
+Industrial-grade Native Widget Primitives for the VX Framework. Widgets are an official, required part of Foundation VX applications and are installed by every application template.
 
-> VX 0.1 is an unstable release line. Use the `next` dist-tag for evaluated release candidates and review migration notes before upgrading.
+> VX 0.2 is an unstable release line. Use the `next` dist-tag for evaluated release candidates and review migration notes before upgrading.
 
 ## Installation
+
+Application templates and the main framework package already include widgets. Install the package directly only when consuming the widget contracts from a standalone library:
 
 ```bash
 pnpm add @vx-foundation/widgets

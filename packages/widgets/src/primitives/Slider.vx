@@ -9,6 +9,8 @@
   prop marks: Optional<Bool> = false
   prop color: Optional<String> = "primary"
   prop name: Optional<String>
+  prop ariaLabel: Optional<String>
+  prop ariaLabelledBy: Optional<String>
 
   prop change: Optional<Event<Float>>
   prop dragStart: Optional<Event<Void>>

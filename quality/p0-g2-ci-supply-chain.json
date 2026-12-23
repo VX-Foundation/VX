@@ -1,0 +1,23 @@
+{
+  "schema": "vx.p0-g2-ci-supply-chain",
+  "version": 1,
+  "status": "implemented",
+  "controls": {
+    "immutableActionPins": true,
+    "reviewedActionAllowlist": true,
+    "mutableReferenceGate": true,
+    "releaseLeastPrivilege": true,
+    "publishOidcJobScoped": true,
+    "publishPersistCredentials": false,
+    "publishPackageManagerCache": false
+  },
+  "localValidation": {
+    "githubActionsSupplyChainGate": "passed",
+    "negativeMutableReferenceTest": "passed-rejected-as-expected",
+    "pwaP14Regression": "passed",
+    "pwaP15Regression": "passed",
+    "optionalLibrariesP18Regression": "passed",
+    "optionalLibrariesP19Regression": "passed",
+    "phase20SecuritySuite": "not-executed-source-archive-missing-packages/security-testing/dist/index.js"
+  }
+}

@@ -1,4 +1,4 @@
-import type { ASTNode, DataProgramIR, ProgramNode, ScriptBlockNode, SourceSpan, ViewBlockNode, ViewNode, ViewSourceMapEntry, VisualProgramIR } from '@vx-foundation/types';
+import type { ASTNode, DataProgramIR, MetaBlockNode, ProgramNode, ScriptBlockNode, SourceSpan, ViewBlockNode, ViewNode, ViewSourceMapEntry, VisualProgramIR } from '@vx-foundation/types';
 import { PRIMITIVE_SOURCES } from '../visual/primitives.js';
 import { generateDomCode } from './dom.js';
 import { generateServerCode } from './server.js';
@@ -44,6 +44,7 @@ export function lower(
 ): LowerResult {
   assertLoweringReady(ast, options.component);
   let scriptBlock: ScriptBlockNode | undefined;
+  let metaBlock: MetaBlockNode | undefined;
   let viewBlock: ViewBlockNode | undefined;
 
   if (ast.kind === 'Program') {
@@ -51,6 +52,8 @@ export function lower(
     for (const block of program.blocks) {
       if (block.kind === 'ScriptBlock') {
         scriptBlock = block;
+      } else if (block.kind === 'MetaBlock') {
+        metaBlock = block;
       } else if (block.kind === 'ViewBlock') {
         viewBlock = block;
       }
@@ -62,10 +65,10 @@ export function lower(
   const resolvedData = data ?? buildDataProgram(scriptBlock, graph, collector);
 
   // Generate Client Code (DOM + reactivity + Visual IR + managed data runtime)
-  const client = generateDomCode(scriptBlock, viewBlock, graph, resolvedData, resolvedVisual, options.component);
+  const client = generateDomCode(scriptBlock, metaBlock, viewBlock, graph, resolvedData, resolvedVisual, options.component);
 
   // Generate Server Code (Server actions + edge compute)
-  const serverCode = generateServerCode(scriptBlock, viewBlock, resolvedData, resolvedVisual, options.component);
+  const serverCode = generateServerCode(scriptBlock, metaBlock, viewBlock, graph, resolvedData, resolvedVisual, options.component);
 
   return {
     clientCode: client.code,
@@ -98,8 +101,8 @@ function findUnsupportedWidget(
 ): Extract<ViewNode, { kind: 'Widget' }> | undefined {
   for (const node of nodes) {
     if (node.kind === 'Widget') {
-      const imported = component?.imports.some((item) => item.local === node.tagName && item.imported === 'default');
-      if (!['Content', 'Dynamic', 'Portal'].includes(node.tagName) && !(node.tagName in PRIMITIVE_SOURCES) && !imported) return node;
+      const imported = component?.imports.some((item) => item.local === node.tagName && item.imported === 'default' && item.moduleKind === 'component');
+      if (!['Content', 'Dynamic', 'Portal'].includes(node.tagName) && !Object.hasOwn(PRIMITIVE_SOURCES, node.tagName) && !imported) return node;
       const child = findUnsupportedWidget(node.children, component);
       if (child) return child;
       for (const region of node.contentRegions) {

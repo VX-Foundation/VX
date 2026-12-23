@@ -1,0 +1,71 @@
+{
+  "$schema": "https://vx.veellv.tech/schemas/pwa-phase-delivery-contract/v1",
+  "version": 1,
+  "effectiveFrom": "P15",
+  "requiredEvidence": [
+    "implementation",
+    "tests",
+    "docs",
+    "appsDocs",
+    "examples",
+    "diagnostics",
+    "devtools",
+    "releaseGate"
+  ],
+  "devtoolsPolicy": "required-when-runtime-observable",
+  "phases": [
+    {
+      "id": "P15",
+      "title": "Documentation + Release Gate",
+      "implementation": [
+        "scripts/verify-pwa-release-contract.mjs",
+        "quality/pwa-phase-delivery-contract.json"
+      ],
+      "tests": [
+        "scripts/verify-pwa-release-contract.mjs",
+        "scripts/verify-pwa-test-matrix.mjs"
+      ],
+      "docs": [
+        "docs/pwa/README.md",
+        "docs/pwa/installation.md",
+        "docs/pwa/manifest.md",
+        "docs/pwa/icons.md",
+        "docs/pwa/service-worker.md",
+        "docs/pwa/precache.md",
+        "docs/pwa/runtime-caching.md",
+        "docs/pwa/offline.md",
+        "docs/pwa/updates.md",
+        "docs/pwa/installation-ux.md",
+        "docs/pwa/push-and-notifications.md",
+        "docs/pwa/background-capabilities.md",
+        "docs/pwa/security.md",
+        "docs/pwa/router-and-data.md",
+        "docs/pwa/devtools.md",
+        "docs/pwa/deployment.md",
+        "docs/pwa/testing.md",
+        "docs/pwa/troubleshooting.md"
+      ],
+      "appsDocs": [],
+      "examples": [
+        "packages/pwa/examples/README.md",
+        "packages/pwa/examples/production-config.ts",
+        "packages/pwa/examples/install-controller.ts"
+      ],
+      "diagnostics": [
+        "VX_PWA_RELEASE_CONTRACT_INCOMPLETE",
+        "VX_PWA_DOCS_STRUCTURE_DRIFT",
+        "VX_PWA_APPS_DOCS_DRIFT",
+        "VX_PWA_EXAMPLE_EVIDENCE_MISSING"
+      ],
+      "devtools": {
+        "applicable": false,
+        "reason": "P15 changes documentation and release governance only; it introduces no new browser runtime state. Existing P12 PWA DevTools remains unchanged and documented in docs/pwa/devtools.md."
+      },
+      "releaseGate": [
+        "verify:pwa:release-contract",
+        "verify:pwa",
+        "release:stable:check"
+      ]
+    }
+  ]
+}

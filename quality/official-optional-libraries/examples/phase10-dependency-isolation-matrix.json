@@ -1,0 +1,40 @@
+{
+  "phase": "P10",
+  "cases": [
+    {
+      "name": "pure-vx",
+      "valid": true,
+      "dependencies": {
+        "@vx-foundation/core": "^0.2.0",
+        "@vx-foundation/runtime": "^0.2.0"
+      }
+    },
+    {
+      "name": "single-official-integration",
+      "valid": true,
+      "dependencies": {
+        "@vx-foundation/core": "^0.2.0",
+        "@vx-foundation/react": "^0.2.0"
+      },
+      "note": "The selected official integration is the only application-visible dependency for its external framework stack."
+    },
+    {
+      "name": "technical-dependency-leak",
+      "valid": false,
+      "diagnostic": "VX_EXTERNAL_DEPENDENCY_LEAK",
+      "dependencies": {
+        "@vx-foundation/react": "^0.2.0",
+        "react": "19.x"
+      }
+    },
+    {
+      "name": "multiple-integrations",
+      "valid": false,
+      "diagnostic": "VX_EXTERNAL_FRAMEWORK_CONFLICT",
+      "dependencies": {
+        "@vx-foundation/react": "^0.2.0",
+        "@vx-foundation/vue": "^0.2.0"
+      }
+    }
+  ]
+}

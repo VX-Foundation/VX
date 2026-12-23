@@ -1,0 +1,1 @@
+{"before":{"sources":["src/pages/Card.tsx"],"dependencies":{"@vx-foundation/vx":"^0.2.0"}},"command":"vx migrate . --external-framework --write","after":{"addedOnly":"@vx-foundation/react","manualReactEcosystemInstall":false}}

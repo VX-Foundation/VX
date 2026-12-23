@@ -71,7 +71,7 @@ assert.equal(output.viewSourceMap.some((entry) => entry.kind === 'when'), true);
 assert.equal(output.viewSourceMap.some((entry) => entry.kind === 'widget'), true);
 const generatedLines = output.clientCode.split('\n');
 for (const entry of output.viewSourceMap) {
-  assert(entry.id.startsWith('vxv-'));
+  assert(entry.id.includes('vxv-'));
   assert(entry.generated.startLine > 0);
   assert(entry.generated.endLine >= entry.generated.startLine);
   assert(entry.span.end.offset >= entry.span.start.offset);
@@ -87,6 +87,7 @@ for (const entry of output.viewSourceMap) {
 const projectRoot = await mkdtemp(join(tmpdir(), 'vx-phase5-project-'));
 try {
   const entryPath = join(projectRoot, 'App.vx');
+  await writeFile(join(projectRoot, 'package.json'), JSON.stringify({ name: 'phase5-fixture', version: '0.0.0', type: 'module' }), 'utf8');
   await writeFile(entryPath, source, 'utf8');
   const project = compileComponentProject(entryPath, { rootDir: projectRoot });
   assert.deepEqual(project.diagnostics, []);

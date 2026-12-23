@@ -17,8 +17,8 @@ export const definition = Object.freeze({
     "defaults": {
       "type": "range"
     },
-    "source": "#script\n  prop field: Optional<String>\n  prop value: Optional<Float>\n  prop min: Optional<Float> = 0\n  prop max: Optional<Float> = 100\n  prop step: Optional<Float> = 1\n  prop disabled: Optional<Bool> = false\n  prop orientation: Optional<String> = \"horizontal\"\n  prop marks: Optional<Bool> = false\n  prop color: Optional<String> = \"primary\"\n  prop name: Optional<String>\n\n  prop change: Optional<Event<Float>>\n  prop dragStart: Optional<Event<Void>>\n  prop dragEnd: Optional<Event<Float>>\n#end script\n",
-    "contractSource": "#script\n  prop field: Optional<String>\n  prop value: Optional<Float>\n  prop min: Optional<Float> = 0\n  prop max: Optional<Float> = 100\n  prop step: Optional<Float> = 1\n  prop disabled: Optional<Bool> = false\n  prop orientation: Optional<String> = \"horizontal\"\n  prop marks: Optional<Bool> = false\n  prop color: Optional<String> = \"primary\"\n  prop name: Optional<String>\n  prop change: Optional<Event<Float>>\n  prop dragStart: Optional<Event<Void>>\n  prop dragEnd: Optional<Event<Float>>\n#end script\n",
+    "source": "#script\n  prop field: Optional<String>\n  prop value: Optional<Float>\n  prop min: Optional<Float> = 0\n  prop max: Optional<Float> = 100\n  prop step: Optional<Float> = 1\n  prop disabled: Optional<Bool> = false\n  prop orientation: Optional<String> = \"horizontal\"\n  prop marks: Optional<Bool> = false\n  prop color: Optional<String> = \"primary\"\n  prop name: Optional<String>\n  prop ariaLabel: Optional<String>\n  prop ariaLabelledBy: Optional<String>\n\n  prop change: Optional<Event<Float>>\n  prop dragStart: Optional<Event<Void>>\n  prop dragEnd: Optional<Event<Float>>\n#end script\n",
+    "contractSource": "#script\n  prop field: Optional<String>\n  prop value: Optional<Float>\n  prop min: Optional<Float> = 0\n  prop max: Optional<Float> = 100\n  prop step: Optional<Float> = 1\n  prop disabled: Optional<Bool> = false\n  prop orientation: Optional<String> = \"horizontal\"\n  prop marks: Optional<Bool> = false\n  prop color: Optional<String> = \"primary\"\n  prop name: Optional<String>\n  prop ariaLabel: Optional<String>\n  prop ariaLabelledBy: Optional<String>\n  prop change: Optional<Event<Float>>\n  prop dragStart: Optional<Event<Void>>\n  prop dragEnd: Optional<Event<Float>>\n#end script\n",
     "properties": [
       {
         "name": "field",
@@ -85,6 +85,20 @@ export const definition = Object.freeze({
       },
       {
         "name": "name",
+        "type": "Optional<String>",
+        "required": false,
+        "defaultValue": null,
+        "event": false
+      },
+      {
+        "name": "ariaLabel",
+        "type": "Optional<String>",
+        "required": false,
+        "defaultValue": null,
+        "event": false
+      },
+      {
+        "name": "ariaLabelledBy",
         "type": "Optional<String>",
         "required": false,
         "defaultValue": null,

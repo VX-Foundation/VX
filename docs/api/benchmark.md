@@ -1,8 +1,8 @@
 # @vx-foundation/benchmark
 
-Framework-neutral benchmark protocol, statistics, fairness rules, budgets, and reports for VX public performance comparisons.
+Framework-neutral benchmark protocol, statistics, and comparable results for VX public performance comparisons.
 
-Current package line: `0.2.0`.
+Current package line: `0.3.0`.
 
 ## Public entries
 
@@ -22,13 +22,13 @@ Current package line: `0.2.0`.
 - `BenchmarkFramework` - type in `protocol.ts`
 - `BenchmarkMetric` - type in `protocol.ts`
 - `BenchmarkResult` - interface in `protocol.ts`
+- `BenchmarkRunConditions` - interface in `report.ts`
 - `BenchmarkSample` - interface in `protocol.ts`
 - `BenchmarkScenario` - type in `protocol.ts`
 - `BenchmarkStatistics` - interface in `statistics.ts`
 - `compareFrameworkResults` - function in `report.ts`
 - `FrameworkIdentity` - interface in `protocol.ts`
 - `relativeDifference` - function in `statistics.ts`
-- `renderMarkdownReport` - function in `report.ts`
 - `ScenarioComparison` - interface in `report.ts`
 - `summarizeSamples` - function in `statistics.ts`
 

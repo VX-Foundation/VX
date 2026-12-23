@@ -2,10 +2,14 @@ export interface JsonResponseOptions extends ResponseInit {
   replacer?: (key: string, value: unknown) => unknown;
 }
 
-export function json(value: unknown, options: JsonResponseOptions = {}): Response {
+export interface TypedJsonResponse<TPayload = unknown> extends Response {
+  readonly __vxPayload?: TPayload;
+}
+
+export function json<const TPayload = unknown>(value: TPayload, options: JsonResponseOptions = {}): TypedJsonResponse<TPayload> {
   const headers = new Headers(options.headers);
   if (!headers.has('content-type')) headers.set('content-type', 'application/json; charset=utf-8');
-  return new Response(JSON.stringify(value, options.replacer), { ...options, headers });
+  return new Response(JSON.stringify(value, options.replacer), { ...options, headers }) as TypedJsonResponse<TPayload>;
 }
 
 export function text(value: string, options: ResponseInit = {}): Response {

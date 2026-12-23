@@ -2,14 +2,18 @@ packages:
   - '.'
   - apps/*
   - packages/*
+  - packages/cli/templates/*
   - tests
 
+linkWorkspacePackages: true
+preferWorkspacePackages: true
+
 catalog:
-  "@vitest/coverage-v8": ^4.1.10
+  "@vitest/coverage-v8": ^4.1.12
   "@types/node": ^24.0.15
   eslint: ^9.31.0
   typescript: ^5.8.3
-  vitest: ^4.1.10
+  vitest: ^4.1.12
 
 pmOnFail: download
 engineStrict: true
@@ -23,9 +27,32 @@ minimumReleaseAgeExclude:
   - '@typescript-eslint/tsconfig-utils@8.66.0'
   - '@typescript-eslint/types@8.66.0'
   - '@typescript-eslint/utils@8.66.0'
+  - browserslist@4.28.7
+  - fast-uri@3.1.8
+  - vitest@4.1.11
+  - '@vitest/mocker@4.1.11'
+  - '@vitest/coverage-v8@4.1.11'
+  - baseline-browser-mapping@2.11.0
+  - js-yaml@3.15.2 || 4.3.2
+  - braces@3.0.3
 
 overrides:
-  dompurify: "^3.4.12"
+  '@babel/core': '^7.29.1'
+  nanoid: '^3.3.18'
+  dompurify: "^3.4.16"
   postcss: "^8.5.18"
-  brace-expansion: "^2.1.4"
-  minimatch: "^9.0.5"
+  brace-expansion: "^2.1.6"
+  minimatch: "^11.0.8"
+  devalue: "^5.9.3"
+  undici: "^7.30.1"
+  '@vitest/mocker@>=2.1.0 <4.1.12': ^4.1.12
+  baseline-browser-mapping@>=2.0.0 <2.11.0: ^2.11.0
+  browserslist@<=4.28.6: ^4.28.7
+  fast-uri@>=3.0.0 <3.1.9: ^3.1.9
+  fast-uri@>=3.1.2 <3.1.9: ^3.1.9
+  fast-uri@>=3.1.3 <3.1.9: ^3.1.9
+  js-yaml@>=3.0.0 <3.15.2: ^3.15.2
+  js-yaml@>=4.0.0 <4.3.2: ^4.3.2
+  cross-spawn@<7.1.1: ^7.1.1
+  source-map-js@<1.2.2: ^1.2.2
+  '@vue/server-renderer@<3.5.42': ^3.5.42

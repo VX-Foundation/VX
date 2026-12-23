@@ -16,7 +16,7 @@ export const definition = Object.freeze({
       "loading": "lazy",
       "decoding": "async"
     },
-    "contractSource": "#script\n  prop src: String\n  prop alt: Optional<String> = \"\"\n  prop decorative: Optional<Bool> = false\n  prop objectFit: Optional<String> = \"cover\"\n  prop objectPosition: Optional<String> = \"center\"\n  prop width: Optional<String>\n  prop height: Optional<String>\n  prop loading: Optional<String> = \"lazy\"\n  prop crossOrigin: Optional<String>\n  prop cornerRadius: Optional<String>\n  prop fallbackSrc: Optional<String>\n  prop load: Optional<Event<Void>>\n  prop error: Optional<Event<Void>>\n#end script\n",
+    "contractSource": "#script\n  prop src: String\n  prop alt: Optional<String> = \"\"\n  prop decorative: Optional<Bool> = false\n  prop intrinsicWidth: Optional<Int>\n  prop intrinsicHeight: Optional<Int>\n  prop optimize: Optional<Bool> = false\n  prop quality: Optional<Int> = 75\n  prop responsive: Optional<Bool> = false\n  prop sizes: Optional<String>\n  prop placeholder: Optional<String> = \"none\"\n  prop loading: Optional<String> = \"lazy\"\n  prop decoding: Optional<String> = \"async\"\n  prop priority: Optional<String> = \"auto\"\n  prop crossOrigin: Optional<String>\n  prop referrerPolicy: Optional<String>\n  prop fallbackSrc: Optional<String>\n  prop load: Optional<Event<Void>>\n  prop error: Optional<Event<Void>>\n#end script\n",
     "properties": [
       {
         "name": "src",
@@ -37,25 +37,43 @@ export const definition = Object.freeze({
         "event": false
       },
       {
-        "name": "objectFit",
+        "name": "intrinsicWidth",
+        "type": "Optional<Int>",
+        "required": false,
+        "event": false
+      },
+      {
+        "name": "intrinsicHeight",
+        "type": "Optional<Int>",
+        "required": false,
+        "event": false
+      },
+      {
+        "name": "optimize",
+        "type": "Optional<Bool>",
+        "required": false,
+        "event": false
+      },
+      {
+        "name": "quality",
+        "type": "Optional<Int>",
+        "required": false,
+        "event": false
+      },
+      {
+        "name": "responsive",
+        "type": "Optional<Bool>",
+        "required": false,
+        "event": false
+      },
+      {
+        "name": "sizes",
         "type": "Optional<String>",
         "required": false,
         "event": false
       },
       {
-        "name": "objectPosition",
-        "type": "Optional<String>",
-        "required": false,
-        "event": false
-      },
-      {
-        "name": "width",
-        "type": "Optional<String>",
-        "required": false,
-        "event": false
-      },
-      {
-        "name": "height",
+        "name": "placeholder",
         "type": "Optional<String>",
         "required": false,
         "event": false
@@ -67,13 +85,25 @@ export const definition = Object.freeze({
         "event": false
       },
       {
+        "name": "decoding",
+        "type": "Optional<String>",
+        "required": false,
+        "event": false
+      },
+      {
+        "name": "priority",
+        "type": "Optional<String>",
+        "required": false,
+        "event": false
+      },
+      {
         "name": "crossOrigin",
         "type": "Optional<String>",
         "required": false,
         "event": false
       },
       {
-        "name": "cornerRadius",
+        "name": "referrerPolicy",
         "type": "Optional<String>",
         "required": false,
         "event": false

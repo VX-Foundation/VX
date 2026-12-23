@@ -1,33 +1,32 @@
+#meta
+  titleTemplate: "%s | VX Fullstack"
+  description: "VX modern full-stack web application with streaming SSR and API endpoints."
+#end meta
+
 #script
   content route: required
 #end script
 
 #view
   View @shell {
-    View @topbar {
-      View @topbarInner {
-        View @brand {
-          Image @brandLogo {
-            src: "/vx.svg"
-            alt: "VX"
-          }
-          Text("VX Fullstack") @brandName
+    View @header {
+      Link @brandGroup {
+        href: "/"
+        Image @logo {
+          src: "/vx.svg"
+          alt: "VX Logo"
         }
-        View @topbarActions {
-          Link("Docs") @topbarLink {
-            href: "https://vx.veelv.site/docs"
-          }
-          Link("GitHub") @topbarLink {
-            href: "https://github.com/vx-foundation/vx"
-          }
-        }
+        Text("VX Fullstack") @brand
+      }
+      View @nav {
+        Link("Home") @navLink { href: "/" }
+        Link("Status API") @navLink { href: "/api/status" }
+        Link("API Docs") @navLink { href: "/api/docs" }
       }
     }
-    View @content {
+
+    View @main {
       Content(route)
-    }
-    View @footer {
-      Text("Built with VX · MIT License") @footerText
     }
   }
 
@@ -37,80 +36,58 @@
     surface: base
   }
 
-  @topbar {
-    surface: raised
-    border: subtle
-    borderBottom: subtle
-    elevation: xs
-  }
-
-  @topbarInner {
+  @header {
     flow: horizontal
-    items: center
-    gap: fill
+    align: items.center
+    justify: content.between
+    gap: lg
     insetX: xl
     insetY: md
-    maxWidth: 1200
-    marginX: auto
-    width: fill
+    surface: raised
+    borderBottom: subtle
+  }
+
+  @brandGroup {
+    flow: horizontal
+    align: items.center
+    gap: sm
+    decoration: none
+  }
+
+  @logo {
+    width: 2rem
+    height: 2rem
   }
 
   @brand {
+    typography: heading.sm
+    color: cloud-900
+    weight: 800
+  }
+
+  @nav {
     flow: horizontal
-    items: center
-    gap: sm
+    gap: md
+    align: items.center
   }
 
-  @brandLogo {
-    width: 28
-    height: 28
-  }
-
-  @brandName {
-    typography: heading.xs
-    tone: strong
-    letterSpacing: -0.02em
-  }
-
-  @topbarActions {
-    flow: horizontal
-    gap: xs
-    items: center
-  }
-
-  @topbarLink {
-    typography: label.md
-    tone: muted
-    inset: control.sm
-    corner: md
+  @navLink {
+    typography: label.sm
+    color: cloud-600
+    weight: 600
     decoration: none
-    transition: fast
-
     when hover {
-      surface: highlighted
-      tone: strong
+      color: sapphire-600
     }
   }
 
-  @content {
-    flexGrow: 1
-    maxWidth: 1200
-    marginX: auto
+  @main {
     width: fill
+    maxWidth: 48rem
+    marginX: auto
     inset: xl
-  }
-
-  @footer {
-    flow: horizontal
-    items: center
-    content: center
-    insetY: lg
-    border: subtle
-    borderTop: subtle
-  }
-
-  @footerText {
-    typography: body.xs
-    tone: muted
+    flow: vertical
+    align: items.center
+    justify: content.center
   }
 #end view

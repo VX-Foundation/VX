@@ -19,7 +19,7 @@ export function reviewPackageManifest(manifest: Record<string, unknown>, policy:
     const dependencies = isRecord(manifest[section]) ? manifest[section] : {};
     for (const [name, specification] of Object.entries(dependencies)) {
       if (typeof specification !== 'string') continue;
-      if ((policy.denyRemoteSpecifications ?? true) && /^(?:git(?:\+[^:]+)?:|github:|gitlab:|bitbucket:|https?:|ssh:|file:|link:)/iu.test(specification)) issues.push({ code: 'VX_SUPPLY_REMOTE_SPEC', severity: 'error', message: `Dependency '${name}' uses a remote or filesystem specification.`, path: `${section}.${name}` });
+      if ((policy.denyRemoteSpecifications ?? true) && isRemoteSpecification(specification)) issues.push({ code: 'VX_SUPPLY_REMOTE_SPEC', severity: 'error', message: `Dependency '${name}' uses a remote or filesystem specification.`, path: `${section}.${name}` });
     }
   }
   const publishConfig = isRecord(manifest['publishConfig']) ? manifest['publishConfig'] : undefined;
@@ -29,10 +29,17 @@ export function reviewPackageManifest(manifest: Record<string, unknown>, policy:
 }
 export function reviewLockfileText(source: string, policy: SupplyChainPolicy = {}): readonly SupplyChainIssue[] {
   const issues: SupplyChainIssue[] = [];
-  if (/^\s+(?:specifier|version):\s*(?:git(?:\+[^:]+)?:|github:|gitlab:|bitbucket:|https?:|ssh:|file:)/imu.test(source) || /^\s+tarball:\s*https?:/imu.test(source)) issues.push({ code: 'VX_SUPPLY_LOCK_REMOTE', severity: 'error', message: 'Lockfile contains a Git, filesystem, or arbitrary remote archive resolution.' });
+  if (/^\s+(?:specifier|version):\s*(?:git(?:\+[^:]+)?:|github:|gitlab:|bitbucket:|https?:|ssh:|file:)/imu.test(source) || /\btarball:\s*['"]?https?:/iu.test(source) || /\btype:\s*['"]?git\b/iu.test(source)) issues.push({ code: 'VX_SUPPLY_LOCK_REMOTE', severity: 'error', message: 'Lockfile contains a Git, filesystem, or arbitrary remote archive resolution.' });
   if (/\b(?:hasBin|requiresBuild):\s*true/iu.test(source) && !(policy.allowedBuiltDependencies?.length)) issues.push({ code: 'VX_SUPPLY_BINARY_REVIEW', severity: 'warning', message: 'Lockfile contains executable package binaries or build requirements; review their provenance.' });
   if (!/\bintegrity:\s*sha(?:256|384|512)-[A-Za-z0-9+/=]+/iu.test(source)) issues.push({ code: 'VX_SUPPLY_INTEGRITY', severity: policy.requireIntegrity ?? true ? 'error' : 'warning', message: 'No package integrity entries were detected in the lockfile.' });
   return Object.freeze(issues);
+}
+/** Protocol specifications plus the two forms npm resolves to Git without one: `owner/repo[#ref]` and `user@host:path`. */
+function isRemoteSpecification(specification: string): boolean {
+  const value = specification.trim();
+  return /^(?:git(?:\+[^:]+)?:|github:|gitlab:|bitbucket:|https?:|ssh:|file:|link:)/iu.test(value) ||
+    /^[\w.-]+\/[\w.-]+(?:#.*)?$/u.test(value) ||
+    /^[\w.-]+@[\w.-]+:/u.test(value);
 }
 function registryAllowed(registry: string, allowed: readonly string[]): boolean {
   let normalized: string;

@@ -4,7 +4,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['**/dist/**', '**/coverage/**', '**/.turbo/**', '**/*.d.ts']
+    ignores: ['**/dist/**', '**/coverage/**', '**/.turbo/**', '**/*.d.ts', '**/playwright-report/**', '**/test-results/**', '**/.vx/**', '**/.vx-build-test-*/**']
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -40,6 +40,10 @@ export default tseslint.config(
       globals: {
         ...globals.node
       }
+    },
+    rules: {
+      // Test doubles and fixtures routinely stand in for framework types.
+      '@typescript-eslint/no-explicit-any': 'off'
     }
   }
 );

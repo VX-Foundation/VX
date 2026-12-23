@@ -1,0 +1,178 @@
+{
+  "$schema": "https://vx.veellv.tech/schemas/pwa-stable-test-matrix/v1",
+  "schema": "vx.pwa-stable-test-matrix",
+  "version": 1,
+  "phase": 14,
+  "stableRequired": true,
+  "browsers": [
+    "chromium",
+    "firefox",
+    "webkit"
+  ],
+  "dimensions": {
+    "javascript": [
+      "on",
+      "off"
+    ],
+    "network": [
+      "online",
+      "offline",
+      "flaky"
+    ],
+    "installation": [
+      "fresh",
+      "existing",
+      "update-available"
+    ]
+  },
+  "scenarios": [
+    "install",
+    "update",
+    "offline",
+    "recovery",
+    "cache",
+    "navigation",
+    "assets",
+    "forms",
+    "auth",
+    "storage",
+    "multiple-tabs",
+    "service-worker-replacement",
+    "corrupted-cache",
+    "network-timeout",
+    "slow-network",
+    "reload-during-update",
+    "uninstall-reinstall"
+  ],
+  "realBrowserSuites": [
+    "tests/pwa/lifecycle.spec.ts",
+    "tests/pwa/offline-cache.spec.ts",
+    "tests/pwa/forms-auth.spec.ts",
+    "tests/pwa/environment-matrix.spec.ts"
+  ],
+  "environmentExpectations": [
+    {
+      "javascript": "on",
+      "network": "online",
+      "installation": "fresh",
+      "expected": "register-and-control"
+    },
+    {
+      "javascript": "on",
+      "network": "online",
+      "installation": "existing",
+      "expected": "reuse-existing-registration"
+    },
+    {
+      "javascript": "on",
+      "network": "online",
+      "installation": "update-available",
+      "expected": "discover-waiting-update"
+    },
+    {
+      "javascript": "on",
+      "network": "offline",
+      "installation": "fresh",
+      "expected": "cannot-bootstrap-without-prior-install"
+    },
+    {
+      "javascript": "on",
+      "network": "offline",
+      "installation": "existing",
+      "expected": "serve-managed-offline-state"
+    },
+    {
+      "javascript": "on",
+      "network": "offline",
+      "installation": "update-available",
+      "expected": "keep-current-worker-until-network-recovers"
+    },
+    {
+      "javascript": "on",
+      "network": "flaky",
+      "installation": "fresh",
+      "expected": "fail-closed-or-recover-without-corrupting-install"
+    },
+    {
+      "javascript": "on",
+      "network": "flaky",
+      "installation": "existing",
+      "expected": "fallback-to-verified-cache"
+    },
+    {
+      "javascript": "on",
+      "network": "flaky",
+      "installation": "update-available",
+      "expected": "retain-active-worker-on-update-failure"
+    },
+    {
+      "javascript": "off",
+      "network": "online",
+      "installation": "fresh",
+      "expected": "progressive-html-without-registration"
+    },
+    {
+      "javascript": "off",
+      "network": "online",
+      "installation": "existing",
+      "expected": "existing-worker-may-serve-navigation-without-page-js"
+    },
+    {
+      "javascript": "off",
+      "network": "online",
+      "installation": "update-available",
+      "expected": "no-app-driven-activation-without-page-js"
+    },
+    {
+      "javascript": "off",
+      "network": "offline",
+      "installation": "fresh",
+      "expected": "offline-unavailable-without-prior-worker"
+    },
+    {
+      "javascript": "off",
+      "network": "offline",
+      "installation": "existing",
+      "expected": "existing-worker-can-serve-cached-navigation"
+    },
+    {
+      "javascript": "off",
+      "network": "offline",
+      "installation": "update-available",
+      "expected": "current-worker-remains-authoritative"
+    },
+    {
+      "javascript": "off",
+      "network": "flaky",
+      "installation": "fresh",
+      "expected": "progressive-html-or-network-failure-no-hidden-retry"
+    },
+    {
+      "javascript": "off",
+      "network": "flaky",
+      "installation": "existing",
+      "expected": "existing-worker-fallback-without-page-js"
+    },
+    {
+      "javascript": "off",
+      "network": "flaky",
+      "installation": "update-available",
+      "expected": "no-double-activation-or-mutation"
+    }
+  ],
+  "nativeInstallSurface": {
+    "automation": "manual-device-evidence",
+    "reason": "Browser/OS install UI is not a portable Web API and must not be simulated as a universal capability.",
+    "stableEvidence": "release/evidence/pwa-native-installation.json"
+  },
+  "browserEvidence": {
+    "artifact": "artifacts/pwa/phase14-browser-evidence.json",
+    "schema": "vx.pwa-browser-evidence",
+    "version": 1,
+    "requiredScenarioCells": 51,
+    "requiredEnvironmentCells": 54,
+    "bindToSourceRevision": true,
+    "bindToWorkflowRun": true,
+    "digest": "sha256"
+  }
+}

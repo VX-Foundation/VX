@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,7 +13,7 @@ for (const criterion of readiness.criteria ?? []) {
   const relevant = channel === 'stable' || criterion.requiredForNext === true || channel === 'canary';
   if (!relevant) continue;
   if (channel !== 'stable' && criterion.requiredForNext !== true && criterion.id !== 'specification-frozen') continue;
-  if (!['complete', 'automated', 'external-automated'].includes(criterion.status)) {
+  if (!['complete', 'automated', 'external-automated', 'evidence-gated'].includes(criterion.status)) {
     issues.push(`${criterion.id}: status is '${criterion.status}'.`);
     continue;
   }
@@ -20,9 +21,11 @@ for (const criterion of readiness.criteria ?? []) {
     if (!existsSync(resolve(root, evidence))) issues.push(`${criterion.id}: missing evidence '${evidence}'.`);
   }
 }
+if (channel === 'next' || channel === 'stable') {
+  verifyAutomatedRepositoryGates(issues);
+}
 if (channel === 'stable') {
   verifyStableEvidence(issues);
-  verifyStabilization(issues);
 }
 if (issues.length > 0) {
   for (const issue of issues) console.error(`VX 1.0 blocker: ${issue}`);
@@ -30,24 +33,65 @@ if (issues.length > 0) {
 }
 console.log(`VX ${channel} readiness passed.`);
 
-function verifyStableEvidence(issues) {
-  for (const path of [
-    'release/evidence/external-audit.json',
-    'release/evidence/public-benchmarks.json',
-    'release/evidence/production-applications.json'
+function verifyAutomatedRepositoryGates(issues) {
+  for (const [name, relativePath, args] of [
+    ['package-manager policy', 'scripts/verify-package-manager-config.mjs', []],
+    ['toolchain catalog', 'scripts/verify-toolchain-catalog.mjs', []],
+    ['lockfile synchronization', 'scripts/verify-lockfile-sync.mjs', []],
+    ['official app portability', 'scripts/verify-app-portability.mjs', []],
+    ['version synchronization', 'scripts/release/verify-version-sync.mjs', []],
+    ['phase 22 stabilization', 'scripts/verify-phase22.mjs', []]
   ]) {
-    if (!existsSync(resolve(root, path))) {
-      issues.push(`stable evidence '${path}' is not present.`);
-      continue;
-    }
-    const evidence = readJson(path);
-    if (evidence.status !== 'complete') issues.push(`stable evidence '${path}' is not complete.`);
-    if (typeof evidence.integrity !== 'string' || !/^[a-f0-9]{64}$/u.test(evidence.integrity)) {
-      issues.push(`stable evidence '${path}' has no valid SHA-256 integrity.`);
-    }
+    const result = spawnSync(process.execPath, [resolve(root, relativePath), ...args], {
+      cwd: root,
+      encoding: 'utf8',
+      env: process.env
+    });
+    if (result.status === 0) continue;
+    const diagnostic = `${result.stderr ?? ''}
+${result.stdout ?? ''}`
+      .split(/\r?\n/u)
+      .map((line) => line.trim())
+      .find((line) => line.length > 0 && !line.startsWith('node:internal'));
+    issues.push(`${name} gate failed${diagnostic ? `: ${diagnostic}` : '.'}`);
   }
-  if (process.env['VX_STABLE_CI_VERIFIED'] !== 'true') {
-    issues.push('protected cross-platform, Node, browser, security, and adapter checks were not verified for this source revision.');
+}
+
+function verifyStableEvidence(issues) {
+  for (const [name, script] of [
+    ['PWA native installation device lab', 'scripts/release/evidence/verify-pwa-device-lab.mjs'],
+    ['independent external audit', 'scripts/release/evidence/verify-external-audit.mjs'],
+    ['reproducible public benchmarks', 'scripts/release/evidence/verify-public-benchmarks.mjs'],
+    ['official production applications', 'scripts/release/evidence/verify-production-applications.mjs'],
+    ['canary/next stabilization', 'scripts/release/evidence/verify-stabilization.mjs']
+  ]) {
+    const result = spawnSync(process.execPath, [resolve(root, script)], { cwd: root, encoding: 'utf8', env: process.env });
+    if (result.status === 0) continue;
+    const diagnosticLines = `${result.stderr ?? ''}\n${result.stdout ?? ''}`.split(/\r?\n/u).map((line) => line.trim());
+    const diagnostic = diagnosticLines.find((line) => /^Error:\s+VX_/u.test(line)) ?? diagnosticLines.find((line) => /^VX_/u.test(line));
+    issues.push(`${name} evidence failed${diagnostic ? `: ${diagnostic.replace(/^Error:\s+/u, '')}` : '.'}`);
+  }
+  const stableCi = spawnSync(process.execPath, [resolve(root, 'scripts/release/stable-ci-evidence.mjs'), '--verify'], { cwd: root, encoding: 'utf8', env: process.env });
+  if (stableCi.status !== 0) {
+    const diagnostic = `${stableCi.stderr ?? ''}\n${stableCi.stdout ?? ''}`.split(/\r?\n/u).map((line) => line.trim()).find((line) => line.includes('VX_STABLE_CI_EVIDENCE_'));
+    issues.push(`protected CI evidence failed${diagnostic ? `: ${diagnostic}` : '.'}`);
+  }
+  const pwaEvidencePath = resolve(root, 'artifacts/pwa/phase14-browser-evidence.json');
+  if (!existsSync(pwaEvidencePath)) {
+    issues.push('the authoritative PWA Chromium/Firefox/WebKit evidence artifact is missing.');
+  } else {
+    const pwaEvidence = readJson('artifacts/pwa/phase14-browser-evidence.json');
+    if (pwaEvidence.status !== 'passed') issues.push('the authoritative PWA browser evidence is not fully passing.');
+    if (process.env.GITHUB_SHA && pwaEvidence.sourceRevision !== process.env.GITHUB_SHA) issues.push('the authoritative PWA browser evidence belongs to a different source revision.');
+    if (!pwaEvidence.workflowRunId || pwaEvidence.workflowRunId === 'local-unbound') issues.push('the authoritative PWA browser evidence is not bound to a CI workflow run.');
+    if (process.env.GITHUB_RUN_ID && pwaEvidence.workflowRunId !== process.env.GITHUB_RUN_ID) issues.push('the authoritative PWA browser evidence belongs to another workflow run.');
+    if (process.env.GITHUB_RUN_ATTEMPT && pwaEvidence.workflowRunAttempt !== process.env.GITHUB_RUN_ATTEMPT) issues.push('the authoritative PWA browser evidence belongs to another workflow attempt.');
+    if (process.env.GITHUB_REPOSITORY && pwaEvidence.sourceRepository !== process.env.GITHUB_REPOSITORY) issues.push('the authoritative PWA browser evidence belongs to another repository.');
+  }
+  const optionalGate = spawnSync(process.execPath, [resolve(root, 'scripts/verify-official-optional-libraries-phase16.mjs'), '--stable-evidence'], { cwd: root, encoding: 'utf8', env: process.env });
+  if (optionalGate.status !== 0) {
+    const diagnostic = `${optionalGate.stderr ?? ''}\n${optionalGate.stdout ?? ''}`.split(/\r?\n/u).map((line) => line.trim()).find((line) => line.startsWith('VX_EXTERNAL_'));
+    issues.push(`authoritative optional-library release evidence failed${diagnostic ? `: ${diagnostic}` : '.'}`);
   }
 }
 

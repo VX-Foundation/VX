@@ -1,4 +1,5 @@
 import type { RequestRuntime } from '../request-runtime.js';
+import type { RuntimePathInvalidationScope } from '../invalidation.js';
 
 export interface ServerRequestContext {
   request: Request;
@@ -9,7 +10,7 @@ export interface ServerRequestContext {
   signal: AbortSignal;
 }
 
-interface AsyncRequestStorage<T> {
+export interface AsyncRequestStorage<T> {
   run<R>(value: T, operation: () => R): R;
   getStore(): T | undefined;
 }
@@ -30,21 +31,46 @@ export function optionalServerRequest(): ServerRequestContext | undefined {
   return storage.getStore();
 }
 
+export function invalidateServerTags(tags: readonly string[]): void {
+  currentServerRequest().runtime.invalidateTags(tags);
+}
+
+export function invalidateServerQuery(name: string): void {
+  currentServerRequest().runtime.invalidateQuery(name);
+}
+
+export function invalidateServerPath(path: string, scope: RuntimePathInvalidationScope = 'page'): void {
+  currentServerRequest().runtime.invalidatePath(path, scope);
+}
+
+export function revalidatePath(path: string, scope: RuntimePathInvalidationScope = 'page'): void {
+  invalidateServerPath(path, scope);
+}
+
+export function revalidateTag(tag: string | readonly string[]): void {
+  invalidateServerTags(typeof tag === 'string' ? [tag] : tag);
+}
+
 async function createRequestStorage(): Promise<AsyncRequestStorage<ServerRequestContext>> {
+  return await createAsyncContextStorage<ServerRequestContext>() ?? createGuardedFallbackStorage();
+}
+
+/** Real per-async-flow storage when the host has it; `undefined` on runtimes without async-context support. */
+export async function createAsyncContextStorage<T>(): Promise<AsyncRequestStorage<T> | undefined> {
   const native = (globalThis as typeof globalThis & {
-    AsyncLocalStorage?: new <T>() => AsyncRequestStorage<T>;
+    AsyncLocalStorage?: new <V>() => AsyncRequestStorage<V>;
   }).AsyncLocalStorage;
-  if (native) return new native<ServerRequestContext>();
+  if (native) return new native<T>();
   try {
     const specifier = `node:${'async_hooks'}`;
-    const module = await import(specifier) as {
-      AsyncLocalStorage?: new <T>() => AsyncRequestStorage<T>;
+    const module = await import(/* @vite-ignore */ specifier) as {
+      AsyncLocalStorage?: new <V>() => AsyncRequestStorage<V>;
     };
-    if (module.AsyncLocalStorage) return new module.AsyncLocalStorage<ServerRequestContext>();
+    if (module.AsyncLocalStorage) return new module.AsyncLocalStorage<T>();
   } catch {
-    // Fetch runtimes without Node compatibility use the guarded fallback below.
+    // Fetch runtimes without Node compatibility have no async-context storage.
   }
-  return createGuardedFallbackStorage();
+  return undefined;
 }
 
 function createGuardedFallbackStorage(): AsyncRequestStorage<ServerRequestContext> {

@@ -211,6 +211,7 @@ export interface ActionDeclaration extends DataDeclarationBase {
   parameters: ParameterNode[];
   returnType?: TypeExpressionNode;
   body: string;
+  streaming?: boolean;
 }
 
 export interface QueryArgumentNode extends BaseNode {
@@ -225,6 +226,19 @@ export interface QueryPolicyEntryNode extends BaseNode {
   kind: 'QueryPolicyEntry';
   name: string;
   expression: ExpressionNode;
+}
+
+export interface CachePolicyEntryNode extends BaseNode {
+  kind: 'CachePolicyEntry';
+  name: string;
+  expression: ExpressionNode;
+}
+
+/** Component-owned render fragment cache declaration: `cache fragment { ... }`. */
+export interface CacheDeclaration extends DataDeclarationBase {
+  kind: 'CacheDeclaration';
+  target: 'fragment';
+  entries: CachePolicyEntryNode[];
 }
 
 export interface QueryDeclaration extends DataDeclarationBase {
@@ -250,7 +264,7 @@ export interface StoreDeclaration extends DataDeclarationBase {
   lifetime: StoreLifetime;
 }
 
-export type LifecycleDirectiveName = 'mount' | 'unmount' | 'update';
+export type LifecycleDirectiveName = 'mount' | 'unmount' | 'update' | 'auth';
 
 export interface LifecycleDirective extends DataDeclarationBase {
   kind: 'LifecycleDirective';
@@ -265,6 +279,7 @@ export type ScriptStatement =
   | StateDeclaration
   | DeriveDeclaration
   | QueryDeclaration
+  | CacheDeclaration
   | ActionDeclaration
   | EffectDeclaration
   | StoreDeclaration

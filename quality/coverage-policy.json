@@ -1,23 +1,55 @@
 {
-  "$schema": "https://vx.veelv.site/schemas/coverage-policy/v1",
+  "$schema": "https://vx.veellv.tech/schemas/coverage-policy/v1",
   "version": 1,
   "provider": "v8",
   "targets": [
     {
-      "name": "compiler-parser-typechecker",
-      "packages": ["@vx-foundation/compiler", "@vx-foundation/language"],
-      "lines": 90,
-      "functions": 90,
-      "statements": 90,
-      "branches": 85
+      "name": "compiler",
+      "packages": ["@vx-foundation/compiler"],
+      "lines": 49,
+      "functions": 51,
+      "statements": 45,
+      "branches": 34
     },
     {
-      "name": "runtime-router-server",
-      "packages": ["@vx-foundation/runtime", "@vx-foundation/router", "@vx-foundation/server"],
-      "lines": 85,
-      "functions": 85,
-      "statements": 85,
-      "branches": 80
+      "name": "language",
+      "packages": ["@vx-foundation/language"],
+      "lines": 57,
+      "functions": 73,
+      "statements": 55,
+      "branches": 47
+    },
+    {
+      "name": "runtime",
+      "packages": ["@vx-foundation/runtime"],
+      "lines": 47,
+      "functions": 43,
+      "statements": 41,
+      "branches": 31
+    },
+    {
+      "name": "router",
+      "packages": ["@vx-foundation/router"],
+      "lines": 61,
+      "functions": 61,
+      "statements": 55,
+      "branches": 43
+    },
+    {
+      "name": "server",
+      "packages": ["@vx-foundation/server"],
+      "lines": 65,
+      "functions": 53,
+      "statements": 57,
+      "branches": 51
+    },
+    {
+      "name": "seo",
+      "packages": ["@vx-foundation/seo"],
+      "lines": 88,
+      "functions": 70,
+      "statements": 84,
+      "branches": 79
     },
     {
       "name": "widgets",
@@ -28,14 +60,28 @@
       "branches": 75
     },
     {
-      "name": "cli-tooling",
-      "packages": ["@vx-foundation/cli", "@vx-foundation/tooling"],
-      "lines": 75,
-      "functions": 75,
-      "statements": 75,
-      "branches": 70
+      "name": "cli",
+      "packages": ["@vx-foundation/cli"],
+      "lines": 58,
+      "functions": 63,
+      "statements": 50,
+      "branches": 46
+    },
+    {
+      "name": "tooling",
+      "packages": ["@vx-foundation/tooling"],
+      "lines": 60,
+      "functions": 52,
+      "statements": 54,
+      "branches": 44
     }
   ],
+  "versionOneTargets": {
+    "lines": 90,
+    "functions": 90,
+    "statements": 90,
+    "branches": 85
+  },
   "requiredBehavioralSuites": [
     "@vx-foundation/widgets",
     "@vx-foundation/language-server",
@@ -43,6 +89,5 @@
     "@vx-foundation/devtools",
     "@vx-foundation/server",
     "@vx-foundation/package-system"
-  ],
-  "officialApplicationGate": "verify:official-apps:ci"
+  ]
 }

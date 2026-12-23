@@ -1,266 +1,172 @@
 #script
   state count: Int = 0
 
+  query status from"/api/status" {
+    policy {
+      stale: 30s
+    }
+  }
+
   action increment() {
-    count++
+    count = count + 1
   }
 #end script
 
+#meta
+  title: "Home — VX Fullstack"
+  description: "VX full-stack application with SSR and modular server controllers."
+#end meta
+
 #view
-  View @page {
-    View @hero {
-      View @heroContent {
-        View @badge {
-          Text("Server-rendered · Edge-ready") @badgeText
-        }
-        Text("Build fast.\nShip with confidence.") @heroHeading
-        Text("VX is a compiler-first full-stack framework with fine-grained reactivity, deterministic SSR, and portable deployment adapters.") @heroBody
-        View @heroActions {
-          Button("Get started") @btnPrimary {
-            click => increment()
-          }
-          Link("Read the docs") @btnOutline {
-            href: "https://vx.veelv.site/docs"
-          }
-        }
-      }
-      View @heroVisual {
-        Image @heroLogo {
-          src: "/vx.svg"
-          alt: "VX"
-        }
-      }
+  View @heroCard {
+    Image @heroLogo {
+      src: "/vx.svg"
+      alt: "VX Logo"
     }
 
-    View @statsRow {
-      View @stat {
-        Text("{{ count }}") @statValue
-        Text("interactions") @statLabel
+    Title("Full-Stack VX Application") @title
+    Text("Server-rendered .vx application connected directly to modular TypeScript controllers and DI services.") @subtitle
+
+    View @interactiveCard {
+      View @badge {
+        Text("Backend Status: {{ status.data?.status ?? 'connecting' }}") @badgeText
       }
-      View @stat {
-        Text("0ms") @statValue
-        Text("hydration overhead") @statLabel
+      Button("Count is {{ count }}") @counterButton {
+        click => increment()
       }
-      View @stat {
-        Text("25") @statValue
-        Text("packages") @statLabel
-      }
+      Text("Service {{ status.data?.service ?? 'vx-fullstack-api' }} queried via in-process SSR & client hydration.") @hint
     }
 
-    View @features {
-      Text("Why VX?") @featuresHeading
-      View @featureGrid {
-        View @featureCard {
-          Text("Compiler-owned") @featureTitle
-          Text("Diagnostics, source maps, and typed data flows are resolved at compile time, not runtime.") @featureBody
+    View @navCards {
+      View @navCard {
+        Link("Status API (/api/status)") @cardLink {
+          href: "/api/status"
         }
-        View @featureCard {
-          Text("Fine-grained DOM") @featureTitle
-          Text("Direct DOM updates without a Virtual DOM. Surgical patches, zero diffing overhead.") @featureBody
+        Text("Modular controller & DI service in src/server/modules/status.") @cardDesc
+      }
+      View @navCard {
+        Link("OpenAPI Explorer (/api/docs)") @cardLink {
+          href: "/api/docs"
         }
-        View @featureCard {
-          Text("Streaming SSR") @featureTitle
-          Text("Deterministic streaming, hydration recovery, islands, and resumable boundaries built-in.") @featureBody
-        }
-        View @featureCard {
-          Text("Secure by default") @featureTitle
-          Text("Server boundaries, typed endpoints, security headers, and CSRF protection out of the box.") @featureBody
-        }
-        View @featureCard {
-          Text("Portable adapters") @featureTitle
-          Text("Node, Bun, Deno, Cloudflare, Vercel, Netlify, AWS Lambda, and static targets.") @featureBody
-        }
-        View @featureCard {
-          Text("Visual system") @featureTitle
-          Text("CSS-free styling with a typed visual vocabulary, design tokens, and scoped roles.") @featureBody
-        }
+        Text("Auto-generated OpenAPI 3.1 contract from unified VX schemas.") @cardDesc
       }
     }
   }
 
-  @page {
+  @heroCard {
     flow: vertical
-    gap: 3xl
-  }
-
-  @hero {
-    flow: horizontal
-    items: center
-    gap: 2xl
-    insetY: 2xl
-  }
-
-  @heroContent {
-    flow: vertical
-    gap: lg
-    flexGrow: 1
-  }
-
-  @badge {
-    flow: horizontal
-    items: center
-    width: fit
-    surface: infoSoft
-    corner: pill
-    inset: badge
-  }
-
-  @badgeText {
-    typography: label.sm
-    tone: info
-  }
-
-  @heroHeading {
-    typography: display.lg
-    tone: strong
-    letterSpacing: -0.03em
-    lineHeight: 1.1
-    whiteSpace: pre-line
-  }
-
-  @heroBody {
-    typography: body.lg
-    tone: muted
-    maxWidth: 480
-    lineHeight: 1.6
-  }
-
-  @heroActions {
-    flow: horizontal
-    gap: sm
-    items: center
-  }
-
-  @btnPrimary {
-    surface: primary
-    tone: onPrimary
-    corner: md
-    inset: control.lg
-    typography: label.lg
-    border: none
-    cursor: pointer
-    transition: fast
-    elevation: sm
-
-    when hover {
-      surface: primaryHover
-      transform: lift
-      elevation: md
-    }
-
-    when pressed {
-      transform: press
-    }
-  }
-
-  @btnOutline {
-    surface: base
-    tone: body
-    corner: md
-    inset: control.lg
-    typography: label.lg
+    align: items.center
+    justify: content.center
+    gap: xl
+    inset: 2xl
+    surface: raised
     border: subtle
-    cursor: pointer
-    transition: fast
-    decoration: none
-
-    when hover {
-      surface: highlighted
-      tone: strong
-    }
-  }
-
-  @heroVisual {
-    flow: vertical
-    items: center
-    content: center
-    width: 280
-    height: 280
-    surface: highlighted
-    corner: xl
-    border: subtle
-    flexShrink: 0
+    corner: 2xl
+    elevation: md
+    maxWidth: 38rem
+    width: fill
+    textAlign: center
   }
 
   @heroLogo {
-    width: 160
-    height: 160
+    width: 6.5rem
+    height: 6.5rem
   }
 
-  @statsRow {
-    flow: horizontal
-    gap: md
-    columns: 3
-  }
-
-  @stat {
-    flow: vertical
-    items: center
-    gap: xs
-    surface: raised
-    corner: lg
-    border: subtle
-    inset: lg
-    elevation: xs
-  }
-
-  @statValue {
+  @title {
     typography: display.md
-    tone: primary
-    letterSpacing: -0.02em
+    color: cloud-900
+    weight: 800
   }
 
-  @statLabel {
-    typography: label.sm
-    tone: muted
-    textTransform: uppercase
-    letterSpacing: 0.06em
+  @subtitle {
+    typography: body.md
+    color: cloud-600
+    maxWidth: prose
+    lineHeight: 1.6
   }
 
-  @features {
+  @interactiveCard {
     flow: vertical
-    gap: xl
-  }
-
-  @featuresHeading {
-    typography: heading.xl
-    tone: strong
-    letterSpacing: -0.02em
-  }
-
-  @featureGrid {
-    columns: 3
+    align: items.center
     gap: md
+    inset: xl
+    surface: sapphire-50
+    border: sapphire-200
+    corner: xl
+    width: fill
   }
 
-  @featureCard {
-    flow: vertical
-    gap: sm
-    surface: raised
-    corner: xl
-    border: subtle
-    inset: lg
-    elevation: xs
-    transition: fast
+  @badge {
+    insetX: md
+    insetY: xs
+    surface: sapphire-100
+    border: sapphire-300
+    corner: pill
+  }
 
+  @badgeText {
+    typography: label.xs
+    color: sapphire-800
+    weight: 700
+  }
+
+  @counterButton {
+    surface: sapphire-600
+    color: cloud-50
+    typography: label.md
+    weight: 700
+    corner: lg
+    insetX: 2xl
+    insetY: md
+    elevation: sm
     when hover {
+      surface: sapphire-700
       elevation: md
-      transform: lift
     }
   }
 
-  @featureIcon {
-    size: 2xl
+  @hint {
+    typography: body.xs
+    color: sapphire-800
   }
 
-  @featureTitle {
-    typography: heading.sm
-    tone: strong
+  @navCards {
+    flow: grid
+    columns: 2
+    gap: md
+    width: fill
   }
 
-  @featureBody {
-    typography: body.sm
-    tone: muted
-    lineHeight: 1.6
+  @navCard {
+    flow: vertical
+    gap: xs
+    inset: lg
+    surface: base
+    border: subtle
+    corner: xl
+    textAlign: left
+    when hover {
+      surface: sapphire-50
+      border: sapphire-300
+      elevation: sm
+    }
+  }
+
+  @cardLink {
+    typography: label.sm
+    color: sapphire-700
+    weight: 700
+    decoration: none
+    when hover {
+      color: sapphire-900
+      decoration: underline
+    }
+  }
+
+  @cardDesc {
+    typography: body.xs
+    color: cloud-500
+    lineHeight: 1.4
   }
 #end view

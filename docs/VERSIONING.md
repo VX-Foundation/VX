@@ -8,13 +8,17 @@ The unpublished internal baseline was `0.1.0`, and the first VX Foundation publi
 
 ## Current unstable line
 
-The current synchronized framework version is `0.2.0` on the `next` release channel. All public `@vx-foundation/*` packages use the same version:
+The current synchronized framework version is `0.3.0` on the `next` release channel. All public `@vx-foundation/*` packages use the same version:
 
-- `0.2.0-canary.<revision>.<sequence>` under `canary`;
-- `0.2.0-next.<sequence>` under `next`;
+- `0.3.0-canary.<revision>.<sequence>` under `canary`;
+- `0.3.0-next.<sequence>` under `next`;
 - `1.0.0` under `latest` only after the stable gate passes.
 
-The active compatibility line is VX 0.2. Private repository applications follow the same framework version so integration drift is detected before publication. Template projects keep their own initial project version, while their VX dependencies are replaced with `^0.2.0` when generated.
+The active compatibility line is VX 0.3. Private repository applications follow the same framework version so integration drift is detected before publication. Template projects keep their own initial project version, while their VX dependencies are replaced with `^0.3.0` when generated.
+
+## Freeze baseline
+
+`pnpm version:sync` synchronizes version surfaces but never rewrites `release/spec-freeze.json` or `release/api-freeze.json`. Freeze manifests are trust baselines, not generated side effects of versioning. After reviewing an intentional specification or public API baseline change, run `pnpm freeze:update` explicitly and commit the reviewed baseline change with its rationale.
 
 ## Compatibility
 

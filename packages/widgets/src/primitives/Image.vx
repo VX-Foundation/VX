@@ -2,13 +2,18 @@
   prop src: String
   prop alt: Optional<String> = ""
   prop decorative: Optional<Bool> = false
-  prop objectFit: Optional<String> = "cover"
-  prop objectPosition: Optional<String> = "center"
-  prop width: Optional<String>
-  prop height: Optional<String>
+  prop intrinsicWidth: Optional<Int>
+  prop intrinsicHeight: Optional<Int>
+  prop optimize: Optional<Bool> = false
+  prop quality: Optional<Int> = 75
+  prop responsive: Optional<Bool> = false
+  prop sizes: Optional<String>
+  prop placeholder: Optional<String> = "none"
   prop loading: Optional<String> = "lazy"
+  prop decoding: Optional<String> = "async"
+  prop priority: Optional<String> = "auto"
   prop crossOrigin: Optional<String>
-  prop cornerRadius: Optional<String>
+  prop referrerPolicy: Optional<String>
   prop fallbackSrc: Optional<String>
 
   prop load: Optional<Event<Void>>

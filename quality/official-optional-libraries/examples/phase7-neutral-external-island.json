@@ -1,0 +1,10 @@
+{
+  "externalComponent": {
+    "id": "vx:external:example",
+    "framework": "@example/adapter",
+    "source": "./Card.ext",
+    "resolvedPath": "/project/src/Card.ext",
+    "exportName": "default"
+  },
+  "note": "The framework field is an opaque adapter identity. VX interop does not interpret it or infer it from the source extension."
+}

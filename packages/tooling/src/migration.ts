@@ -27,6 +27,8 @@ const LEGACY_SCRIPT_STARTS = new Set<LegacyScriptRegion['marker']>(['#data', '#s
  * cases are reported for manual conversion instead of being guessed.
  */
 export function migrateVXSource(source: string): MigrationResult {
+  // Keep the file's own line endings: rewriting them would report every Windows file as changed.
+  const lineEnding = /\r\n/.test(source) ? '\r\n' : /\r/.test(source) ? '\r' : '\n';
   const lines = source.replace(/\r\n?/g, '\n').split('\n');
   const changes: MigrationChange[] = [];
   const manual: MigrationChange[] = [];
@@ -88,7 +90,7 @@ export function migrateVXSource(source: string): MigrationResult {
     output.push(line);
   }
 
-  const code = output.join('\n');
+  const code = output.join(lineEnding);
   return { code, changed: code !== source, changes, manual: dedupeManual(manual) };
 }
 

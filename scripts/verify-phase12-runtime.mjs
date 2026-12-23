@@ -110,6 +110,7 @@ import { tmpdir } from 'node:os';
 
 const generatedRoot = await mkdtemp(join(tmpdir(), 'vx-phase12-runtime-'));
 try {
+  await writeFile(join(generatedRoot, 'package.json'), JSON.stringify({ name: 'phase12-runtime-fixture', version: '0.0.0', type: 'module' }), 'utf8');
   const sourcePath = join(generatedRoot, 'FormPage.vx');
   await writeFile(sourcePath, `#script
   schema Person {

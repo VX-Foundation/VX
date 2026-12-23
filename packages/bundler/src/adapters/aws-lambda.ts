@@ -43,7 +43,8 @@ const clientRoot = resolve(fileURLToPath(new URL('./client/', import.meta.url)))
 export async function handler(event, lambdaContext) {
   const rawPath = event.rawPath ?? event.path ?? '/';
   const rawQuery = event.rawQueryString ? \`?\${event.rawQueryString}\` : '';
-  const protocol = event.headers?.['x-forwarded-proto'] ?? 'https';
+  const forwardedProtocol = String(event.headers?.['x-forwarded-proto'] ?? 'https').split(',')[0].trim().toLowerCase();
+  const protocol = forwardedProtocol === 'http' ? 'http' : 'https';
   const host = event.headers?.host ?? 'lambda.vx.local';
   const method = event.requestContext?.http?.method ?? event.httpMethod ?? 'GET';
   if (method === 'GET' || method === 'HEAD') {
@@ -51,6 +52,8 @@ export async function handler(event, lambdaContext) {
     if (asset) return asset;
   }
   const headers = new Headers(event.headers ?? {});
+  // HTTP API payload format 2.0 moves request cookies out of the headers into event.cookies.
+  if (Array.isArray(event.cookies) && event.cookies.length > 0 && !headers.has('cookie')) headers.set('cookie', event.cookies.join('; '));
   const body = event.body ? (event.isBase64Encoded ? Buffer.from(event.body, 'base64') : event.body) : undefined;
   const init = { method, headers };
   if (body !== undefined && method !== 'GET' && method !== 'HEAD') init.body = body;
@@ -58,11 +61,14 @@ export async function handler(event, lambdaContext) {
   const response = await application.handle(request);
   const responseBody = new Uint8Array(await response.arrayBuffer());
   if (lambdaContext) lambdaContext.callbackWaitsForEmptyEventLoop = false;
-  return { statusCode: response.status, headers: Object.fromEntries(response.headers), body: Buffer.from(responseBody).toString('base64'), isBase64Encoded: true };
+  const cookies = typeof response.headers.getSetCookie === 'function' ? response.headers.getSetCookie() : [];
+  const outHeaders = Object.fromEntries([...response.headers.entries()].filter(([name]) => name.toLowerCase() !== 'set-cookie'));
+  return { statusCode: response.status, headers: outHeaders, ...(cookies.length > 0 ? { cookies } : {}), body: Buffer.from(responseBody).toString('base64'), isBase64Encoded: true };
 }
 async function staticAsset(pathname, method) {
   let decoded;
   try { decoded = decodeURIComponent(pathname); } catch { return { statusCode: 400, body: '', isBase64Encoded: false }; }
+  if (decoded.split('/').some((seg) => seg.startsWith('.') && seg !== '.' && seg !== '..')) return undefined;
   const relative = decoded.replace(/^\\/+/, '');
   const target = resolve(clientRoot, relative || 'index.html');
   if (target !== clientRoot && !target.startsWith(clientRoot + sep)) return { statusCode: 400, body: '', isBase64Encoded: false };

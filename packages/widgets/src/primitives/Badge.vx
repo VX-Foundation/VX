@@ -1,11 +1,16 @@
 #script
   prop label: String = ""
   prop variant: String = "default"
-  prop class: String = ""
+
+  part root: container
+  forward attributes
+  forward class
 #end script
 
 #view
-  View @badgeWrapper {
+  View @forward @part(name: root) @badgeWrapper {
+    dataVariant: variant
+
     Text(label) @badgeLabel
   }
 

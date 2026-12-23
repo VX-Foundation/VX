@@ -31,7 +31,7 @@ assert.deepEqual(officialAdapters().map((adapter) => adapter.name).sort(), [
 ]);
 
 const runtime = createRequestRuntime({ requestId: 'phase17-contract', applicationId: 'vx' });
-const context = createServerRenderContext({ runtime, routeId: 'home', requestURL: new URL('https://vx.veelv.site/'), hydration: 'full' });
+const context = createServerRenderContext({ runtime, routeId: 'home', requestURL: new URL('https://vx.veellv.tech/'), hydration: 'full' });
 const result = renderDocument({
   context,
   html: '<main>VX</main>',

@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "phase": "P6",
+  "library": "@vx-foundation/svelte",
+  "packageVersion": "0.2.0",
+  "adapterAbiVersion": 1,
+  "metadataKind": "external-framework",
+  "ownedExtensions": [".svelte"],
+  "installation": "npm install @vx-foundation/svelte",
+  "ownership": {
+    "adapter": "packages/svelte/src/adapter.ts",
+    "browserRuntime": "packages/svelte/src/client.ts",
+    "runtimeBridge": "packages/svelte/src/testing.ts",
+    "serverRuntime": "packages/svelte/src/server.ts",
+    "nativeViteToolchain": "packages/svelte/src/vite.ts",
+    "compilerAdapter": "packages/svelte/src/compiler.ts",
+    "hmrAdapter": "packages/svelte/src/hmr.ts",
+    "ssrAdapter": "packages/svelte/src/ssr-runtime.ts"
+  },
+  "dependencyOwnership": ["svelte", "@sveltejs/vite-plugin-svelte", "typescript"],
+  "retiredLegacySurface": [
+    "packages/interop/src/svelte.ts",
+    "@vx-foundation/interop/svelte",
+    "@vx-foundation/runtime/client#createSvelteIsland"
+  ],
+  "deferredLegacySelectors": [
+    "packages/compiler/src/components/resolver.ts",
+    "packages/compiler/src/project.ts",
+    "packages/bundler/src/interop.ts",
+    "packages/bundler/src/plugin.ts",
+    "packages/types/src/component-ir.ts",
+    "packages/interop/src/framework.ts"
+  ],
+  "rules": {
+    "oneManualIntegrationInstall": true,
+    "applicationMustNotManuallyOwnSvelteRuntime": true,
+    "applicationMustNotManuallyOwnSvelteVitePlugin": true,
+    "svelteRuntimeBridgeLivesOutsideFoundation": true,
+    "svelteViteToolchainLivesOutsideFoundation": true,
+    "svelteServerHelperLivesOutsideFoundation": true,
+    "adapterMetadataIsExplicit": true,
+    "sourceExtensionStillUsesLegacySelectorUntilP8": true,
+    "bundlerUsageSwitchStillExistsUntilP9": true,
+    "closedFrameworkUnionStillExistsUntilP7": true,
+    "routerOwnershipRemainsVX": true,
+    "formsOwnershipRemainsVX": true,
+    "renderFabricOwnershipRemainsVX": true,
+    "globalLifecycleOwnershipRemainsVX": true,
+    "adapterOwnsCompilation": true,
+    "adapterOwnsTransformation": true,
+    "adapterOwnsSsrHook": true,
+    "adapterOwnsHydrationHook": true,
+    "adapterOwnsHmrHook": true,
+    "adapterOwnsSourceMaps": true,
+    "adapterOwnsDiagnostics": true,
+    "svelteCompilerLivesInsideOptionalLibrary": true
+  },
+  "diagnostics": [
+    "VX_EXTERNAL_FRAMEWORK_NOT_ENABLED",
+    "VX_SVELTE_SOURCE_EXTENSION_UNSUPPORTED",
+    "VX_EXTERNAL_TOOLCHAIN_INVALID",
+    "VX_SVELTE_SSR_MODULE_INVALID",
+    "VX_SVELTE_SSR_EXPORT_INVALID",
+    "VX_SVELTE_SSR_EXPORT_MISSING",
+    "VX_SVELTE_COMPILE_ERROR",
+    "VX_SVELTE_*"
+  ],
+  "capabilities": ["compile", "transform", "ssr", "hydration", "hmr", "source-map", "diagnostics"]
+}

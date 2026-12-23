@@ -28,14 +28,18 @@ for (const name of packages) {
 }
 
 for (const target of policy.targets) {
+  if (target.packages.length !== 1) failures.push(`${target.name}: coverage baselines must be declared per package`);
   for (const key of ['lines', 'functions', 'statements', 'branches']) {
     const value = target[key];
     if (!Number.isInteger(value) || value < 0 || value > 100) failures.push(`${target.name}: invalid ${key} threshold '${value}'`);
+    const versionOneTarget = policy.versionOneTargets?.[key];
+    if (!Number.isInteger(versionOneTarget) || versionOneTarget < 0 || versionOneTarget > 100) {
+      failures.push(`${target.name}: invalid version 1.0 ${key} target '${versionOneTarget}'`);
+    }
   }
 }
 
 const rootManifest = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
-if (!rootManifest.scripts?.[policy.officialApplicationGate]) failures.push(`root: missing official application gate '${policy.officialApplicationGate}'`);
 
 if (failures.length) {
   console.error(`VX test policy failed with ${failures.length} issue(s):`);

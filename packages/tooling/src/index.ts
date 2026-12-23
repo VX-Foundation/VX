@@ -9,3 +9,4 @@ export * from './migration.js';
 export * from './semantic.js';
 export * from './hierarchy.js';
 export * from './workspace.js';
+export * from './virtual-typescript.js';

@@ -60,7 +60,7 @@ export function compareHMRSignatures(previous: HMRSignature, next: HMRSignature)
   compareField('forwarding contract', previous.forwarding ?? [], next.forwarding ?? [], reasons);
   compareField('output contract', previous.outputs, next.outputs, reasons);
   compareField('content contract', previous.content, next.content, reasons);
-  compareField('visual-part contract', previous.parts, next.parts, reasons);
+  compareField('part contract', previous.parts ?? [], next.parts ?? [], reasons);
   compareField('public export contract', previous.exports, next.exports, reasons);
   compareField('local state contract', previous.state, next.state, reasons);
   compareField('model contract', previous.models ?? [], next.models ?? [], reasons);

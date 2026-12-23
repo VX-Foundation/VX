@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "phase": "P11",
+  "contract": "OfficialOptionalLibraryCreateVXSelection",
+  "defaultMode": "pure-vx",
+  "choiceFlag": "--external-framework",
+  "choices": [
+    { "id": "pure-vx", "integrationPackage": null },
+    { "id": "react", "integrationPackage": "@vx-foundation/react" },
+    { "id": "vue", "integrationPackage": "@vx-foundation/vue" },
+    { "id": "svelte", "integrationPackage": "@vx-foundation/svelte" }
+  ],
+  "rules": {
+    "pureVXIsDefault": true,
+    "sourceTemplatesRemainPureVX": true,
+    "selectionAddsOnlyOneOfficialIntegration": true,
+    "technicalDependenciesRemainEncapsulated": true,
+    "nonInteractiveDefaultIsPureVX": true,
+    "createAndInitShareSelectionContract": true,
+    "createVXRemainsThinForwarder": true,
+    "noMixedExternalFrameworkTemplates": true,
+    "phase12DiagnosticsNotImplemented": true
+  },
+  "diagnostics": [
+    "VX_EXTERNAL_FRAMEWORK_SELECTION_INVALID",
+    "VX_EXTERNAL_FRAMEWORK_CONFLICT",
+    "VX_EXTERNAL_DEPENDENCY_LEAK",
+    "VX_CREATE_VX_PHASE11_RELEASE_CONTRACT_MISSING",
+    "VX_CREATE_VX_PHASE11_TEST_FAILURE"
+  ]
+}

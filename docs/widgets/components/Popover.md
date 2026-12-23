@@ -2,14 +2,19 @@
 
 Popover is a overlay widget lowered to `<div>` in client and SSR output.
 
-## Canonical contract
+## Canonical public contract
 
 ```vx
 #script
   prop open: Bool = false
+  prop placement: String = "bottom-start"
+  prop dismissOnEscape: Bool = true
+  prop ariaLabel: Optional<String>
   prop class: String = ""
   output onClose: Void
+  output onOpen: Void
   content default: optional
+  content trigger: optional
 #end script
 ```
 
@@ -28,6 +33,9 @@ Popover is a overlay widget lowered to `<div>` in client and SSR output.
 | Name | Type | Default | Required |
 |---|---|---|---|
 | `open` | `Bool` | `false` | no |
+| `placement` | `String` | `"bottom-start"` | no |
+| `dismissOnEscape` | `Bool` | `true` | no |
+| `ariaLabel` | `Optional<String>` | — | no |
 | `class` | `String` | `""` | no |
 
 ## Events and outputs
@@ -35,12 +43,14 @@ Popover is a overlay widget lowered to `<div>` in client and SSR output.
 | Name | Payload |
 |---|---|
 | `onClose` | `Void` |
+| `onOpen` | `Void` |
 
 ## Content regions
 
 | Name | Cardinality | Required |
 |---|---|---|
 | `default` | `optional` | no |
+| `trigger` | `optional` | no |
 
 ## Usage shape
 
@@ -51,6 +61,12 @@ Popover is a overlay widget lowered to `<div>` in client and SSR output.
   }
 #end view
 ```
+
+## Current framework boundary
+
+- Direct canonical lowering uses the generated native-element contract; internal prototype `#view` code in a primitive source is not automatically mounted as a component implementation.
+- Registry types/defaults/required flags are public contract metadata; current native-widget analysis strongly validates names/scope but not every type/required rule with custom-component structural assignability.
+- Event names are public contracts, but only the runtime-normalized/native event paths actually fire automatically; higher-level semantic outputs require an implementation that dispatches them.
 
 ## Production guidance
 

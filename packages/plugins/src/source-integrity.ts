@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
-import { dirname, extname, relative, resolve, sep } from 'node:path';
+import { dirname, extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { PluginManifest } from '@vx-foundation/types';
 
+const internalRoot = safeRealpath(resolve(dirname(fileURLToPath(import.meta.url)), '..'));
 const MAX_FILES = 20_000;
 const MAX_TOTAL_BYTES = 256 * 1024 * 1024;
 const MAX_FILE_BYTES = 16 * 1024 * 1024;
@@ -13,34 +14,66 @@ const IGNORED_FILES = new Set(['vx.plugin.json']);
 export interface PluginSourceSnapshot {
   integrity: string;
   packageRoot: string;
+  packageName?: string;
+  packageVersion?: string;
+  local: boolean;
   allowedRoots: readonly string[];
   allowedFiles: readonly string[];
   manifest?: PluginManifest;
+  moduleDigests: Readonly<Record<string, string>>;
 }
 
 export function snapshotPluginSource(moduleUrl: string, projectRootInput: string): PluginSourceSnapshot {
   const projectRoot = realpathSync(resolve(projectRootInput));
   const entry = realpathSync(fileURLToPath(moduleUrl));
   const packageRoot = findPackageRoot(entry, projectRoot);
-  const files = packageRoot === projectRoot ? collectModuleGraph(entry, packageRoot) : collectPackageFiles(packageRoot);
+  const localPlugin = within(entry, projectRoot) && !entry.includes(`${sep}node_modules${sep}`);
+  const files = localPlugin ? collectModuleGraph(entry, projectRoot) : collectPackageFiles(packageRoot);
+  const hashRoot = localPlugin ? projectRoot : packageRoot;
   const hash = createHash('sha512');
   for (const path of files.sort()) {
-    const relativePath = relative(packageRoot, path).replaceAll('\\', '/');
+    const relativePath = relative(hashRoot, path).replaceAll('\\', '/');
     const content = readFileSync(path);
     hash.update(relativePath); hash.update('\0'); hash.update(content); hash.update('\0');
   }
   const dependencyRoots = resolveDependencyRoots(packageRoot, projectRoot);
-  const localPlugin = packageRoot === projectRoot;
+  const packageMetadata = readJson(resolve(packageRoot, 'package.json'));
+  const packageName = typeof packageMetadata['name'] === 'string' ? packageMetadata['name'] : undefined;
+  const packageVersion = typeof packageMetadata['version'] === 'string' ? packageMetadata['version'] : undefined;
   const manifest = readDetachedManifest(packageRoot);
+  const moduleDigests = snapshotImportableModuleDigests(files, localPlugin ? dependencyRoots : [packageRoot, ...dependencyRoots]);
   return Object.freeze({
     integrity: `sha512-${hash.digest('base64')}`,
     packageRoot,
+    ...(packageName ? { packageName } : {}),
+    ...(packageVersion ? { packageVersion } : {}),
+    local: localPlugin,
     allowedRoots: Object.freeze(localPlugin ? dependencyRoots : [packageRoot, ...dependencyRoots]),
     allowedFiles: Object.freeze(localPlugin ? files.map((path) => realpathSync(path)).sort() : []),
+    moduleDigests: Object.freeze(moduleDigests),
     ...(manifest ? { manifest } : {})
   });
 }
 
+
+function snapshotImportableModuleDigests(seedFiles: readonly string[], roots: readonly string[]): Record<string, string> {
+  const files = new Set(seedFiles.map((path) => realpathSync(path)));
+  let totalBytes = 0;
+  for (const root of roots) {
+    for (const path of collectPackageFiles(root)) {
+      files.add(path);
+      if (files.size > 50_000) throw new Error('Plugin import graph exceeds 50000 integrity-pinned files.');
+    }
+  }
+  const output: Record<string, string> = {};
+  for (const path of [...files].sort()) {
+    const stat = statSync(path);
+    totalBytes += stat.size;
+    if (totalBytes > 512 * 1024 * 1024) throw new Error('Plugin import graph exceeds 512 MiB of integrity-pinned source.');
+    output[path] = createHash('sha256').update(readFileSync(path)).digest('hex');
+  }
+  return output;
+}
 
 function readDetachedManifest(packageRoot: string): PluginManifest | undefined {
   const path = resolve(packageRoot, 'vx.plugin.json');
@@ -85,6 +118,10 @@ function collectModuleGraph(entry: string, root: string): string[] {
     if (files.size > 4096) throw new Error('Local plugin module graph exceeds 4096 files.');
     const source = readFileSync(real, 'utf8');
     for (const specifier of literalImports(source)) {
+      if (specifier.startsWith('file:') || isAbsolute(specifier)) {
+        const target = safeRealpath(specifier.startsWith('file:') ? fileURLToPath(specifier) : specifier);
+        if (within(target, internalRoot)) throw new Error(`VX plugin sandbox blocked import of internal VX module '${target}'.`);
+      }
       if (!specifier.startsWith('.')) continue;
       const resolved = resolveRelativeModule(dirname(real), specifier);
       if (resolved) visit(resolved);
@@ -142,9 +179,9 @@ function findPackageRoot(entry: string, projectRoot: string): string {
   let directory = dirname(entry);
   for (;;) {
     if (existsSync(resolve(directory, 'package.json'))) return realpathSync(directory);
-    if (directory === projectRoot) return projectRoot;
+    if (within(entry, projectRoot) && directory === projectRoot) return projectRoot;
     const parent = dirname(directory);
-    if (parent === directory || !within(parent, projectRoot) && !entry.includes(`${sep}node_modules${sep}`)) return dirname(entry);
+    if (parent === directory) return dirname(entry);
     directory = parent;
   }
 }
@@ -173,4 +210,10 @@ function readJson(path: string): Record<string, unknown> {
   const value: unknown = JSON.parse(readFileSync(path, 'utf8'));
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 }
-function within(path: string, root: string): boolean { return path === root || path.startsWith(`${root}${sep}`); }
+function safeRealpath(path: string): string { try { return realpathSync(path); } catch { return resolve(path); } }
+function within(path: string, root: string): boolean {
+  if (!root) return false;
+  const cleanPath = (process.platform === 'win32' ? path.toLowerCase() : path).replaceAll('/', '\\');
+  const cleanRoot = (process.platform === 'win32' ? root.toLowerCase() : root).replaceAll('/', '\\').replace(/[/\\]+$/, '');
+  return cleanPath === cleanRoot || cleanPath.startsWith(`${cleanRoot}\\`);
+}

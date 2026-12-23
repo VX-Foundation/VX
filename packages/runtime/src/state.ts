@@ -11,11 +11,13 @@ import { emitDevtoolsEvent } from './devtools.js';
 
 interface ReactiveDependency {
   dependents: Set<ReactiveSubscriber>;
+  debugId?: string;
 }
 
 type SubscriberKind = 'derived' | 'effect';
 
 interface ReactiveSubscriber {
+  debugId: string;
   dependencies: Set<ReactiveDependency>;
   active: boolean;
   kind: SubscriberKind;
@@ -72,7 +74,8 @@ export function state<T>(initialValue: T): StateNode<T> {
   let active = true;
   const dependents = new Set<ReactiveSubscriber>();
 
-  const node: StateNode<T> = {
+  const node: StateNode<T> & { debugId?: string } = {
+    debugId,
     get value() {
       trackDependency(node);
       return value;
@@ -104,9 +107,12 @@ export function derive<T>(compute: () => T): StateNode<T> {
   let initialized = false;
   let dirty = true;
   let evaluating = false;
+  // A compute that threw leaves the value dirty; its readers must still hear about the next dependency change.
+  let failed = false;
   const dependents = new Set<ReactiveSubscriber>();
 
   const subscriber: ReactiveSubscriber = {
+    debugId,
     dependencies: new Set(),
     active: true,
     kind: 'derived',
@@ -114,7 +120,8 @@ export function derive<T>(compute: () => T): StateNode<T> {
     pendingPriority: undefined,
     pendingTask: undefined,
     update() {
-      if (!subscriber.active || dirty) return;
+      if (!subscriber.active || (dirty && !failed)) return;
+      failed = false;
       dirty = true;
       notify(dependents);
     },
@@ -129,7 +136,8 @@ export function derive<T>(compute: () => T): StateNode<T> {
     }
   };
 
-  const node: StateNode<T> = {
+  const node: StateNode<T> & { debugId?: string } = {
+    debugId,
     get value() {
       trackDependency(node);
       if (dirty || !initialized) {
@@ -139,8 +147,10 @@ export function derive<T>(compute: () => T): StateNode<T> {
         currentListener = subscriber;
         evaluating = true;
         try {
+          failed = true;
           value = compute();
-          emitDevtoolsEvent('derive', 'update', debugId, { id: debugId, category: 'derive', name: debugId, value, createdAt: Date.now(), updatedAt: Date.now() });
+          failed = false;
+          emitDevtoolsEvent('derive', 'update', debugId, { id: debugId, category: 'derive', name: debugId, value, metadata: { dependencies: dependencyIds(subscriber) }, createdAt: Date.now(), updatedAt: Date.now() });
           initialized = true;
           dirty = false;
         } finally {
@@ -174,6 +184,7 @@ export function effect(run: () => void | (() => void), options: EffectOptions = 
   const priority = options.priority ?? 'normal';
 
   const subscriber: ReactiveSubscriber = {
+    debugId,
     dependencies: new Set(),
     active: true,
     kind: 'effect',
@@ -212,7 +223,7 @@ export function effect(run: () => void | (() => void), options: EffectOptions = 
       currentListener = subscriber;
       try {
         const result = run();
-        emitDevtoolsEvent('effect', 'update', debugId, { id: debugId, category: 'effect', name: options.label ?? debugId, status: 'completed', createdAt: Date.now(), updatedAt: Date.now() });
+        emitDevtoolsEvent('effect', 'update', debugId, { id: debugId, category: 'effect', name: options.label ?? debugId, status: 'completed', metadata: { dependencies: dependencyIds(subscriber), priority }, createdAt: Date.now(), updatedAt: Date.now() });
         if (typeof result === 'function') cleanup = result;
       } finally {
         currentListener = previous;
@@ -252,6 +263,10 @@ function trackDependency(dependency: ReactiveDependency): void {
 function cleanupDependencies(subscriber: ReactiveSubscriber): void {
   for (const dependency of subscriber.dependencies) dependency.dependents.delete(subscriber);
   subscriber.dependencies.clear();
+}
+
+function dependencyIds(subscriber: ReactiveSubscriber): readonly string[] {
+  return Object.freeze([...subscriber.dependencies].map((dependency) => dependency.debugId).filter((id): id is string => typeof id === 'string').sort());
 }
 
 function notify(dependents: ReadonlySet<ReactiveSubscriber>): void {

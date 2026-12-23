@@ -1,113 +1,111 @@
-import {
-  createCsrfToken,
-  createRequestRuntime,
-  createServerRenderContext,
-  dispatchServerAction,
-  verifyCsrfToken,
-  renderDocument,
-  runWithServerRequest,
-  type DispatchServerActionOptions,
-  type ServerActionAuthorizationContext,
-  type ServerActionContract,
-  type ServerRenderContext,
-  type ServerResourceHint,
-  type ServerStyleAsset
-} from '@vx-foundation/runtime/server';
-import { createMemoryFormFlashStore, executeRegisteredServerForm, type DispatchServerFormOptions, type FormFlashState, type FormFlashStore, type ServerFormSecurityContext } from '@vx-foundation/forms/server';
-import type {
-  RouteLocation,
-  RuntimeServerEndpointRecord,
-  RuntimeServerRouteRecord
-} from '../types.js';
+import { createRequestRuntime, createServerRenderContext, dehydrateQueryClient, dispatchServerAction, dispatchServerStream, optionalServerRequest, verifyCsrfToken, renderDocument, runWithServerRequest, type ServerActionContract, type ServerStreamContract, type ServerRenderContext } from '@vx-foundation/runtime/server';
+import { createMemoryFormFlashStore, executeRegisteredServerForm, type FormFlashState } from '@vx-foundation/forms/server';
+import type { RouteLocation, RuntimeServerRouteRecord } from '../types.js';
 import { createRouteLocation, matchEndpoint, matchRoute } from './matcher.js';
-import { composeMiddleware, executeRoutePipeline, isRedirectResult } from './lifecycle.js';
+import { executeRoutePipeline, isRedirectResult } from './lifecycle.js';
 import { decodeRouteSearch, normalizeRoutePathname } from './search.js';
-import { renderRouteMetadata, resolveRouteTitle } from './metadata.js';
-import type { CachedPage } from './server-contract.js';
-import { loadServerRouteModules, renderModule, routeProps } from './server-rendering.js';
+import { renderRouteMetadata } from './metadata.js';
+import { mergeRouteMetadata } from '../metadata-merge.js';
+import { resolveSEOMetadata } from '@vx-foundation/seo';
+import type { SEOMetadata } from '@vx-foundation/types';
+import { MemoryRenderCacheStore, canServeStaleOnError, createRenderCacheEntry, renderCacheState, resolveRouteCachePolicy } from './cache.js';
+import { RenderDependencyGraph } from './dependency-graph.js';
+import { createServerDependencyBindings } from './server-dependencies.js';
+import { MemoryRenderFragmentCacheStore } from './fragment-cache.js';
+import { RenderInvalidationCoordinator } from './invalidation.js';
+import { MemoryNavigationPayloadCacheStore } from './navigation-payload.js';
+import { createNavigationPayloadHandler } from './server-navigation.js';
+import { acquireCacheRegeneration, createBackgroundTaskCoordinator } from './cache-coordination.js';
+import { createRenderFabricDiagnostics, renderFabricCacheKeyFingerprint } from './observability.js';
+import { createCacheTrace, createFragmentCacheObserver, errorMessage, routeCacheBypassReason } from './server-observability.js';
+import { createRouteRevalidationScheduler } from './server-route-revalidation.js';
+import { createRenderFabricInspectorSnapshot, renderFabricInspectorResponse } from './server-devtools.js';
+import type { ServerApplication, ServerApplicationOptions } from './server-contract.js';
+export type { ServerApplication, ServerApplicationOptions, ServerEndpointContext } from './server-contract.js';
+import { loadServerRouteModules, renderServerRouteBranch, resolveServerRouteMetadata, routeProps } from './server-rendering.js';
+import { VX_DRAFT_HEADER_NAME, resolveDraftModeStatus } from './draft-mode.js';
+import { executeEdgeMiddleware } from './edge-middleware.js';
+import { VX_LOCALE_HEADER_NAME, buildI18nAlternates, resolveRequestLocale } from './i18n.js';
+import { authenticatingSessionId, evaluateOperationAccess, evaluateRouteAccess, hasAuthenticatedPrincipal } from './server-access.js';
+import { createImageOptimizerHandler } from './image-optimizer.js';
+import { createMemoryMutationLedger } from '@vx-foundation/shared';
+import { CSRF_BINDING_COOKIE, acceptsHtml, cachedResponse, createNonce, formFlashCookie, formFlashValues, interpolateRedirect, methodNotAllowed, normalizeBasePath, requestCookie, requestId, resolveRedirect, securityHeaders, stripBasePath, withBasePath, withClearedFormFlashCookie, withCookie, withSecurityHeaders } from './server-http.js';
 import {
-  CSRF_BINDING_COOKIE,
-  FORM_FLASH_COOKIE,
-  acceptsHtml,
-  cachedResponse,
-  createNonce,
-  csrfBindingCookie,
-  defaultContentSecurityPolicy,
-  formFlashCookie,
-  formFlashValues,
-  interpolateRedirect,
-  isCacheFresh,
-  methodNotAllowed,
-  normalizeBasePath,
-  normalizeEndpointResponse,
-  publicRouteError,
-  requestCookie,
-  requestId,
-  resolveRedirect,
-  securityHeaders,
-  selectNotFoundRoute,
-  stripBasePath,
-  withBasePath,
-  withClearedFormFlashCookie,
-  withCookie,
-  withSecurityHeaders
-} from './server-http.js';
-
-
-export interface ServerEndpointContext {
-  request: Request;
-  params: Readonly<Record<string, unknown>>;
-  runtime: ReturnType<typeof createRequestRuntime>;
-  locals: Readonly<Record<string, unknown>>;
-  signal: AbortSignal;
-}
-
-export interface ServerApplicationOptions {
-  routes: readonly RuntimeServerRouteRecord[];
-  endpoints?: readonly RuntimeServerEndpointRecord[];
-  applicationId?: string;
-  basePath?: string;
-  clientEntry?: string;
-  clientEntryIntegrity?: string;
-  styles?: readonly string[];
-  styleAssets?: readonly ServerStyleAsset[];
-  resourceHints?: readonly ServerResourceHint[];
-  csrfSecret?: string | Uint8Array;
-  resolveSessionId?: (request: Request) => string | undefined | Promise<string | undefined>;
-  createLocals?: (request: Request) => Readonly<Record<string, unknown>> | Promise<Readonly<Record<string, unknown>>>;
-  authorizeAction?: (context: ServerActionAuthorizationContext) => boolean | Promise<boolean>;
-  verifyActionCsrf?: DispatchServerActionOptions['verifyCsrf'];
-  authorizeForm?: (context: ServerFormSecurityContext) => boolean | Promise<boolean>;
-  verifyFormCsrf?: DispatchServerFormOptions['verifyCsrf'];
-  onError?: (error: unknown, request: Request) => void;
-  maxActionBodyBytes?: number;
-  maxFormBodyBytes?: number;
-  formFlashStore?: FormFlashStore;
-  formFlashTtlMs?: number;
-  /** Enables the production CSP baseline or replaces it with an application policy. */
-  contentSecurityPolicy?: boolean | string;
-  /** Returns an application-safe cache partition key, or undefined to bypass generated-route caching. */
-  resolveCacheKey?: (request: Request, route: RuntimeServerRouteRecord, location: RouteLocation) => string | undefined | Promise<string | undefined>;
-}
-
-export interface ServerApplication {
-  handle(request: Request): Promise<Response>;
-  render(path: string, init?: RequestInit): Promise<Response>;
-  clearIncrementalCache(path?: string): void;
-}
-
-
-interface ResolvedCsrfContext {
-  token?: string;
-  binding?: string;
-  setCookie?: string;
-}
+  buildServerDocumentHeaders,
+  consumeServerFormFlash,
+  handleServerEndpoint,
+  handleServerRobots,
+  handleServerSitemap,
+  renderServerNotFound,
+  renderServerRouteError,
+  resolveFormReturnURL,
+  resolveServerCsrfContext,
+  type ServerHandlersEnvironment
+} from './server-handlers.js';
 
 export function createServerApplication(options: ServerApplicationOptions): ServerApplication {
   const endpoints = options.endpoints ?? [];
   const basePath = normalizeBasePath(options.basePath);
-  const cache = new Map<string, CachedPage>();
+  const cache = options.cacheStore ?? new MemoryRenderCacheStore();
+  const dependencyGraph = options.dependencyGraph ?? new RenderDependencyGraph();
+  if (options.renderManifest) dependencyGraph.loadManifest(options.renderManifest);
+  const fragmentCache = options.fragmentCacheStore ?? new MemoryRenderFragmentCacheStore();
+  const navigationPayloadCache = options.navigationPayloadCacheStore ?? new MemoryNavigationPayloadCacheStore();
+  const diagnostics = createRenderFabricDiagnostics(options.observability);
+  const devtools = typeof options.devtools === 'boolean' ? { enabled: options.devtools } : options.devtools;
+  const applicationId = options.applicationId ?? 'vx-application';
+  const invalidationCoordinator = new RenderInvalidationCoordinator({
+    graph: dependencyGraph,
+    routeCache: cache,
+    fragmentCache,
+    payloadCache: navigationPayloadCache,
+    ...(options.platformCacheBridge ? { platformCache: options.platformCacheBridge } : {}),
+    diagnostics
+  });
+  const { bindRouteDependencies, bindPayloadDependency } = createServerDependencyBindings({
+    graph: dependencyGraph,
+    routes: options.routes,
+    ...(options.renderManifest ? { manifest: options.renderManifest } : {}),
+    diagnostics
+  });
+  const backgroundWork = createBackgroundTaskCoordinator(options.scheduleBackgroundTask);
+  const scheduleBackgroundTask = backgroundWork.schedule;
+  const runtimeApplicationOptions: ServerApplicationOptions = Object.freeze({ ...options, scheduleBackgroundTask });
+  const handleNavigationPayload = createNavigationPayloadHandler({
+    routes: options.routes,
+    basePath,
+    application: runtimeApplicationOptions,
+    payloadCache: navigationPayloadCache,
+    fragmentCache,
+    bindRouteDependencies,
+    bindPayloadDependency,
+    diagnostics,
+    reportError
+  });
+  const responseRenderMetadata = new WeakMap<Response, Readonly<{ tags: readonly string[]; fragmentIds: readonly string[] }>>();
+  const scheduleRouteRevalidation = createRouteRevalidationScheduler({
+    cache, diagnostics,
+    ...(options.cacheLeaseTtlMs !== undefined ? { cacheLeaseTtlMs: options.cacheLeaseTtlMs } : {}),
+    scheduleBackgroundTask,
+    render: (request, route, location, sessionId) => renderMatchedRoute(request, route, location, 200, sessionId, Object.freeze({}), requestId()),
+    renderTags: (response) => responseRenderMetadata.get(response)?.tags ?? [],
+    reportError
+  });
   const formFlashStore = options.formFlashStore ?? createMemoryFormFlashStore();
+  const mutationLedger = options.mutationLedger ?? createMemoryMutationLedger();
+  const handleImageOptimization = createImageOptimizerHandler(options.images);
+  const handlersEnv: ServerHandlersEnvironment = {
+    options,
+    basePath,
+    fragmentCache,
+    invalidationCoordinator,
+    formFlashStore,
+    diagnostics,
+    scheduleBackgroundTask,
+    reportError,
+    disposeRenderContext,
+    disposeRequestRuntime
+  };
 
   return {
     handle,
@@ -116,25 +114,94 @@ export function createServerApplication(options: ServerApplicationOptions): Serv
       return handle(new Request(url, init));
     },
     clearIncrementalCache(path) {
-      if (!path) cache.clear();
-      else {
-        const pathname = new URL(path, 'http://vx.local').pathname;
-        for (const [key, entry] of cache) if (entry.pathname === pathname) cache.delete(key);
-      }
+      if (!path) scheduleStoreOperation(invalidationCoordinator.clear());
+      else scheduleStoreOperation(invalidationCoordinator.invalidate({ path }));
+    },
+    invalidateCache(invalidation) {
+      return invalidationCoordinator.invalidate(invalidation);
+    },
+    renderDependencySnapshot() {
+      return dependencyGraph.snapshot();
+    },
+    waitForBackgroundWork: backgroundWork.wait,
+    renderDiagnosticsSnapshot: diagnostics.snapshot.bind(diagnostics),
+    renderDiagnosticsSummary: diagnostics.summary.bind(diagnostics),
+    clearRenderDiagnostics: diagnostics.clear.bind(diagnostics),
+    renderInspectorSnapshot(sinceSequence = 0) {
+      return createRenderFabricInspectorSnapshot({ applicationId, diagnostics, graph: dependencyGraph, sinceSequence, ...(devtools?.capabilities ? { capabilities: devtools.capabilities } : {}) });
     }
   };
 
   async function handle(request: Request): Promise<Response> {
     try {
-      const url = new URL(request.url);
-      if (url.pathname.startsWith('/_vx/rpc/')) return handleAction(request);
-      if (url.pathname.startsWith('/_vx/form/')) return handleForm(request, url);
+      let activeRequest = request;
+      let url = new URL(request.url);
+      let middlewareHeaders: Headers | undefined;
+      if (options.middleware) {
+        const edgeResult = await executeEdgeMiddleware(options.middleware, {
+          request: activeRequest,
+          url,
+          basePath,
+          signal: activeRequest.signal,
+          waitUntil: (promise) => {
+            scheduleBackgroundTask(Promise.resolve(promise).then(() => undefined));
+          }
+        });
+        diagnostics.emit({
+          scope: 'edge-middleware',
+          action: edgeResult.kind === 'respond' ? 'complete' : 'start',
+          pathname: url.pathname,
+          reason: edgeResult.kind
+        });
+        if (edgeResult.kind === 'respond' && edgeResult.response) {
+          return withSecurityHeaders(edgeResult.response);
+        }
+        activeRequest = edgeResult.request;
+        url = edgeResult.url;
+        middlewareHeaders = edgeResult.responseHeaders;
+      }
+      const applyMiddlewareHeaders = (response: Response): Response => {
+        if (!middlewareHeaders || [...middlewareHeaders.keys()].length === 0) return response;
+        const merged = new Headers(response.headers);
+        middlewareHeaders.forEach((value, key) => merged.set(key, value));
+        return new Response(response.body, { status: response.status, statusText: response.statusText, headers: merged });
+      };
+      if ((activeRequest.method === 'GET' || activeRequest.method === 'HEAD') && url.pathname === '/robots.txt') return applyMiddlewareHeaders(await handleServerRobots(options, activeRequest, url));
+      if ((activeRequest.method === 'GET' || activeRequest.method === 'HEAD') && url.pathname === '/sitemap.xml') return applyMiddlewareHeaders(await handleServerSitemap(options, basePath, activeRequest, url));
       const matchedPath = stripBasePath(url.pathname, basePath);
-      if (matchedPath === undefined) return new Response(request.method === 'HEAD' ? null : 'Not Found', { status: 404, headers: securityHeaders({ 'content-type': 'text/plain; charset=utf-8' }) });
+      if (matchedPath === undefined) return applyMiddlewareHeaders(new Response(activeRequest.method === 'HEAD' ? null : 'Not Found', { status: 404, headers: securityHeaders({ 'content-type': 'text/plain; charset=utf-8' }) }));
+      if ((activeRequest.method === 'GET' || activeRequest.method === 'HEAD') && matchedPath === '/robots.txt') return applyMiddlewareHeaders(await handleServerRobots(options, activeRequest, url));
+      if ((activeRequest.method === 'GET' || activeRequest.method === 'HEAD') && matchedPath === '/sitemap.xml') return applyMiddlewareHeaders(await handleServerSitemap(options, basePath, activeRequest, url));
+      if ((activeRequest.method === 'GET' || activeRequest.method === 'HEAD') && matchedPath === '/_vx/image') {
+        const imageResponse = await handleImageOptimization(activeRequest, url);
+        diagnostics.emit({
+          scope: 'image-optimizer',
+          action: imageResponse.status === 304 ? 'hit' : imageResponse.ok ? 'complete' : 'error',
+          pathname: url.pathname,
+          reason: imageResponse.headers.get('x-vx-image-cache') ?? String(imageResponse.status)
+        });
+        return applyMiddlewareHeaders(imageResponse);
+      }
+      if ((activeRequest.method === 'GET' || activeRequest.method === 'HEAD') && matchedPath === '/_vx/devtools/render-fabric') {
+        if (devtools?.enabled !== true) return new Response(null, { status: 404, headers: securityHeaders({ 'cache-control': 'no-store' }) });
+        const since = Number.parseInt(url.searchParams.get('since') ?? '0', 10);
+        return applyMiddlewareHeaders(withSecurityHeaders(renderFabricInspectorResponse(createRenderFabricInspectorSnapshot({
+          applicationId, diagnostics, graph: dependencyGraph, sinceSequence: Number.isSafeInteger(since) ? since : 0,
+          ...(devtools.capabilities ? { capabilities: devtools.capabilities } : {})
+        }), activeRequest.method)));
+      }
+      if (matchedPath === '/_vx/navigation') return applyMiddlewareHeaders(await handleNavigationPayload(activeRequest, url));
+      if (matchedPath.startsWith('/_vx/rpc/')) return applyMiddlewareHeaders(await handleAction(activeRequest));
+      if (matchedPath.startsWith('/_vx/stream/')) return applyMiddlewareHeaders(await handleStream(activeRequest));
+      if (matchedPath.startsWith('/_vx/form/')) return applyMiddlewareHeaders(await handleForm(activeRequest, url));
       const endpoint = matchEndpoint(matchedPath, endpoints);
-      if (endpoint) return handleEndpoint(request, url, endpoint.route, endpoint.params);
-      if (request.method !== 'GET' && request.method !== 'HEAD') return methodNotAllowed('GET, HEAD');
-      return handleRoute(request, url);
+      // An endpoint that only writes (POST, PUT...) shares its address with the page that reads: the page answers GET.
+      const readRequest = activeRequest.method === 'GET' || activeRequest.method === 'HEAD';
+      const endpointReads = endpoint ? endpoint.route.methods.some((method) => method === 'GET' || method === 'HEAD') : false;
+      const pageAtSameAddress = endpoint && readRequest && !endpointReads ? Boolean(matchRoute(matchedPath, options.routes)?.route.pagePath) : false;
+      if (endpoint && !pageAtSameAddress) return applyMiddlewareHeaders(await handleServerEndpoint(handlersEnv, activeRequest, url, endpoint.route, endpoint.params));
+      if (activeRequest.method !== 'GET' && activeRequest.method !== 'HEAD') return applyMiddlewareHeaders(methodNotAllowed('GET, HEAD'));
+      return applyMiddlewareHeaders(await handleRoute(activeRequest, url));
     } catch (error) {
       reportError(error, request);
       return new Response(request.method === 'HEAD' ? null : 'Internal Server Error', { status: 500, headers: securityHeaders({ 'content-type': 'text/plain; charset=utf-8' }) });
@@ -142,21 +209,78 @@ export function createServerApplication(options: ServerApplicationOptions): Serv
   }
 
   async function handleForm(request: Request, url: URL): Promise<Response> {
-    await ensureActionModules(request);
-    const formId = decodeURIComponent(url.pathname.slice('/_vx/form/'.length));
+    const routeId = await ensureActionModules(request);
+    const rawMatchedPath = stripBasePath(url.pathname, basePath) ?? url.pathname;
+    let formId: string;
+    try { formId = decodeURIComponent(rawMatchedPath.slice('/_vx/form/'.length)); }
+    catch { return new Response(request.method === 'HEAD' ? null : 'Bad Request', { status: 400, headers: securityHeaders({ 'content-type': 'text/plain; charset=utf-8' }) }); }
     const sessionId = await options.resolveSessionId?.(request);
-    const csrfBinding = sessionId ?? requestCookie(request, CSRF_BINDING_COOKIE);
-    const execution = await executeRegisteredServerForm(request, {
-      formId,
-      expectedOrigin: url.origin,
-      maxBodyBytes: options.maxFormBodyBytes ?? 16 * 1024 * 1024,
-      authorize: options.authorizeForm ?? (() => Boolean(sessionId)),
-      ...(options.verifyFormCsrf ? { verifyCsrf: options.verifyFormCsrf } : options.csrfSecret && csrfBinding ? {
-        verifyCsrf: async (_incoming: Request, token: string | undefined) => Boolean(token) && verifyCsrfToken(token!, { secret: options.csrfSecret!, binding: csrfBinding })
-      } : {})
+    const baseLocals = await options.createLocals?.(request) ?? Object.freeze({});
+    const draftStatus = resolveDraftModeStatus(request, options.draftMode);
+    const resolvedLocale = options.i18n ? resolveRequestLocale(request, url, options.i18n, rawMatchedPath, basePath) : undefined;
+    const locals = Object.freeze({
+      ...baseLocals,
+      ...(draftStatus.isEnabled ? { draftMode: draftStatus } : {}),
+      ...(resolvedLocale ? { locale: resolvedLocale.locale, defaultLocale: resolvedLocale.defaultLocale } : {})
     });
-    const returnURL = formReturnURL(request, url);
-    if (!execution.result.ok && execution.rawValues && returnURL && acceptsHtml(request)) {
+    const formDenied = operationDenied('form', formId, routeId, request, url, sessionId, locals);
+    if (formDenied) return withSecurityHeaders(formDenied);
+    const csrfBinding = sessionId ?? requestCookie(request, CSRF_BINDING_COOKIE);
+    const parentRequest = optionalServerRequest();
+    const ownsRuntime = !parentRequest?.runtime;
+    const runtime =
+      parentRequest?.runtime ??
+      createRequestRuntime({ requestId: requestId(), applicationId, ...(sessionId ? { sessionId } : {}), ...(routeId ? { routeId } : {}) });
+    let execution: Awaited<ReturnType<typeof executeRegisteredServerForm>>;
+    try {
+      const mutationScope = await options.resolveMutationScope?.(request) ?? sessionId ?? csrfBinding ?? 'anonymous';
+      execution = await runWithServerRequest({ request, runtime, ...(routeId ? { routeId } : {}), params: Object.freeze({}), locals, signal: request.signal }, () => executeRegisteredServerForm(request, {
+        formId,
+        expectedOrigin: url.origin,
+        maxBodyBytes: options.maxFormBodyBytes ?? 16 * 1024 * 1024,
+        applicationId,
+        mutationLedger,
+        mutationScope,
+        ...(options.mutationTtlMs !== undefined ? { mutationTtlMs: options.mutationTtlMs } : {}),
+        ...(options.mutationWaitMs !== undefined ? { mutationWaitMs: options.mutationWaitMs } : {}),
+        authorize: options.authorizeForm ?? (() => options.anonymousSessions ? hasAuthenticatedPrincipal(locals) : Boolean(sessionId)),
+        ...(options.verifyFormCsrf ? { verifyCsrf: options.verifyFormCsrf } : options.csrfSecret && csrfBinding ? {
+          verifyCsrf: async (_incoming: Request, token: string | undefined) => Boolean(token) && verifyCsrfToken(token!, { secret: options.csrfSecret!, binding: csrfBinding })
+        } : {}),
+        finalizeSuccess: async (result) => {
+          const collected = runtime.invalidationSnapshot();
+          const declared = result.invalidation;
+          const tags = [...new Set([...(declared?.tags ?? []), ...collected.tags])].sort();
+          const queries = [...new Set([...(declared?.queries ?? []), ...collected.queries])].sort();
+          const paths = [...(collected.paths ?? [])];
+          if (!tags.length && !queries.length && !paths.length) return result;
+          const invalidation = Object.freeze({
+            tags: Object.freeze(tags),
+            queries: Object.freeze(queries),
+            ...(paths.length > 0 ? { paths: Object.freeze(paths) } : {})
+          });
+          try {
+            const resolved = await invalidationCoordinator.invalidateRuntimeResolved(invalidation);
+            return { ...result, invalidation: resolved.invalidation };
+          } catch (error) {
+            reportError(error, request);
+            return { ...result, invalidation };
+          }
+        }
+      }));
+    } finally {
+      if (ownsRuntime) runtime.dispose();
+    }
+    const returnURL = resolveFormReturnURL(options.routes, basePath, request, url);
+    if (
+      !execution.result.ok
+      && execution.result.status !== 403
+      && execution.result.status !== 404
+      && execution.result.status !== 405
+      && execution.rawValues
+      && returnURL
+      && acceptsHtml(request)
+    ) {
       const token = requestId();
       const state: FormFlashState = {
         formId,
@@ -181,7 +305,18 @@ export function createServerApplication(options: ServerApplicationOptions): Serv
   async function handleAction(request: Request): Promise<Response> {
     const routeId = await ensureActionModules(request);
     const sessionId = await options.resolveSessionId?.(request);
-    const locals = await options.createLocals?.(request) ?? Object.freeze({});
+    const actionUrl = new URL(request.url);
+    const baseLocals = await options.createLocals?.(request) ?? Object.freeze({});
+    const draftStatus = resolveDraftModeStatus(request, options.draftMode);
+    const rawMatchedPath = stripBasePath(actionUrl.pathname, basePath) ?? actionUrl.pathname;
+    const resolvedLocale = options.i18n ? resolveRequestLocale(request, actionUrl, options.i18n, rawMatchedPath, basePath) : undefined;
+    const locals = Object.freeze({
+      ...baseLocals,
+      ...(draftStatus.isEnabled ? { draftMode: draftStatus } : {}),
+      ...(resolvedLocale ? { locale: resolvedLocale.locale, defaultLocale: resolvedLocale.defaultLocale } : {})
+    });
+    const denied = operationDenied('action', rawMatchedPath.slice(rawMatchedPath.indexOf('/_vx/rpc/') + '/_vx/rpc/'.length), routeId, request, actionUrl, sessionId, locals);
+    if (denied) return withSecurityHeaders(denied);
     const response = await dispatchServerAction(request, {
       applicationId: options.applicationId ?? 'vx-application',
       ...(sessionId ? { sessionId } : {}),
@@ -189,21 +324,91 @@ export function createServerApplication(options: ServerApplicationOptions): Serv
       locals,
       maxBodyBytes: options.maxActionBodyBytes ?? 64 * 1024,
       expectedOrigin: new URL(request.url).origin,
-      ...(options.authorizeAction ? { authorize: options.authorizeAction } : {}),
+      ...(options.authorizeAction
+        ? { authorize: options.authorizeAction }
+        : options.anonymousSessions ? { authorize: ({ locals: actionLocals }) => hasAuthenticatedPrincipal(actionLocals) } : {}),
       ...(options.verifyActionCsrf ? { verifyCsrf: options.verifyActionCsrf } : options.csrfSecret && sessionId ? {
         verifyCsrf: async (incoming: Request, action: ServerActionContract) => {
-          const token = incoming.headers.get('x-vx-csrf');
+          const token = incoming.headers.get('x-vx-csrf-token') ?? incoming.headers.get('x-vx-csrf');
           if (!token || action.csrf !== 'required') return action.csrf !== 'required';
           const { verifyCsrfToken } = await import('@vx-foundation/runtime/server');
           return verifyCsrfToken(token, { secret: options.csrfSecret!, binding: sessionId });
         }
-      } : {})
+      } : {}),
+      mutationLedger,
+      mutationScope: await options.resolveMutationScope?.(request) ?? sessionId ?? 'anonymous',
+      ...(options.mutationTtlMs !== undefined ? { mutationTtlMs: options.mutationTtlMs } : {}),
+      ...(options.mutationWaitMs !== undefined ? { mutationWaitMs: options.mutationWaitMs } : {}),
+      onInvalidate: async (invalidation) => (await invalidationCoordinator.invalidateRuntimeResolved(invalidation)).invalidation,
+      onInvalidationError: (error) => reportError(error, request)
     });
     return withSecurityHeaders(response);
   }
 
+  async function handleStream(request: Request): Promise<Response> {
+    const routeId = await ensureActionModules(request);
+    const sessionId = await options.resolveSessionId?.(request);
+    const streamUrl = new URL(request.url);
+    const baseLocals = await options.createLocals?.(request) ?? Object.freeze({});
+    const draftStatus = resolveDraftModeStatus(request, options.draftMode);
+    const rawMatchedPath = stripBasePath(streamUrl.pathname, basePath) ?? streamUrl.pathname;
+    const resolvedLocale = options.i18n ? resolveRequestLocale(request, streamUrl, options.i18n, rawMatchedPath, basePath) : undefined;
+    const locals = Object.freeze({
+      ...baseLocals,
+      ...(draftStatus.isEnabled ? { draftMode: draftStatus } : {}),
+      ...(resolvedLocale ? { locale: resolvedLocale.locale, defaultLocale: resolvedLocale.defaultLocale } : {})
+    });
+    const denied = operationDenied('action', rawMatchedPath.slice(rawMatchedPath.indexOf('/_vx/stream/') + '/_vx/stream/'.length), routeId, request, streamUrl, sessionId, locals);
+    if (denied) return withSecurityHeaders(denied);
+    const response = await dispatchServerStream(request, {
+      applicationId: options.applicationId ?? 'vx-application',
+      ...(sessionId ? { sessionId } : {}),
+      ...(routeId ? { routeId } : {}),
+      locals,
+      maxBodyBytes: options.maxActionBodyBytes ?? 64 * 1024,
+      expectedOrigin: new URL(request.url).origin,
+      ...(options.authorizeAction
+        ? {
+            authorize: ({ request: req, stream, locals: reqLocals }) =>
+              options.authorizeAction!({ request: req, action: stream, locals: reqLocals })
+          }
+        : options.anonymousSessions ? { authorize: ({ locals: streamLocals }) => hasAuthenticatedPrincipal(streamLocals) } : {}),
+      ...(options.verifyActionCsrf
+        ? {
+            verifyCsrf: (incoming: Request, stream: ServerStreamContract) =>
+              options.verifyActionCsrf!(incoming, stream)
+          }
+        : options.csrfSecret && sessionId
+          ? {
+              verifyCsrf: async (incoming: Request, stream: ServerStreamContract) => {
+                const token = incoming.headers.get('x-vx-csrf-token') ?? incoming.headers.get('x-vx-csrf');
+                if (!token || stream.csrf !== 'required') return stream.csrf !== 'required';
+                return verifyCsrfToken(token, { secret: options.csrfSecret!, binding: sessionId });
+              }
+            }
+          : {}),
+      onInvalidate: async (invalidation) => (await invalidationCoordinator.invalidateRuntimeResolved(invalidation)).invalidation,
+      onInvalidationError: (error) => reportError(error, request)
+    });
+    return withSecurityHeaders(response);
+  }
+
+  /** Applies the access rule of the routes that declare a server action, stream or form. */
+  function operationDenied(
+    kind: 'action' | 'form', encodedId: string, routeId: string | undefined, request: Request, url: URL,
+    sessionId: string | undefined, locals: Readonly<Record<string, unknown>>
+  ): Response | undefined {
+    let operationId = encodedId;
+    try { operationId = decodeURIComponent(encodedId); } catch { /* an undecodable id names no declared operation */ }
+    return evaluateOperationAccess({
+      routes: options.routes, kind, operationId, hintedRouteId: routeId, request, url, basePath,
+      sessionId: authenticatingSessionId(sessionId, options.anonymousSessions), locals
+    });
+  }
+
   async function ensureActionModules(request: Request): Promise<string | undefined> {
-    const routeHint = request.headers.get('x-vx-route') ?? request.headers.get('referer');
+    const requestURL = new URL(request.url);
+    const routeHint = request.headers.get('x-vx-route') ?? requestURL.searchParams.get('__vx_return') ?? request.headers.get('referer');
     if (!routeHint) return undefined;
     let pathname: string;
     try { pathname = new URL(routeHint, request.url).pathname; } catch { return undefined; }
@@ -217,53 +422,23 @@ export function createServerApplication(options: ServerApplicationOptions): Serv
     return route.id;
   }
 
-  async function handleEndpoint(
-    request: Request,
-    url: URL,
-    endpoint: RuntimeServerEndpointRecord,
-    params: Readonly<Record<string, unknown>>
-  ): Promise<Response> {
-    if (!endpoint.methods.includes(request.method as never)) return methodNotAllowed(endpoint.methods.join(', '));
-    const module = await endpoint.load();
-    const handler = module[request.method];
-    if (typeof handler !== 'function') return methodNotAllowed(endpoint.methods.join(', '));
-    const sessionId = await options.resolveSessionId?.(request);
-    const locals = await options.createLocals?.(request) ?? Object.freeze({});
-    const runtime = createRequestRuntime({
-      requestId: requestId(),
-      applicationId: options.applicationId ?? 'vx-application',
-      ...(sessionId ? { sessionId } : {}),
-      routeId: endpoint.id
-    });
-    const context: ServerEndpointContext = { request, params, runtime, locals, signal: request.signal };
-    const location = createRouteLocation(endpoint, url, params);
-    try {
-      const middleware = await Promise.all((endpoint.loadMiddleware ?? []).map((load) => load()));
-      const result = await runWithServerRequest(
-        { request, runtime, routeId: endpoint.id, params, locals, signal: request.signal },
-        () => composeMiddleware(middleware, { request, location, params, locals, runtime, signal: request.signal }, async () => {
-          const value = await (handler as (request: Request, context: ServerEndpointContext) => unknown)(request, context);
-          return normalizeEndpointResponse(value);
-        })
-      );
-      if (result instanceof Response) return withSecurityHeaders(result);
-      if (isRedirectResult(result)) return new Response(null, { status: result.status ?? 307, headers: securityHeaders({ location: resolveRedirect(result.redirect, url, basePath) }) });
-      if (result === false) return new Response('Forbidden', { status: 403, headers: securityHeaders({ 'content-type': 'text/plain; charset=utf-8' }) });
-      return normalizeEndpointResponse(result);
-    } finally {
-      disposeRequestRuntime(runtime, request);
-    }
-  }
-
   async function handleRoute(request: Request, url: URL): Promise<Response> {
-    const matchedPath = stripBasePath(url.pathname, basePath);
-    const match = matchedPath === undefined ? null : matchRoute(matchedPath, options.routes);
-    if (!match) return renderNotFound(request, url);
+    const rawMatchedPath = stripBasePath(url.pathname, basePath);
+    if (rawMatchedPath === undefined) return renderServerNotFound(handlersEnv, request, url);
+    const resolvedLocale = options.i18n ? resolveRequestLocale(request, url, options.i18n, rawMatchedPath, basePath) : undefined;
+    if (resolvedLocale?.redirectTo) {
+      return new Response(null, { status: 307, headers: securityHeaders({ location: resolvedLocale.redirectTo, [VX_LOCALE_HEADER_NAME]: resolvedLocale.locale }) });
+    }
+    const matchedPath = resolvedLocale ? resolvedLocale.pathnameWithoutLocale : rawMatchedPath;
+    const match = matchRoute(matchedPath, options.routes);
+    if (!match) return renderServerNotFound(handlersEnv, request, url);
     const route = match.route;
-    const canonicalPath = normalizeRoutePathname(matchedPath!, route.policy.navigation?.trailingSlash ?? 'never');
+    const diagnosticRequestId = requestId();
+    const canonicalPath = normalizeRoutePathname(matchedPath, route.policy.navigation?.trailingSlash ?? 'never');
     if (canonicalPath !== matchedPath) {
       const target = new URL(request.url);
-      target.pathname = withBasePath(canonicalPath, basePath);
+      const targetLogical = resolvedLocale?.hasExplicitLocalePrefix ? `/${resolvedLocale.locale}${canonicalPath === '/' ? '' : canonicalPath}` : canonicalPath;
+      target.pathname = withBasePath(targetLogical, basePath);
       return new Response(null, { status: 308, headers: securityHeaders({ location: target.pathname + target.search + target.hash }) });
     }
     if (route.policy.redirect) {
@@ -284,26 +459,95 @@ export function createServerApplication(options: ServerApplicationOptions): Serv
       });
     }
     const sessionId = await options.resolveSessionId?.(request);
-    const flash = await consumeFormFlash(request, sessionId);
-    const cacheKey = route.policy.generation.mode === 'dynamic' || sessionId || (route.forms?.length ?? 0) > 0
+    const baseLocals = await options.createLocals?.(request) ?? Object.freeze({});
+    const accessResponse = evaluateRouteAccess({
+      access: route.policy.access,
+      request,
+      url,
+      basePath,
+      sessionId: authenticatingSessionId(sessionId, options.anonymousSessions),
+      locals: baseLocals
+    });
+    if (accessResponse) return accessResponse;
+
+    const draftStatus = resolveDraftModeStatus(request, options.draftMode);
+    const flash = await consumeServerFormFlash(formFlashStore, request, sessionId);
+    const cachePolicy = resolveRouteCachePolicy(route.policy);
+    const cacheKey = draftStatus.isEnabled
+      || cachePolicy.strategy === 'none'
+      || route.policy.streaming === 'stream'
+      || (route.forms?.length ?? 0) > 0
+      || flash.clearCookie
+      || Object.keys(flash.states).length > 0
+      || (cachePolicy.scope === 'public' && Boolean(sessionId))
       ? undefined
-      : await resolveGeneratedCacheKey(request, route, location);
-    const cached = cacheKey ? cache.get(cacheKey) : undefined;
-    if (cached && isCacheFresh(cached, route.policy.generation.mode, route.policy.generation.revalidateSeconds)) {
-      return cachedResponse(cached, request.method === 'HEAD', 'hit');
+      : await resolveGeneratedCacheKey(request, route, location, cachePolicy.scope, resolvedLocale?.locale);
+    const cached = cacheKey ? await cache.get(cacheKey) : undefined;
+    const state = cached ? renderCacheState(cached, cachePolicy) : undefined;
+    const cacheKeyFingerprint = cacheKey ? renderFabricCacheKeyFingerprint(cacheKey) : undefined;
+    const cacheTrace = createCacheTrace(diagnostics, 'route-cache', { requestId: diagnosticRequestId, routeId: route.id, pathname: location.url.pathname, ...(cacheKeyFingerprint ? { cacheKeyFingerprint } : {}) });
+    if (!cacheKey) cacheTrace.emit('bypass', { reason: routeCacheBypassReason(route, cachePolicy, sessionId, flash.clearCookie, flash.states, draftStatus.isEnabled) });
+    else if (!cached) cacheTrace.emit('miss');
+    if (cached && state === 'fresh') {
+      cacheTrace.emit('hit', { cacheVersion: cached.version });
+      return decoratePlatformCacheResponse(cachedResponse(cached, request.method === 'HEAD', 'hit'), route, location.url.pathname, cached.tags, cachePolicy);
+    }
+    if (cached && state === 'stale' && cacheKey) {
+      cacheTrace.emit('stale', { cacheVersion: cached.version });
+      scheduleRouteRevalidation(request, route, location, sessionId, cacheKey, cachePolicy, cached);
+      return decoratePlatformCacheResponse(cachedResponse(cached, request.method === 'HEAD', 'stale'), route, location.url.pathname, cached.tags, cachePolicy);
     }
 
-    let response = await renderMatchedRoute(request, route, location, 200, sessionId, flash.states);
-    if (flash.clearCookie) response = withClearedFormFlashCookie(response, url, basePath);
-    if (!response.body || route.policy.streaming === 'stream') return response;
-    if (cacheKey) {
-      const body = await response.text();
-      const entry: CachedPage = { pathname: location.url.pathname, body, status: response.status, headers: [...response.headers.entries()], createdAt: Date.now() };
-      cache.set(cacheKey, entry);
-      return cachedResponse(entry, request.method === 'HEAD', 'miss');
+    const regeneration = cacheKey
+      ? await acquireCacheRegeneration(cache, cacheKey, cached?.version ?? 0, { ttlMs: options.cacheLeaseTtlMs, waitMs: options.cacheLeaseWaitMs })
+      : Object.freeze({ lease: undefined, replacement: undefined });
+    if (cacheKey && cache.tryAcquireLease) cacheTrace.emit(regeneration.lease ? 'lease-acquired' : 'lease-contended', cached ? { cacheVersion: cached.version } : undefined);
+    if (regeneration.replacement && renderCacheState(regeneration.replacement, cachePolicy) !== 'expired') {
+      cacheTrace.emit('lease-wait-hit', { cacheVersion: regeneration.replacement.version });
+      cacheTrace.emit('revalidated', { cacheVersion: regeneration.replacement.version });
+      return decoratePlatformCacheResponse(cachedResponse(regeneration.replacement, request.method === 'HEAD', 'revalidated'), route, location.url.pathname, regeneration.replacement.tags, cachePolicy);
     }
-    if (request.method === 'HEAD') return new Response(null, { status: response.status, headers: response.headers });
-    return response;
+    try {
+      let response = await renderMatchedRoute(request, route, location, 200, sessionId, flash.states, diagnosticRequestId, baseLocals);
+      if (flash.clearCookie) response = withClearedFormFlashCookie(response, url, basePath);
+      if (cacheKey && cached && !response.ok && canServeStaleOnError(cached, cachePolicy)) {
+        cacheTrace.emit('stale-if-error', { cacheVersion: cached.version });
+        return decoratePlatformCacheResponse(cachedResponse(cached, request.method === 'HEAD', 'stale-if-error'), route, location.url.pathname, cached.tags, cachePolicy);
+      }
+      if (!response.body || route.policy.streaming === 'stream') {
+        const tags = [...cachePolicy.tags, ...(responseRenderMetadata.get(response)?.tags ?? [])];
+        return decoratePlatformCacheResponse(response, route, location.url.pathname, tags, cachePolicy);
+      }
+      if (cacheKey && response.ok) {
+        const body = await response.text();
+        const entry = createRenderCacheEntry({
+          key: cacheKey,
+          pathname: location.url.pathname,
+          routeId: route.id,
+          body,
+          status: response.status,
+          headers: [...response.headers.entries()],
+          createdAt: Date.now(),
+          tags: [...cachePolicy.tags, ...(responseRenderMetadata.get(response)?.tags ?? [])],
+          version: (cached?.version ?? 0) + 1
+        });
+        await cache.set(cacheKey, entry);
+        cacheTrace.emit('write', { cacheVersion: entry.version, tags: entry.tags });
+        if (cached) cacheTrace.emit('revalidated', { cacheVersion: entry.version });
+        return decoratePlatformCacheResponse(cachedResponse(entry, request.method === 'HEAD', cached ? 'revalidated' : 'miss'), route, location.url.pathname, entry.tags, cachePolicy);
+      }
+      const tags = [...cachePolicy.tags, ...(responseRenderMetadata.get(response)?.tags ?? [])];
+      if (draftStatus.isEnabled) {
+        const headers = new Headers(response.headers);
+        headers.set(VX_DRAFT_HEADER_NAME, 'active');
+        headers.set('cache-control', 'private, no-store, no-cache, must-revalidate');
+        response = new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+      }
+      if (request.method === 'HEAD') response = new Response(null, { status: response.status, headers: response.headers });
+      return decoratePlatformCacheResponse(response, route, location.url.pathname, tags, cachePolicy);
+    } finally {
+      await regeneration.lease?.release();
+    }
   }
 
   async function renderMatchedRoute(
@@ -312,18 +556,29 @@ export function createServerApplication(options: ServerApplicationOptions): Serv
     location: RouteLocation,
     status: number,
     sessionId?: string,
-    formStates: Readonly<Record<string, unknown>> = Object.freeze({})
+    formStates: Readonly<Record<string, unknown>> = Object.freeze({}),
+    diagnosticRequestId: string = requestId(),
+    precomputedBaseLocals?: Readonly<Record<string, unknown>>
   ): Promise<Response> {
-    const locals = await options.createLocals?.(request) ?? Object.freeze({});
+    const baseLocals = precomputedBaseLocals ?? (await options.createLocals?.(request)) ?? Object.freeze({});
+    const draftStatus = resolveDraftModeStatus(request, options.draftMode);
+    const rawMatchedPath = stripBasePath(location.url.pathname, basePath) ?? location.url.pathname;
+    const resolvedLocale = options.i18n ? resolveRequestLocale(request, location.url, options.i18n, rawMatchedPath, basePath) : undefined;
+    const locals = Object.freeze({
+      ...baseLocals,
+      ...(draftStatus.isEnabled ? { draftMode: draftStatus } : {}),
+      ...(resolvedLocale ? { locale: resolvedLocale.locale, defaultLocale: resolvedLocale.defaultLocale } : {})
+    });
     const runtime = createRequestRuntime({
-      requestId: requestId(),
+      requestId: diagnosticRequestId,
       applicationId: options.applicationId ?? 'vx-application',
       ...(sessionId ? { sessionId } : {}),
       routeId: route.id
     });
     const nonce = route.policy.streaming === 'stream' ? createNonce() : undefined;
-    const csrf = await resolveCsrfContext(request, route, sessionId, location.url);
+    const csrf = await resolveServerCsrfContext(handlersEnv, request, route, sessionId, location.url);
     const csrfToken = csrf.token;
+    const fragmentCachePartition = await options.resolveFragmentCachePartition?.(request, route, location);
     const renderContext = createServerRenderContext({
       runtime,
       routeId: route.id,
@@ -333,9 +588,17 @@ export function createServerApplication(options: ServerApplicationOptions): Serv
       ...(nonce ? { nonce } : {}),
       ...(csrfToken ? { csrfToken } : {}),
       formStates,
-      signal: request.signal
+      signal: request.signal,
+      fragmentCache,
+      ...(fragmentCachePartition ? { fragmentCachePartition } : {}),
+      scheduleBackgroundTask,
+      ...(options.cacheLeaseTtlMs !== undefined ? { fragmentCacheLeaseTtlMs: options.cacheLeaseTtlMs } : {}),
+      ...(options.cacheLeaseWaitMs !== undefined ? { fragmentCacheLeaseWaitMs: options.cacheLeaseWaitMs } : {}),
+      onFragmentCacheError: (error) => reportError(error, request),
+      onFragmentCacheEvent: createFragmentCacheObserver(diagnostics, diagnosticRequestId, route.id, location.url.pathname)
     });
     let streamTransferred = false;
+    let moduleMetadata: SEOMetadata = {};
     try {
       const renderedResult = await runWithServerRequest(
         { request, runtime, routeId: route.id, params: location.params, locals, signal: request.signal },
@@ -343,15 +606,11 @@ export function createServerApplication(options: ServerApplicationOptions): Serv
           const pipeline = await executeRoutePipeline({ route, location, signal: request.signal, request, locals, runtime });
           if (pipeline.middlewareResult !== undefined) return pipeline.middlewareResult;
           const routeProperties = routeProps(location, pipeline.data);
+          const modules = await loadServerRouteModules(route, request.signal);
+          moduleMetadata = await resolveServerRouteMetadata(route, modules, routeProperties, renderContext);
           let rendered = '';
           if (route.policy.render !== 'client') {
-            const modules = await loadServerRouteModules(route, request.signal);
-            rendered = await renderModule(modules.page, routeProperties, renderContext, {});
-            for (let index = modules.layouts.length - 1; index >= 0; index -= 1) {
-              const layout = modules.layouts[index]!;
-              const child = rendered;
-              rendered = await renderModule(layout, routeProperties, renderContext, { route: async () => child });
-            }
+            rendered = await renderServerRouteBranch(modules, routeProperties, renderContext);
           }
           return rendered;
         }
@@ -363,13 +622,22 @@ export function createServerApplication(options: ServerApplicationOptions): Serv
       }
       if (renderedResult === false) { disposeRenderContext(renderContext, request); return new Response('Forbidden', { status: 403, headers: securityHeaders({ 'content-type': 'text/plain; charset=utf-8' }) }); }
       const html = typeof renderedResult === 'string' ? renderedResult : '';
+      const i18nMetadata: SEOMetadata = resolvedLocale && options.i18n
+        ? {
+            language: resolvedLocale.locale,
+            alternates: buildI18nAlternates(resolvedLocale.pathnameWithoutLocale, location.url, options.i18n, basePath)
+          }
+        : {};
+      const metadata = resolveSEOMetadata(options.seo, mergeRouteMetadata(mergeRouteMetadata(i18nMetadata, route.policy.metadata), moduleMetadata), location.url);
+      const docHeaders = buildServerDocumentHeaders(options, nonce, metadata);
+      if (resolvedLocale) docHeaders.set(VX_LOCALE_HEADER_NAME, resolvedLocale.locale);
       const document = renderDocument({
         context: renderContext,
         html,
         status,
-        ...(resolveRouteTitle(route.policy.metadata) ? { title: resolveRouteTitle(route.policy.metadata)! } : {}),
-        ...(route.policy.metadata.language ? { language: route.policy.metadata.language } : {}),
+        ...(metadata.language ? { language: metadata.language } : {}),
         ...(route.policy.streaming === 'stream' ? { onComplete: () => {
+          bindRouteDependencies(route.id, resolveRouteCachePolicy(route.policy).tags, renderContext.fragmentIds());
           disposeRenderContext(renderContext, request);
           disposeRequestRuntime(runtime, request);
         } } : {}),
@@ -378,9 +646,11 @@ export function createServerApplication(options: ServerApplicationOptions): Serv
         ...(options.clientEntryIntegrity ? { clientEntryIntegrity: options.clientEntryIntegrity } : {}),
         ...(options.styles ? { styles: options.styles } : {}),
         ...(options.styleAssets ? { styleAssets: options.styleAssets } : {}),
+        ...(options.icons ? { icons: options.icons } : {}),
+        ...(options.documentLinks ? { documentLinks: options.documentLinks } : {}),
         ...(options.resourceHints ? { resourceHints: options.resourceHints } : {}),
-        head: renderRouteMetadata(route.policy.metadata),
-        headers: documentHeaders(nonce)
+        head: renderRouteMetadata(metadata),
+        headers: docHeaders
       });
       if (document.stream) {
         if (request.method === 'HEAD') {
@@ -390,73 +660,47 @@ export function createServerApplication(options: ServerApplicationOptions): Serv
         streamTransferred = true;
         return withCookie(new Response(document.stream, { status: document.status, headers: document.headers }), csrf.setCookie);
       }
+      const response = withCookie(new Response(request.method === 'HEAD' ? null : document.html, { status: document.status, headers: document.headers }), csrf.setCookie);
+      const queryTags = dehydrateQueryClient(runtime.queryClient).queries.flatMap((entry) => entry.tags ?? []);
+      const renderMetadata = Object.freeze({
+        tags: Object.freeze([...new Set([...renderContext.fragmentTags(), ...queryTags])].sort()),
+        fragmentIds: renderContext.fragmentIds()
+      });
+      responseRenderMetadata.set(response, renderMetadata);
+      bindRouteDependencies(route.id, resolveRouteCachePolicy(route.policy).tags, renderMetadata.fragmentIds);
       disposeRenderContext(renderContext, request);
-      return withCookie(new Response(request.method === 'HEAD' ? null : document.html, { status: document.status, headers: document.headers }), csrf.setCookie);
+      return response;
     } catch (error) {
       reportError(error, request);
       disposeRenderContext(renderContext, request);
-      return await renderRouteError(request, route, location, error, runtime, locals, sessionId, formStates);
+      return await renderServerRouteError(handlersEnv, request, route, location, error, runtime, locals, sessionId, formStates);
     } finally {
       if (!streamTransferred) disposeRequestRuntime(runtime, request);
-    }
-  }
-
-  async function renderRouteError(
-    request: Request,
-    route: RuntimeServerRouteRecord,
-    location: RouteLocation,
-    error: unknown,
-    runtime: ReturnType<typeof createRequestRuntime>,
-    locals: Readonly<Record<string, unknown>>,
-    sessionId?: string,
-    formStates: Readonly<Record<string, unknown>> = Object.freeze({})
-  ): Promise<Response> {
-    let errorContext: ServerRenderContext | undefined;
-    try {
-      if (!route.loadError) throw error;
-      const module = await route.loadError();
-      const csrf = await resolveCsrfContext(request, route, sessionId, location.url);
-      const csrfToken = csrf.token;
-      errorContext = createServerRenderContext({
-        runtime, routeId: route.id, requestURL: location.url,
-        hydration: route.policy.render === 'client' ? 'full' : route.policy.hydration,
-        streaming: 'blocking', ...(csrfToken ? { csrfToken } : {}), formStates, signal: request.signal
-      });
-      const html = await runWithServerRequest(
-        { request, runtime, routeId: route.id, params: location.params, locals, signal: request.signal },
-        () => renderModule(module, { ...routeProps(location), error: publicRouteError(error) }, errorContext!, {})
-      );
-      const document = renderDocument({
-        context: errorContext, html, status: 500, title: 'Error',
-        ...(csrfToken ? { csrfToken } : {}),
-        ...(options.clientEntry ? { clientEntry: options.clientEntry } : {}),
-        ...(options.clientEntryIntegrity ? { clientEntryIntegrity: options.clientEntryIntegrity } : {}),
-        ...(options.styles ? { styles: options.styles } : {}),
-        ...(options.styleAssets ? { styleAssets: options.styleAssets } : {}),
-        ...(options.resourceHints ? { resourceHints: options.resourceHints } : {}),
-        headers: documentHeaders()
-      });
-      return withCookie(new Response(request.method === 'HEAD' ? null : document.html, { status: 500, headers: document.headers }), csrf.setCookie);
-    } catch (boundaryError) {
-      reportError(boundaryError, request);
-      return new Response(request.method === 'HEAD' ? null : 'Internal Server Error', { status: 500, headers: securityHeaders({ 'content-type': 'text/plain; charset=utf-8' }) });
-    } finally {
-      if (errorContext) disposeRenderContext(errorContext, request);
-      disposeRequestRuntime(runtime, request);
     }
   }
 
   async function resolveGeneratedCacheKey(
     request: Request,
     route: RuntimeServerRouteRecord,
-    location: RouteLocation
+    location: RouteLocation,
+    scope: 'public' | 'private' | 'partitioned',
+    locale?: string
   ): Promise<string | undefined> {
     if (options.resolveCacheKey) return options.resolveCacheKey(request, route, location);
+    if (scope !== 'public') return undefined;
     if (request.headers.has('authorization') || request.headers.has('cookie')) return undefined;
-    return `${route.id}:${location.url.pathname}${location.url.search}`;
+    // The host is part of the key: rendered documents embed request-derived absolute URLs
+    // (state, canonical, og:url), so one host must never be served another host's entry.
+    // So is the language: without a locale prefix it is negotiated from the request, and the same address renders differently.
+    return `${route.id}:${location.url.host}:${locale ? `${locale}:` : ''}${location.url.pathname}${location.url.search}`;
+  }
+
+  function scheduleStoreOperation(operation: unknown | Promise<unknown>): void {
+    void Promise.resolve(operation).catch(() => { /* legacy synchronous invalidation cannot surface async store failures */ });
   }
 
   function reportError(error: unknown, request: Request): void {
+    diagnostics.emit({ scope: 'request', action: 'error', pathname: new URL(request.url).pathname, message: errorMessage(error) });
     try { options.onError?.(error, request); } catch { /* application error reporting must not break request cleanup */ }
   }
 
@@ -468,97 +712,31 @@ export function createServerApplication(options: ServerApplicationOptions): Serv
     try { runtime.dispose(); } catch (error) { reportError(error, request); }
   }
 
-  async function consumeFormFlash(request: Request, sessionId?: string): Promise<{ states: Readonly<Record<string, unknown>>; clearCookie: boolean }> {
-    const token = requestCookie(request, FORM_FLASH_COOKIE);
-    if (!token) return { states: Object.freeze({}), clearCookie: false };
-    const state = await formFlashStore.take(token);
-    if (!state || state.binding !== sessionId) return { states: Object.freeze({}), clearCookie: true };
-    return {
-      states: Object.freeze({
-        [state.formId]: Object.freeze({
-          values: state.values,
-          fieldErrors: state.fieldErrors,
-          ...(state.formError ? { formError: state.formError } : {}),
-          submitted: true,
-          submitCount: 1
-        })
-      }),
-      clearCookie: true
-    };
-  }
-
-  function formReturnURL(request: Request, current: URL): URL | undefined {
-    const source = request.headers.get('referer');
-    if (!source) return undefined;
-    try {
-      const target = new URL(source, current);
-      if (target.origin !== current.origin) return undefined;
-      const pathname = stripBasePath(target.pathname, basePath);
-      if (pathname === undefined || !matchRoute(pathname, options.routes)) return undefined;
-      return target;
-    } catch { return undefined; }
-  }
-
-  async function resolveCsrfContext(
-    request: Request,
-    route: Pick<RuntimeServerRouteRecord, 'forms'>,
-    sessionId: string | undefined,
-    url: URL
-  ): Promise<ResolvedCsrfContext> {
-    if (!options.csrfSecret) return Object.freeze({});
-    const requiresAnonymousBinding = !sessionId && (route.forms?.length ?? 0) > 0;
-    if (!sessionId && !requiresAnonymousBinding) return Object.freeze({});
-    const existingBinding = sessionId ?? requestCookie(request, CSRF_BINDING_COOKIE);
-    const binding = existingBinding ?? requestId();
-    const token = await createCsrfToken({ secret: options.csrfSecret, binding });
-    return Object.freeze({
-      token,
-      binding,
-      ...(!sessionId && !existingBinding ? { setCookie: csrfBindingCookie(binding, url, basePath) } : {})
-    });
-  }
-
-  function documentHeaders(nonce?: string): Headers {
-    const headers = securityHeaders({});
-    const policy = options.contentSecurityPolicy;
-    if (policy !== false) {
-      headers.set('content-security-policy', typeof policy === 'string' ? policy : defaultContentSecurityPolicy(nonce));
+  async function decoratePlatformCacheResponse(
+    response: Response,
+    route: RuntimeServerRouteRecord,
+    pathname: string,
+    tags: readonly string[],
+    cachePolicy: ReturnType<typeof resolveRouteCachePolicy>
+  ): Promise<Response> {
+    const normalizedTags = Object.freeze([...new Set(tags.map((tag) => tag.trim()).filter(Boolean))].sort());
+    const publicCache = cachePolicy.scope === 'public' && cachePolicy.strategy !== 'none';
+    let decorated = response;
+    if (publicCache && !response.headers.has('set-cookie')) {
+      const cacheControl = (response.headers.get('cache-control') ?? '').toLowerCase();
+      const privateDirective = /(?:^|,)\s*(?:private|no-store|no-cache)(?:\s|,|=|$)/.test(cacheControl);
+      const encodedTags = normalizedTags.length <= 64 ? normalizedTags.map((tag) => encodeURIComponent(tag)).join(',') : '';
+      if (!privateDirective && normalizedTags.length <= 64 && encodedTags.length <= 4096 && normalizedTags.every((tag) => tag.length <= 128 && !/[\r\n\0]/.test(tag))) {
+        const headers = new Headers(response.headers);
+        headers.set('x-vx-pwa-cache', 'public');
+        if (normalizedTags.length > 0) headers.set('x-vx-render-tags', encodedTags);
+        if (!cacheControl) headers.set('cache-control', 'public, max-age=0');
+        decorated = new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+      }
     }
-    return headers;
-  }
-
-  async function renderNotFound(request: Request, url: URL): Promise<Response> {
-    const logicalPath = stripBasePath(url.pathname, basePath) ?? url.pathname;
-    const route = selectNotFoundRoute(logicalPath, options.routes);
-    if (!route?.loadNotFound) return new Response(request.method === 'HEAD' ? null : 'Not Found', { status: 404, headers: securityHeaders({ 'content-type': 'text/plain; charset=utf-8' }) });
-    const logicalURL = new URL(url);
-    logicalURL.pathname = logicalPath;
-    const sessionId = await options.resolveSessionId?.(request);
-    const locals = await options.createLocals?.(request) ?? Object.freeze({});
-    const runtime = createRequestRuntime({ requestId: requestId(), applicationId: options.applicationId ?? 'vx-application', ...(sessionId ? { sessionId } : {}), routeId: route.id });
-    const csrf = await resolveCsrfContext(request, route, sessionId, url);
-    const csrfToken = csrf.token;
-    const context = createServerRenderContext({ runtime, routeId: route.id, requestURL: url, hydration: route.policy.render === 'client' ? 'full' : route.policy.hydration, streaming: 'blocking', ...(csrfToken ? { csrfToken } : {}), signal: request.signal });
-    try {
-      const module = await route.loadNotFound();
-      const html = await runWithServerRequest(
-        { request, runtime, routeId: route.id, params: Object.freeze({}), locals, signal: request.signal },
-        () => renderModule(module, { path: logicalPath, url: logicalURL }, context, {})
-      );
-      const document = renderDocument({
-        context, html, status: 404, title: 'Not Found',
-        ...(csrfToken ? { csrfToken } : {}),
-        ...(options.clientEntry ? { clientEntry: options.clientEntry } : {}),
-        ...(options.clientEntryIntegrity ? { clientEntryIntegrity: options.clientEntryIntegrity } : {}),
-        ...(options.styles ? { styles: options.styles } : {}),
-        ...(options.styleAssets ? { styleAssets: options.styleAssets } : {}),
-        ...(options.resourceHints ? { resourceHints: options.resourceHints } : {}),
-        headers: documentHeaders()
-      });
-      return withCookie(new Response(request.method === 'HEAD' ? null : document.html, { status: 404, headers: document.headers }), csrf.setCookie);
-    } finally {
-      disposeRenderContext(context, request);
-      disposeRequestRuntime(runtime, request);
-    }
+    const bridge = options.platformCacheBridge;
+    if (!bridge?.decorateResponse) return decorated;
+    return bridge.decorateResponse(decorated, { pathname, routeId: route.id, tags: normalizedTags, publicCache });
   }
 }
+

@@ -1,17 +1,27 @@
 import { loadConfig } from './config.js';
 import { runIntegrations } from './integration.js';
-import { startDevServer } from '@vx-foundation/dev-server';
+import { startDevServer, type DevServerOptions } from '@vx-foundation/dev-server';
 import { build as bundlerBuild } from '@vx-foundation/bundler';
 import type { BuildOptions } from '@vx-foundation/bundler';
+import type { StyleConfig, VXConfig } from '@vx-foundation/types';
 import { startPreview, type PreviewOptions } from './preview.js';
+import { loadDesignSystemProviderAsync, resolveActiveDesignSystem, watchConfiguredDesignSystem } from './design-system-provider.js';
 
 export { defineConfig, loadConfig } from './config.js';
+export { loadDesignSystemProvider, loadDesignSystemProviderAsync, loadDesignSystemProviderWithSource, materializePluginDesignSystemPublication, resolveActiveDesignSystem, validateDesignSystemProviderConfig } from './design-system-provider.js';
+export type { DesignSystemImportCacheMode, LoadedDesignSystemProvider, LoadedPluginDesignSystemPublication } from './design-system-provider.js';
 export { Context, runIntegrations } from './integration.js';
+export type { RunIntegrationsOptions } from './integration.js';
 export { packageLibrary } from './package.js';
 export type { PackageLibraryOptions } from './package.js';
+export * from './external-framework-adapter.js';
+export * from './optional-library-registry.js';
 
-export async function dev(root: string = process.cwd()) {
+export type DevOverrides = Pick<DevServerOptions, 'externalFrameworkDiagnosticHints'>;
+
+export async function dev(root: string = process.cwd(), overrides: DevOverrides = {}) {
   const config = await loadConfig(root);
+  const styles = normalizeStyles(config.styles);
   const context = await runIntegrations(config);
   let closed = false;
   const closeContext = async (): Promise<void> => {
@@ -22,15 +32,38 @@ export async function dev(root: string = process.cwd()) {
   try {
     await context.runHook('configResolved', { root: config.root, outDir: config.outDir, mode: 'development', metadata: { config } });
     await context.runHook('devServerStart', { root: config.root, outDir: config.outDir, mode: 'development' });
+    const fileProvider = config.designSystemProvider ? await loadDesignSystemProviderAsync(config.root, config.designSystemProvider, config.designSystemSecurity) : undefined;
+    let activeDesignSystem = resolveActiveDesignSystem(config.designSystem, fileProvider, context.designSystems, config.designSystemSecurity, config.root);
     const server = await startDevServer({
       root: config.root,
       srcDir: config.srcDir,
       ...(config.server?.port !== undefined ? { port: config.server.port } : {}),
+      ...(config.server?.host !== undefined ? { host: config.server.host } : {}),
       ...(config.server?.strictPort !== undefined ? { strictPort: config.server.strictPort } : {}),
-      ...(config.server?.https !== undefined ? { https: config.server.https } : {})
+      ...(config.server?.https !== undefined ? { https: config.server.https } : {}),
+      styles,
+      publicDir: config.build?.assets?.publicDir ?? 'public',
+      ...(config.favicon !== undefined ? { favicon: config.favicon } : {}),
+      ...(activeDesignSystem ? { designSystem: () => activeDesignSystem } : {}),
+      viewTransformers: context.viewTransformers,
+      routeMiddlewares: context.routeMiddlewares,
+      documentLinks: context.documentLinks,
+      ...(config.seo ? { seo: config.seo } : {}),
+      ...(overrides.externalFrameworkDiagnosticHints ? { externalFrameworkDiagnosticHints: overrides.externalFrameworkDiagnosticHints } : {})
     });
+    const designWatcher = config.designSystemProvider ? await watchConfiguredDesignSystem(config.root, config.designSystemProvider, async (system) => {
+      const previousDesignSystem = activeDesignSystem;
+      try {
+        server.moduleGraph.invalidateAll();
+        activeDesignSystem = system;
+        server.ws.send({ type: 'full-reload', path: '*' });
+      } catch (cause) {
+        activeDesignSystem = previousDesignSystem;
+        throw cause;
+      }
+    }, undefined, config.designSystemSecurity) : undefined;
     const closeServer = server.close.bind(server);
-    server.close = async () => { try { await closeServer(); } finally { await closeContext(); } };
+    server.close = async () => { try { designWatcher?.close(); await closeServer(); } finally { await closeContext(); } };
     server.httpServer?.once('close', () => { void closeContext(); });
     return { config, context, server };
   } catch (cause) {
@@ -43,6 +76,7 @@ export type BuildOverrides = Partial<Omit<BuildOptions, 'root' | 'outDir' | 'src
 
 export async function build(root: string = process.cwd(), overrides: BuildOverrides = {}) {
   const config = await loadConfig(root);
+  const styles = normalizeStyles(config.styles);
   const context = await runIntegrations(config);
   const configuredAdapter = context.adapter
     ? { name: context.adapter.name, options: { module: context.adapter.module } }
@@ -52,20 +86,38 @@ export async function build(root: string = process.cwd(), overrides: BuildOverri
   const adapterName = typeof configuredAdapter === 'string' ? configuredAdapter : configuredAdapter.name;
   await context.runHook('configResolved', { root: config.root, outDir: config.outDir, mode, ...(targets ? { targets } : {}), adapter: adapterName, metadata: { config } });
   await context.runHook('buildStart', { root: config.root, outDir: config.outDir, mode, ...(targets ? { targets } : {}), adapter: adapterName });
+  const fileProvider = config.designSystemProvider ? await loadDesignSystemProviderAsync(config.root, config.designSystemProvider, config.designSystemSecurity) : undefined;
+  const activeDesignSystem = resolveActiveDesignSystem(config.designSystem, fileProvider, context.designSystems, config.designSystemSecurity, config.root);
   try {
     const result = await bundlerBuild({
       root: config.root,
       outDir: config.outDir,
       srcDir: config.srcDir,
       adapter: configuredAdapter,
+      styles,
+      ...(config.favicon !== undefined ? { favicon: config.favicon } : {}),
+      ...(activeDesignSystem ? { designSystem: activeDesignSystem } : {}),
+      viewTransformers: context.viewTransformers,
+      routeMiddlewares: context.routeMiddlewares,
+      documentLinks: context.documentLinks,
+      serviceWorkers: context.serviceWorkers,
+      ...(config.seo ? { seo: config.seo } : {}),
       ...config.build,
       ...overrides
+    }, {
+      beforeDeployment: async (prepared) => {
+        await context.runHook('buildEnd', { root: config.root, outDir: config.outDir, mode, targets: prepared.targets, adapter: prepared.adapter, metadata: { result: prepared } });
+      }
     });
-    await context.runHook('buildEnd', { root: config.root, outDir: config.outDir, mode, targets: result.targets, adapter: result.adapter, metadata: { result } });
     return { config, context, result };
   } finally {
     await context.runHook('close', { root: config.root, outDir: config.outDir, mode, ...(targets ? { targets } : {}), adapter: adapterName });
   }
+}
+
+function normalizeStyles(value: VXConfig['styles']): StyleConfig {
+  if (Array.isArray(value)) return { mode: 'static', files: value };
+  return value ? value as StyleConfig : { mode: 'static', files: [] };
 }
 
 export async function preview(root: string = process.cwd(), options: Partial<Omit<PreviewOptions, 'root' | 'outDir'>> = {}) {

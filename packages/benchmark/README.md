@@ -1,8 +1,8 @@
 # @vx-foundation/benchmark
 
-Framework-neutral benchmark protocol, statistics, fairness rules, budgets, and reports for VX public performance comparisons.
+Framework-neutral benchmark protocol, statistics, and comparable reports for VX public performance comparisons.
 
-> VX 0.1 is an unstable release line. Use the `next` dist-tag for evaluated release candidates and review migration notes before upgrading.
+> VX 0.2 is an unstable release line. Use the `next` dist-tag for evaluated release candidates and review migration notes before upgrading.
 
 ## Installation
 

@@ -1,0 +1,152 @@
+# Production and deployment
+
+P13 makes HTTP cache semantics part of the PWA production contract. Service Worker update behavior, manifest freshness, build metadata and content-addressed assets must not depend on a hosting platform's accidental defaults.
+
+VX emits `client/vx.pwa-deployment.json` for browser builds that contain PWA output. The artifact is build-owned, versioned, fail-closed and consumed by official deployment adapters where the target platform can express static response headers.
+
+## Canonical Cache-Control contract
+
+| Resource | Required policy | Reason |
+| --- | --- | --- |
+| `/vx-service-worker.js` (when Service Worker is enabled) | `Cache-Control: no-cache` | The installed worker may be cached, but every update check must revalidate the script instead of accepting a long-lived immutable response. |
+| `/manifest.webmanifest` | `Cache-Control: public, max-age=0, must-revalidate` | Manifest metadata may be stored but must be revalidated before reuse. |
+| `/vx.service-worker.json`, `/vx.precache.json`, `/vx.runtime-cache.json`, `/vx.offline.json`, `/vx.updates.json`, `/vx.pwa-security.json`, `/vx.pwa-deployment.json` | `Cache-Control: no-cache` | Framework PWA/security metadata cannot become a stale source of truth. |
+| `/assets/*` | `Cache-Control: public, max-age=31536000, immutable` | VX build assets are revisioned/content-addressed, so a changed body receives a changed URL. |
+| Other static output in the Node runtime | `Cache-Control: public, max-age=0, must-revalidate` | HTML and unrevisioned files must not accidentally inherit immutable caching. |
+
+P13 does not emit a broad `/*` rule in Netlify/Cloudflare `_headers` or Vercel header routes. Those systems can combine matching rules; a broad Cache-Control rule could therefore override or merge with the protected `/assets/*` policy. The Node runtime can safely apply the default-static policy because it resolves exactly one cache policy per request.
+
+## Service Worker update controls are separate
+
+P10 already requires the Service Worker registration to use `updateViaCache: "none"`. P13 additionally requires the HTTP response for `/vx-service-worker.js` to use `Cache-Control: no-cache`.
+
+They protect different boundaries:
+
+```text
+registration update algorithm
+  -> updateViaCache: none
+
+HTTP deployment response
+  -> Cache-Control: no-cache
+```
+
+Neither setting is treated as a substitute for the other.
+
+## Deployment artifact
+
+The build emits:
+
+```text
+client/vx.pwa-deployment.json
+```
+
+Its schema is `vx.pwa-deployment` version `1`. It records the adapter identity, the Service Worker policy when a worker actually exists, the manifest policy, only the framework metadata paths actually emitted by that build, immutable asset samples, the fallback static policy, normalized header rules and fail-closed validation semantics. A Manifest-only PWA (`serviceWorker: false`) records `serviceWorker: false` and `validation.serviceWorker: "not-applicable"`; adapters and post-deploy validation do not invent or probe `/vx-service-worker.js`.
+
+The artifact itself is PWA metadata and therefore also requires `Cache-Control: no-cache`.
+
+`BuildResult` exposes both `pwaDeploymentManifest` and the parsed `pwaDeployment` contract so trusted adapter/tooling code can consume the same source of truth without rebuilding policy independently.
+
+## Official adapters
+
+### Node
+
+The generated production server loads `vx.pwa-deployment.json` from the client output and supplies its policy to `createStaticFileHandler()`.
+
+The selected `Cache-Control` value is applied consistently to `GET`, `HEAD`, and `304 Not Modified` responses. In particular, a revalidated Service Worker cannot return a 304 response that silently loses `Cache-Control: no-cache`.
+
+### Vercel
+
+The adapter emits P13 header routes into `.vercel/output/config.json` using the Build Output API route contract. Each protected rule uses `continue: true`, after which VX retains the normal filesystem and application fallback routes.
+
+VX emits the Service Worker route only when the worker exists, plus the manifest, emitted metadata routes and the `/assets/*` immutable route. It does not emit the broad default-static rule into Vercel routes.
+
+### Netlify
+
+The adapter emits/merges `public/_headers` for static PWA resources. Existing unrelated headers are preserved.
+
+If an existing `_headers` Cache-Control rule can match the Service Worker, manifest, PWA metadata or `/assets/*`, the adapter fails with:
+
+```text
+VX_PWA_DEPLOYMENT_CUSTOM_CACHE_CONTROL_CONFLICT
+```
+
+This is deliberate. VX does not guess which of two competing cache policies the CDN will ultimately apply.
+
+### Cloudflare Workers and Pages
+
+The official Cloudflare adapters package the browser output into their deployment-local `assets/` directory and emit `assets/_headers` there. The generated `wrangler.jsonc` points static assets to that same directory.
+
+The `_headers` contract governs static assets. Responses generated by application Worker/Pages Functions code remain the responsibility of that code; P13 does not claim that a static `_headers` file rewrites arbitrary dynamic responses.
+
+The same fail-closed custom Cache-Control conflict handling used by Netlify applies here.
+
+### Static
+
+The Static adapter emits `_headers` beside the deployment output. Hosts that understand the common `_headers` convention can apply it directly.
+
+A generic static host is not guaranteed to support that convention. The artifact remains available as `vx.pwa-deployment.json`, and deployment validation must be used against the real public URL. If a hosting provider ignores `_headers`, P13 reports the mismatch rather than claiming the output is safe.
+
+## Post-deploy validation
+
+Use the public deployment validator against the deployed origin:
+
+```ts
+import {
+  assertPWADeployment,
+  validatePWADeployment
+} from '@vx-foundation/pwa/deployment'
+
+const result = await validatePWADeployment('https://app.example')
+assertPWADeployment(result)
+```
+
+The validator is read-only. It does not register/update a Service Worker, request permissions, change Push subscriptions or mutate Cache Storage.
+
+It fetches `/vx.pwa-deployment.json` with `cache: "no-store"`, `credentials: "omit"` and `redirect: "error"`, then uses `HEAD` probes for the Service Worker when present, the Web App Manifest, framework metadata actually declared by the build and a bounded sample of revisioned assets.
+
+Cache-Control directive order is normalized during validation. For example, these are treated as the same policy:
+
+```text
+public, max-age=31536000, immutable
+immutable, public, max-age=31536000
+```
+
+The required directive set must still match; semantic weakening is an error.
+
+## Diagnostics
+
+P13 exposes fail-closed deployment diagnostics including:
+
+```text
+VX_PWA_DEPLOYMENT_DESCRIPTOR_INVALID
+VX_PWA_DEPLOYMENT_FETCH_FAILED
+VX_PWA_DEPLOYMENT_SERVICE_WORKER_CACHE_INVALID
+VX_PWA_DEPLOYMENT_MANIFEST_CACHE_INVALID
+VX_PWA_DEPLOYMENT_METADATA_CACHE_INVALID
+VX_PWA_DEPLOYMENT_IMMUTABLE_ASSET_CACHE_INVALID
+VX_PWA_DEPLOYMENT_CUSTOM_CACHE_CONTROL_CONFLICT
+```
+
+`assertPWADeployment()` throws on the first failed post-deploy diagnostic. `validatePWADeployment()` returns the complete bounded validation result so CI or deployment tooling can render all detected drift.
+
+## Custom adapters and reverse proxies
+
+A custom adapter should consume `BuildResult.pwaDeployment` or the emitted `client/vx.pwa-deployment.json`. It must not copy only the `/assets/*` rule and forget the manifest, emitted metadata, or the Service Worker policy when a worker is present.
+
+A reverse proxy/CDN can still modify headers after an official adapter emits them. VX cannot prevent infrastructure outside the build artifact from overriding a response. This is why P13 has two gates:
+
+```text
+build/adaptation
+  -> emit canonical policy
+
+public deployment
+  -> validate actual response headers
+```
+
+The production URL is the final authority.
+
+## Stable release boundary
+
+`scripts/verify-pwa-deployment.mjs` is part of `pnpm verify:pwa`. Because `release:stable:check` already requires `pnpm verify:pwa`, P13 deployment semantics are a prerequisite for the Stable gate.
+
+This does not automatically promote the current VX release channel to Stable; every other readiness and compatibility gate remains required.

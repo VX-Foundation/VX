@@ -8,12 +8,34 @@ import type {
   VisualResolvedRole,
   VisualSelectorBlockNode
 } from '@vx-foundation/types';
+import { visualTokenCssCustomProperty } from './token-contract.js';
 
 import type { DiagnosticCollector } from '../analyze/diagnostics.js';
-import { UNSAFE_VALUE_SENTINEL, visualPropertyToCss } from './properties.js';
+import { isEmittableCssValue, visualAssetPropertyToCss, visualPropertyToCss } from './properties.js';
+
+/** CSS properties that take a list: several VX properties contribute to one declaration instead of overwriting it. */
+const COMBINED_DECLARATIONS: Readonly<Record<string, string>> = { filter: ' ', 'backdrop-filter': ' ', transform: ' ', 'box-shadow': ', ' };
+
+function combineDeclarations(declarations: readonly string[]): string[] {
+  const combined = new Map<string, string>();
+  const output: string[] = [];
+  for (const declaration of declarations) {
+    const separator = declaration.indexOf(': ');
+    const name = declaration.slice(0, separator);
+    const joiner = Object.hasOwn(COMBINED_DECLARATIONS, name) ? COMBINED_DECLARATIONS[name] : undefined;
+    if (separator === -1 || joiner === undefined) { output.push(declaration); continue; }
+    const value = declaration.slice(separator + 2, -1);
+    const previous = combined.get(name);
+    if (previous === undefined) output.push(name);
+    combined.set(name, previous === undefined ? value : `${previous}${joiner}${value}`);
+  }
+  return output.map((entry) => combined.has(entry) ? `${entry}: ${combined.get(entry)!};` : entry);
+}
 
 function propertyCss(property: VisualResolvedProperty, diagnostics: DiagnosticCollector): string[] {
-  const declarations = visualPropertyToCss(property.name, property.expression.text);
+  const declarations = property.assetPublicPath
+    ? visualAssetPropertyToCss(property.name, property.assetPublicPath)
+    : visualPropertyToCss(property.name, property.expression.text);
   if (!declarations) {
     diagnostics.error(
       'VX_VISUAL_UNKNOWN_PROPERTY',
@@ -24,7 +46,7 @@ function propertyCss(property: VisualResolvedProperty, diagnostics: DiagnosticCo
   }
   const result: string[] = [];
   for (const decl of declarations) {
-    if (decl.value === UNSAFE_VALUE_SENTINEL) {
+    if (decl.value !== '' && !isEmittableCssValue(decl.value)) {
       diagnostics.error(
         'VX_VISUAL_UNSAFE_VALUE',
         `Visual property '${property.name}' contains a value that cannot be safely emitted: ${property.expression.text}.`,
@@ -45,7 +67,7 @@ function emitResolvedRoleCss(
   diagnostics: DiagnosticCollector
 ): void {
   const declarations = roles.flatMap((role) => role.properties).filter((property) => property.mode === 'static');
-  const css = declarations.flatMap((property) => propertyCss(property, diagnostics));
+  const css = combineDeclarations(declarations.flatMap((property) => propertyCss(property, diagnostics)));
   if (roles.some((role) => role.category === 'structural')) css.unshift('container-type: inline-size;');
   if (css.length > 0) lines.push(`${selector} { ${css.join(' ')} }`);
   for (const role of roles) {
@@ -53,7 +75,7 @@ function emitResolvedRoleCss(
       const stateCss = state.properties
         .filter((property) => property.mode === 'static')
         .flatMap((property) => propertyCss(property, diagnostics));
-      if (stateCss.length > 0) emitConditionRule(lines, selector, state.condition, stateCss.join(' '));
+      if (stateCss.length > 0) emitConditionRule(lines, selector, state.condition, combineDeclarations(stateCss).join(' '));
     }
   }
 }
@@ -75,19 +97,34 @@ function emitConditionRule(lines: string[], selector: string, condition: VisualR
 
 export function emitThemeCss(designSystem?: VisualDesignSystem): string {
   if (!designSystem || (!designSystem.tokens && !designSystem.modes)) return '';
-  const selector = `:root, [data-vx-theme=${JSON.stringify(designSystem.name)}]`;
+  const selector = `:root, [data-vx-design-system=${JSON.stringify(designSystem.name)}]`;
   const lines: string[] = [];
-  const base = Object.entries(designSystem.tokens ?? {}).map(([name, value]) => `--vx-theme-${name.replace(/\./g, '-')}: ${String(value)};`).join(' ');
+  assertUniqueThemeCustomProperties(designSystem);
+  const base = Object.entries(designSystem.tokens ?? {}).map(([name, value]) => `${visualTokenCssCustomProperty(name)}: ${String(value)};`).join(' ');
   if (base) lines.push(`${selector} { ${base} }`);
   for (const [mode, tokens] of Object.entries(designSystem.modes ?? {})) {
-    const declarations = Object.entries(tokens).map(([name, value]) => `--vx-theme-${name.replace(/\./g, '-')}: ${String(value)};`).join(' ');
+    const declarations = Object.entries(tokens).map(([name, value]) => `${visualTokenCssCustomProperty(name)}: ${String(value)};`).join(' ');
     if (mode === 'dark' || mode === 'light') {
       lines.push(`@media (prefers-color-scheme: ${mode}) { ${selector} { ${declarations} } }`);
-    } else {
-      lines.push(`[data-vx-theme-mode=${JSON.stringify(mode)}] { ${declarations} }`);
     }
+    lines.push(`[data-vx-mode=${JSON.stringify(mode)}] { ${declarations} }`);
   }
   return lines.join('\n');
+}
+
+function assertUniqueThemeCustomProperties(designSystem: VisualDesignSystem): void {
+  const owners = new Map<string, string>();
+  const maps = [designSystem.tokens ?? {}, ...Object.values(designSystem.modes ?? {})];
+  for (const tokens of maps) {
+    for (const name of Object.keys(tokens)) {
+      const customProperty = visualTokenCssCustomProperty(name);
+      const existing = owners.get(customProperty);
+      if (existing && existing !== name) {
+        throw new Error(`VX_VISUAL_TOKEN_CSS_VARIABLE_COLLISION: Design-system tokens '${existing}' and '${name}' both project to '${customProperty}'.`);
+      }
+      owners.set(customProperty, name);
+    }
+  }
 }
 
 const PSEUDO_CSS_NAMES: Record<string, string> = {
@@ -149,7 +186,7 @@ const keyframeRegistry = new Map<string, { name: string; steps: VisualKeyframeSt
 
 export function resetKeyframesForScope(scopeId: string): void {
   for (const key of [...keyframeRegistry.keys()]) {
-    if (key.startsWith(scopeId)) keyframeRegistry.delete(key);
+    if (key.startsWith(`${scopeId}-`)) keyframeRegistry.delete(key);
   }
 }
 
@@ -159,16 +196,15 @@ export function collectKeyframeBlocks(
   _nodes: VisualResolvedNode[]
 ): string[] {
   return [...keyframeRegistry.entries()]
-    .filter(([key]) => key.startsWith(scopeId))
+    .filter(([key]) => key.startsWith(`${scopeId}-`))
     .map(([, { name, steps }]) => {
       const body = steps.map((step) => {
         const stop = step.stop === 'from' ? 'from' : step.stop === 'to' ? 'to' : `${step.stop}%`;
         const declarations = step.properties
           .flatMap((p) => visualPropertyToCss(p.name, p.expression.text) ?? [])
-          .filter((d) => d.value && d.value !== UNSAFE_VALUE_SENTINEL)
-          .map((d) => `${d.name}: ${d.value};`)
-          .join(' ');
-        return `  ${stop} { ${declarations} }`;
+          .filter((d) => isEmittableCssValue(d.value))
+          .map((d) => `${d.name}: ${d.value};`);
+        return `  ${stop} { ${combineDeclarations(declarations).join(' ')} }`;
       }).join('\n');
       return `@keyframes ${name} {\n${body}\n}`;
     });
@@ -181,7 +217,10 @@ export function registerKeyframes(
   diagnostics: DiagnosticCollector
 ): string {
   const animationName = `${scopeId}-${roleName}`;
-  if (keyframeRegistry.has(animationName)) {
+  const registered = keyframeRegistry.get(animationName);
+  // A role applied to several widgets resolves once per use and shares one animation.
+  if (registered?.steps === steps) return animationName;
+  if (registered) {
     diagnostics.error(
       'VX_VISUAL_DUPLICATE_KEYFRAME',
       `Keyframe animation '${animationName}' is defined more than once in this scope.`,
@@ -215,12 +254,24 @@ export function emitPseudoRules(
       .flatMap((p) => {
         const css = visualPropertyToCss(p.name, p.expression.text);
         if (!css) return [];
-        return css.filter((d) => d.value && d.value !== UNSAFE_VALUE_SENTINEL).map((d) => `${d.name}: ${d.value};`);
-      })
-      .join(' ');
-    if (declarations) rules.push(`__SELECTOR__${cssPseudo} { ${declarations} }`);
+        return css.filter((d) => isEmittableCssValue(d.value)).map((d) => `${d.name}: ${d.value};`);
+      });
+    if (declarations.length > 0) rules.push(`__SELECTOR__${cssPseudo} { ${combineDeclarations(declarations).join(' ')} }`);
   }
   return rules;
+}
+
+/** A selector argument must stay one selector: a top-level comma or a rule delimiter would escape the role's scope. */
+function isContainedSelector(selector: string): boolean {
+  if (/[{}<;]/.test(selector)) return false;
+  let depth = 0;
+  for (const char of selector) {
+    if (char === '(' || char === '[') depth += 1;
+    else if (char === ')' || char === ']') depth -= 1;
+    else if (char === ',' && depth === 0) return false;
+    if (depth < 0) return false;
+  }
+  return depth === 0;
 }
 
 export function emitSelectorRules(
@@ -248,15 +299,23 @@ export function emitSelectorRules(
       );
       continue;
     }
+    if (!isContainedSelector(block.selector)) {
+      diagnostics.error(
+        'VX_VISUAL_INVALID_SELECTOR',
+        `Selector '${block.selector}' in role '@${roleName}' would style elements outside the role.`,
+        block.span,
+        "Use one selector without '{', '}', ';' or '<'; group alternatives with ':is(a, b)'."
+      );
+      continue;
+    }
     const cssSelector = `__SELECTOR__${combinatorFn(block.selector)}`;
     const declarations = block.properties
       .flatMap((p) => {
         const css = visualPropertyToCss(p.name, p.expression.text);
         if (!css) return [];
-        return css.filter((d) => d.value && d.value !== UNSAFE_VALUE_SENTINEL).map((d) => `${d.name}: ${d.value};`);
-      })
-      .join(' ');
-    if (declarations) rules.push(`${cssSelector} { ${declarations} }`);
+        return css.filter((d) => isEmittableCssValue(d.value)).map((d) => `${d.name}: ${d.value};`);
+      });
+    if (declarations.length > 0) rules.push(`${cssSelector} { ${combineDeclarations(declarations).join(' ')} }`);
   }
   return rules;
 }

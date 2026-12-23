@@ -13,8 +13,8 @@ export const definition = Object.freeze({
     ],
     "callProperty": null,
     "defaults": {},
-    "source": "#script\n  prop layout: Optional<String> = \"column\"\n  prop align: Optional<String> = \"stretch\"\n  prop justify: Optional<String> = \"start\"\n  prop spacing: Optional<Int> = 0\n  prop wrap: Optional<Bool> = false\n  prop width: Optional<String>\n  prop height: Optional<String>\n  prop minWidth: Optional<String>\n  prop minHeight: Optional<String>\n  prop maxWidth: Optional<String>\n  prop maxHeight: Optional<String>\n  prop padding: Optional<String>\n  prop margin: Optional<String>\n  prop background: Optional<String>\n  prop cornerRadius: Optional<String>\n  prop border: Optional<String>\n  prop shadow: Optional<String>\n  prop opacity: Optional<Float>\n  prop overflow: Optional<String>\n  prop position: Optional<String>\n  prop zIndex: Optional<Int>\n  prop cursor: Optional<String>\n\n  prop click: Optional<Event<Void>>\n  prop mouseEnter: Optional<Event<Void>>\n  prop mouseLeave: Optional<Event<Void>>\n#end script\n",
-    "contractSource": "#script\n  prop layout: Optional<String> = \"column\"\n  prop align: Optional<String> = \"stretch\"\n  prop justify: Optional<String> = \"start\"\n  prop spacing: Optional<Int> = 0\n  prop wrap: Optional<Bool> = false\n  prop width: Optional<String>\n  prop height: Optional<String>\n  prop minWidth: Optional<String>\n  prop minHeight: Optional<String>\n  prop maxWidth: Optional<String>\n  prop maxHeight: Optional<String>\n  prop padding: Optional<String>\n  prop margin: Optional<String>\n  prop background: Optional<String>\n  prop cornerRadius: Optional<String>\n  prop border: Optional<String>\n  prop shadow: Optional<String>\n  prop opacity: Optional<Float>\n  prop overflow: Optional<String>\n  prop position: Optional<String>\n  prop zIndex: Optional<Int>\n  prop cursor: Optional<String>\n  prop click: Optional<Event<Void>>\n  prop mouseEnter: Optional<Event<Void>>\n  prop mouseLeave: Optional<Event<Void>>\n#end script\n",
+    "source": "#script\n  prop layout: Optional<String> = \"column\"\n  prop align: Optional<String> = \"stretch\"\n  prop justify: Optional<String> = \"start\"\n  prop spacing: Optional<Int> = 0\n  prop wrap: Optional<Bool> = false\n  prop width: Optional<String>\n  prop height: Optional<String>\n  prop minWidth: Optional<String>\n  prop minHeight: Optional<String>\n  prop maxWidth: Optional<String>\n  prop maxHeight: Optional<String>\n  prop padding: Optional<String>\n  prop margin: Optional<String>\n  prop background: Optional<String>\n  prop cornerRadius: Optional<String>\n  prop border: Optional<String>\n  prop shadow: Optional<String>\n  prop opacity: Optional<Float>\n  prop overflow: Optional<String>\n  prop position: Optional<String>\n  prop zIndex: Optional<Int>\n  prop cursor: Optional<String>\n\n  prop click: Optional<Event<Void>>\n  prop mouseEnter: Optional<Event<Void>>\n  prop mouseLeave: Optional<Event<Void>>\n  prop keyDown: Optional<Event<String>>\n  prop keyUp: Optional<Event<String>>\n#end script\n",
+    "contractSource": "#script\n  prop layout: Optional<String> = \"column\"\n  prop align: Optional<String> = \"stretch\"\n  prop justify: Optional<String> = \"start\"\n  prop spacing: Optional<Int> = 0\n  prop wrap: Optional<Bool> = false\n  prop width: Optional<String>\n  prop height: Optional<String>\n  prop minWidth: Optional<String>\n  prop minHeight: Optional<String>\n  prop maxWidth: Optional<String>\n  prop maxHeight: Optional<String>\n  prop padding: Optional<String>\n  prop margin: Optional<String>\n  prop background: Optional<String>\n  prop cornerRadius: Optional<String>\n  prop border: Optional<String>\n  prop shadow: Optional<String>\n  prop opacity: Optional<Float>\n  prop overflow: Optional<String>\n  prop position: Optional<String>\n  prop zIndex: Optional<Int>\n  prop cursor: Optional<String>\n  prop click: Optional<Event<Void>>\n  prop mouseEnter: Optional<Event<Void>>\n  prop mouseLeave: Optional<Event<Void>>\n  prop keyDown: Optional<Event<String>>\n  prop keyUp: Optional<Event<String>>\n#end script\n",
     "properties": [
       {
         "name": "layout",
@@ -190,6 +190,20 @@ export const definition = Object.freeze({
         "required": false,
         "defaultValue": null,
         "event": true
+      },
+      {
+        "name": "keyDown",
+        "type": "Optional<Event<String>>",
+        "required": false,
+        "defaultValue": null,
+        "event": true
+      },
+      {
+        "name": "keyUp",
+        "type": "Optional<Event<String>>",
+        "required": false,
+        "defaultValue": null,
+        "event": true
       }
     ],
     "events": [
@@ -204,6 +218,14 @@ export const definition = Object.freeze({
       {
         "name": "mouseLeave",
         "payloadType": "Void"
+      },
+      {
+        "name": "keyDown",
+        "payloadType": "String"
+      },
+      {
+        "name": "keyUp",
+        "payloadType": "String"
       }
     ],
     "content": []

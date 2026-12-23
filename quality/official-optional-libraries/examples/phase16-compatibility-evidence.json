@@ -1,0 +1,7 @@
+{
+  "profile": "@vx-foundation/react",
+  "scenario": "hydration",
+  "expected": "VX preserves the SSR host and delegates only subtree hydration to mountExternal(..., { hydrate: true }).",
+  "evidenceLayers": ["architecture", "installed", "browser"],
+  "stable": true
+}

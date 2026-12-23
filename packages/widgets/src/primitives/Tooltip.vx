@@ -1,15 +1,45 @@
 #script
   prop contentText: String = ""
   prop position: String = "top"
-  prop class: String = ""
+
+  state shown: Bool = false
+
   content default: optional
+  part root: container
+  forward attributes
+  forward class
+
+  action show() {
+    shown = true
+  }
+
+  action hide() {
+    shown = false
+  }
+
+  action hideOnEscape(key: String) {
+    if key == "Escape" {
+      shown = false
+    }
+  }
 #end script
 
 #view
-  View @tooltipContainer {
+  View @forward @part(name: root) @tooltipContainer {
+    dataPosition: position
+    mouseEnter => show()
+    mouseLeave => hide()
+    keyUp => show()
+    keyDown => hideOnEscape($event)
+
     Content(default)
-    View @tooltipBubble {
-      Text(contentText) @tooltipText
+
+    if shown && contentText != "" {
+      View @tooltipBubble {
+        role: "tooltip"
+
+        Text(contentText) @tooltipText
+      }
     }
   }
 

@@ -99,7 +99,7 @@ assert.deepEqual(server.diagnostics, []);
 const serverAnalysis = analyze(server.ast);
 assert.deepEqual(serverAnalysis.diagnostics, []);
 const serverOutput = lower(server.ast, serverAnalysis.graph, serverAnalysis.visual, serverAnalysis.data);
-assert.match(serverOutput.clientCode, /createServerAction\("[^"]+:save"\)/);
+assert.match(serverOutput.clientCode, /createServerAction\("[^"]+:save", \{ queryClient: __vxQueryClient/);
 assert.match(serverOutput.clientCode, /createAction\(/);
 assert.match(serverOutput.serverCode, /registerServerAction\(\{"id":"[^"]+:save"/);
 

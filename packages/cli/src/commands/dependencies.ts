@@ -1,11 +1,9 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { spawnSync } from 'node:child_process';
 import pc from 'picocolors';
 import { addPackage, emptyLockfile, removePackage, updateLockedPackage, updatePackage, writeLockfile, type DependencyKind, type VXLockPackage } from '@vx-foundation/package-system';
-import { loadConfig, runIntegrations } from '@vx-foundation/core';
-import { detectPackageManager } from './workspace.js';
+import { detectPackageManager, run } from './workspace.js';
 
 export interface DependencyCommandOptions { dev?: boolean; peer?: boolean; optional?: boolean; noInstall?: boolean; }
 
@@ -30,28 +28,22 @@ export function updateDependencyCommand(specification: string | undefined, optio
   }
 }
 
-export async function verifyIntegrationsCommand(root = process.cwd()): Promise<void> {
-  const config = await loadConfig(root);
-  const host = await runIntegrations(config);
-  try {
-    for (const plugin of host.installed) console.log(pc.green(`verified ${plugin.name}@${plugin.version} api=${plugin.apiVersion}`));
-    for (const diagnostic of host.diagnostics) {
-      console.log(`${diagnostic.severity === 'error' ? pc.red('error') : diagnostic.severity === 'warning' ? pc.yellow('warning') : pc.cyan('info')} [${diagnostic.code}] ${diagnostic.plugin}: ${diagnostic.message}`);
-    }
-    if (host.diagnostics.some((diagnostic) => diagnostic.severity === 'error')) throw new Error('VX integration verification failed.');
-  } finally {
-    await host.runHook('close', { root: config.root });
-  }
-}
+type AppliedMutation = { name: string; kind?: string; next?: string; action?: string };
 
-function transact(root: string, mutation: () => { changed: boolean; mutations: readonly { name: string }[] }, noInstall: boolean): void {
+function transact(root: string, mutation: () => { changed: boolean; mutations: readonly AppliedMutation[] }, noInstall: boolean): void {
   const manifestPath = resolve(root, 'package.json');
   const before = readFileSync(manifestPath, 'utf8');
   try {
     const result = mutation();
     if (!result.changed) { console.log(pc.yellow('No dependency changes were required.')); return; }
-    if (!noInstall) install(root);
-    synchronizeLockfile(root);
+    if (noInstall) {
+      // The lockfile describes what is installed, so without an install there is nothing new to record.
+      console.log(pc.yellow('Skipped installation: run your package manager install to download the packages and refresh vx.lock.'));
+    } else {
+      install(root);
+      pinResolvedTags(root, result.mutations);
+      synchronizeLockfile(root);
+    }
     for (const item of result.mutations) console.log(pc.green(`updated ${item.name}`));
   } catch (cause) {
     writeFileSync(manifestPath, before, 'utf8');
@@ -61,10 +53,30 @@ function transact(root: string, mutation: () => { changed: boolean; mutations: r
 
 function install(root: string): void {
   const manager = detectPackageManager(root);
-  const args = manager === 'npm' ? ['install'] : ['install'];
-  const result = spawnSync(manager, args, { cwd: root, stdio: 'inherit', shell: false });
-  if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error(`${manager} install exited with code ${result.status ?? 1}.`);
+  run(manager, ['install'], root);
+}
+
+/**
+ * Replaces a distribution tag written to the manifest (`latest`, `next`) with the version it resolved to.
+ * A tag left in package.json means every later install may bring a different, possibly breaking, release.
+ */
+export function pinResolvedTags(root: string, mutations: readonly AppliedMutation[]): void {
+  const manifestPath = resolve(root, 'package.json');
+  const manifest = readManifest(root);
+  let changed = false;
+  for (const mutation of mutations) {
+    if (mutation.action === 'remove' || !mutation.kind || !mutation.next || !/^[a-z][a-z0-9._-]*$/i.test(mutation.next)) continue;
+    const group = manifest[mutation.kind];
+    if (!group || typeof group !== 'object' || Array.isArray(group)) continue;
+    const installedManifest = resolve(root, 'node_modules', ...mutation.name.split('/'), 'package.json');
+    if (!existsSync(installedManifest)) continue;
+    const version = (JSON.parse(readFileSync(installedManifest, 'utf8')) as { version?: unknown }).version;
+    if (typeof version !== 'string' || !/^\d+\.\d+\.\d+/.test(version)) continue;
+    if ((group as Record<string, unknown>)[mutation.name] !== mutation.next) continue;
+    (group as Record<string, unknown>)[mutation.name] = `^${version}`;
+    changed = true;
+  }
+  if (changed) writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
 }
 
 function synchronizeLockfile(root: string): void {
@@ -80,12 +92,22 @@ function synchronizeLockfile(root: string): void {
       name,
       version,
       integrity: directoryIntegrity(packageRoot),
-      resolved: relative(resolve(root), realpathSync(packageRoot)).replaceAll('\\', '/'),
+      resolved: lockedLocation(root, packageRoot),
       dependencies
     };
     lockfile = updateLockedPackage(lockfile, `${name}@${version}`, entry);
   }
   writeLockfile(root, lockfile);
+}
+
+/**
+ * Where the package lives, relative to the project. In a workspace the real folder sits in a store above the
+ * project (`../../node_modules/.pnpm/...`), which the lockfile refuses: the link inside the project is recorded instead.
+ */
+function lockedLocation(root: string, packageRoot: string): string {
+  const real = relative(resolve(root), realpathSync(packageRoot)).replaceAll('\\', '/');
+  if (real && !real.startsWith('../') && real !== '..' && !/^[A-Za-z]:/.test(real)) return real;
+  return relative(resolve(root), packageRoot).replaceAll('\\', '/');
 }
 
 function directoryIntegrity(root: string): string {

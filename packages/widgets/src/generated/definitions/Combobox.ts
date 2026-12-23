@@ -1,0 +1,120 @@
+/**
+ * Combobox public contract generated from the canonical registry.
+ * DO NOT EDIT: run `pnpm widgets:generate`.
+ */
+import type { WidgetDefinition } from '../../contracts.js';
+
+export const definition = Object.freeze({
+    "name": "Combobox",
+    "category": "control",
+    "nativeElement": "div",
+    "groups": [
+      "control",
+      "formControl",
+      "interactive"
+    ],
+    "callProperty": "value",
+    "defaults": {},
+    "source": "#script\n  prop value: Optional<String>\n  prop placeholder: String = \"Search...\"\n  prop options: List<Any> = []\n  prop open: Bool = false\n  prop disabled: Bool = false\n  prop required: Bool = false\n  prop ariaLabel: String = \"Combobox\"\n\n  output onChange: String\n  output onSearch: String\n  output onOpenChange: Bool\n  content default: optional\n  part root: container\n  forward attributes\n  forward class\n\n  action search(text: String) {\n    emit(\"onSearch\", text)\n    if !open {\n      emit(\"onOpenChange\", true)\n    }\n  }\n\n  action openList() {\n    if !open && !disabled {\n      emit(\"onOpenChange\", true)\n    }\n  }\n\n  action choose(next: String) {\n    emit(\"onChange\", next)\n    emit(\"onOpenChange\", false)\n  }\n\n  action handleKey(key: String) {\n    if key == \"Escape\" && open {\n      emit(\"onOpenChange\", false)\n    }\n    if key == \"ArrowDown\" && !open && !disabled {\n      emit(\"onOpenChange\", true)\n    }\n  }\n#end script\n\n#view\n  View @forward @part(name: root) @comboboxWrapper {\n    Input @comboboxInput {\n      role: \"combobox\"\n      value: value\n      placeholder: placeholder\n      ariaLabel: ariaLabel\n      ariaExpanded: open\n      ariaAutocomplete: \"list\"\n      disabled: disabled\n      required: required\n      autoComplete: \"off\"\n      change => search($event)\n      focus => openList()\n      keyDown => handleKey($event)\n    }\n\n    if open {\n      View @comboboxDropdown {\n        role: \"listbox\"\n        ariaLabel: ariaLabel\n\n        for option in options keyed(String(option.value ?? option)) {\n          Button(String(option.label ?? option.value ?? option)) @comboboxOption {\n            role: \"option\"\n            ariaSelected: String(option.value ?? option) == value\n            click => choose(String(option.value ?? option))\n          }\n        }\n\n        Content(default)\n      }\n    }\n  }\n\n  @comboboxWrapper {\n    flow: vertical\n    width: fill\n  }\n\n  @comboboxInput {\n    surface: steel-900\n    border: steel-800\n    tone: cloud-100\n    corner: md\n    inset: sm\n  }\n\n  @comboboxDropdown {\n    flow: vertical\n    surface: steel-900\n    border: steel-800\n    corner: md\n    elevation: md\n    z: overlay\n    inset: sm\n    gap: xs\n  }\n\n  @comboboxOption {\n    flow: horizontal\n    content: start\n    width: fill\n    surface: transparent\n    tone: cloud-100\n    corner: sm\n    when hover {\n      surface: steel-800\n    }\n  }\n#end view\n",
+    "contractSource": "#script\n  prop value: Optional<String>\n  prop placeholder: String = \"Search...\"\n  prop options: List<Any> = []\n  prop open: Bool = false\n  prop disabled: Bool = false\n  prop required: Bool = false\n  prop ariaLabel: String = \"Combobox\"\n  output onChange: String\n  output onSearch: String\n  output onOpenChange: Bool\n  content default: optional\n  prop class: Optional<String>\n#end script\n",
+    "properties": [
+      {
+        "name": "value",
+        "type": "Optional<String>",
+        "required": false,
+        "defaultValue": null,
+        "event": false
+      },
+      {
+        "name": "placeholder",
+        "type": "String",
+        "required": false,
+        "defaultValue": "\"Search...\"",
+        "event": false
+      },
+      {
+        "name": "options",
+        "type": "List<Any>",
+        "required": false,
+        "defaultValue": "[]",
+        "event": false
+      },
+      {
+        "name": "open",
+        "type": "Bool",
+        "required": false,
+        "defaultValue": "false",
+        "event": false
+      },
+      {
+        "name": "disabled",
+        "type": "Bool",
+        "required": false,
+        "defaultValue": "false",
+        "event": false
+      },
+      {
+        "name": "required",
+        "type": "Bool",
+        "required": false,
+        "defaultValue": "false",
+        "event": false
+      },
+      {
+        "name": "ariaLabel",
+        "type": "String",
+        "required": false,
+        "defaultValue": "\"Combobox\"",
+        "event": false
+      },
+      {
+        "name": "onChange",
+        "type": "Optional<Event<String>>",
+        "required": false,
+        "defaultValue": null,
+        "event": true
+      },
+      {
+        "name": "onSearch",
+        "type": "Optional<Event<String>>",
+        "required": false,
+        "defaultValue": null,
+        "event": true
+      },
+      {
+        "name": "onOpenChange",
+        "type": "Optional<Event<Bool>>",
+        "required": false,
+        "defaultValue": null,
+        "event": true
+      },
+      {
+        "name": "class",
+        "type": "Optional<String>",
+        "required": false,
+        "defaultValue": null,
+        "event": false
+      }
+    ],
+    "events": [
+      {
+        "name": "onChange",
+        "payloadType": "String"
+      },
+      {
+        "name": "onSearch",
+        "payloadType": "String"
+      },
+      {
+        "name": "onOpenChange",
+        "payloadType": "Bool"
+      }
+    ],
+    "content": [
+      {
+        "name": "default",
+        "cardinality": "optional",
+        "required": false
+      }
+    ]
+  } as const) satisfies WidgetDefinition;

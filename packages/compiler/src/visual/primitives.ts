@@ -7,6 +7,7 @@
 import { PRIMITIVE_NAMES } from './generated/registry.js';
 
 export {
+  COMPOSITE_WIDGET_SOURCES,
   PRIMITIVE_NAMES,
   PRIMITIVE_SOURCES,
   WIDGET_REGISTRY

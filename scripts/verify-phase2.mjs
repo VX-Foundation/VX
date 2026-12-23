@@ -61,7 +61,7 @@ assert.match(analysis.visual.cssText, /:hover/);
 assert.doesNotMatch(analysis.visual.cssText, /\.primary\b|\.catalog\b/);
 
 const lowered = lower(parsed.ast, analysis.graph, analysis.visual);
-assert.match(lowered.clientCode, /installStyles/);
+assert.doesNotMatch(lowered.clientCode, /installStyles/);
 assert.match(lowered.clientCode, /attachVisualIntent/);
 assert.match(lowered.clientCode, /applyVisualSemantics/);
 assert.match(lowered.clientCode, /setVisualProperty/);
@@ -102,9 +102,9 @@ const external = parse(`#view
 assert.deepEqual(external.diagnostics, []);
 const externalAnalysis = analyze(external.ast, { designSystem });
 assert.deepEqual(externalAnalysis.diagnostics, []);
-assert.match(externalAnalysis.visual?.cssText ?? '', /--vx-theme-brand-primary: #7c3aed/);
+assert.match(externalAnalysis.visual?.cssText ?? '', /--vx-brand-primary: #7c3aed/);
 assert.match(externalAnalysis.visual?.cssText ?? '', /prefers-color-scheme: dark/);
-assert.match(externalAnalysis.visual?.cssText ?? '', /var\(--vx-theme-brand-primary\)/);
+assert.match(externalAnalysis.visual?.cssText ?? '', /var\(--vx-brand-primary\)/);
 assert.match(externalAnalysis.visual?.cssText ?? '', /max-width: 900px/);
 
 assertAnalyzeDiagnostic(`#view\n  View @missing {}\n#end view`, 'VX_VISUAL_UNKNOWN_ROLE');

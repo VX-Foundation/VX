@@ -1,13 +1,13 @@
 {
   "name": "@vx-foundation/tests",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "scripts": {
     "test:e2e": "playwright test e2e accessibility visual",
     "test:security": "playwright test security",
     "bench": "vitest bench benchmarks --run",
-    "test:fuzz": "vitest run fuzz",
+    "test:fuzz": "vitest run --config vitest.fuzz.config.ts",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
@@ -20,7 +20,10 @@
     "test:endpoint": "vitest run endpoint",
     "test:visual": "playwright test visual",
     "test:accessibility": "playwright test accessibility",
-    "test:performance": "vitest bench benchmarks --run"
+    "test:performance": "vitest bench benchmarks --run",
+    "test:pwa:e2e": "playwright test --config playwright.pwa.config.ts",
+    "test:optional-libraries:e2e": "playwright test --config playwright.optional-libraries.config.ts",
+    "test:product-proof:artifacts": "playwright test --config playwright.product-proof-pp5.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.40.0",
@@ -36,7 +39,17 @@
     "@vx-foundation/testing": "workspace:*",
     "@vx-foundation/security-testing": "workspace:*",
     "@vx-foundation/benchmark": "workspace:*",
-    "jsdom": "^29.1.1"
+    "jsdom": "^29.1.1",
+    "@vx-foundation/data": "workspace:*",
+    "@vx-foundation/router": "workspace:*",
+    "@vx-foundation/seo": "workspace:*",
+    "@vx-foundation/server": "workspace:*",
+    "@vx-foundation/widgets": "workspace:*",
+    "@vx-foundation/devtools": "workspace:*",
+    "@vx-foundation/tooling": "workspace:*",
+    "@vx-foundation/react": "workspace:*",
+    "@vx-foundation/vue": "workspace:*",
+    "@vx-foundation/svelte": "workspace:*"
   },
   "engines": {
     "node": ">=22.11.0 <23 || >=24.11.0 <25"

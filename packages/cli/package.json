@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/cli",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "CLI for VX Framework",
   "main": "./dist/cli.js",
   "type": "module",
@@ -21,7 +21,13 @@
     "picocolors": "^1.1.1",
     "@vx-foundation/tooling": "workspace:*",
     "@vx-foundation/release": "workspace:*",
-    "@vx-foundation/package-system": "workspace:*"
+    "@vx-foundation/package-system": "workspace:*",
+    "@vx-foundation/design-system": "workspace:*",
+    "@vx-foundation/design-system-acquisition": "workspace:*",
+    "@vx-foundation/design-system-providers": "workspace:*",
+    "@vx-foundation/design-system-security": "workspace:*",
+    "@vx-foundation/governance": "workspace:*",
+    "@vx-foundation/types": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",
@@ -52,7 +58,7 @@
     "url": "git+https://github.com/VX-Foundation/vx.git",
     "directory": "packages/cli"
   },
-  "homepage": "https://github.com/VX-Foundation/vx/tree/main/packages/cli#readme",
+  "homepage": "https://vx.veellv.tech/packages/cli",
   "bugs": {
     "url": "https://github.com/VX-Foundation/vx/issues"
   },

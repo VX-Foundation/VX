@@ -2,7 +2,7 @@
 
 Tokenizer, parser and AST for the VX .vx single-file component language.
 
-Current package line: `0.2.0`.
+Current package line: `0.3.0`.
 
 ## Public entries
 
@@ -21,8 +21,7 @@ Current package line: `0.2.0`.
 - `parseAction` - function in `script-data-parser.ts`
 - `parseAttachedRoles` - function in `view-role-parser.ts`
 - `ParseAttachedVisualRoles` - type in `component-view-parser.ts`
-- `parseComputed` - function in `script-state-parser.ts`
-- `parseConst` - function in `script-state-parser.ts`
+- `parseCacheDeclaration` - function in `script-cache-parser.ts`
 - `parseContentDeclaration` - function in `component-contract-parser.ts`
 - `parseContentRegionUse` - function in `component-view-parser.ts`
 - `parseContextInjectDeclaration` - function in `component-contract-parser.ts`
@@ -36,15 +35,15 @@ Current package line: `0.2.0`.
 - `parseImportDeclaration` - function in `component-contract-parser.ts`
 - `parseKeyedCollection` - function in `view-control-parser.ts`
 - `parseLifecycleDirective` - function in `script-lifecycle-parser.ts`
+- `parseMetaBlock` - function in `meta-parser.ts`
 - `parseModelDeclaration` - function in `component-contract-parser.ts`
 - `parseOutputDeclaration` - function in `component-contract-parser.ts`
-- `parseProp` - function in `script-state-parser.ts`
 - `parseQuery` - function in `script-data-parser.ts`
 - `parseRoleDeclaration` - function in `view-role-parser.ts`
 - `parseSchemaDeclaration` - function in `script-schema-parser.ts`
 - `parseScriptBlock` - function in `script-parser.ts`
-- `parseState` - function in `script-state-parser.ts`
 - `parseStore` - function in `script-data-parser.ts`
+- `parseValueDeclaration` - function in `script-state-parser.ts`
 - `parseViewBlock` - function in `view-parser.ts`
 - `ParseViewChildren` - type in `component-view-parser.ts`
 - `ParseViewNodeList` - type in `view-control-parser.ts`
@@ -55,7 +54,9 @@ Current package line: `0.2.0`.
 - `readBraceBody` - function in `expression.ts`
 - `readBracketedExpression` - function in `expression.ts`
 - `readLineExpression` - function in `expression.ts`
+- `readLiteralOrComment` - function in `expression.ts`
 - `readParenExpression` - function in `expression.ts`
+- `readPropertyExpression` - function in `expression.ts`
 - `readStringLiteralRaw` - function in `expression.ts`
 - `readStringLiteralValue` - function in `expression.ts`
 - `recoverToNextLine` - function in `script-parser-utils.ts`

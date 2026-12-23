@@ -1,0 +1,30 @@
+{
+  "schema": "vx.release-evidence-integrity",
+  "version": 1,
+  "id": "P0-G.3",
+  "status": "implemented-awaiting-ci-evidence",
+  "bindings": [
+    "sourceRevision",
+    "workflowRunId",
+    "workflowRunAttempt",
+    "sourceRepository",
+    "matrixDigest",
+    "evidenceDigest"
+  ],
+  "protectedEvidence": [
+    "PWA P14 browser evidence",
+    "Official Optional Libraries P16 installed evidence",
+    "Official Optional Libraries P16 browser evidence",
+    "Stable CI validation evidence"
+  ],
+  "rules": [
+    "no boolean substitutes for P16 evidence",
+    "same workflow run and attempt required",
+    "same repository required",
+    "same source revision required",
+    "same matrix digest required",
+    "payload digest required",
+    "no VX_STABLE_CI_VERIFIED boolean substitute"
+  ],
+  "releaseGate": "scripts/verify-release-evidence-integrity.mjs"
+}

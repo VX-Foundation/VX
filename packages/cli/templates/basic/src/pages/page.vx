@@ -1,309 +1,178 @@
+#meta
+  title: "VX — Welcome to your new project"
+  description: "A modern compiler-first full-stack web application built with VX."
+#end meta
+
 #script
   state count: Int = 0
-  derive doubled: Int = count * 2
 
   action increment() {
-    count++
-  }
-
-  action decrement() {
-    count--
-  }
-
-  action reset() {
-    count = 0
+    count = count + 1
   }
 #end script
 
 #view
-  View @root {
-    View @header {
-      View @badge {
-        Text("Compiler-First Reactive Engine") @badgeText
-      }
-      Image @logo {
-        src: "/vx.svg"
-        alt: "VX"
-      }
-      Text("VX Framework") @title
-      Text("High-performance web architecture with direct DOM lowering and zero Virtual DOM overhead.") @subtitle
-    }
-
-    View @dashboardCard {
-      View @cardHeader {
-        Text("Reactive Signals Engine") @cardTitle
-        Text("Real-time State Inspector") @cardBadge
-      }
-
-      View @metricsGrid {
-        View @metricCard {
-          Text("CURRENT COUNT") @metricLabel
-          Text("{{ count }}") @metricValue
-          Text("State Primitive") @metricMeta
-        }
-        View @metricCard {
-          Text("DERIVED VALUE") @metricLabel
-          Text("{{ doubled }}") @metricValueAccented
-          Text("Signal Memo (2x)") @metricMeta
+  View @page {
+    View @heroCard {
+      Link @logoLink {
+        href: "https://vx.veellv.tech"
+        ariaLabel: "VX Documentation"
+        Image @logo {
+          src: "/vx.svg"
+          alt: "VX Logo"
         }
       }
 
-      View @controls {
-        Button("− Decrement") @btnSecondary {
-          click => decrement()
+      Title("Welcome to VX") @title
+      Text("A modern compiler-first full-stack web framework with direct DOM reactivity and zero virtual DOM overhead.") @subtitle
+
+      View @interactiveCard {
+        View @badge {
+          Text("Fine-Grained Reactivity") @badgeText
         }
-        Button("Reset") @btnGhost {
-          click => reset()
-        }
-        Button("+ Increment") @btnPrimary {
+        Button("Count is {{ count }}") @counterButton {
           click => increment()
         }
+        Text("Click the button to test instant, direct-DOM reactive updates.") @hint
       }
-    }
 
-    View @featuresRow {
-      View @featureItem {
-        Text("Direct DOM") @featureTitle
-        Text("No virtual diffing cost") @featureDesc
+      View @linksRow {
+        Link("Documentation") @primaryLink { href: "https://vx.veellv.tech" }
+        Text("•") @dot
+        Link("GitHub") @secondaryLink { href: "https://github.com/Veelv/VX" }
+        Text("•") @dot
+        Link("Showcase") @secondaryLink { href: "https://vx.veellv.tech/showcase" }
       }
-      View @featureItem {
-        Text("Type-Safe") @featureTitle
-        Text("End-to-end contract validation") @featureDesc
-      }
-      View @featureItem {
-        Text("Zero CSS Runtime") @featureTitle
-        Text("Compiled visual roles") @featureDesc
-      }
-    }
-
-    View @footer {
-      Text("Powered by VX Framework · Production Ready") @footerText
     }
   }
 
-  @root {
+  @page {
     flow: vertical
-    items: center
+    align: items.center
+    justify: content.center
     minHeight: viewport
-    surface: base
     inset: xl
-    gap: 2xl
+    surface: base
   }
 
-  @header {
+  @heroCard {
     flow: vertical
-    items: center
-    gap: md
+    align: items.center
+    justify: content.center
+    gap: xl
+    inset: 2xl
+    surface: raised
+    border: subtle
+    corner: 2xl
+    elevation: md
+    maxWidth: 38rem
+    width: fill
     textAlign: center
   }
 
-  @badge {
-    surface: highlighted
-    corner: xl
-    inset: control.sm
-    border: subtle
-  }
-
-  @badgeText {
-    typography: label.xs
-    tone: strong
-    letterSpacing: 0.04em
-    textTransform: uppercase
+  @logoLink {
+    flow: horizontal
+    align: items.center
+    justify: content.center
+    when hover {
+      opacity: hover
+    }
   }
 
   @logo {
-    width: 64
-    height: 64
-    margin: sm
+    width: 6.5rem
+    height: 6.5rem
   }
 
   @title {
-    typography: display.lg
-    tone: strong
-    letterSpacing: -0.03em
+    typography: display.md
+    color: cloud-900
+    weight: 800
   }
 
   @subtitle {
     typography: body.md
-    tone: muted
+    color: cloud-600
     maxWidth: prose
-    textAlign: center
+    lineHeight: 1.6
   }
 
-  @dashboardCard {
+  @interactiveCard {
     flow: vertical
-    gap: xl
-    surface: raised
-    corner: xl
-    elevation: md
-    border: subtle
-    inset: 2xl
-    minWidth: 360
-    maxWidth: 640
-  }
-
-  @cardHeader {
-    flow: horizontal
-    content: between
-    items: center
-    border: subtle
-    borderBottom: subtle
-  }
-
-  @cardTitle {
-    typography: heading.md
-    tone: strong
-  }
-
-  @cardBadge {
-    typography: label.xs
-    tone: muted
-    surface: highlighted
-    corner: sm
-    inset: control.sm
-  }
-
-  @metricsGrid {
-    flow: grid
-    columns: 2
-    gap: lg
-  }
-
-  @metricCard {
-    flow: vertical
-    gap: xs
-    surface: base
-    corner: xl
-    inset: lg
-    border: subtle
-  }
-
-  @metricLabel {
-    typography: label.xs
-    tone: muted
-    letterSpacing: 0.08em
-    textTransform: uppercase
-  }
-
-  @metricValue {
-    typography: display.xl
-    tone: strong
-    transition: fast
-  }
-
-  @metricValueAccented {
-    typography: display.xl
-    tone: strong
-    transition: fast
-  }
-
-  @metricMeta {
-    typography: body.xs
-    tone: muted
-  }
-
-  @controls {
-    flow: horizontal
-    content: center
+    align: items.center
     gap: md
-    items: center
+    inset: xl
+    surface: sapphire-50
+    border: sapphire-200
+    corner: xl
+    width: fill
   }
 
-  @btnPrimary {
-    surface: primary
-    tone: onPrimary
-    corner: lg
-    inset: control.md
+  @badge {
+    insetX: md
+    insetY: xs
+    surface: sapphire-100
+    border: sapphire-300
+    corner: pill
+  }
+
+  @badgeText {
+    typography: label.xs
+    color: sapphire-800
+    weight: 700
+  }
+
+  @counterButton {
+    surface: sapphire-600
+    color: cloud-50
     typography: label.md
-    border: none
-    cursor: pointer
-    transition: fast
-    minWidth: 110
-
-    when hover {
-      surface: primaryHover
-      transform: lift
-    }
-
-    when pressed {
-      transform: press
-    }
-  }
-
-  @btnSecondary {
-    surface: secondary
-    tone: body
+    weight: 700
     corner: lg
-    inset: control.md
-    typography: label.md
-    border: none
-    cursor: pointer
-    transition: fast
-    minWidth: 110
-
+    insetX: 2xl
+    insetY: md
+    elevation: sm
     when hover {
-      surface: secondaryHover
-      transform: lift
-    }
-
-    when pressed {
-      transform: press
+      surface: sapphire-700
+      elevation: md
     }
   }
 
-  @btnGhost {
-    surface: base
-    tone: muted
-    corner: lg
-    inset: control.md
-    typography: label.md
-    border: subtle
-    cursor: pointer
-    transition: fast
-
-    when hover {
-      surface: highlighted
-      tone: strong
-    }
-
-    when pressed {
-      transform: press
-    }
-  }
-
-  @featuresRow {
-    flow: horizontal
-    gap: xl
-    items: center
-    content: center
-    wrap: wrap
-  }
-
-  @featureItem {
-    flow: vertical
-    gap: xs
-    items: center
-    textAlign: center
-  }
-
-  @featureTitle {
-    typography: heading.xs
-    tone: strong
-  }
-
-  @featureDesc {
+  @hint {
     typography: body.xs
-    tone: muted
+    color: sapphire-800
   }
 
-  @footer {
+  @linksRow {
     flow: horizontal
-    items: center
-    marginY: auto
+    gap: sm
+    align: items.center
+    justify: content.center
   }
 
-  @footerText {
+  @dot {
     typography: body.xs
-    tone: muted
+    color: cloud-400
+  }
+
+  @primaryLink {
+    typography: label.sm
+    color: sapphire-700
+    weight: 600
+    decoration: none
+    when hover {
+      color: sapphire-900
+      decoration: underline
+    }
+  }
+
+  @secondaryLink {
+    typography: label.sm
+    color: cloud-600
+    weight: 600
+    decoration: none
+    when hover {
+      color: cloud-900
+      decoration: underline
+    }
   }
 #end view

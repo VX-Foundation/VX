@@ -1,5 +1,7 @@
 import path from 'node:path';
 import type { BuildOptions } from './types.js';
+import { normalizeSEOConfig } from '@vx-foundation/seo';
+import { validateServiceWorkers } from '../service-workers.js';
 
 const TARGETS = new Set(['browser', 'server', 'edge', 'static', 'library']);
 const SOURCE_MAPS = new Set([false, 'hidden', 'linked', 'inline']);
@@ -8,6 +10,7 @@ const PUBLIC_MODES = new Set(['preserve', 'hashed', 'both']);
 const INTEGRITY = new Set([false, 'sha256', 'sha384', 'sha512']);
 const IMAGE_FORMATS = new Set(['avif', 'webp', 'png', 'jpeg']);
 const LIBRARY_FORMATS = new Set(['es', 'cjs']);
+const STYLE_MODES = new Set(['static']);
 
 /** Validates untrusted JavaScript configuration before any filesystem mutation. */
 export function validateBuildOptionsInput(options: BuildOptions): void {
@@ -26,6 +29,73 @@ export function validateBuildOptionsInput(options: BuildOptions): void {
   validateDependencyOptimization(options.dependencyOptimization);
   validateAssets(options.assets);
   validateLibrary(options.library);
+  validateStyles(options.styles);
+  validateFavicon(options.favicon);
+  validateDesignSystem(options.designSystem);
+  validateOperationIdentifiers(options.viewTransformers, 'viewTransformers');
+  validateOperationIdentifiers(options.routeMiddlewares, 'routeMiddlewares');
+  if (options.seo !== undefined) normalizeSEOConfig(options.seo);
+  if (options.serviceWorkers !== undefined) validateServiceWorkers(options.serviceWorkers);
+  validateExternalFrameworkDiagnosticHints(options.externalFrameworkDiagnosticHints);
+}
+
+function validateExternalFrameworkDiagnosticHints(value: BuildOptions['externalFrameworkDiagnosticHints']): void {
+  if (value === undefined) return;
+  if (!Array.isArray(value)) throw new TypeError('VX externalFrameworkDiagnosticHints must be an array.');
+  const extensions = new Map<string, string>();
+  for (const hint of value) {
+    if (!hint || typeof hint !== 'object' || Array.isArray(hint)) throw new TypeError('VX external-framework diagnostic hints must be objects.');
+    requireNonEmptyString(hint.adapterId, 'externalFrameworkDiagnosticHints.adapterId');
+    requireNonEmptyString(hint.label, 'externalFrameworkDiagnosticHints.label');
+    if (!Array.isArray(hint.extensions) || hint.extensions.length === 0) throw new TypeError('VX external-framework diagnostic hints require at least one extension.');
+    for (const extension of hint.extensions) {
+      requireNonEmptyString(extension, 'externalFrameworkDiagnosticHints.extensions');
+      if (!/^\.[a-z0-9][a-z0-9.+-]*$/i.test(extension)) throw new TypeError(`Invalid external-framework diagnostic extension '${extension}'.`);
+      const normalized = extension.toLowerCase();
+      const existing = extensions.get(normalized);
+      if (existing && existing !== hint.adapterId) throw new TypeError(`VX_EXTERNAL_DIAGNOSTIC_HINTS_INVALID: extension '${normalized}' is claimed by both '${existing}' and '${hint.adapterId}'.`);
+      extensions.set(normalized, hint.adapterId);
+    }
+    if (hint.installCommand !== undefined) requireNonEmptyString(hint.installCommand, 'externalFrameworkDiagnosticHints.installCommand');
+  }
+}
+
+
+function validateOperationIdentifiers(value: readonly string[] | undefined, name: string): void {
+  if (value === undefined) return;
+  if (!Array.isArray(value)) throw new TypeError(`VX ${name} must be an array.`);
+  for (const identifier of value) {
+    requireNonEmptyString(identifier, name);
+    if (identifier.length > 2048 || /[\0\r\n\\]/.test(identifier)) throw new TypeError(`VX ${name} contains an invalid operation identifier.`);
+  }
+}
+
+function validateFavicon(favicon: BuildOptions['favicon']): void {
+  if (favicon === undefined || favicon === false) return;
+  if (typeof favicon === 'string') { requireSafeRelativeFile(favicon, 'favicon'); return; }
+  if (!favicon || typeof favicon !== 'object' || Array.isArray(favicon)) throw new TypeError('VX favicon configuration must be false, a public-relative file path, or an object.');
+  if (favicon.source !== undefined) requireSafeRelativeFile(favicon.source, 'favicon.source');
+  if (favicon.fallback !== undefined && favicon.fallback !== false) requireSafeRelativeFile(favicon.fallback, 'favicon.fallback');
+  if (favicon.appleTouchIcon !== undefined && favicon.appleTouchIcon !== false) requireSafeRelativeFile(favicon.appleTouchIcon, 'favicon.appleTouchIcon');
+}
+
+function validateStyles(styles: BuildOptions['styles']): void {
+  if (styles === undefined) return;
+  if (!styles || typeof styles !== 'object' || Array.isArray(styles)) throw new TypeError('VX styles configuration must be an object.');
+  if (styles.mode !== undefined && !STYLE_MODES.has(styles.mode)) throw new TypeError(`Invalid VX style mode '${String(styles.mode)}'.`);
+  if (styles.files !== undefined) {
+    if (!Array.isArray(styles.files)) throw new TypeError('VX styles.files must be an array.');
+    for (const file of styles.files) requireSafeRelativeFile(file, 'styles.files');
+  }
+}
+
+function validateDesignSystem(designSystem: BuildOptions['designSystem']): void {
+  if (designSystem === undefined) return;
+  if (!designSystem || typeof designSystem !== 'object' || Array.isArray(designSystem)) throw new TypeError('VX designSystem must be an object.');
+  requireNonEmptyString(designSystem.name, 'designSystem.name');
+  for (const [field, value] of [['tokens', designSystem.tokens], ['modes', designSystem.modes], ['roles', designSystem.roles], ['breakpoints', designSystem.breakpoints], ['assets', designSystem.assets]] as const) {
+    if (value !== undefined && (!value || typeof value !== 'object' || Array.isArray(value))) throw new TypeError(`VX designSystem.${field} must be an object.`);
+  }
 }
 
 function validateAdapter(adapter: BuildOptions['adapter']): void {
@@ -100,7 +170,7 @@ function optionalRelativeDirectory(value: unknown, name: string): void {
 }
 function requireSafeRelativeFile(value: unknown, name: string): asserts value is string {
   requireNonEmptyString(value, name);
-  if (path.isAbsolute(value) || value.split(/[\\/]+/).includes('..') || value.endsWith('/') || value.endsWith('\\') || value.includes('\0')) throw new TypeError(`VX ${name} must be a safe project-relative file path.`);
+  if (value === '.' || path.isAbsolute(value) || value.split(/[\\/]+/).includes('..') || value.endsWith('/') || value.endsWith('\\') || value.includes('\0')) throw new TypeError(`VX ${name} must be a safe project-relative file path.`);
 }
 function requireSafeFileName(value: unknown, name: string): asserts value is string {
   requireNonEmptyString(value, name);

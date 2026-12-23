@@ -1,5 +1,7 @@
 import type * as fs from 'node:fs';
 import type {
+  RouteAccessPolicy,
+  RouteCachePolicy,
   RouteDiagnostic,
   RouteGenerationPolicy,
   RouteHydrationPolicy,
@@ -13,6 +15,7 @@ import type {
   RouteSearchParameter,
   RouteStreamingPolicy
 } from '../types.js';
+import { mergeRouteMetadata } from '../metadata-merge.js';
 
 export interface RouteConfigFile {
   name?: string;
@@ -21,17 +24,23 @@ export interface RouteConfigFile {
   hydration?: RouteHydrationPolicy;
   streaming?: RouteStreamingPolicy;
   generation?: Partial<RouteGenerationPolicy> & Pick<RouteGenerationPolicy, 'mode'>;
+  cache?: Partial<RouteCachePolicy> & Pick<RouteCachePolicy, 'strategy'>;
   metadata?: RouteMetadata;
   preserve?: Partial<RoutePreservationPolicy>;
   navigation?: Partial<RouteNavigationPolicy>;
   search?: readonly RouteSearchParameter[];
   redirect?: Partial<RouteRedirect> & Pick<RouteRedirect, 'to'>;
+  access?: RouteAccessPolicy;
+  auth?: 'public' | 'authenticated' | RouteAccessPolicy;
+  roles?: readonly string[];
+  permissions?: readonly string[];
+  redirectTo?: string;
 }
 
 export const DEFAULT_ROUTE_POLICY: RoutePolicy = Object.freeze({
   render: 'client',
   preload: 'intent',
-  hydration: 'islands',
+  hydration: 'full',
   streaming: 'blocking',
   generation: Object.freeze({ mode: 'dynamic', entries: Object.freeze([]) }),
   metadata: Object.freeze({}),
@@ -66,6 +75,8 @@ export function mergeRoutePolicy(parent: RoutePolicy, config?: RouteConfigFile):
   const redirect = config?.redirect ? normalizeRedirect(config.redirect) : parent.redirect;
   const render = config?.render ?? parent.render;
   const generation = normalizeGeneration(parent.generation, config?.generation, render);
+  const cache = normalizeCache(parent.cache, config?.cache);
+  const access = normalizeAccess(parent.access, config);
   const navigation = {
     trailingSlash: config?.navigation?.trailingSlash ?? parent.navigation?.trailingSlash ?? 'never',
     caseSensitive: config?.navigation?.caseSensitive ?? parent.navigation?.caseSensitive ?? true,
@@ -78,26 +89,17 @@ export function mergeRoutePolicy(parent: RoutePolicy, config?: RouteConfigFile):
     hydration: config?.hydration ?? parent.hydration,
     streaming: config?.streaming ?? parent.streaming,
     generation,
-    metadata: mergeMetadata(parent.metadata, config?.metadata),
+    ...(cache ? { cache } : {}),
+    metadata: mergeRouteMetadata(parent.metadata, config?.metadata),
     preserve: { ...parent.preserve, ...config?.preserve },
     navigation,
     search: config?.search ? Object.freeze(config.search.map((entry) => Object.freeze({ ...entry }))) : parent.search ?? Object.freeze([]),
-    ...(redirect ? { redirect } : {})
+    ...(redirect ? { redirect } : {}),
+    ...(access ? { access } : {})
   };
 }
 
-function mergeMetadata(parent: RouteMetadata, child?: RouteMetadata): RouteMetadata {
-  if (!child) return parent;
-  return {
-    ...parent,
-    ...child,
-    ...(child.alternates ? { alternates: Object.freeze(child.alternates.map((entry) => Object.freeze({ ...entry }))) } : parent.alternates ? { alternates: parent.alternates } : {}),
-    ...(parent.openGraph || child.openGraph ? { openGraph: { ...parent.openGraph, ...child.openGraph, ...(child.openGraph?.images ? { images: Object.freeze([...child.openGraph.images]) } : parent.openGraph?.images ? { images: parent.openGraph.images } : {}) } } : {}),
-    ...(parent.twitter || child.twitter ? { twitter: { ...parent.twitter, ...child.twitter, ...(child.twitter?.images ? { images: Object.freeze([...child.twitter.images]) } : parent.twitter?.images ? { images: parent.twitter.images } : {}) } } : {}),
-    ...(child.structuredData !== undefined ? { structuredData: child.structuredData } : parent.structuredData !== undefined ? { structuredData: parent.structuredData } : {}),
-    custom: { ...parent.custom, ...child.custom }
-  };
-}
+export { mergeRouteMetadata as mergeMetadata } from '../metadata-merge.js';
 
 function normalizeGeneration(
   parent: RouteGenerationPolicy,
@@ -115,23 +117,136 @@ function normalizeGeneration(
   };
 }
 
+function normalizeCache(
+  parent: RouteCachePolicy | undefined,
+  value: RouteConfigFile['cache']
+): RouteCachePolicy | undefined {
+  if (!value) return parent;
+  return Object.freeze({
+    strategy: value.strategy,
+    scope: value.scope ?? parent?.scope ?? 'public',
+    ...(value.freshSeconds !== undefined ? { freshSeconds: value.freshSeconds } : {}),
+    ...(value.staleSeconds !== undefined ? { staleSeconds: value.staleSeconds } : {}),
+    ...(value.staleIfErrorSeconds !== undefined ? { staleIfErrorSeconds: value.staleIfErrorSeconds } : {}),
+    tags: Object.freeze([...(value.tags ?? parent?.tags ?? [])]),
+    vary: Object.freeze([...(value.vary ?? parent?.vary ?? [])])
+  });
+}
+
 function normalizeRedirect(value: Partial<RouteRedirect> & Pick<RouteRedirect, 'to'>): RouteRedirect {
   return { to: value.to, status: value.status ?? 307, replace: value.replace ?? true };
 }
 
+function normalizeAccess(
+  parent: RouteAccessPolicy | undefined,
+  config: RouteConfigFile | undefined
+): RouteAccessPolicy | undefined {
+  if (!config) return parent;
+  const explicit = config.access ?? (typeof config.auth === 'object' ? config.auth : undefined);
+  const auth = explicit?.auth ?? (typeof config.auth === 'string' ? config.auth : parent?.auth);
+  const roles = explicit?.roles ?? config.roles ?? parent?.roles;
+  const permissions = explicit?.permissions ?? config.permissions ?? parent?.permissions;
+  const redirectTo = explicit?.redirectTo ?? config.redirectTo ?? parent?.redirectTo;
+  const statusCode = explicit?.statusCode ?? parent?.statusCode;
+  const returnToParam = explicit?.returnToParam ?? parent?.returnToParam;
+
+  if (!auth && !roles?.length && !permissions?.length && !redirectTo) {
+    return parent;
+  }
+
+  return Object.freeze({
+    ...(auth ? { auth } : {}),
+    ...(roles?.length ? { roles: Object.freeze([...roles]) } : {}),
+    ...(permissions?.length ? { permissions: Object.freeze([...permissions]) } : {}),
+    ...(redirectTo ? { redirectTo } : {}),
+    ...(statusCode ? { statusCode } : {}),
+    ...(returnToParam ? { returnToParam } : {})
+  });
+}
+
 function validateConfig(value: Record<string, unknown>, filePath: string): void {
-  assertAllowedFields(value, ['name', 'render', 'preload', 'hydration', 'streaming', 'generation', 'metadata', 'preserve', 'navigation', 'search', 'redirect'], 'route configuration', filePath);
+  assertAllowedFields(
+    value,
+    [
+      'name',
+      'render',
+      'preload',
+      'hydration',
+      'streaming',
+      'generation',
+      'cache',
+      'metadata',
+      'preserve',
+      'navigation',
+      'search',
+      'redirect',
+      'access',
+      'auth',
+      'roles',
+      'permissions',
+      'redirectTo'
+    ],
+    'route configuration',
+    filePath
+  );
   if (value['name'] !== undefined && (typeof value['name'] !== 'string' || !/^[A-Za-z][A-Za-z0-9_.-]*$/.test(value['name']))) throw new Error('Route name must start with a letter and contain only letters, numbers, dot, underscore, or hyphen.');
   if (value['render'] !== undefined && !isOneOf(value['render'], ['client', 'server', 'static'])) throw new Error(`Invalid render policy '${String(value['render'])}'.`);
   if (value['preload'] !== undefined && !isOneOf(value['preload'], ['none', 'intent', 'visible', 'eager'])) throw new Error(`Invalid preload policy '${String(value['preload'])}'.`);
   if (value['hydration'] !== undefined && !isOneOf(value['hydration'], ['full', 'islands', 'none'])) throw new Error(`Invalid hydration policy '${String(value['hydration'])}'.`);
   if (value['streaming'] !== undefined && !isOneOf(value['streaming'], ['blocking', 'stream'])) throw new Error(`Invalid streaming policy '${String(value['streaming'])}'.`);
   if (value['generation'] !== undefined) validateGeneration(value['generation'], filePath);
+  if (value['cache'] !== undefined) validateCache(value['cache'], filePath);
   if (value['metadata'] !== undefined) validateMetadata(value['metadata'], filePath);
   if (value['preserve'] !== undefined) validatePreservation(value['preserve'], filePath);
   if (value['navigation'] !== undefined) validateNavigation(value['navigation'], filePath);
   if (value['search'] !== undefined) validateSearch(value['search'], filePath);
   if (value['redirect'] !== undefined) validateRedirect(value['redirect'], filePath);
+  if (value['access'] !== undefined || value['auth'] !== undefined) validateAccess(value, filePath);
+}
+
+function validateAccess(value: Record<string, unknown>, _filePath: string): void {
+  const access = (typeof value['access'] === 'object' && value['access'] !== null ? value['access'] : value) as Record<string, unknown>;
+  const auth = access['auth'] ?? value['auth'];
+  if (auth !== undefined && typeof auth === 'string' && !isOneOf(auth, ['public', 'authenticated'])) {
+    throw new Error(`Invalid access auth policy '${String(auth)}'. Expected 'public' or 'authenticated'.`);
+  }
+  const roles = access['roles'] ?? value['roles'];
+  if (roles !== undefined) {
+    validateStringList(roles, 'Route access roles');
+  }
+  const permissions = access['permissions'] ?? value['permissions'];
+  if (permissions !== undefined) {
+    validateStringList(permissions, 'Route access permissions');
+  }
+  const redirectTo = access['redirectTo'] ?? value['redirectTo'];
+  if (redirectTo !== undefined && typeof redirectTo !== 'string') {
+    throw new Error('Route access redirectTo must be a string URL path.');
+  }
+}
+
+function validateCache(value: unknown, filePath: string): void {
+  if (!isRecord(value)) throw new Error('Route cache policy must be an object.');
+  assertAllowedFields(value, ['strategy', 'scope', 'freshSeconds', 'staleSeconds', 'staleIfErrorSeconds', 'tags', 'vary'], 'route cache policy', filePath);
+  if (!isOneOf(value['strategy'], ['none', 'immutable', 'ttl', 'swr'])) throw new Error(`Invalid cache strategy '${String(value['strategy'])}'.`);
+  if (value['scope'] !== undefined && !isOneOf(value['scope'], ['public', 'private', 'partitioned'])) throw new Error(`Invalid cache scope '${String(value['scope'])}'.`);
+  for (const name of ['freshSeconds', 'staleSeconds', 'staleIfErrorSeconds'] as const) {
+    const field = value[name];
+    if (field !== undefined && (!Number.isInteger(field) || (field as number) <= 0)) throw new Error(`Route cache ${name} must be a positive integer.`);
+  }
+  const strategy = value['strategy'];
+  if ((strategy === 'ttl' || strategy === 'swr') && value['freshSeconds'] === undefined) throw new Error(`Cache strategy '${strategy}' requires freshSeconds.`);
+  if (strategy === 'swr' && value['staleSeconds'] === undefined) throw new Error("Cache strategy 'swr' requires staleSeconds.");
+  if (strategy !== 'swr' && value['staleSeconds'] !== undefined) throw new Error('staleSeconds is valid only for swr cache strategy.');
+  if ((strategy === 'none' || strategy === 'immutable') && value['staleIfErrorSeconds'] !== undefined) throw new Error(`staleIfErrorSeconds is not valid for cache strategy '${strategy}'.`);
+  validateStringList(value['tags'], 'Route cache tags');
+  validateStringList(value['vary'], 'Route cache vary');
+  if (value['scope'] === 'partitioned' && (!Array.isArray(value['vary']) || value['vary'].length === 0)) throw new Error("Partitioned cache scope requires at least one 'vary' dimension.");
+}
+
+function validateStringList(value: unknown, label: string): void {
+  if (value === undefined) return;
+  if (!Array.isArray(value) || value.some((item) => typeof item !== 'string' || item.trim().length === 0)) throw new Error(`${label} must be an array of non-empty strings.`);
+  if (new Set(value).size !== value.length) throw new Error(`${label} must not contain duplicate values.`);
 }
 
 function validateGeneration(value: unknown, filePath: string): void {
@@ -152,10 +267,14 @@ function validateGeneration(value: unknown, filePath: string): void {
 
 function validateMetadata(value: unknown, filePath: string): void {
   if (!isRecord(value)) throw new Error('Route metadata must be an object.');
-  assertAllowedFields(value, ['title', 'titleTemplate', 'description', 'language', 'robots', 'canonical', 'image', 'alternates', 'openGraph', 'twitter', 'structuredData', 'custom'], 'route metadata', filePath);
+  assertAllowedFields(value, ['title', 'titleTemplate', 'description', 'language', 'robots', 'canonical', 'image', 'index', 'type', 'siteName', 'locale', 'twitterCard', 'alternates', 'openGraph', 'twitter', 'structuredData', 'custom'], 'route metadata', filePath);
   for (const name of ['title', 'titleTemplate', 'description', 'language', 'robots', 'canonical', 'image']) {
     const field = value[name];
     if (field !== undefined && typeof field !== 'string') throw new Error(`Route metadata '${name}' must be a string.`);
+  }
+  if (value['index'] !== undefined && typeof value['index'] !== 'boolean') throw new Error("Route metadata 'index' must be a boolean.");
+  for (const name of ['type', 'siteName', 'locale', 'twitterCard']) {
+    if (value[name] !== undefined && typeof value[name] !== 'string') throw new Error(`Route metadata '${name}' must be a string.`);
   }
   if (value['alternates'] !== undefined) {
     if (!Array.isArray(value['alternates'])) throw new Error('Route metadata alternates must be an array.');

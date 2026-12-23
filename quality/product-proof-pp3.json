@@ -1,0 +1,40 @@
+{
+  "schema": "vx.product-proof-create-vx-e2e",
+  "version": 1,
+  "id": "PP-3",
+  "status": "implemented-awaiting-installed-execution",
+  "profiles": [
+    "pure-vx",
+    "react",
+    "vue",
+    "svelte"
+  ],
+  "template": "starter",
+  "packageManager": "npm",
+  "executor": "packages/create-vx/bin/create-vx.js",
+  "proofs": [
+    "real create-vx binary executes",
+    "generated project contains mandatory starter files and lifecycle scripts",
+    "generated manifest contains no workspace:* references",
+    "Pure VX contains no optional framework integration",
+    "React/Vue/Svelte each contain only the matching @vx-foundation integration",
+    "application manifest does not directly assemble React/React DOM/Vue/Svelte/Vite framework plugins",
+    "README reflects npm lifecycle and selected integration",
+    "vx.config.ts has no unresolved template tokens",
+    "every generated file is SHA-256 recorded"
+  ],
+  "boundary": "PP-3 proves generation from the current built CLI. It intentionally does not npm-install published VX packages; PP-5 installs tarballs produced from the current source revision.",
+  "artifact": "artifacts/product-proof/pp3-create-vx-evidence.json",
+  "structuralGate": "scripts/verify-product-proof-pp3-contract.mjs",
+  "materialEvidenceGate": "scripts/verify-product-proof-pp3-evidence.mjs",
+  "next": "PP-5 Production Artifact Proof",
+  "validation": {
+    "structuralGate": "passed",
+    "architectureTests": "4/4 passed",
+    "docsApiReferenceGeneration": "passed: 36 packages",
+    "docsPortalGeneration": "passed: 988 indexed routes, 958 generated routes",
+    "docsGeneratedCheck": "passed",
+    "ciIntegration": "passed",
+    "realCreateVXExecution": "not-run in this source archive because node_modules/dist are not installed; CI clean-room job now owns material execution"
+  }
+}

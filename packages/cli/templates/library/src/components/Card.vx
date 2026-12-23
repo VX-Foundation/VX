@@ -1,61 +1,33 @@
 #script
   prop title: String
   prop description: String = ""
-  prop variant: String = "default"
   content default: optional
 #end script
 
 #view
   View @card {
-    View @cardHeader {
-      Text(title) @cardTitle
-      if description != "" {
-        Text(description) @cardDescription
-      }
+    Text(title) @title
+    if description != "" {
+      Text(description) @description
     }
-    View @cardBody {
-      Content(default)
-    }
+    Content(default)
   }
 
   @card {
     flow: vertical
-    surface: raised
-    corner: xl
+    gap: sm
     border: subtle
-    elevation: sm
-    overflow: hidden
-    transition: fast
-
-    when hover {
-      elevation: md
-      transform: lift
-    }
-  }
-
-  @cardHeader {
-    flow: vertical
-    gap: xs
+    corner: md
     inset: lg
-    border: subtle
-    borderBottom: subtle
-    surface: highlighted
   }
 
-  @cardTitle {
+  @title {
     typography: heading.sm
     tone: strong
-    letterSpacing: -0.01em
   }
 
-  @cardDescription {
+  @description {
     typography: body.sm
     tone: muted
-  }
-
-  @cardBody {
-    flow: vertical
-    gap: md
-    inset: lg
   }
 #end view

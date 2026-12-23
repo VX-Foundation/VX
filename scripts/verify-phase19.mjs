@@ -24,7 +24,7 @@ assert.equal(satisfiesSemver('1.8.0', '^1.2.3'), true);
 assert.equal(satisfiesSemver('2.0.0', '^1.2.3'), false);
 
 const metadata = {
-  schema: 'https://vx.veelv.site/schemas/package/v1', version: 1,
+  schema: 'https://vx.veellv.tech/schemas/package/v1', version: 1,
   name: '@vx-foundation/demo', packageVersion: '1.0.0',
   exports: { '.': './dist/index.js', './old': './dist/old.js' },
   privateModules: [], publicContracts: { '.': 'sha512-main', './old': 'sha512-old' }

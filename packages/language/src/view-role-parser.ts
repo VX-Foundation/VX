@@ -14,7 +14,7 @@ import type {
 } from '@vx-foundation/types';
 
 import { createDiagnostic, DiagnosticCodes } from './errors.js';
-import { readLineExpression } from './expression.js';
+import { readLineExpression, readPropertyExpression } from './expression.js';
 import type { Scanner } from './scanner.js';
 
 export function parseAttachedRoles(scanner: Scanner, diagnostics: Diagnostic[]): VisualRoleUseNode[] {
@@ -327,7 +327,7 @@ export function parseRoleDeclaration(scanner: Scanner, diagnostics: Diagnostic[]
     }
 
     scanner.skipInlineWhitespace();
-    const expression = readLineExpression(scanner, ['}']);
+    const expression = readPropertyExpression(scanner, ['}']);
     properties.push({ kind: 'VisualRoleProperty', name: word, expression, span: scanner.span(itemStart) });
   }
 
@@ -449,7 +449,7 @@ function parseRoleState(
     }
 
     scanner.skipInlineWhitespace();
-    const expression = readLineExpression(scanner, ['}']);
+    const expression = readPropertyExpression(scanner, ['}']);
     properties.push({ kind: 'VisualRoleProperty', name: propertyName, expression, span: scanner.span(propertyStart) });
   }
 

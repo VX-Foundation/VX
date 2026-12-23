@@ -1,14 +1,5 @@
 # Conformance
 
-A VX implementation is conforming when it:
+Current language/compiler conformance means the implementation and documentation agree on the shipped parser grammar, public AST/contracts, semantic diagnostics, client/server partitioning, component resolution, Visual/data IR, and emitted artifact interfaces.
 
-1. parses valid normative examples;
-2. rejects invalid normative examples with stable diagnostics;
-3. preserves public type and package contracts;
-4. emits deterministic client, server, edge, static, and library artifacts;
-5. passes the official testing matrix;
-6. passes repository, supply-chain, and secret policies;
-7. demonstrates cleanup and leak-free execution;
-8. runs the official applications using only public APIs.
-
-The official dashboard, commerce, and collaboration applications are conformance workloads, not showcase mocks. Their public-API import gate is mandatory before a release candidate.
+A release should run parser/compiler tests, documentation fidelity gates, project/application checks, build/adapters, security/supply-chain policies, and the official application workloads. Roadmap syntax or compiler behavior must not be documented as current until code/tests implement it.

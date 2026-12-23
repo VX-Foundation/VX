@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import { isShadowed, withNodeScope, type ScopeStack } from '../javascript-scopes.js';
 
 export interface IdentifierAnalysisOptions {
   mode?: 'expression' | 'body';
@@ -119,6 +120,35 @@ const MUTATING_METHODS = new Set([
   'add', 'clear', 'delete', 'set'
 ]);
 
+function unwrap(expression: ts.Expression): ts.Expression {
+  while (ts.isParenthesizedExpression(expression) || ts.isAsExpression(expression) ||
+    ts.isNonNullExpression(expression) || ts.isTypeAssertionExpression(expression) ||
+    ts.isSatisfiesExpression(expression)) {
+    expression = expression.expression;
+  }
+  return expression;
+}
+
+function rootIdentifier(expression: ts.Expression): ts.Identifier | undefined {
+  let current = unwrap(expression);
+  while (ts.isPropertyAccessExpression(current) || ts.isElementAccessExpression(current)) {
+    current = unwrap(current.expression);
+  }
+  return ts.isIdentifier(current) ? current : undefined;
+}
+
+function mutatingMethodRoot(node: ts.CallExpression): ts.Identifier | undefined {
+  const callee = unwrap(node.expression);
+  if (ts.isPropertyAccessExpression(callee) && MUTATING_METHODS.has(callee.name.text)) {
+    return rootIdentifier(callee.expression);
+  }
+  if (ts.isElementAccessExpression(callee) && ts.isStringLiteralLike(callee.argumentExpression) &&
+    MUTATING_METHODS.has(callee.argumentExpression.text)) {
+    return rootIdentifier(callee.expression);
+  }
+  return undefined;
+}
+
 /** Collects free root identifiers mutated by assignments, updates, deletes, or known mutating methods. */
 export function collectMutatedIdentifiers(code: string, parameters: readonly string[] = []): Set<string> {
   const source = ts.createSourceFile(
@@ -148,15 +178,27 @@ export function collectMutatedIdentifiers(code: string, parameters: readonly str
     return false;
   };
 
-  const rootIdentifier = (expression: ts.Expression): ts.Identifier | null => {
-    let current: ts.Expression = expression;
-    while (ts.isPropertyAccessExpression(current) || ts.isElementAccessExpression(current)) {
-      current = current.expression;
-    }
-    return ts.isIdentifier(current) ? current : null;
-  };
-
   const record = (expression: ts.Expression): void => {
+    const target = unwrap(expression);
+    // Destructuring writes every bound target: `[a, b] = [b, a]`, `({ count, total: sum = 0 } = next)`.
+    if (ts.isArrayLiteralExpression(target)) {
+      for (const element of target.elements) {
+        if (!ts.isOmittedExpression(element)) record(ts.isSpreadElement(element) ? element.expression : element);
+      }
+      return;
+    }
+    if (ts.isObjectLiteralExpression(target)) {
+      for (const property of target.properties) {
+        if (ts.isShorthandPropertyAssignment(property)) record(property.name);
+        else if (ts.isPropertyAssignment(property)) record(property.initializer);
+        else if (ts.isSpreadAssignment(property)) record(property.expression);
+      }
+      return;
+    }
+    if (ts.isBinaryExpression(target) && target.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
+      record(target.left);
+      return;
+    }
     const root = rootIdentifier(expression);
     if (root && !isLocal(root.text)) mutations.add(root.text);
   };
@@ -195,12 +237,11 @@ export function collectMutatedIdentifiers(code: string, parameters: readonly str
       record(node.operand);
     } else if (ts.isDeleteExpression(node)) {
       record(node.expression);
-    } else if (
-      ts.isCallExpression(node) &&
-      ts.isPropertyAccessExpression(node.expression) &&
-      MUTATING_METHODS.has(node.expression.name.text)
-    ) {
-      record(node.expression.expression);
+    } else if ((ts.isForOfStatement(node) || ts.isForInStatement(node)) && !ts.isVariableDeclarationList(node.initializer)) {
+      record(node.initializer);
+    } else if (ts.isCallExpression(node)) {
+      const root = mutatingMethodRoot(node);
+      if (root && !isLocal(root.text)) mutations.add(root.text);
     }
 
     ts.forEachChild(node, visit);
@@ -218,9 +259,7 @@ export function expressionContainsMutationOrAwait(code: string): boolean {
     true,
     ts.ScriptKind.TS
   );
-  let forbidden = false;
-
-  const visit = (node: ts.Node): void => {
+  const visit = (node: ts.Node, scopes: ScopeStack): boolean | undefined => {
     if (
       ts.isAwaitExpression(node) ||
       (ts.isBinaryExpression(node) && isAssignmentOperator(node.operatorToken.kind)) ||
@@ -228,14 +267,17 @@ export function expressionContainsMutationOrAwait(code: string): boolean {
         (node.operator === ts.SyntaxKind.PlusPlusToken || node.operator === ts.SyntaxKind.MinusMinusToken)) ||
       ts.isDeleteExpression(node)
     ) {
-      forbidden = true;
-      return;
+      return true;
     }
-    ts.forEachChild(node, visit);
+    if (ts.isCallExpression(node)) {
+      const root = mutatingMethodRoot(node);
+      if (root && !isShadowed(root.text, scopes)) return true;
+    }
+    const nested = withNodeScope(node, scopes);
+    return ts.forEachChild(node, (child) => visit(child, nested));
   };
 
-  visit(source);
-  return forbidden;
+  return visit(source, []) === true;
 }
 
 function isAssignmentOperator(kind: ts.SyntaxKind): boolean {

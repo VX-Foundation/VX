@@ -1,9 +1,12 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
 const COOKIE_NAME = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001F\u007F]/;
 
 export type SameSite = 'Strict' | 'Lax' | 'None';
 export type CookiePriority = 'Low' | 'Medium' | 'High';
+export type CookieSecret = string | Uint8Array | readonly (string | Uint8Array)[];
 
 export interface CookieOptions {
   domain?: string;
@@ -37,10 +40,21 @@ export class CookieJar {
   has(name: string): boolean { return this.#values.has(name); }
   entries(): IterableIterator<[string, string]> { return this.#values.entries(); }
 
+  getSigned(name: string, secret: CookieSecret): string | undefined {
+    const raw = this.#values.get(name);
+    if (raw === undefined) return undefined;
+    return unsignCookieValue(name, raw, secret);
+  }
+
   set(name: string, value: string, options: CookieOptions = {}): void {
     validateCookie(name, value, options);
     this.#values.set(name, value);
     this.#pending.push(serializeCookie(name, value, options));
+  }
+
+  setSigned(name: string, value: string, secret: CookieSecret, options: CookieOptions = {}): void {
+    const signed = signCookieValue(name, value, secret);
+    this.set(name, signed, options);
   }
 
   delete(name: string, options: Omit<CookieOptions, 'expires' | 'maxAge'> = {}): void {
@@ -49,10 +63,70 @@ export class CookieJar {
   }
 
   apply(headers: Headers): void {
-    for (const value of this.#pending) headers.append('set-cookie', value);
+    if (this.#pending.length === 0) return;
+    const flushed = this.#pending.splice(0, this.#pending.length);
+    for (const value of flushed) headers.append('set-cookie', value);
   }
 
   pending(): readonly string[] { return Object.freeze([...this.#pending]); }
+}
+
+/**
+ * Signs a cookie value with HMAC-SHA256 bound to the cookie name (`name=value`)
+ * to prevent cross-cookie substitution (cookie tossing) attacks.
+ */
+export function signCookieValue(name: string, value: string, secret: CookieSecret): string {
+  if (!COOKIE_NAME.test(name)) throw new TypeError(`Invalid cookie name '${name}'.`);
+  const secrets = normalizeCookieSecrets(secret);
+  const primarySecret = secrets[0]!;
+  const mac = createHmac('sha256', primarySecret).update(`${name}=${value}`, 'utf8').digest('base64url');
+  return `s:${value}.${mac}`;
+}
+
+/**
+ * Verifies and extracts a signed cookie value bound to `name`. Supports key rotation
+ * when an array of secrets is supplied.
+ */
+export function unsignCookieValue(name: string, signedValue: string, secret: CookieSecret): string | undefined {
+  if (!signedValue.startsWith('s:')) return undefined;
+  const body = signedValue.slice(2);
+  const lastDot = body.lastIndexOf('.');
+  if (lastDot < 0) return undefined;
+  const value = body.slice(0, lastDot);
+  const signatureB64 = body.slice(lastDot + 1);
+  if (!signatureB64) return undefined;
+
+  let actualSig: Buffer;
+  try {
+    actualSig = Buffer.from(signatureB64, 'base64url');
+  } catch {
+    return undefined;
+  }
+  if (actualSig.byteLength !== 32) return undefined;
+
+  const secrets = normalizeCookieSecrets(secret);
+  const signingInput = `${name}=${value}`;
+  for (const keyBytes of secrets) {
+    const expectedSig = createHmac('sha256', keyBytes).update(signingInput, 'utf8').digest();
+    if (expectedSig.byteLength === actualSig.byteLength && timingSafeEqual(expectedSig, actualSig)) {
+      return value;
+    }
+  }
+  return undefined;
+}
+
+function normalizeCookieSecrets(secret: CookieSecret): readonly Uint8Array[] {
+  const list = Array.isArray(secret) ? secret : [secret as string | Uint8Array];
+  if (list.length === 0) {
+    throw new TypeError('At least one cookie signing secret is required.');
+  }
+  return list.map((item) => {
+    const bytes = typeof item === 'string' ? new TextEncoder().encode(item) : item;
+    if (bytes.byteLength < 16) {
+      throw new TypeError('Cookie signing secret must be at least 16 bytes.');
+    }
+    return bytes;
+  });
 }
 
 export function serializeCookie(name: string, value: string, options: CookieOptions = {}): string {

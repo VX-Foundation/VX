@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/release",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Public API compatibility, package policy, release channels, and provenance tooling for VX.",
   "type": "module",
   "main": "./dist/index.js",
@@ -62,7 +62,7 @@
     "url": "git+https://github.com/VX-Foundation/vx.git",
     "directory": "packages/release"
   },
-  "homepage": "https://github.com/VX-Foundation/vx/tree/main/packages/release#readme",
+  "homepage": "https://vx.veellv.tech/packages/release",
   "bugs": {
     "url": "https://github.com/VX-Foundation/vx/issues"
   },

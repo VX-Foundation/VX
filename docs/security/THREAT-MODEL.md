@@ -21,8 +21,12 @@ The model includes malicious request senders, compromised dependencies, maliciou
 
 ## Required controls
 
-Inputs are bounded before deep processing. Parsers return diagnostics instead of process crashes. Serialization rejects executable or prototype-mutating structures. HTTP bodies enforce byte, field, depth, and node limits. Plugins run in bounded Workers with mediated I/O and signed source identity. Install lifecycle scripts are denied by default. Releases require clean provenance and verified publication manifests. Security tests cover every unsafe exception.
+Inputs are bounded before deep processing. Parsers return diagnostics instead of process crashes. Serialization rejects executable or prototype-mutating structures. HTTP bodies enforce byte, field, depth, and node limits. Executable plugins run in separate child-process sandboxes with mediated I/O, ESM-only module loading, explicit per-plugin grants, bounded IPC/operations, source identity, and optional detached signatures. The Node Permission Model is defense-in-depth rather than the sole security boundary. Install lifecycle scripts are denied by default. Releases require clean provenance and verified publication manifests. Security tests cover every unsafe exception.
 
 ## Out of scope
 
 The framework cannot protect applications that deliberately expose secrets to client code, disable authorization, run arbitrary untrusted native code, or deploy on a compromised host. VX must diagnose unsafe configuration but cannot make those environments trustworthy.
+
+## Plugin sandbox adversarial boundary
+
+Plugin code is assumed malicious. VX sandbox internals are a separate trust domain; plugin-visible module roots must never include sandbox bootstrap/runtime files. Source approval is not sufficient by itself: every importable plugin/dependency module is content-pinned and rechecked at load time. Mediated IPC requires an active host call and is budgeted. Persistent cache corruption and deterministic divergence are fail-closed.

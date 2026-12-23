@@ -1,0 +1,18 @@
+{
+  "vx": {
+    "optionalLibrary": {
+      "kind": "external-framework",
+      "adapter": {
+        "abiVersion": 1,
+        "entrypoint": "./adapter",
+        "extensions": [".example"],
+        "security": {
+          "policyVersion": 1,
+          "profile": "restricted-v1",
+          "privilegedHostCapabilities": []
+        }
+      }
+    }
+  },
+  "invariant": "The adapter receives no arbitrary filesystem, process, environment, child-process, network, or VX compiler-internal host privilege."
+}

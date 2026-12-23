@@ -33,17 +33,22 @@ export interface MutationQueueSnapshot {
   mutations: readonly OfflineMutation[];
 }
 
+type MutationOutcome = { ok: true; value: unknown } | { ok: false; error: unknown };
+type QueueChange = 'insert' | 'update' | 'remove';
+
 export class OfflineMutationQueue implements ActionQueue {
   private readonly mutations: OfflineMutation[] = [];
   private readonly executors = new Map<string, (signal: AbortSignal) => Promise<unknown>>();
   private readonly listeners = new Set<(snapshot: MutationQueueSnapshot) => void>();
-  private readonly completions = new Map<string, { value?: unknown; error?: unknown }>();
+  private readonly waiters = new Map<string, Set<(outcome: MutationOutcome) => void>>();
+  private readonly awaitingInsert = new WeakSet<OfflineMutation>();
+  private writing: Promise<void> = Promise.resolve();
   private readonly storageKey: string;
   private readonly onlineProvider: () => boolean;
   private activeController: AbortController | undefined;
   private flushing: Promise<void> | undefined;
   private paused = false;
-  private restored = false;
+  private restoring: Promise<void> | undefined;
 
   constructor(private readonly options: OfflineMutationQueueOptions = {}) {
     this.storageKey = options.storageKey ?? 'vx:mutations';
@@ -54,13 +59,26 @@ export class OfflineMutationQueue implements ActionQueue {
     return this.onlineProvider();
   }
 
-  async restore(): Promise<void> {
-    if (this.restored) return;
-    this.restored = true;
-    const value = await this.options.adapter?.read(this.storageKey);
+  /** Every caller awaits the same restore, so mutations enqueued meanwhile keep their order. */
+  restore(): Promise<void> {
+    return this.restoring ??= this.readStored();
+  }
+
+  private async readStored(): Promise<void> {
+    // Unreadable storage or one malformed entry must not make every later enqueue fail.
+    let value: unknown;
+    const adapter = this.options.adapter;
+    try {
+      value = adapter?.mutationQueue
+        ? await adapter.mutationQueue.read(this.storageKey, this.options.onError)
+        : await adapter?.read(this.storageKey);
+    }
+    catch (error) { this.options.onError?.(error); return; }
     if (!Array.isArray(value)) return;
     for (const item of value) {
-      const mutation = validateMutation(item);
+      let mutation: OfflineMutation | undefined;
+      try { mutation = validateMutation(item); }
+      catch (error) { this.options.onError?.(error); continue; }
       if (mutation && !this.mutations.some((candidate) => candidate.idempotencyKey === mutation.idempotencyKey)) this.mutations.push(mutation);
     }
     this.emit();
@@ -80,19 +98,16 @@ export class OfflineMutationQueue implements ActionQueue {
     };
     if (!existing) this.mutations.push(mutation);
     this.executors.set(mutation.id, request.execute as (signal: AbortSignal) => Promise<unknown>);
-    await this.persist();
+    // A concurrent flush or discard can finish this mutation while its enqueue write is pending.
+    const waiters = this.waiters.get(mutation.id) ?? new Set<(outcome: MutationOutcome) => void>();
+    this.waiters.set(mutation.id, waiters);
+    const completion = new Promise<MutationOutcome>((resolve) => waiters.add(resolve));
+    await this.persist(mutation, existing ? 'update' : 'insert');
     this.emit();
     if (this.isOnline() && !this.paused) void this.flush();
-    return new Promise<TResult>((resolve, reject) => {
-      const unsubscribe = this.subscribe((snapshot) => {
-        if (snapshot.mutations.some((item) => item.id === mutation.id)) return;
-        unsubscribe();
-        const completion = this.completions.get(mutation.id);
-        this.completions.delete(mutation.id);
-        if (completion?.error !== undefined) reject(completion.error);
-        else resolve(completion?.value as TResult);
-      });
-    });
+    const outcome = await completion;
+    if (!outcome.ok) throw outcome.error;
+    return outcome.value as TResult;
   }
 
   async flush(): Promise<void> {
@@ -116,12 +131,8 @@ export class OfflineMutationQueue implements ActionQueue {
   }
 
   async discard(id: string): Promise<void> {
-    const index = this.mutations.findIndex((mutation) => mutation.id === id);
-    if (index < 0) return;
-    this.mutations.splice(index, 1);
-    this.executors.delete(id);
-    await this.persist();
-    this.emit();
+    const mutation = this.mutations.find((entry) => entry.id === id);
+    if (mutation) await this.finish(mutation, { ok: false, error: new DOMException('Offline mutation discarded.', 'AbortError') });
   }
 
   subscribe(listener: (snapshot: MutationQueueSnapshot) => void): () => void {
@@ -140,56 +151,91 @@ export class OfflineMutationQueue implements ActionQueue {
   }
 
   dispose(): void {
-    this.activeController?.abort(new DOMException('Offline mutation queue disposed', 'AbortError'));
+    const error = new DOMException('Offline mutation queue disposed', 'AbortError');
+    this.activeController?.abort(error);
     this.listeners.clear();
     this.executors.clear();
-    this.completions.clear();
+    for (const waiters of this.waiters.values()) {
+      for (const resolve of waiters) resolve({ ok: false, error });
+    }
+    this.waiters.clear();
   }
 
   private async runFlush(): Promise<void> {
     while (!this.paused && this.isOnline()) {
-      const mutation = this.mutations[0];
+      // A mutation restored from storage has no executor until the application supplies one;
+      // it must not block the mutations queued behind it.
+      const mutation = this.mutations.find((candidate) => this.executors.has(candidate.id) || this.options.execute !== undefined);
       if (!mutation) return;
-      const execute = this.executors.get(mutation.id) ?? (this.options.execute ? (signal: AbortSignal) => this.options.execute!(mutation, signal) : undefined);
-      if (!execute) return;
-      mutation.status = 'running';
-      mutation.attempts += 1;
-      delete mutation.lastError;
-      this.activeController = new AbortController();
-      this.emit();
+      const controller = new AbortController();
+      this.activeController = controller;
       try {
-        const value = await execute(this.activeController.signal);
-        this.completions.set(mutation.id, { value });
-        this.mutations.shift();
-        this.executors.delete(mutation.id);
-        await this.persist();
+        const records = this.options.adapter?.mutationQueue;
+        if (records?.contains) {
+          await this.writing;
+          let present: boolean;
+          try {
+            // A failed first insert is still local work. Absence only signals removal after a successful insert or restore.
+            present = this.awaitingInsert.has(mutation) || await records.contains(this.storageKey, mutation);
+          } catch (error) {
+            this.options.onError?.(error);
+            return;
+          }
+          if (controller.signal.aborted || !this.isOnline()) return;
+          if (!this.mutations.includes(mutation)) continue;
+          if (!present) {
+            await this.finish(mutation, { ok: false, error: new DOMException('Offline mutation is no longer queued.', 'AbortError') }, false);
+            continue;
+          }
+        }
+        const execute = this.executors.get(mutation.id) ?? ((signal: AbortSignal) => this.options.execute!(mutation, signal));
+        mutation.status = 'running';
+        mutation.attempts += 1;
+        delete mutation.lastError;
         this.emit();
+        const value = await execute(controller.signal);
+        await this.finish(mutation, { ok: true, value });
       } catch (error) {
-        if (this.activeController.signal.aborted) return;
+        if (controller.signal.aborted) {
+          mutation.status = 'queued';
+          return;
+        }
+        if (!this.mutations.includes(mutation)) continue;
         mutation.status = 'failed';
         mutation.lastError = safeError(error);
         const resolution = await this.resolveFailure(mutation, error);
         if (resolution === 'discard') {
-          this.completions.set(mutation.id, { error });
-          this.mutations.shift();
-          this.executors.delete(mutation.id);
-          await this.persist();
-          this.emit();
+          await this.finish(mutation, { ok: false, error });
           continue;
         }
         if (resolution === 'pause') {
           this.paused = true;
-          await this.persist();
+          await this.persist(mutation, 'update');
           this.emit();
           return;
         }
         mutation.status = 'queued';
-        await this.persist();
+        await this.persist(mutation, 'update');
         this.emit();
         await wait(retryDelay(mutation.attempts, this.options));
       } finally {
         this.activeController = undefined;
       }
+    }
+  }
+
+  private async finish(mutation: OfflineMutation, outcome: MutationOutcome, persistRemoval = true): Promise<void> {
+    const index = this.mutations.indexOf(mutation);
+    if (index < 0) return;
+    this.mutations.splice(index, 1);
+    this.executors.delete(mutation.id);
+    const waiters = this.waiters.get(mutation.id);
+    this.waiters.delete(mutation.id);
+    try {
+      if (persistRemoval) await this.persist(mutation, 'remove');
+    } finally {
+      for (const resolve of waiters ?? []) resolve(outcome);
+      this.emit();
     }
   }
 
@@ -199,13 +245,26 @@ export class OfflineMutationQueue implements ActionQueue {
     return mutation.attempts >= maxAttempts ? 'pause' : 'retry';
   }
 
-  private async persist(): Promise<void> {
-    if (!this.options.adapter) return;
-    try {
-      await this.options.adapter.write(this.storageKey, this.mutations.map(({ status: _status, ...mutation }) => ({ ...mutation, status: 'queued' })));
-    } catch (error) {
-      this.options.onError?.(error);
+  private persist(mutation: OfflineMutation, change: QueueChange): Promise<void> {
+    const adapter = this.options.adapter;
+    if (!adapter) return Promise.resolve();
+    let write: Promise<void>;
+    const records = adapter.mutationQueue;
+    if (records) {
+      const entry: OfflineMutation = { ...mutation, status: 'queued' };
+      if (change === 'insert') this.awaitingInsert.add(mutation);
+      write = this.writing.then(async () => {
+        const operation = change === 'update' && this.awaitingInsert.has(mutation) ? 'insert' : change;
+        await records.write(this.storageKey, operation, entry);
+        if (operation === 'insert') this.awaitingInsert.delete(mutation);
+      });
+    } else {
+      const snapshot = this.mutations.map((item) => ({ ...item, status: 'queued' }));
+      write = this.writing.then(() => adapter.write(this.storageKey, snapshot));
     }
+    // Even a failed write must release the next snapshot in queue order.
+    this.writing = write.catch(() => undefined);
+    return write.catch((error: unknown) => this.options.onError?.(error));
   }
 
   private emit(): void {

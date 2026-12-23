@@ -15,6 +15,11 @@ export interface ImportedValueBinding {
   exported: HeadlessExportContract;
 }
 
+export interface ImportedExternalBinding {
+  local: string;
+  moduleId: string;
+}
+
 export interface ImportedVisualRoleBinding {
   local: string;
   moduleId: string;
@@ -26,6 +31,7 @@ export interface ComponentBindingContext {
   project: ComponentProjectIR;
   components: Map<string, ImportedComponentBinding>;
   values: Map<string, ImportedValueBinding>;
+  externals: Map<string, ImportedExternalBinding>;
   /** Visual roles imported from visual modules, keyed by local name. */
   visualRoles: Map<string, ImportedVisualRoleBinding>;
 }
@@ -36,9 +42,14 @@ export function createComponentBindingContext(
 ): ComponentBindingContext {
   const components = new Map<string, ImportedComponentBinding>();
   const values = new Map<string, ImportedValueBinding>();
+  const externals = new Map<string, ImportedExternalBinding>();
   const visualRoles = new Map<string, ImportedVisualRoleBinding>();
 
   for (const imported of module.imports) {
+    if (imported.external) {
+      for (const binding of imported.bindings) if (binding.imported === 'default') externals.set(binding.local, { local: binding.local, moduleId: imported.moduleId });
+      continue;
+    }
     const target = project.modules.get(imported.moduleId);
     if (!target) continue;
 
@@ -70,5 +81,5 @@ export function createComponentBindingContext(
     }
   }
 
-  return { module, project, components, values, visualRoles };
+  return { module, project, components, values, externals, visualRoles };
 }

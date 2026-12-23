@@ -1,6 +1,5 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { canonicalJson } from './canonical.js';
 import { validPackageName } from './metadata.js';
 import { validRegistrySelector } from './semver.js';
 import type { DependencyKind, PackageMutation, PackageMutationResult } from './types.js';
@@ -64,7 +63,9 @@ function writeMutations(root: string, manifest: Record<string, unknown>, mutatio
     manifest[mutation.kind] = Object.fromEntries(Object.entries(record).sort(([left], [right]) => left.localeCompare(right)));
   }
   const path = resolve(root, 'package.json');
-  if (mutations.length > 0) writeFileSync(path, canonicalJson(manifest), 'utf8');
+  // Only the dependency groups are rewritten. Every other key keeps its position: the order of `exports` conditions
+  // decides which file is loaded, so the manifest must not be re-sorted.
+  if (mutations.length > 0) writeFileSync(path, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
   return { manifestPath: path, changed: mutations.length > 0, mutations };
 }
 
@@ -78,8 +79,11 @@ function readManifest(root: string): Record<string, unknown> {
 
 function dependencyRecord(manifest: Record<string, unknown>, kind: DependencyKind, create = false): Record<string, string> {
   const value = manifest[kind];
-  if (value === undefined && create) return {};
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
-  return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
+  // No prototype: a package called `constructor` or `toString` is simply not declared.
+  const record = Object.create(null) as Record<string, string>;
+  if (value === undefined && create) return record;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return record;
+  for (const [name, range] of Object.entries(value)) if (typeof range === 'string') record[name] = range;
+  return record;
 }
 function assertPackageName(name: string): void { if (!validPackageName(name)) throw new Error(`Invalid package name '${name}'.`); }

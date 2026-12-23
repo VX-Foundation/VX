@@ -71,21 +71,32 @@ async function runTest(test: OfficialTestCase, options: TestRunOptions): Promise
       diagnostic(diagnostic) { diagnostics.push(Object.freeze({ ...diagnostic })); },
       cleanup(disposer) { cleanups.push(disposer); }
     };
+    let bodyFailed = false;
+    let bodyError: unknown;
     try {
       await withTimeout(Promise.resolve(test.run(context)), timeoutMs, controller);
-      await dispose(cleanups);
-      unlink();
-      return baseResult(test, controller.signal.aborted ? 'cancelled' : 'passed', now() - started, attempts, diagnostics);
     } catch (error) {
-      finalError = error;
-      finalDiagnostics = diagnostics;
+      bodyFailed = true;
+      bodyError = error;
       controller.abort(error);
-      try { await dispose(cleanups); } catch (cleanupError) {
-        finalDiagnostics.push({ code: 'VX_TEST_CLEANUP_FAILED', severity: 'error', message: normalizeError(cleanupError).message });
-      }
-      unlink();
-      if (options.signal?.aborted) return baseResult(test, 'cancelled', now() - started, attempts, finalDiagnostics, finalError);
     }
+    // Cleanups run exactly once per attempt, whatever the body did.
+    let cleanupError: unknown;
+    let cleanupFailed = false;
+    try { await dispose(cleanups); } catch (error) {
+      cleanupFailed = true;
+      cleanupError = error;
+      diagnostics.push({ code: 'VX_TEST_CLEANUP_FAILED', severity: 'error', message: normalizeError(error).message });
+    }
+    unlink();
+    if (!bodyFailed) {
+      // A body that passed is not run again because its cleanup failed; the cleanup failure is the result.
+      if (cleanupFailed) return baseResult(test, 'failed', now() - started, attempts, diagnostics, cleanupError);
+      return baseResult(test, controller.signal.aborted ? 'cancelled' : 'passed', now() - started, attempts, diagnostics);
+    }
+    finalError = bodyError;
+    finalDiagnostics = diagnostics;
+    if (options.signal?.aborted) return baseResult(test, 'cancelled', now() - started, attempts, finalDiagnostics, finalError);
   }
   return baseResult(test, 'failed', now() - started, attempts, finalDiagnostics, finalError);
 }
@@ -128,7 +139,7 @@ function linkAbort(source: AbortSignal | undefined, target: AbortController): ()
 
 async function dispose(cleanups: Array<() => void | Promise<void>>): Promise<void> {
   const errors: unknown[] = [];
-  for (const cleanup of cleanups.reverse()) {
+  for (const cleanup of [...cleanups].reverse()) {
     try { await cleanup(); } catch (error) { errors.push(error); }
   }
   if (errors.length > 0) throw new AggregateError(errors, 'One or more VX test cleanups failed.');

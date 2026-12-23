@@ -2,12 +2,25 @@
 
 DataTable is a data widget lowered to `<table>` in client and SSR output.
 
-## Canonical contract
+## Canonical public contract
 
 ```vx
 #script
+  prop items: List<Any> = []
+  prop page: Number = 1
+  prop pageSize: Number = 10
+  prop totalItems: Optional<Number>
+  prop sortBy: Optional<String>
+  prop sortDirection: String = "asc"
+  prop ariaLabel: String = "Data Table"
+  prop emptyMessage: String = "No records found"
   prop class: String = ""
+  output onPageChange: Number
+  output onSortChange: String
+  output onRowClick: Any
   content default: optional
+  content header: optional
+  content pagination: optional
 #end script
 ```
 
@@ -25,19 +38,31 @@ DataTable is a data widget lowered to `<table>` in client and SSR output.
 
 | Name | Type | Default | Required |
 |---|---|---|---|
+| `items` | `List<Any>` | `[]` | no |
+| `page` | `Number` | `1` | no |
+| `pageSize` | `Number` | `10` | no |
+| `totalItems` | `Optional<Number>` | — | no |
+| `sortBy` | `Optional<String>` | — | no |
+| `sortDirection` | `String` | `"asc"` | no |
+| `ariaLabel` | `String` | `"Data Table"` | no |
+| `emptyMessage` | `String` | `"No records found"` | no |
 | `class` | `String` | `""` | no |
 
 ## Events and outputs
 
 | Name | Payload |
 |---|---|
-| — | — |
+| `onPageChange` | `Number` |
+| `onSortChange` | `String` |
+| `onRowClick` | `Any` |
 
 ## Content regions
 
 | Name | Cardinality | Required |
 |---|---|---|
 | `default` | `optional` | no |
+| `header` | `optional` | no |
+| `pagination` | `optional` | no |
 
 ## Usage shape
 
@@ -48,6 +73,12 @@ DataTable is a data widget lowered to `<table>` in client and SSR output.
   }
 #end view
 ```
+
+## Current framework boundary
+
+- Direct canonical lowering uses the generated native-element contract; internal prototype `#view` code in a primitive source is not automatically mounted as a component implementation.
+- Registry types/defaults/required flags are public contract metadata; current native-widget analysis strongly validates names/scope but not every type/required rule with custom-component structural assignability.
+- Event names are public contracts, but only the runtime-normalized/native event paths actually fire automatically; higher-level semantic outputs require an implementation that dispatches them.
 
 ## Production guidance
 

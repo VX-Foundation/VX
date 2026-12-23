@@ -13,7 +13,7 @@ export const definition = Object.freeze({
     ],
     "callProperty": "label",
     "defaults": {},
-    "contractSource": "#script\n  prop label: String = \"\"\n  prop variant: String = \"default\"\n  prop class: String = \"\"\n#end script\n",
+    "contractSource": "#script\n  prop label: String = \"\"\n  prop variant: String = \"default\"\n  prop class: Optional<String>\n#end script\n",
     "properties": [
       {
         "name": "label",
@@ -29,7 +29,7 @@ export const definition = Object.freeze({
       },
       {
         "name": "class",
-        "type": "String",
+        "type": "Optional<String>",
         "required": false,
         "event": false
       }

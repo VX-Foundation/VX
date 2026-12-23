@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "phase": "P17",
+  "contract": "LegacyExternalFrameworkMigration",
+  "rules": {
+    "legacySourceWithoutOfficialLibraryProducesDiagnostic": true,
+    "migrationDetectsActualSourceFramework": true,
+    "migrationAddsExactlyOneOfficialVXLibrary": true,
+    "mixedFrameworkSourcesFailClosed": true,
+    "devAndBuildPreflightMigration": true,
+    "manualExternalEcosystemAssemblyNotRequired": true
+  },
+  "diagnostics": ["VX_EXTERNAL_FRAMEWORK_MIGRATION_REQUIRED","VX_EXTERNAL_FRAMEWORK_MIGRATION_CONFLICT","VX_EXTERNAL_FRAMEWORK_MIGRATION_APPLIED","VX_EXTERNAL_FRAMEWORK_MIGRATION_CONTRACT_MISSING"]
+}

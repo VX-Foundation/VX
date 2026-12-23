@@ -65,12 +65,14 @@ export async function verifyPhase4Security(root) {
 
   const escapeRoot = join(root, 'path-escape');
   await mkdir(escapeRoot, { recursive: true });
+  await writeFile(join(escapeRoot, 'package.json'), JSON.stringify({ name: 'escape-fixture', version: '0.0.0', type: 'module' }), 'utf8');
   await writeFile(join(root, 'outside.vx'), componentWithScript(''), 'utf8');
   await writeFile(join(escapeRoot, 'App.vx'), '#script\n  import Outside from "../outside.vx"\n#end script\n#view\n  Outside {}\n#end view\n', 'utf8');
   assertCode(compileComponentProject(join(escapeRoot, 'App.vx'), { rootDir: escapeRoot }), 'VX_COMPONENT_BOUNDARY_ESCAPE');
 
   const symlinkRoot = join(root, 'symlink-escape');
   await mkdir(symlinkRoot, { recursive: true });
+  await writeFile(join(symlinkRoot, 'package.json'), JSON.stringify({ name: 'symlink-fixture', version: '0.0.0', type: 'module' }), 'utf8');
   await symlink(join(root, 'outside.vx'), join(symlinkRoot, 'Outside.vx'));
   await writeFile(join(symlinkRoot, 'App.vx'), '#script\n  import Outside from "./Outside.vx"\n#end script\n#view\n  Outside {}\n#end view\n', 'utf8');
   assertCode(compileComponentProject(join(symlinkRoot, 'App.vx'), { rootDir: symlinkRoot }), 'VX_COMPONENT_BOUNDARY_ESCAPE');

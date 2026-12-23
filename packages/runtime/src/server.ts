@@ -15,6 +15,22 @@ export type {
   DispatchServerActionOptions,
   ServerActionAuthorizationContext
 } from './server-platform/actions.js';
+export {
+  registerServerStream,
+  getServerStream,
+  getServerStreamContract,
+  clearServerStreams,
+  dispatchServerStream,
+  serverStreamRequest
+} from './server-platform/streams.js';
+export type {
+  ServerStreamContract,
+  ServerStreamExecutionContext,
+  ServerStreamHandler,
+  ServerStreamAuthorizationContext,
+  DispatchServerStreamOptions,
+  ServerStreamFrame
+} from './server-platform/streams.js';
 export { createCsrfToken, verifyCsrfToken, csrfTokenFromRequest } from './server-platform/csrf.js';
 export type { CsrfTokenOptions } from './server-platform/csrf.js';
 export {
@@ -25,6 +41,7 @@ export {
   renderComment,
   renderStructuralRange,
   renderIsland,
+  renderExternalIsland,
   renderResumableBoundary,
   renderContent,
   renderCollection,
@@ -42,11 +59,35 @@ export type {
   RenderDocumentOptions,
   RenderedDocument,
   ServerResourceHint,
-  ServerStyleAsset
+  ServerStyleAsset,
+  ServerIconAsset,
+  ServerDocumentLink,
+  ServerFragmentCacheArtifact,
+  ServerFragmentCacheDependency,
+  ServerFragmentCacheDescriptor,
+  ServerFragmentCacheEntry,
+  ServerFragmentCacheEvent,
+  ServerFragmentCacheEventAction,
+  ServerFragmentCacheLease,
+  ServerFragmentCacheScope,
+  ServerFragmentCacheState,
+  ServerFragmentDelivery,
+  ServerFragmentCacheStore,
+  ServerFragmentCacheStrategy,
+  ServerFragmentRenderer
 } from './server-platform/render.js';
 export { serializeServerValue, deserializeServerValue, escapeScriptJson, DEFAULT_SERVER_SERIALIZATION_LIMITS } from './server-platform/serialization.js';
 export type { SerializedEnvelope, ServerSerializationLimits } from './server-platform/serialization.js';
-export { runWithServerRequest, currentServerRequest, optionalServerRequest } from './server-platform/request-context.js';
+export {
+  runWithServerRequest,
+  currentServerRequest,
+  optionalServerRequest,
+  invalidateServerTags,
+  invalidateServerQuery,
+  invalidateServerPath,
+  revalidatePath,
+  revalidateTag
+} from './server-platform/request-context.js';
 export type { ServerRequestContext } from './server-platform/request-context.js';
 export { QueryClient, createQueryKey, hashQueryKey } from './query/index.js';
 export { dehydrateQueryClient, hydrateQueryClient, serializeQueryState } from './query/serialization.js';
@@ -64,3 +105,8 @@ export { createComponentScope, provideComponentContext, acquireComponentContext,
 
 export { createResourceOwner, runWithOwner, getCurrentOwner, onOwnerCleanup, createCleanupStack, disposeCleanupStack, enableLeakDetection, inspectRuntimeLeaks, reportRuntimeLeaks, assertNoRuntimeLeaks } from './ownership.js';
 export type { ResourceCleanup, OwnedResourceSnapshot, ResourceOwnerSnapshot, LeakDiagnostic, LeakDetectionOptions, ResourceLease, ResourceOwner, CleanupStack } from './ownership.js';
+
+export type { RuntimeInvalidation, RuntimePathInvalidation, RuntimePathInvalidationScope } from './invalidation.js';
+
+export { assertExternalSerializable, normalizeExternalIslandStrategy } from '@vx-foundation/interop/external';
+export type { ExternalIslandStrategy } from '@vx-foundation/interop/external';

@@ -13,9 +13,11 @@ export function hashContent(content: string, length = 8): string {
   }
 
   try {
-    const modName = ['node', 'crypto'].join(':');
-    const getReq = new Function('m', 'return typeof require !== "undefined" ? require(m) : null');
-    const cryptoModule = typeof process !== 'undefined' && process.versions?.node ? getReq(modName) : null;
+    // `require` does not exist in an ES module, so the built-in is taken from the process itself.
+    const host = typeof process !== 'undefined' && process.versions?.node
+      ? (process as { getBuiltinModule?: (id: string) => unknown }).getBuiltinModule
+      : undefined;
+    const cryptoModule = host?.(['node', 'crypto'].join(':')) as { createHash?: (algorithm: string) => { update(data: string): { digest(encoding: 'hex'): string } } } | undefined;
     if (cryptoModule && typeof cryptoModule.createHash === 'function') {
       return cryptoModule.createHash('sha256').update(content).digest('hex').slice(0, length);
     }
@@ -23,5 +25,8 @@ export function hashContent(content: string, length = 8): string {
     // Browser fallback
   }
 
-  return fnv1a(content).repeat(Math.ceil(length / 8)).slice(0, length);
+  // Each block hashes the content under a different salt, so a longer hash carries more bits instead of a repeated block.
+  let output = '';
+  for (let block = 0; output.length < length; block += 1) output += fnv1a(block === 0 ? content : `${block}:${content}`);
+  return output.slice(0, length);
 }

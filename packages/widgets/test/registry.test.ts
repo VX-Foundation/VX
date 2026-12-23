@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { parse } from '@vx-foundation/language';
 import { PRIMITIVE_NAMES, PRIMITIVE_SOURCES, WIDGET_REGISTRY } from '../src/index.js';
 
-const migrated = ['Accordion', 'Avatar', 'Breadcrumb', 'DataTable', 'DatePicker', 'Drawer', 'FileUpload', 'Modal', 'Popover', 'Tabs', 'Toast', 'Tooltip', 'VirtualList'] as const;
+const migrated = ['Accordion', 'Avatar', 'Breadcrumb', 'Combobox', 'DataTable', 'DatePicker', 'Drawer', 'FileUpload', 'Modal', 'Popover', 'Tabs', 'Toast', 'Tooltip', 'VirtualList'] as const;
 
 describe('canonical widget registry', () => {
   it('keeps every registered widget source parseable by the official grammar', () => {
-    expect(PRIMITIVE_NAMES).toHaveLength(43);
+    expect(PRIMITIVE_NAMES).toHaveLength(44);
     for (const name of PRIMITIVE_NAMES) {
       const result = parse(PRIMITIVE_SOURCES[name], `widgets/${name}.vx`);
       expect(result.diagnostics.filter((diagnostic) => diagnostic.severity === 'error'), name).toEqual([]);

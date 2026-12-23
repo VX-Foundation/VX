@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/data",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "VX query persistence, offline mutations, infinite data, realtime subscriptions, and cross-context synchronization.",
   "main": "./dist/index.js",
@@ -69,7 +69,7 @@
     "url": "git+https://github.com/VX-Foundation/vx.git",
     "directory": "packages/data"
   },
-  "homepage": "https://github.com/VX-Foundation/vx/tree/main/packages/data#readme",
+  "homepage": "https://vx.veellv.tech/packages/data",
   "bugs": {
     "url": "https://github.com/VX-Foundation/vx/issues"
   },

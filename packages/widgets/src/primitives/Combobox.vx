@@ -1,0 +1,116 @@
+#script
+  prop value: Optional<String>
+  prop placeholder: String = "Search..."
+  prop options: List<Any> = []
+  prop open: Bool = false
+  prop disabled: Bool = false
+  prop required: Bool = false
+  prop ariaLabel: String = "Combobox"
+
+  output onChange: String
+  output onSearch: String
+  output onOpenChange: Bool
+  content default: optional
+  part root: container
+  forward attributes
+  forward class
+
+  action search(text: String) {
+    emit("onSearch", text)
+    if !open {
+      emit("onOpenChange", true)
+    }
+  }
+
+  action openList() {
+    if !open && !disabled {
+      emit("onOpenChange", true)
+    }
+  }
+
+  action choose(next: String) {
+    emit("onChange", next)
+    emit("onOpenChange", false)
+  }
+
+  action handleKey(key: String) {
+    if key == "Escape" && open {
+      emit("onOpenChange", false)
+    }
+    if key == "ArrowDown" && !open && !disabled {
+      emit("onOpenChange", true)
+    }
+  }
+#end script
+
+#view
+  View @forward @part(name: root) @comboboxWrapper {
+    Input @comboboxInput {
+      role: "combobox"
+      value: value
+      placeholder: placeholder
+      ariaLabel: ariaLabel
+      ariaExpanded: open
+      ariaAutocomplete: "list"
+      disabled: disabled
+      required: required
+      autoComplete: "off"
+      change => search($event)
+      focus => openList()
+      keyDown => handleKey($event)
+    }
+
+    if open {
+      View @comboboxDropdown {
+        role: "listbox"
+        ariaLabel: ariaLabel
+
+        for option in options keyed(String(option.value ?? option)) {
+          Button(String(option.label ?? option.value ?? option)) @comboboxOption {
+            role: "option"
+            ariaSelected: String(option.value ?? option) == value
+            click => choose(String(option.value ?? option))
+          }
+        }
+
+        Content(default)
+      }
+    }
+  }
+
+  @comboboxWrapper {
+    flow: vertical
+    width: fill
+  }
+
+  @comboboxInput {
+    surface: steel-900
+    border: steel-800
+    tone: cloud-100
+    corner: md
+    inset: sm
+  }
+
+  @comboboxDropdown {
+    flow: vertical
+    surface: steel-900
+    border: steel-800
+    corner: md
+    elevation: md
+    z: overlay
+    inset: sm
+    gap: xs
+  }
+
+  @comboboxOption {
+    flow: horizontal
+    content: start
+    width: fill
+    surface: transparent
+    tone: cloud-100
+    corner: sm
+    when hover {
+      surface: steel-800
+    }
+  }
+#end view

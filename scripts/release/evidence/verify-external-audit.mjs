@@ -1,0 +1,14 @@
+import { readFileSync } from 'node:fs';
+import { readJson, requireFile, sha256, verifyJsonIntegrity, verifyReleaseBinding } from './common.mjs';
+const evidence=readJson('release/evidence/external-audit.json');
+if (evidence.schema !== 'vx.external-audit-evidence' || evidence.version !== 1 || evidence.status !== 'complete') throw new Error('VX_EXTERNAL_AUDIT_INCOMPLETE: independent audit evidence is not complete.');
+verifyJsonIntegrity(evidence,'VX_EXTERNAL_AUDIT_INVALID');
+verifyReleaseBinding(evidence,'VX_EXTERNAL_AUDIT_STALE');
+if (!evidence.auditor?.organization || !evidence.auditor?.lead || evidence.auditor?.independent !== true) throw new Error('VX_EXTERNAL_AUDIT_INVALID: auditor identity/independence is incomplete.');
+if (!evidence.completedAt || !Array.isArray(evidence.scope) || evidence.scope.length < 3) throw new Error('VX_EXTERNAL_AUDIT_INVALID: completion/scope metadata is incomplete.');
+const report=requireFile(evidence.report?.path,'VX_EXTERNAL_AUDIT_REPORT_MISSING');
+if (!/^[a-f0-9]{64}$/u.test(evidence.report?.sha256 ?? '') || sha256(readFileSync(report)) !== evidence.report.sha256) throw new Error('VX_EXTERNAL_AUDIT_REPORT_TAMPERED: report digest mismatch.');
+const open=(evidence.findings ?? []).filter((f)=>f.status!=='closed' && ['critical','high'].includes(f.severity));
+if (open.length) throw new Error(`VX_EXTERNAL_AUDIT_BLOCKER: ${open.length} high/critical finding(s) remain open.`);
+if ((evidence.findings ?? []).some((f)=>!f.id || !f.severity || !f.status)) throw new Error('VX_EXTERNAL_AUDIT_INVALID: finding metadata is incomplete.');
+console.log('VX independent external audit evidence verified.');

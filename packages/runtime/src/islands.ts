@@ -1,6 +1,8 @@
 import { QueryClient } from './query/client.js';
 import { hydrateQueryClient } from './query/serialization.js';
 import { StoreRegistry } from './store/registry.js';
+import { activateExternalHydrationIsland, type ExternalRuntimeModule } from './external-islands.js';
+import { emitDevtoolsEvent } from './devtools.js';
 import {
   createRangeHydrationRegistry,
   observeExternalDOMMutations,
@@ -18,7 +20,7 @@ export interface HydrationIslandState {
   props: unknown;
 }
 
-export interface HydratableComponentModule {
+export interface HydratableComponentModule extends Partial<ExternalRuntimeModule> {
   __vxComponent?: Readonly<{ id: string; interactive: boolean }>;
   createComponent?: (
     props?: Readonly<Record<string, unknown>>,
@@ -62,22 +64,40 @@ export async function hydrateIslands(options: IslandHydrationOptions): Promise<(
         try {
           const module = await resolveModule(island.moduleId, options.modules, moduleCache);
           if (disposed) return;
-          if (!module.createComponent) throw new TypeError(`Hydration module '${island.moduleId}' does not export createComponent().`);
-          const registry = createRangeHydrationRegistry(range.start, range.end, {
-            recovery: options.recovery ?? 'patch',
-            onDiagnostic: (diagnostic) => options.onDiagnostic?.(diagnostic, island),
-            tolerateExternalMutations: true
-          });
-          const instance = module.createComponent(asProps(island.props), Object.freeze({ ...runtime, hydration: registry }));
-          registry.finalize();
-          removeRangeContents(range.start, range.end);
-          range.end.parentNode?.insertBefore(instance.node, range.end);
-          instance.mount?.();
-          registry.dispose();
-          instances.set(island.id, instance);
+          if (module.__vxExternal && typeof module.mountExternal === 'function') {
+            const target = firstElement(range.start, range.end);
+            if (!target) throw new TypeError(`External hydration island '${island.moduleId}' has no VX-owned host element.`);
+            const hydrationStartedAt = devtoolsNow();
+            const instance = activateExternalHydrationIsland(target, module as ExternalRuntimeModule, asProps(island.props));
+            const durationMs = devtoolsNow() - hydrationStartedAt;
+            instances.set(island.id, instance);
+            emitDevtoolsEvent('island', 'update', island.id, { external: true, framework: module.__vxExternal.framework, status: 'hydrated', moduleId: island.moduleId });
+            emitDevtoolsEvent('external-framework', 'update', island.id, {
+              kind: 'island', adapterId: module.__vxExternal.framework, source: module.__vxExternal.source, moduleId: island.moduleId,
+              strategy: island.strategy, status: 'hydrated', durationMs
+            });
+          } else {
+            if (!module.createComponent) throw new TypeError(`Hydration module '${island.moduleId}' does not export createComponent().`);
+            const registry = createRangeHydrationRegistry(range.start, range.end, {
+              recovery: options.recovery ?? 'patch',
+              onDiagnostic: (diagnostic) => options.onDiagnostic?.(diagnostic, island),
+              tolerateExternalMutations: true
+            });
+            const instance = module.createComponent(asProps(island.props), Object.freeze({ ...runtime, hydration: registry }));
+            registry.finalize();
+            removeRangeContents(range.start, range.end);
+            range.end.parentNode?.insertBefore(instance.node, range.end);
+            instance.mount?.();
+            registry.dispose();
+            instances.set(island.id, instance);
+          }
           if (replay) replayEvent(replay, range);
         } catch (error) {
           restoreRangeContents(range.start, range.end, backup);
+          emitDevtoolsEvent('external-framework', 'error', island.id, {
+            kind: 'island', moduleId: island.moduleId, strategy: island.strategy, status: 'error',
+            code: 'VX_EXTERNAL_ISLAND_ACTIVATION_FAILED', message: error instanceof Error ? error.message : String(error)
+          });
           options.onError?.(error, island);
         } finally {
           stopExternalObservation();
@@ -197,7 +217,7 @@ async function resolveModule(
     let pending = cache.get(path);
     if (!pending) { pending = loader(); cache.set(path, pending); }
     const module = await pending;
-    if (module.__vxComponent?.id === moduleId) return module;
+    if (module.__vxComponent?.id === moduleId || module.__vxExternal?.id === moduleId) return module;
   }
   throw new Error(`Unable to resolve hydration island module '${moduleId}'.`);
 }
@@ -289,4 +309,5 @@ function isBetween(node: Node, start: Comment, end: Comment): boolean {
   for (let item = start.nextSibling; item && item !== end; item = item.nextSibling) if (item === cursor) return true;
   return false;
 }
+function devtoolsNow(): number { return typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now(); }
 function isRecord(value: unknown): value is Record<string, unknown> { return typeof value === 'object' && value !== null && !Array.isArray(value); }

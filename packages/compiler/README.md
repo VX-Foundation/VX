@@ -1,22 +1,30 @@
 # @vx-foundation/compiler
 
-Compiler core: Reactive graph, type checking, lowering.
-
-> VX 0.1 is an unstable release line. Use the `next` dist-tag for evaluated release candidates and review migration notes before upgrading.
+Compiler core for VX: semantic analysis, reactive/data/Visual IR, component contracts, type checking, client/server lowering, project compilation, and VX package compilation.
 
 ## Installation
 
 ```bash
-pnpm add @vx-foundation/compiler
+npm install @vx-foundation/compiler
+# or: pnpm add @vx-foundation/compiler
+# or: yarn add @vx-foundation/compiler
+# or: bun add @vx-foundation/compiler
 ```
 
-Import only the documented public entrypoints declared by this package. Internal source paths are not part of the compatibility contract.
+Most application projects consume this package indirectly through the VX bundler and CLI. Framework/tooling integrations should use only declared package entrypoints.
+
+```ts
+import { analyze, lower } from '@vx-foundation/compiler';
+import { compileComponentProject } from '@vx-foundation/compiler/project';
+```
+
+The complete implementation-faithful compiler manual lives in `docs/compiler/`.
 
 ## Compatibility
 
-- Node.js 22 LTS or 24 LTS
+- Node.js 22 LTS or 24 LTS according to the package engine range
 - ESM only
-- Public API compatibility is enforced from the frozen VX API baseline
+- Internal source paths are not public API
 
 ## Security
 

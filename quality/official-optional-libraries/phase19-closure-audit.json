@@ -1,0 +1,44 @@
+{
+  "schema": "vx.external-framework-closure-audit",
+  "version": 1,
+  "scope": "P16-P19",
+  "status": "blocked",
+  "principle": "No Stable claim without executable evidence for every declared compatibility scenario.",
+  "findings": [
+    {
+      "id": "OOLL-AUDIT-P0-001",
+      "severity": "P0",
+      "status": "gate-added",
+      "title": "P16 declared 64 compatibility cells without 64 scenario-level proofs"
+    },
+    {
+      "id": "OOLL-AUDIT-P0-002",
+      "severity": "P0",
+      "status": "implemented-awaiting-real-evidence",
+      "title": "HMR adapter hook is not authoritative for production dev HMR",
+      "detail": "Adapter hmr.accepted is no longer release evidence. dev-hmr is browser-owned and requires a real VX dev server, a live HMR0\u2192HMR1 source edit, observable DOM update, and state preservation at count 1 for external component integrations.",
+      "releaseCondition": "Chromium, Firefox and WebKit must execute the dedicated dev-hmr test for pure-vx, react, vue and svelte and produce passing scenarioCells."
+    },
+    {
+      "id": "OOLL-AUDIT-P0-003",
+      "severity": "P0",
+      "status": "resolved",
+      "title": "Adapter ABI capabilities are not all exercised by the production host path",
+      "resolution": "ExternalFrameworkAdapter is now the mandatory control-plane authority; registry/security/ABI/runtime identity/version/extension ownership are validated before the confined Vite executor can load. Client/server/Vite remain delegated data-plane executors, not parallel authorities."
+    },
+    {
+      "id": "OOLL-AUDIT-P1-004",
+      "severity": "P1",
+      "status": "resolved",
+      "title": "SSR hook module loading needs host-authoritative confinement proof",
+      "resolution": "Removed adapter-side dynamic module resolution entirely. ExternalAdapterSsrRequest now carries a module namespace already resolved/authorized by the VX host; moduleId is diagnostic identity only. React/Vue/Svelte SSR runtimes render from that namespace and contain no import(moduleId)."
+    },
+    {
+      "id": "OOLL-AUDIT-P1-005",
+      "severity": "P1",
+      "status": "open",
+      "title": "Dedicated browser behaviors are missing",
+      "detail": "Forms, Render Fabric, error-boundary and DevTools need explicit behavioral tests on Chromium, Firefox and WebKit."
+    }
+  ]
+}

@@ -1,23 +1,9 @@
 # View Language and Visual IR
 
-The `#view` region describes semantic and visual intent with native widgets, component uses, control flow, collections, content projection, and `@roles`.
+`#view` contains native widgets, imported component uses, property/event bindings, content/part bindings, `if`, `when/is`, keyed collections, and top-level Visual roles.
 
-## Widgets
+Visual roles are compiler-owned intent. Visual modules export roles with `export @role`. Native styling does not use a current `#style` block. Static/global CSS is configured separately through the project `styles.files` contract documented in `/visual` and `/configuration`.
 
-Native widgets are compiler-known contracts such as `View`, `Text`, `Title`, `Button`, `Input`, `Form`, `Image`, and `Link`.
+Control flow includes `if/else if/else`, closed pattern matching with `when/is`, and explicitly keyed collections with optional `loading`, `empty`, and `error` branches. Structural transitions use `transition(expression)`.
 
-## Roles
-
-Roles are compiler metadata, not CSS classes. Roles may carry structural, semantic, visual, responsive, interaction, motion, layer, overlay, accessibility, direction, and writing-mode intent.
-
-## Control flow
-
-`if`, `when`, pattern matching, and keyed collections preserve identity according to their structural key. Removal MUST dispose resources owned by the removed branch.
-
-## Styling
-
-Scoped styles, global styles, CSS Modules, cascade layers, media queries, container queries, keyframes, critical extraction, code splitting, and dead-style elimination lower from Visual IR or the public styling API.
-
-## Accessibility
-
-Semantic output, accessible names, keyboard models, focus management, announcements, reduced motion, and contrast are compiler and runtime responsibilities. Invalid accessibility intent MUST produce actionable diagnostics.
+Visual resolution validates role categories, properties, conditions, tokens, assets, dynamic/static modes, pseudo-elements, relational selectors, and the explicit raw-CSS escape hatch before emitting scoped CSS/runtime properties.

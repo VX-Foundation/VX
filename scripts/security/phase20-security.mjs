@@ -4,7 +4,7 @@ import { extname, relative, resolve } from 'node:path';
 import { reviewLockfileText, reviewPackageManifest, scanSecrets } from '../../packages/security-testing/dist/index.js';
 const root = resolve(import.meta.dirname, '../..');
 const failures = [];
-const excluded = new Set(['node_modules', 'dist', '.git', '.turbo', 'coverage', '.vx']);
+const excluded = new Set(['node_modules', 'dist', '.git', '.turbo', 'coverage', '.vx', 'artifacts']);
 for (const path of walk(root)) {
   const relativePath = relative(root, path).replaceAll('\\', '/');
   const stat = lstatSync(path);

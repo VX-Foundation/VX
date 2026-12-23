@@ -88,8 +88,7 @@ function readWorkspacePatterns(root: string): string[] {
   if (existsSync(pnpm)) {
     const stats = statSync(pnpm);
     if (!stats.isFile() || stats.size > 1024 * 1024) throw new Error(`Workspace file '${pnpm}' is invalid.`);
-    const lines = readFileSync(pnpm, 'utf8').split(/\r?\n/);
-    return lines.map((line) => /^\s*-\s+(.+?)\s*$/.exec(line)?.[1]?.replace(/^['"]|['"]$/g, '')).filter((value): value is string => Boolean(value));
+    return parsePnpmWorkspacePackages(readFileSync(pnpm, 'utf8'));
   }
   const packageJson = join(root, 'package.json');
   if (!existsSync(packageJson)) return [];
@@ -100,12 +99,49 @@ function readWorkspacePatterns(root: string): string[] {
   return [];
 }
 
+/**
+ * Reads the `packages:` list of a pnpm-workspace.yaml. Other lists in the file (build allow-lists, release-age
+ * exclusions) are not workspace folders, and a trailing `# comment` is not part of a pattern.
+ */
+export function parsePnpmWorkspacePackages(source: string): string[] {
+  const patterns: string[] = [];
+  let inPackages = false;
+  for (const line of source.split(/\r?\n/)) {
+    if (/^\S/.test(line)) {
+      const inline = /^packages\s*:\s*\[(.*)\]\s*(?:#.*)?$/.exec(line);
+      if (inline) {
+        for (const item of inline[1]!.split(',')) {
+          const value = unquoteYamlScalar(item);
+          if (value) patterns.push(value);
+        }
+        inPackages = false;
+        continue;
+      }
+      inPackages = /^packages\s*:\s*(?:#.*)?$/.test(line);
+      continue;
+    }
+    if (!inPackages) continue;
+    const item = /^\s+-\s+(.+?)\s*$/.exec(line)?.[1];
+    const value = item === undefined ? '' : unquoteYamlScalar(item);
+    if (value) patterns.push(value);
+  }
+  return patterns;
+}
+
+function unquoteYamlScalar(raw: string): string {
+  const value = raw.trim();
+  const quoted = /^(['"])(.*?)\1\s*(?:#.*)?$/.exec(value);
+  if (quoted) return quoted[2]!;
+  return value.replace(/\s+#.*$/, '').trim();
+}
+
 function readWorkspacePackage(workspaceRoot: string, path: string): WorkspacePackage {
   const parsed = readObject(path);
   const root = realpathSync(dirname(path));
   const relativeRoot = normalize(relative(workspaceRoot, root)) || '.';
   const name = parsed['name'];
-  const version = parsed['version'];
+  // A private package is never published, so it commonly has no version (a workspace root, an example app).
+  const version = parsed['version'] === undefined && parsed['private'] === true ? '0.0.0' : parsed['version'];
   if (typeof name !== 'string' || !validPackageName(name)) throw new Error(`Workspace package '${relativeRoot}' has an invalid or missing name.`);
   if (typeof version !== 'string' || !validSemver(version)) throw new Error(`Workspace package '${name}' has an invalid or missing semantic version.`);
   const dependencyGroups: Partial<Record<DependencyKind, Readonly<Record<string, string>>>> = {};

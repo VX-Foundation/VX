@@ -1,0 +1,698 @@
+{
+  "version": 1,
+  "phase": "P0",
+  "title": "Official Optional Libraries — current coupling baseline",
+  "intent": "Freeze a verified map of current React/Vue/Svelte coupling before extraction. Updating this file is an explicit architectural action, never an automatic side effect of the verifier.",
+  "architectureDecision": {
+    "foundation": "Pure VX owns core/compiler/runtime/router/server/render fabric/widgets/tooling plus neutral external-island and optional-library contracts.",
+    "officialOptionalLibraries": [
+      "@vx-foundation/pwa",
+      "@vx-foundation/react",
+      "@vx-foundation/vue",
+      "@vx-foundation/svelte"
+    ],
+    "singleExternalFrameworkPerApplication": true,
+    "automaticFrameworkDetectionAllowed": false,
+    "pureVxDefault": true
+  },
+  "frameworkSpecificFiles": [
+    {
+      "path": "docs/MULTI_FRAMEWORK_INTEROP.md",
+      "area": "docs",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "docs/RENDER-FABRIC.md",
+      "area": "docs",
+      "frameworks": [
+        "react"
+      ]
+    },
+    {
+      "path": "docs/VX-1.0-READINESS.md",
+      "area": "docs",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "docs/compiler/project-compilation.md",
+      "area": "docs",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "docs/devtools/hydration-and-islands.md",
+      "area": "docs",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "docs/language/imports-and-modules.md",
+      "area": "docs",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "docs/performance/PUBLIC-BENCHMARKS.md",
+      "area": "docs",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "docs/spec/javascript-interoperability.md",
+      "area": "docs",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "docs/widgets/manual/external.md",
+      "area": "docs",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "packages/benchmark/src/protocol.ts",
+      "area": "benchmark",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "packages/bundler/src/interop.ts",
+      "area": "bundler",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "packages/bundler/src/plugin.ts",
+      "area": "bundler",
+      "frameworks": [
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "packages/compiler/src/analyze/type-checker.ts",
+      "area": "compiler",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "packages/compiler/src/components/resolver.ts",
+      "area": "compiler",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "packages/compiler/src/project.ts",
+      "area": "compiler",
+      "frameworks": [
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "packages/compiler/src/typecheck/virtual-ts.ts",
+      "area": "compiler",
+      "frameworks": [
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "packages/devtools/src/protocol.ts",
+      "area": "devtools",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "packages/interop/README.md",
+      "area": "interop",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "packages/interop/package.json",
+      "area": "interop",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "packages/interop/src/external.ts",
+      "area": "interop",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "packages/interop/src/framework.ts",
+      "area": "interop",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "packages/interop/src/react.ts",
+      "area": "interop",
+      "frameworks": [
+        "react"
+      ]
+    },
+    {
+      "path": "packages/interop/src/svelte.ts",
+      "area": "interop",
+      "frameworks": [
+        "svelte"
+      ]
+    },
+    {
+      "path": "packages/interop/src/vue.ts",
+      "area": "interop",
+      "frameworks": [
+        "vue"
+      ]
+    },
+    {
+      "path": "packages/interop/test/interop.test.ts",
+      "area": "tests",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "packages/runtime/src/client.ts",
+      "area": "runtime",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "packages/runtime/src/external-islands.ts",
+      "area": "runtime",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "packages/types/src/component-ir.ts",
+      "area": "types",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "release/api-baseline.json",
+      "area": "release",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "release/public-api.json",
+      "area": "release",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "scripts/repository-policy/config.mjs",
+      "area": "verification-scripts",
+      "frameworks": [
+        "react"
+      ]
+    },
+    {
+      "path": "scripts/security/phase20-security.mjs",
+      "area": "verification-scripts",
+      "frameworks": [
+        "react"
+      ]
+    },
+    {
+      "path": "scripts/verify-multi-framework-interop.mjs",
+      "area": "verification-scripts",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "scripts/verify-phase20-runtime.mjs",
+      "area": "verification-scripts",
+      "frameworks": [
+        "react"
+      ]
+    },
+    {
+      "path": "scripts/verify-phase20.mjs",
+      "area": "verification-scripts",
+      "frameworks": [
+        "react",
+        "vue",
+        "svelte"
+      ]
+    },
+    {
+      "path": "scripts/verify-phase22.mjs",
+      "area": "verification-scripts",
+      "frameworks": [
+        "react"
+      ]
+    }
+  ],
+  "protocolTouchpoints": [
+    {
+      "path": "docs/MULTI_FRAMEWORK_INTEROP.md",
+      "area": "docs"
+    },
+    {
+      "path": "docs/compiler/project-compilation.md",
+      "area": "docs"
+    },
+    {
+      "path": "docs/devtools/hydration-and-islands.md",
+      "area": "docs"
+    },
+    {
+      "path": "packages/bundler/src/build.ts",
+      "area": "bundler"
+    },
+    {
+      "path": "packages/bundler/src/index.ts",
+      "area": "bundler"
+    },
+    {
+      "path": "packages/bundler/src/interop.ts",
+      "area": "bundler"
+    },
+    {
+      "path": "packages/bundler/src/plugin-helpers.ts",
+      "area": "bundler"
+    },
+    {
+      "path": "packages/bundler/src/plugin.ts",
+      "area": "bundler"
+    },
+    {
+      "path": "packages/compiler/src/codegen/component-module.ts",
+      "area": "compiler"
+    },
+    {
+      "path": "packages/compiler/src/codegen/dom-emitter.ts",
+      "area": "compiler"
+    },
+    {
+      "path": "packages/compiler/src/codegen/dom.ts",
+      "area": "compiler"
+    },
+    {
+      "path": "packages/compiler/src/codegen/server.ts",
+      "area": "compiler"
+    },
+    {
+      "path": "packages/compiler/src/components/codegen-context.ts",
+      "area": "compiler"
+    },
+    {
+      "path": "packages/compiler/src/components/resolver.ts",
+      "area": "compiler"
+    },
+    {
+      "path": "packages/compiler/src/project.ts",
+      "area": "compiler"
+    },
+    {
+      "path": "packages/dev-server/src/index.ts",
+      "area": "dev-server"
+    },
+    {
+      "path": "packages/devtools/src/overlay-tabs-data.ts",
+      "area": "devtools"
+    },
+    {
+      "path": "packages/devtools/src/protocol.ts",
+      "area": "devtools"
+    },
+    {
+      "path": "packages/interop/src/external.ts",
+      "area": "interop"
+    },
+    {
+      "path": "packages/interop/test/interop.test.ts",
+      "area": "tests"
+    },
+    {
+      "path": "packages/runtime/src/client.ts",
+      "area": "runtime"
+    },
+    {
+      "path": "packages/runtime/src/external-islands.ts",
+      "area": "runtime"
+    },
+    {
+      "path": "packages/runtime/src/islands.ts",
+      "area": "runtime"
+    },
+    {
+      "path": "packages/runtime/src/server.ts",
+      "area": "runtime"
+    },
+    {
+      "path": "packages/types/src/component-ir.ts",
+      "area": "types"
+    },
+    {
+      "path": "packages/types/src/index.ts",
+      "area": "types"
+    },
+    {
+      "path": "release/api-baseline.json",
+      "area": "release"
+    },
+    {
+      "path": "release/public-api.json",
+      "area": "release"
+    },
+    {
+      "path": "scripts/verify-multi-framework-interop.mjs",
+      "area": "verification-scripts"
+    }
+  ],
+  "summary": {
+    "frameworkSpecificFiles": 36,
+    "protocolTouchpointFiles": 29,
+    "byArea": {
+      "benchmark": 1,
+      "bundler": 2,
+      "compiler": 4,
+      "devtools": 1,
+      "docs": 9,
+      "interop": 7,
+      "release": 2,
+      "runtime": 2,
+      "tests": 1,
+      "types": 1,
+      "verification-scripts": 6
+    }
+  },
+  "areasAudited": [
+    "compiler",
+    "bundler",
+    "dev-server",
+    "runtime",
+    "SSR",
+    "hydration",
+    "HMR",
+    "resolver",
+    "interop",
+    "types",
+    "CLI/templates",
+    "DevTools",
+    "tests",
+    "documentation",
+    "release/quality verification"
+  ],
+  "verifiedNoDirectFrameworkSpecificKnowledge": [
+    {
+      "area": "CLI/templates",
+      "paths": [
+        "packages/cli/src/scaffold",
+        "packages/cli/templates",
+        "packages/create-vx/src"
+      ],
+      "finding": "No direct React/Vue/Svelte names, extensions or native plugin package references were found in the scaffold/create-vx implementation at the P0 baseline."
+    },
+    {
+      "area": "server package",
+      "paths": [
+        "packages/server/src"
+      ],
+      "finding": "No direct React/Vue/Svelte knowledge was found in @vx-foundation/server. External SSR coupling is currently emitted by compiler server code and reuses neutral runtime/server helpers."
+    }
+  ],
+  "contractsToPreserve": [
+    {
+      "id": "external-source-resolution",
+      "currentOwner": "compiler",
+      "futureOwner": "external-island-protocol + selected official adapter",
+      "preserve": "Explicit imports remain canonicalized, project-contained and auditable; framework extension knowledge moves out of compiler core.",
+      "evidence": [
+        "packages/compiler/src/components/resolver.ts"
+      ]
+    },
+    {
+      "id": "external-component-descriptor",
+      "currentOwner": "types + compiler",
+      "futureOwner": "neutral external-island protocol",
+      "preserve": "Stable external module identity, authored source, resolved source, export contract and adapter identity must remain available without a closed React/Vue/Svelte union in the foundation.",
+      "evidence": [
+        "packages/types/src/component-ir.ts",
+        "packages/compiler/src/project.ts"
+      ]
+    },
+    {
+      "id": "external-widget-boundary",
+      "currentOwner": "compiler",
+      "futureOwner": "compiler neutral boundary",
+      "preserve": "External components stay behind the VX External widget and cannot silently become native VX widgets.",
+      "evidence": [
+        "packages/compiler/src/analyze/type-checker.ts",
+        "packages/compiler/src/codegen/dom-emitter.ts",
+        "packages/compiler/src/codegen/server.ts"
+      ]
+    },
+    {
+      "id": "serialization-boundary",
+      "currentOwner": "interop",
+      "futureOwner": "neutral interop infrastructure",
+      "preserve": "Props remain bounded, plain, deterministic and JSON-shaped across server/client boundaries.",
+      "evidence": [
+        "packages/interop/src/external.ts",
+        "packages/runtime/src/server.ts"
+      ]
+    },
+    {
+      "id": "hydration-strategies",
+      "currentOwner": "interop + compiler + runtime",
+      "futureOwner": "neutral external-island protocol",
+      "preserve": "load, lazy, idle, visible, interaction and none keep their current VX-owned scheduling semantics.",
+      "evidence": [
+        "packages/interop/src/external.ts",
+        "packages/compiler/src/codegen/server.ts",
+        "packages/runtime/src/external-islands.ts"
+      ]
+    },
+    {
+      "id": "mount-update-destroy-lifecycle",
+      "currentOwner": "interop + runtime",
+      "futureOwner": "neutral lifecycle contract + official adapter",
+      "preserve": "Adapters expose deterministic mount, prop update and destroy behavior; framework-specific mechanics move to the selected optional library.",
+      "evidence": [
+        "packages/interop/src/external.ts",
+        "packages/runtime/src/external-islands.ts",
+        "packages/interop/src/react.ts",
+        "packages/interop/src/vue.ts",
+        "packages/interop/src/svelte.ts"
+      ]
+    },
+    {
+      "id": "event-bridge",
+      "currentOwner": "compiler + runtime",
+      "futureOwner": "neutral external-island protocol",
+      "preserve": "Functions do not cross serialized props; VX event bindings continue through the separate callback bridge with collision protection.",
+      "evidence": [
+        "packages/compiler/src/codegen/dom-emitter.ts",
+        "packages/runtime/src/external-islands.ts"
+      ]
+    },
+    {
+      "id": "ssr-host-boundary",
+      "currentOwner": "compiler + runtime/server",
+      "futureOwner": "VX compiler/runtime neutral boundary",
+      "preserve": "SSR renders the VX-owned host/fallback and island registration without executing framework source in the central server compiler path.",
+      "evidence": [
+        "packages/compiler/src/codegen/server.ts",
+        "packages/runtime/src/server.ts"
+      ]
+    },
+    {
+      "id": "client-activation",
+      "currentOwner": "runtime",
+      "futureOwner": "runtime neutral adapter registry",
+      "preserve": "Hydration/activation resolves external modules through a stable module contract and remains disposable/updateable.",
+      "evidence": [
+        "packages/runtime/src/islands.ts",
+        "packages/runtime/src/external-islands.ts"
+      ]
+    },
+    {
+      "id": "hmr-native-ownership",
+      "currentOwner": "bundler",
+      "futureOwner": "optional adapter + neutral HMR reporting hook",
+      "preserve": "Framework source HMR remains owned by the native integration while VX observes and reports the update without replacing its semantics.",
+      "evidence": [
+        "packages/bundler/src/plugin.ts"
+      ]
+    },
+    {
+      "id": "source-revision-fingerprint",
+      "currentOwner": "compiler",
+      "futureOwner": "compiler neutral external-source fingerprint contract",
+      "preserve": "Changes to reachable external source continue invalidating the owning VX revision deterministically.",
+      "evidence": [
+        "packages/compiler/src/project.ts"
+      ]
+    },
+    {
+      "id": "toolchain-loading",
+      "currentOwner": "bundler + dev-server",
+      "futureOwner": "selected official optional library",
+      "preserve": "Only the selected adapter may contribute its compiler/bundler integration; the foundation must not autodetect or load React/Vue/Svelte plugins.",
+      "evidence": [
+        "packages/bundler/src/interop.ts",
+        "packages/bundler/src/build.ts",
+        "packages/dev-server/src/index.ts"
+      ]
+    },
+    {
+      "id": "devtools-observability",
+      "currentOwner": "devtools + bundler + runtime",
+      "futureOwner": "neutral DevTools protocol + adapter metadata",
+      "preserve": "VX can report active adapter, island source, lifecycle/hydration state, timing, HMR ownership and diagnostics without a hardcoded three-framework union.",
+      "evidence": [
+        "packages/devtools/src/protocol.ts",
+        "packages/bundler/src/plugin.ts",
+        "packages/runtime/src/external-islands.ts"
+      ]
+    },
+    {
+      "id": "router-ownership",
+      "currentOwner": "VX router/rendering architecture",
+      "futureOwner": "unchanged VX foundation",
+      "preserve": "External frameworks never replace VX Router, Forms, Render Fabric, Server or runtime ownership.",
+      "evidence": [
+        "docs/MULTI_FRAMEWORK_INTEROP.md"
+      ]
+    },
+    {
+      "id": "security-and-containment",
+      "currentOwner": "compiler resolver + interop",
+      "futureOwner": "neutral protocol + adapter validation",
+      "preserve": "Canonical path containment, serializable boundary validation and explicit adapter identity remain fail-closed.",
+      "evidence": [
+        "packages/compiler/src/components/resolver.ts",
+        "packages/interop/src/external.ts"
+      ]
+    },
+    {
+      "id": "migration-diagnostics",
+      "currentOwner": "compiler/bundler diagnostics",
+      "futureOwner": "optional library registry + migration layer",
+      "preserve": "Existing projects receive actionable diagnostics/migration guidance instead of silent framework activation or unexplained breakage.",
+      "evidence": [
+        "packages/compiler/src/analyze/type-checker.ts",
+        "packages/bundler/src/interop.ts",
+        "scripts/verify-multi-framework-interop.mjs"
+      ]
+    }
+  ],
+  "legacyDiagnostics": [
+    "VX_EXTERNAL_BOUNDARY_REQUIRED",
+    "VX_EXTERNAL_CLIENT_STRATEGY",
+    "VX_EXTERNAL_COMPONENT_IMPORT",
+    "VX_EXTERNAL_COMPONENT_REQUIRED",
+    "VX_EXTERNAL_DEFAULT_IMPORT_REQUIRED",
+    "VX_EXTERNAL_EVENT_DISABLED",
+    "VX_EXTERNAL_EVENT_PROP_CONFLICT",
+    "VX_EXTERNAL_NAMED_IMPORT_UNSUPPORTED",
+    "VX_EXTERNAL_RESOLUTION",
+    "VX_EXTERNAL_RUNTIME_MISSING",
+    "VX_EXTERNAL_TOOLCHAIN_INVALID",
+    "VX_EXTERNAL_TOOLCHAIN_MISSING"
+  ],
+  "targetDiagnosticsReservedForExtraction": [
+    "VX_EXTERNAL_FRAMEWORK_NOT_ENABLED",
+    "VX_EXTERNAL_FRAMEWORK_CONFLICT",
+    "VX_EXTERNAL_ADAPTER_ABI_MISMATCH",
+    "VX_EXTERNAL_SOURCE_OWNED_BY_OTHER_ADAPTER",
+    "VX_EXTERNAL_ADAPTER_VERSION_INCOMPATIBLE",
+    "VX_EXTERNAL_LEGACY_INTEGRATION_DETECTED"
+  ],
+  "phase0Diagnostics": [
+    "VX_OPTIONAL_LIBRARY_AUDIT_DRIFT",
+    "VX_OPTIONAL_LIBRARY_AUDIT_UNMAPPED_COUPLING",
+    "VX_OPTIONAL_LIBRARY_AUDIT_CONTRACT_MISSING",
+    "VX_OPTIONAL_LIBRARY_AUDIT_PURE_VX_BASELINE_BROKEN"
+  ],
+  "devtools": {
+    "applicable": false,
+    "reason": "P0 changes no runtime or inspector behavior. It inventories the current hardcoded DevTools protocol and defines the neutral observability contract that later extraction phases must implement.",
+    "currentEvidence": [
+      "packages/devtools/src/protocol.ts",
+      "packages/bundler/src/plugin.ts",
+      "packages/runtime/src/external-islands.ts"
+    ]
+  }
+}

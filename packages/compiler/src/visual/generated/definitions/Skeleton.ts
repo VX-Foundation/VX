@@ -11,7 +11,7 @@ export const definition = Object.freeze({
     "groups": [],
     "callProperty": null,
     "defaults": {},
-    "contractSource": "#script\n  prop width: String = \"fill\"\n  prop height: String = \"md\"\n  prop class: String = \"\"\n#end script\n",
+    "contractSource": "#script\n  prop width: String = \"fill\"\n  prop height: String = \"md\"\n  prop class: Optional<String>\n#end script\n",
     "properties": [
       {
         "name": "width",
@@ -27,7 +27,7 @@ export const definition = Object.freeze({
       },
       {
         "name": "class",
-        "type": "String",
+        "type": "Optional<String>",
         "required": false,
         "event": false
       }

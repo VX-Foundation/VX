@@ -3,8 +3,9 @@ import { lowerExpression } from './javascript.js';
 import { expandInterpolatedExpression } from '../interpolation.js';
 import { normalizeVisualExpression } from '../visual/expression.js';
 import type { ComponentCodegenContext } from '../components/codegen-context.js';
-import { componentImport, contentOutletName, emitPartOverride } from './component-module.js';
-import { callProperty, createViewBindings, getPrimitiveTag, sourceKind } from './dom-helpers.js';
+import { componentCallProp } from '../components/contract.js';
+import { componentImport, contentOutletName, emitPartOverride, externalImport } from './component-module.js';
+import { bindsFormField, callProperty, createViewBindings, getPrimitiveTag, sourceKind, staticHeadingTag } from './dom-helpers.js';
 import type { ComponentSymbols, ViewBindings } from './dom-helpers.js';
 
 export class DomEmitter {
@@ -18,7 +19,8 @@ export class DomEmitter {
     private readonly symbols: ComponentSymbols,
     private readonly visual: VisualProgramIR | undefined,
     private readonly component: ComponentCodegenContext | undefined,
-    private readonly componentFactories: ReadonlyMap<string, string>
+    private readonly componentFactories: ReadonlyMap<string, string>,
+    private readonly externalModules: ReadonlyMap<string, string>
   ) {}
 
   walk(
@@ -41,9 +43,10 @@ export class DomEmitter {
       case 'Text': {
         const marker = this.next('text_anchor');
         const text = this.next('text');
-        this.line(indentLevel, `const ${marker} = claimHydrationComment(${context}.__vxRuntime.hydration, ${JSON.stringify(`vx:text:${sourceId}`)});`);
-        this.line(indentLevel, `${parent}.appendChild(${marker});`);
+        const markerValue = JSON.stringify(`vx:text:${sourceId}`);
         this.line(indentLevel, `const ${text} = claimHydrationText(${context}.__vxRuntime.hydration, ${JSON.stringify(sourceId)}, ${JSON.stringify(node.value)});`);
+        this.line(indentLevel, `const ${marker} = ${text}.previousSibling && ${text}.previousSibling.nodeType === 8 && ${text}.previousSibling.data === ${markerValue} ? ${text}.previousSibling : document.createComment(${markerValue});`);
+        this.line(indentLevel, `${parent}.appendChild(${marker});`);
         this.line(indentLevel, `${parent}.appendChild(${text});`);
         break;
       }
@@ -89,6 +92,10 @@ export class DomEmitter {
       this.emitPortal(node, parent, indentLevel, context, cleanupTarget, contentContext, partsContext, scope);
       return;
     }
+    if (node.tagName === 'External') {
+      this.emitExternal(node, sourceId, parent, indentLevel, context, cleanupTarget, contentContext, partsContext, scope);
+      return;
+    }
     const imported = componentImport(this.component, node.tagName);
     if (imported) {
       this.emitComponent(node, sourceId, imported.contract, imported.moduleId, parent, indentLevel, context, cleanupTarget, contentContext, partsContext, scope);
@@ -97,7 +104,7 @@ export class DomEmitter {
 
     const element = this.next('element');
     const visualNode = this.visualNode(node);
-    const tag = getPrimitiveTag(node.tagName, visualNode?.semantic?.name);
+    const tag = staticHeadingTag(node) ?? getPrimitiveTag(node.tagName, visualNode?.semantic?.name);
     this.line(indentLevel, `const ${element} = claimHydrationElement(${context}.__vxRuntime.hydration, ${JSON.stringify(sourceId)}, ${JSON.stringify(tag)});`);
     this.line(indentLevel, `markWidget(${element}, ${JSON.stringify(node.tagName)}, ${JSON.stringify(this.visual?.scopeId)});`);
     this.line(indentLevel, `markViewSource(${element}, ${JSON.stringify(sourceId)});`);
@@ -126,7 +133,7 @@ export class DomEmitter {
     }
 
     const formControllerBinding = ['Form', 'FormError', 'ErrorSummary'].includes(node.tagName) ? node.properties.find((property) => property.kind === 'PropBinding' && property.name === 'controller') : undefined;
-    const formFieldBinding = ['Input', 'TextArea', 'Select', 'Checkbox', 'Radio', 'Switch', 'Slider', 'FieldError'].includes(node.tagName)
+    const formFieldBinding = bindsFormField(node.tagName)
       ? node.properties.find((property) => property.kind === 'PropBinding' && property.name === 'field')
       : undefined;
     for (const property of node.properties) {
@@ -153,6 +160,12 @@ export class DomEmitter {
       }
     }
 
+    if (formControllerBinding?.kind === 'PropBinding') {
+      const controller = this.expression(formControllerBinding.expression.text, context, scope);
+      if (node.tagName === 'Form') this.line(indentLevel, `${cleanupTarget}.push(bindFormElement(${element}, ${controller}, { action: ${element}.getAttribute('action') ?? undefined, method: ${element}.getAttribute('method') ?? undefined, navigate: ${context}.__vxRuntime.navigate, applyInvalidation: (value, invalidationContext) => ${context}.__vxRuntime.applyInvalidation(value, invalidationContext) }));`);
+      else if (node.tagName === 'FormError') this.line(indentLevel, `${cleanupTarget}.push(bindFormError(${element}, ${controller}));`);
+      else if (node.tagName === 'ErrorSummary') this.line(indentLevel, `${cleanupTarget}.push(bindErrorSummary(${element}, ${controller}));`);
+    }
     for (const child of node.children) {
       this.walk(child, element, indentLevel, context, cleanupTarget, contentContext, partsContext, scope);
     }
@@ -163,16 +176,79 @@ export class DomEmitter {
       this.line(indentLevel, `${cleanupTarget}.push(applyForwardedBindings(${element}, forwarded));`);
     }
     this.line(indentLevel, `${parent}.appendChild(${element});`);
-    if (formControllerBinding?.kind === 'PropBinding') {
-      const controller = this.expression(formControllerBinding.expression.text, context, scope);
-      if (node.tagName === 'Form') this.line(indentLevel, `${cleanupTarget}.push(bindFormElement(${element}, ${controller}, { action: ${element}.getAttribute('action') ?? undefined, method: ${element}.getAttribute('method') ?? undefined }));`);
-      else if (node.tagName === 'FormError') this.line(indentLevel, `${cleanupTarget}.push(bindFormError(${element}, ${controller}));`);
-      else if (node.tagName === 'ErrorSummary') this.line(indentLevel, `${cleanupTarget}.push(bindErrorSummary(${element}, ${controller}));`);
-    }
     if (formFieldBinding?.kind === 'PropBinding') {
       const field = this.expression(formFieldBinding.expression.text, context, scope);
       if (node.tagName === 'FieldError') this.line(indentLevel, `${cleanupTarget}.push(bindFieldError(${element}, ${field}));`);
       else this.line(indentLevel, `${cleanupTarget}.push(bindFormField(${element}, ${field}));`);
+    }
+  }
+
+  private emitExternal(
+    node: WidgetNode,
+    sourceId: string,
+    parent: string,
+    indentLevel: number,
+    context: string,
+    cleanupTarget: string,
+    contentContext: string,
+    partsContext: string,
+    scope: ViewBindings
+  ): void {
+    const componentProperty = node.properties.find((property) => property.kind === 'PropBinding' && property.name === 'component');
+    const propsProperty = node.properties.find((property) => property.kind === 'PropBinding' && property.name === 'props');
+    const strategyProperty = node.properties.find((property) => property.kind === 'PropBinding' && property.name === 'client');
+    const componentName = componentProperty?.expression.text.trim() ?? '';
+    const imported = externalImport(this.component, componentName);
+    if (!componentProperty || !imported?.external) throw new Error(`External requires a statically imported external component, received '${componentName || '<missing>'}'.`);
+
+    const element = this.next('external_host');
+    const controller = this.next('external_controller');
+    const visualNode = this.visualNode(node);
+    this.line(indentLevel, `const ${element} = claimHydrationElement(${context}.__vxRuntime.hydration, ${JSON.stringify(sourceId)}, "div");`);
+    this.line(indentLevel, `markWidget(${element}, "External", ${JSON.stringify(this.visual?.scopeId)});`);
+    this.line(indentLevel, `markViewSource(${element}, ${JSON.stringify(sourceId)});`);
+    this.line(indentLevel, `${element}.setAttribute("data-vx-external-framework", ${JSON.stringify(imported.external.framework)});`);
+    this.line(indentLevel, `${element}.setAttribute("data-vx-external-module", ${JSON.stringify(imported.external.id)});`);
+    if (visualNode?.classNames.length) {
+      this.line(indentLevel, `attachVisualIntent(${element}, ${JSON.stringify(visualNode.classNames)}, ${JSON.stringify(visualNode.structural?.name ?? null)}, ${JSON.stringify(visualNode.semantic?.name ?? null)});`);
+      if (visualNode.semantic) this.line(indentLevel, `applyVisualSemantics(${element}, "External", ${JSON.stringify(visualNode.semantic.name)});`);
+      for (const role of [visualNode.structural, visualNode.semantic]) {
+        for (const property of role?.properties ?? []) {
+          if (property.mode !== 'dynamic') continue;
+          const expression = this.visualExpression(property.expression.text, context, scope);
+          const effectId = this.next('external_visual_effect');
+          this.line(indentLevel, `const ${effectId} = effect(() => setVisualProperty(${element}, ${JSON.stringify(property.name)}, ${expression}));`);
+          this.line(indentLevel, `${cleanupTarget}.push(() => ${effectId}.dispose());`);
+        }
+      }
+    }
+    for (const child of node.children) this.walk(child, element, indentLevel, context, cleanupTarget, contentContext, partsContext, scope);
+    this.line(indentLevel, `${parent}.appendChild(${element});`);
+    const propsExpression = propsProperty ? this.expression(propsProperty.expression.text, context, scope) : '{}';
+    const strategyExpression = strategyProperty ? this.expression(strategyProperty.expression.text, context, scope) : '"visible"';
+    const initialProps = this.next('external_initial_props');
+    const handlers = this.next('external_events');
+    this.line(indentLevel, `const ${initialProps} = ${propsExpression} ?? {};`);
+    this.line(indentLevel, `const ${handlers} = Object.create(null);`);
+    for (const property of node.properties) {
+      if (property.kind !== 'EventBinding') continue;
+      const expression = this.expression(property.expression.text, context, {
+        ...scope,
+        $event: { root: '__vxEvent' },
+        $nativeEvent: { root: '__vxEvent' }
+      });
+      this.line(indentLevel, `${handlers}[${JSON.stringify(property.name)}] = (__vxEvent) => { ${expression}; };`);
+    }
+    const externalModule = this.externalModules.get(imported.moduleId);
+    if (!externalModule) throw new Error(`Missing generated External module for '${imported.moduleId}'.`);
+    this.line(indentLevel, `const ${controller} = mountExternalIsland(${element}, ${externalModule}, ${initialProps}, ${strategyExpression}, ${handlers});`);
+    this.line(indentLevel, `${cleanupTarget}.push(() => ${controller}.dispose());`);
+    if (propsProperty) {
+      const updateEffect = this.next('external_props_effect');
+      const initialized = this.next('external_props_initialized');
+      this.line(indentLevel, `let ${initialized} = false;`);
+      this.line(indentLevel, `const ${updateEffect} = effect(() => { const __vxNextExternalProps = ${this.expression(propsProperty.expression.text, context, scope)} ?? {}; if (!${initialized}) { ${initialized} = true; return; } ${controller}.update(__vxNextExternalProps); });`);
+      this.line(indentLevel, `${cleanupTarget}.push(() => ${updateEffect}.dispose());`);
     }
   }
 
@@ -221,12 +297,12 @@ export class DomEmitter {
     this.line(indentLevel, `const ${forwarded} = { attributes: Object.create(null), events: Object.create(null) };`);
 
     if (node.isCall && node.callArgument) {
-      const target = contract.props.find((prop) => prop.required);
-      if (target) this.emitComponentProp(props, target.name, node.callArgument.text, indentLevel, context, cleanupTarget, scope);
+      const target = componentCallProp(contract);
+      if (target) this.emitComponentProp(props, target, node.callArgument.text, indentLevel, context, cleanupTarget, scope);
     }
 
     const formControllerBinding = ['Form', 'FormError', 'ErrorSummary'].includes(node.tagName) ? node.properties.find((property) => property.kind === 'PropBinding' && property.name === 'controller') : undefined;
-    const formFieldBinding = ['Input', 'TextArea', 'Select', 'Checkbox', 'Radio', 'Switch', 'Slider', 'FieldError'].includes(node.tagName)
+    const formFieldBinding = bindsFormField(node.tagName)
       ? node.properties.find((property) => property.kind === 'PropBinding' && property.name === 'field')
       : undefined;
     for (const property of node.properties) {
@@ -587,7 +663,7 @@ export class DomEmitter {
   }
 
   private nextSourceId(node: ViewNode): string {
-    return `vxv-${node.span.start.offset}-${this.sourceId++}`;
+    return `${this.component?.contract.id ?? 'vx'}:vxv-${node.span.start.offset}-${this.sourceId++}`;
   }
 }
 

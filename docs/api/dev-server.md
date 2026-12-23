@@ -2,7 +2,7 @@
 
 Dev server and HMR for VX
 
-Current package line: `0.2.0`.
+Current package line: `0.3.0`.
 
 ## Public entries
 
@@ -10,7 +10,10 @@ Current package line: `0.2.0`.
 
 ## Exported symbols
 
+- `createRequestAbort` - function in `index.ts`
+- `createVXDevLogger` - function in `index.ts`
 - `DevServerOptions` - interface in `index.ts`
+- `requestURL` - function in `index.ts`
 
 ## Stability
 

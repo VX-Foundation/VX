@@ -1,0 +1,93 @@
+#meta
+  title: "Getting Started with VX — Official Documentation"
+  description: "Official documentation portal for VX Framework. Comprehensive guides for installation, architecture, project layout, and enterprise CLI workflows."
+#end meta
+
+#script
+  import Icon from "@vx-foundation/icons"
+  import DocsSidebar from "../../components/DocsSidebar.vx"
+
+  content route: required
+
+  state mobileOpen: Bool = false
+
+  action toggleMobile() { mobileOpen = !mobileOpen }
+  action closeMobile() { mobileOpen = false }
+#end script
+
+#view
+  View @docsRoot {
+    View @mobileTriggerBar {
+      Button @mobileMenuBtn {
+        click => toggleMobile()
+        Icon { name: "bars" size: "16px" }
+        Text("Documentation Menu") @mobileMenuBtnText
+      }
+      View @mobileBreadcrumb {
+        Icon { name: "book" size: "12px" }
+        Text("Guide & Architecture") @mobileContextLabel
+      }
+    }
+
+    if mobileOpen {
+      View @mobileDrawerOverlay {
+        View @mobileDrawerBackdrop {
+          click => closeMobile()
+        }
+        View @mobileDrawerPanel {
+          View @mobileDrawerHeader {
+            View @mobileDrawerTitleGroup {
+              Icon { name: "book" size: "16px" }
+              Text("Framework Navigation") @mobileDrawerTitle
+            }
+            Button @mobileCloseBtn {
+              click => closeMobile()
+              ariaLabel: "Close navigation menu"
+              Icon { name: "xmark" size: "16px" }
+            }
+          }
+          View @mobileDrawerBody {
+            DocsSidebar {}
+          }
+        }
+      }
+    }
+
+    View @desktopFixedSidebar {
+      DocsSidebar {}
+    }
+
+    View @docsContentWrapper {
+      View @docsContent {
+        Content(route)
+        View @docsFooter {
+          Text("© 2026 VX Foundation · Official Framework Documentation") @docsFooterText
+        }
+      }
+    }
+  }
+
+  @docsRoot { flow: vertical width: fill minHeight: viewport surface: base overflowX: hidden }
+  
+  @mobileTriggerBar { flow: horizontal align: items.center justify: content.between width: fill insetX: xl insetY: md surface: raised borderBottom: subtle layer: navigation when viewport(min: lg) { display: none } }
+  @mobileMenuBtn { flow: horizontal align: items.center gap: sm insetX: md insetY: sm corner: md surface: transparent border: subtle color: sapphire-700 cursor: pointer when hover { surface: sapphire-50 } }
+  @mobileMenuBtnText { typography: label.sm weight: 700 }
+  @mobileBreadcrumb { flow: horizontal align: items.center gap: xs color: cloud-500 }
+  @mobileContextLabel { typography: body.xs color: cloud-500 }
+
+  @mobileDrawerOverlay { position: fixed inset: 0 layer: overlay flow: horizontal z: 9999 }
+  @mobileDrawerBackdrop { position: absolute inset: 0 surface: rock-950 opacity: 0.5 cursor: pointer }
+  @mobileDrawerPanel { position: relative flow: vertical width: 20rem maxWidth: 85vw height: fill surface: raised borderRight: subtle elevation: 2xl z: 1 }
+  @mobileDrawerHeader { flow: horizontal align: items.center justify: content.between insetX: lg insetY: md borderBottom: subtle }
+  @mobileDrawerTitleGroup { flow: horizontal align: items.center gap: sm color: sapphire-800 }
+  @mobileDrawerTitle { typography: label.sm weight: 700 }
+  @mobileCloseBtn { flow: horizontal align: items.center justify: content.center width: 2rem height: 2rem corner: md surface: transparent border: none color: cloud-600 cursor: pointer when hover { surface: cloud-100 color: cloud-900 } }
+  @mobileDrawerBody { flow: vertical insetX: lg insetY: md height: fill overflowY: auto scrollbar: none }
+
+  @desktopFixedSidebar { flow: vertical width: 19rem position: fixed top: 3.85rem bottom: 0 left: 0 overflowY: auto scrollbar: none surface: raised borderRight: subtle insetX: md paddingTop: lg paddingBottom: 2xl z: 30 when viewport(max: md) { display: none } }
+
+  @docsContentWrapper { flow: vertical paddingLeft: 19rem width: fill overflowX: hidden when viewport(max: md) { paddingLeft: none } }
+  @docsContent { flow: vertical gap: 2xl maxWidth: 56rem marginX: auto insetX: xl insetY: 2xl width: fill when viewport(max: md) { insetX: md } }
+  @docsFooter { flow: horizontal align: items.center justify: content.center borderTop: subtle paddingTop: xl marginTop: 3xl paddingBottom: 2xl width: fill }
+  @docsFooterText { typography: body.xs color: cloud-400 }
+#end view

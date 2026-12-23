@@ -26,4 +26,25 @@ describe('server code generation', () => {
     expect(output.clientCode).toContain('claimHydrationElement');
     expect(output.clientCode).toContain('claimHydrationComment');
   });
+
+  it('emits typed server stream registration and reactive client createServerStream wiring', () => {
+    const parsed = parse(`#script
+  server stream generateReport(query: String): String {
+    emit("Chunk 1 for: " + query)
+    emit("Chunk 2 for: " + query)
+  }
+#end script
+#view
+  View {
+    Text("Report generator")
+  }
+#end view`, 'src/pages/report.vx');
+    expect(parsed.diagnostics).toEqual([]);
+    const analysis = analyze(parsed.ast);
+    expect(analysis.diagnostics).toEqual([]);
+    const output = lower(parsed.ast, analysis.graph, analysis.visual, analysis.data);
+    expect(output.serverCode).toContain('registerServerStream({"id":"component:generateReport"');
+    expect(output.serverCode).toContain('"chunkType":"String"');
+    expect(output.clientCode).toContain('createServerStream("component:generateReport"');
+  });
 });

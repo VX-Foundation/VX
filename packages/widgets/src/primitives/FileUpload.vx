@@ -1,9 +1,12 @@
 #script
+  prop field: Optional<String>
   prop accept: String = "*/*"
   prop label: String = "Drag and drop files here, or click to browse"
-  prop class: String = ""
 
   output onSelect: Void
+  part root: container
+  forward attributes
+  forward class
 
   action selectFiles() {
     emit("onSelect")
@@ -11,8 +14,9 @@
 #end script
 
 #view
-  View @uploadZone {
+  View @forward @part(name: root) @uploadZone {
     Text(label) @uploadLabel
+
     Input @fileInput {
       type: "file"
       accept: accept

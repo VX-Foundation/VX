@@ -1,0 +1,25 @@
+{
+  "name": "@vx-foundation/example-library",
+  "version": "0.2.0",
+  "exports": {
+    ".": "./dist/index.js",
+    "./adapter": "./dist/adapter.js"
+  },
+  "vx": {
+    "optionalLibrary": {
+      "schemaVersion": 1,
+      "authority": "vx-foundation",
+      "official": true,
+      "id": "@vx-foundation/example-library",
+      "kind": "external-framework",
+      "compatibility": {
+        "minVXVersion": "0.2.0",
+        "maxVXVersionExclusive": "0.3.0"
+      },
+      "adapter": {
+        "abiVersion": 1,
+        "entrypoint": "./adapter"
+      }
+    }
+  }
+}

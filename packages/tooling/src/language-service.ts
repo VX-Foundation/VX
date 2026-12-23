@@ -7,9 +7,10 @@ import { collectSemanticTokens } from './semantic.js';
 import { createCallHierarchy, createTypeHierarchy } from './hierarchy.js';
 import type { CallHierarchyNode, CodeAction, CompletionEntry, InlayHintEntry, SemanticTokenEntry, SymbolReference, TextEdit, TypeHierarchyNode, VXDocumentSnapshot, VXSymbol } from './types.js';
 import { WIDGET_COMPLETIONS } from './widget-registry.generated.js';
+import { VirtualTypeScriptBridge, type DefinitionLocation, type HoverInfo } from './virtual-typescript.js';
 
 const KEYWORDS: CompletionEntry[] = [
-  ['#script', 'VX behavior and contract region'], ['#view', 'VX declarative view region'],
+  ['#script', 'VX behavior and contract region'], ['#meta', 'VX route metadata region'], ['#view', 'VX declarative view region'],
   ['import', 'Static component or module import'], ['export', 'Public headless declaration'],
   ['schema', 'Shared client/server validation contract'], ['form', 'Typed form controller and submission contract'],
   ['prop', 'Typed component input'], ['state', 'Local reactive source'], ['const', 'Immutable value'],
@@ -21,6 +22,18 @@ const KEYWORDS: CompletionEntry[] = [
   ['forward', 'Declare a forwarded component capability'],
   ['if', 'Conditional visual branch'], ['when', 'Pattern matching visual branch'], ['for', 'Keyed visual collection']
 ].map(([label, detail]) => ({ label: label!, kind: 'keyword', detail: detail! }));
+
+const META_COMPLETIONS: CompletionEntry[] = [
+  ['title', 'Page title'], ['titleTemplate', 'Inherited title template'],
+  ['description', 'Search result description'], ['language', 'Document language'],
+  ['canonical', 'Canonical URL override'], ['image', 'Default social image'],
+  ['index', 'Route indexing policy'], ['robots', 'Robots directive override'],
+  ['type', 'Open Graph type'], ['siteName', 'Open Graph site name'],
+  ['locale', 'Open Graph locale'], ['twitterCard', 'Twitter card type'],
+  ['alternates', 'Alternate language URLs'], ['openGraph', 'Detailed Open Graph metadata'],
+  ['twitter', 'Detailed Twitter metadata'], ['structuredData', 'JSON-LD value'],
+  ['custom', 'Custom named metadata']
+].map(([label, detail]) => ({ label: label!, kind: 'field', detail: detail! }));
 
 
 const DATA_POLICY_COMPLETIONS: CompletionEntry[] = [
@@ -47,6 +60,7 @@ const WIDGETS: readonly CompletionEntry[] = Object.freeze([...WIDGET_COMPLETIONS
 
 export class VXLanguageService {
   readonly #documents = new Map<string, InternalDocument>();
+  readonly #tsBridge = new VirtualTypeScriptBridge();
 
   open(uri: string, source: string, version = 1): VXDocumentSnapshot {
     return this.update(uri, source, version);
@@ -65,10 +79,14 @@ export class VXLanguageService {
       references: collectReferences(parsed.ast, source, symbols)
     };
     this.#documents.set(uri, document);
+    this.#tsBridge.updateDocument(uri, version, parsed.ast);
     return snapshot(document);
   }
 
-  close(uri: string): void { this.#documents.delete(uri); }
+  close(uri: string): void {
+    this.#documents.delete(uri);
+    this.#tsBridge.removeDocument(uri);
+  }
   get(uri: string): VXDocumentSnapshot | undefined {
     const document = this.#documents.get(uri);
     return document ? snapshot(document) : undefined;
@@ -76,6 +94,14 @@ export class VXLanguageService {
 
   completions(uri: string, offset: number): CompletionEntry[] {
     const document = this.require(uri);
+    const memberItems = this.#tsBridge.memberCompletions(
+      uri,
+      document.source,
+      offset,
+      document.ast,
+      document.symbols
+    );
+    if (memberItems) return memberItems;
     const before = document.source.slice(Math.max(0, offset - 2), offset);
     const local = document.symbols.map((symbol): CompletionEntry => ({
       label: symbol.name,
@@ -83,8 +109,15 @@ export class VXLanguageService {
       detail: symbol.detail ? `${symbol.kind} ${symbol.detail}` : `VX ${symbol.kind}`
     }));
     if (before.endsWith('@')) return roleCompletions(document);
+    if (isInsideRegion(document.source, offset, 'meta')) return dedupeCompletions([...local, ...META_COMPLETIONS]);
     if (isInsideQueryPolicy(document.source, offset)) return dedupeCompletions([...local, ...DATA_POLICY_COMPLETIONS]);
     return dedupeCompletions([...local, ...KEYWORDS, ...WIDGETS]);
+  }
+
+  hover(uri: string, offset: number): HoverInfo | undefined {
+    const document = this.require(uri);
+    const target = this.definition(uri, offset);
+    return this.#tsBridge.hover(uri, document.source, offset, document.ast, document.symbols, target);
   }
 
   definition(uri: string, offset: number): VXSymbol | undefined {
@@ -93,6 +126,13 @@ export class VXLanguageService {
     if (!word) return undefined;
     const reference = document.references.find((item) => item.span.start.offset <= offset && item.span.end.offset > offset && item.name === word.word);
     return reference?.symbol;
+  }
+
+  definitionLocation(uri: string, offset: number): DefinitionLocation | undefined {
+    const document = this.require(uri);
+    const symbol = this.definition(uri, offset);
+    if (!symbol) return undefined;
+    return this.#tsBridge.resolveCrossFileDefinition(uri, document.ast, symbol, this.#documents);
   }
 
   references(uri: string, offset: number, includeDeclaration = true): SymbolReference[] {
@@ -126,6 +166,14 @@ export class VXLanguageService {
       const edit = quickFixForDiagnostic(diagnostic, document.source);
       if (edit) actions.push({ title: edit.title, kind: 'quickfix', diagnostics: [diagnostic.code], edits: [edit.edit] });
     }
+    const autoImports = this.#tsBridge.autoImportCodeActions(
+      uri,
+      document.source,
+      document.ast,
+      document.symbols,
+      this.#documents
+    );
+    actions.push(...autoImports);
     return actions;
   }
 
@@ -240,12 +288,17 @@ function wholeDocumentSpan(uri: string, source: string): SourceSpan {
 
 function quickFixForDiagnostic(diagnostic: Diagnostic, source: string): { title: string; edit: TextEdit } | undefined {
   if (diagnostic.code === DiagnosticCodes.UnterminatedBlock) {
-    const block = diagnostic.message.includes("'#script'") ? 'script' : diagnostic.message.includes("'#view'") ? 'view' : undefined;
+    const block = diagnostic.message.includes("'#script'") ? 'script' : diagnostic.message.includes("'#meta'") ? 'meta' : diagnostic.message.includes("'#view'") ? 'view' : undefined;
     if (!block) return undefined;
     const prefix = source.endsWith('\n') ? '' : '\n';
     return { title: `Insert '#end ${block}'`, edit: { span: endSpan(diagnostic.span.filePath, source), newText: `${prefix}#end ${block}\n` } };
   }
   return undefined;
+}
+
+function isInsideRegion(source: string, offset: number, name: string): boolean {
+  const prefix = source.slice(0, Math.max(0, Math.min(offset, source.length)));
+  return prefix.lastIndexOf(`#${name}`) > prefix.lastIndexOf(`#end ${name}`);
 }
 
 function endSpan(uri: string, source: string): SourceSpan {

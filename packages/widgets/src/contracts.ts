@@ -2,7 +2,7 @@
  * Public widget contract types generated from the canonical registry.
  * DO NOT EDIT: run `pnpm widgets:generate`.
  */
-export type WidgetCategory = "composite" | "control" | "data" | "display" | "feedback" | "form" | "layout" | "media" | "navigation" | "overlay" | "text";
+export type WidgetCategory = "composite" | "control" | "data" | "display" | "feedback" | "form" | "interop" | "layout" | "media" | "navigation" | "overlay" | "text";
 export type WidgetGroup = 'container' | 'text' | 'control' | 'media' | 'formControl' | 'interactive';
 
 export interface WidgetPropertyContract {

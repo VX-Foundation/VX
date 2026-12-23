@@ -1,0 +1,14 @@
+{
+  "applicationMode": "external-framework",
+  "activeOfficialOptionalLibrary": "@example/official-adapter",
+  "adapterMetadata": {
+    "abiVersion": 1,
+    "entrypoint": "./adapter",
+    "extensions": [".ext"]
+  },
+  "compilerBehavior": {
+    "component.ext": "owned by active adapter",
+    "component.other": "VX_EXTERNAL_FRAMEWORK_NOT_ENABLED",
+    "component.vx": "owned by VX"
+  }
+}

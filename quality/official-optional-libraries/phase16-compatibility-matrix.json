@@ -1,0 +1,89 @@
+{
+  "schema": "vx.external-framework-compatibility-matrix",
+  "version": 1,
+  "phase": 16,
+  "stableRequired": true,
+  "profiles": [
+    "pure-vx",
+    "react",
+    "vue",
+    "svelte"
+  ],
+  "scenarios": [
+    "dev-start",
+    "dev-hmr",
+    "production-build",
+    "source-maps",
+    "spa",
+    "ssr",
+    "external-islands",
+    "hydration",
+    "lazy-hydration",
+    "error-boundary",
+    "router-navigation",
+    "forms",
+    "render-fabric",
+    "diagnostics",
+    "devtools",
+    "security-boundary"
+  ],
+  "browserEngines": [
+    "chromium",
+    "firefox",
+    "webkit"
+  ],
+  "evidence": {
+    "architectureSuite": "tests/architecture/official-optional-libraries-phase16.test.mjs",
+    "installedSuite": "tests/optional-libraries/run-installed-matrix.mjs",
+    "browserSuite": "tests/optional-libraries/compatibility.spec.ts",
+    "browserConfig": "tests/playwright.optional-libraries.config.ts"
+  },
+  "stableEvidence": {
+    "installedArtifact": "artifacts/optional-libraries/phase16-installed-evidence.json",
+    "browserArtifact": "artifacts/optional-libraries/phase16-browser-evidence.json",
+    "integrityRequired": true,
+    "binding": [
+      "sourceRevision",
+      "workflowRunId",
+      "workflowRunAttempt",
+      "sourceRepository",
+      "matrixDigest",
+      "evidenceDigest"
+    ]
+  },
+  "negativeCases": [
+    "react+vue",
+    "react+svelte",
+    "vue+svelte",
+    "react+vue+svelte",
+    "react-imports-vue-source",
+    "react-imports-svelte-source",
+    "vue-imports-react-source",
+    "vue-imports-svelte-source",
+    "svelte-imports-react-source",
+    "svelte-imports-vue-source",
+    "technical-dependency-leak"
+  ],
+  "scenarioEvidence": {
+    "installed": [
+      "dev-start",
+      "production-build",
+      "source-maps",
+      "diagnostics",
+      "security-boundary"
+    ],
+    "browser": [
+      "dev-hmr",
+      "spa",
+      "ssr",
+      "external-islands",
+      "hydration",
+      "lazy-hydration",
+      "error-boundary",
+      "router-navigation",
+      "forms",
+      "render-fabric",
+      "devtools"
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "noEmit": true },
+  "include": ["src/**/*.ts", "test/**/*.ts"],
+  "references": [
+    { "path": "../types/tsconfig.build.json" },
+    { "path": "../widgets/tsconfig.build.json" },
+    { "path": "../design-system/tsconfig.build.json" },
+    { "path": "../design-system-providers/tsconfig.build.json" },
+    { "path": "../design-system-security/tsconfig.build.json" }
+  ]
+}

@@ -1,0 +1,127 @@
+{
+  "name": "@vx-foundation/react",
+  "version": "0.3.0",
+  "description": "Official optional React external-island integration for VX.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./adapter": {
+      "import": "./dist/adapter.js",
+      "types": "./dist/adapter.d.ts",
+      "default": "./dist/adapter.js"
+    },
+    "./client": {
+      "import": "./dist/client.js",
+      "types": "./dist/client.d.ts",
+      "default": "./dist/client.js"
+    },
+    "./server": {
+      "import": "./dist/server.js",
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    },
+    "./icons": {
+      "import": "./dist/icons.js",
+      "types": "./dist/icons.d.ts",
+      "default": "./dist/icons.js"
+    },
+    "./vite": {
+      "import": "./dist/vite.js",
+      "types": "./dist/vite.d.ts",
+      "default": "./dist/vite.js"
+    },
+    "./testing": {
+      "import": "./dist/testing.js",
+      "types": "./dist/testing.d.ts",
+      "default": "./dist/testing.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "lint": "eslint src test",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "4.7.0",
+    "@vx-foundation/icons": "workspace:*",
+    "@vx-foundation/interop": "workspace:*",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "typescript": "catalog:"
+  },
+  "devDependencies": {
+    "vitest": "catalog:"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.11.0 <23 || >=24.11.0 <25"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "author": {
+    "name": "Veelv"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VX-Foundation/vx.git",
+    "directory": "packages/react"
+  },
+  "homepage": "https://vx.veellv.tech/packages/react",
+  "bugs": {
+    "url": "https://github.com/VX-Foundation/vx/issues"
+  },
+  "keywords": [
+    "vx",
+    "react",
+    "external-islands",
+    "official-optional-library"
+  ],
+  "vx": {
+    "optionalLibrary": {
+      "schemaVersion": 1,
+      "authority": "vx-foundation",
+      "official": true,
+      "id": "@vx-foundation/react",
+      "kind": "external-framework",
+      "compatibility": {
+        "minVXVersion": "0.2.0",
+        "maxVXVersionExclusive": "0.3.0"
+      },
+      "adapter": {
+        "abiVersion": 1,
+        "entrypoint": "./adapter",
+        "extensions": [
+          ".tsx",
+          ".jsx"
+        ],
+        "security": {
+          "policyVersion": 1,
+          "profile": "restricted-v1",
+          "privilegedHostCapabilities": []
+        }
+      },
+      "dependencyIsolation": {
+        "encapsulatedDependencies": [
+          "react",
+          "react-dom",
+          "@vitejs/plugin-react"
+        ]
+      }
+    }
+  }
+}

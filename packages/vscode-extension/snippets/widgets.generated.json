@@ -55,6 +55,13 @@
     ],
     "description": "Insert the VX Checkbox control primitive"
   },
+  "VX Combobox widget": {
+    "prefix": "vxcombobox",
+    "body": [
+      "Combobox(${1:value})"
+    ],
+    "description": "Insert the VX Combobox control primitive"
+  },
   "VX DataTable widget": {
     "prefix": "vxdatatable",
     "body": [
@@ -90,6 +97,13 @@
     ],
     "description": "Insert the VX ErrorSummary feedback primitive"
   },
+  "VX External widget": {
+    "prefix": "vxexternal",
+    "body": [
+      "External {\n  ${1}\n}"
+    ],
+    "description": "Insert the VX External interop primitive"
+  },
   "VX FieldError widget": {
     "prefix": "vxfielderror",
     "body": [
@@ -124,13 +138,6 @@
       "FormError"
     ],
     "description": "Insert the VX FormError feedback primitive"
-  },
-  "VX Icon widget": {
-    "prefix": "vxicon",
-    "body": [
-      "Icon"
-    ],
-    "description": "Insert the VX Icon display primitive"
   },
   "VX IFrame widget": {
     "prefix": "vxiframe",

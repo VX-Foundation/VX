@@ -1,0 +1,9 @@
+{
+  "schema": "vx.production-applications-evidence",
+  "version": 1,
+  "status": "pending",
+  "sourceRevision": "unbound",
+  "sourceRepository": "unbound",
+  "applications": [],
+  "integrity": null
+}

@@ -10,7 +10,7 @@ import {
 
 function snapshot(version: string, symbols: Array<{ name: string; kind: string; hash: string }>): WorkspaceApiSnapshot {
   return {
-    schema: 'https://vx.veelv.site/schemas/public-api-snapshot/v1',
+    schema: 'https://vx.veellv.tech/schemas/public-api-snapshot/v1',
     version: 1,
     packages: [{ name: '@vx-foundation/example', version, peerDependencies: {}, entrypoints: [{ subpath: '.', typesPath: 'dist/index.d.ts', symbols }] }]
   };
@@ -47,7 +47,7 @@ describe('release policy and provenance', () => {
       exports: { '.': './dist/index.js' }, sideEffects: false,
       engines: { node: '>=22.11.0 <23 || >=24.11.0 <25' },
       repository: { type: 'git', url: 'git+https://github.com/VX-Foundation/vx.git' },
-      homepage: 'https://github.com/VX-Foundation/vx/tree/main/packages/example#readme', bugs: { url: 'https://github.com/VX-Foundation/vx/issues' },
+      homepage: 'https://vx.veellv.tech/packages/example', bugs: { url: 'https://github.com/VX-Foundation/vx/issues' },
       publishConfig: { access: 'public', registry: 'https://mirror.invalid/' }, scripts: { postinstall: 'node install.js' }
     });
     expect(result.valid).toBe(false);

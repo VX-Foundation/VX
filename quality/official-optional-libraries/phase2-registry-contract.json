@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "phase": "P2",
+  "metadataSchemaVersion": 1,
+  "authority": "vx-foundation",
+  "registry": "OfficialOptionalLibraryRegistry",
+  "implementation": [
+    "packages/interop/src/optional-library-registry.ts",
+    "packages/core/src/optional-library-registry.ts",
+    "packages/pwa/package.json"
+  ],
+  "libraryKinds": [
+    "capability",
+    "external-framework"
+  ],
+  "discovery": {
+    "source": "installed direct dependency package manifests",
+    "metadataPath": "package.json#vx.optionalLibrary",
+    "sourceExtensionAutodetection": false,
+    "executesPackageCodeDuringDiscovery": false,
+    "requiresInstalledPackage": true,
+    "requiresOfficialScope": "@vx-foundation/"
+  },
+  "rules": {
+    "metadataSchemaMustMatchExactly": true,
+    "authorityMustMatchExactly": true,
+    "metadataIdMustMatchPackageName": true,
+    "vxCompatibilityWindowRequired": true,
+    "externalFrameworkRequiresAdapterMetadata": true,
+    "adapterAbiMustMatchExactly": true,
+    "adapterEntrypointMustBeExported": true,
+    "duplicateRegistrationRejected": true,
+    "registryDescriptorsImmutable": true,
+    "concreteFrameworkNamesForbiddenInRegistry": true,
+    "multipleExternalFrameworkRecordsAllowedUntilP3": true
+  },
+  "currentOfficialMetadata": [
+    "@vx-foundation/pwa"
+  ],
+  "notImplementedByP2": [
+    "single external-framework exclusivity",
+    "concrete external-framework packages",
+    "compiler source routing through the registry",
+    "bundler capability routing through the registry",
+    "automatic migration of legacy external-framework usage"
+  ]
+}

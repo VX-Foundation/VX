@@ -80,7 +80,30 @@ describe('Compiler lowering pass', () => {
     const result = lower(parsed.ast, analysis.graph);
     expect(result.serverCode).toContain('registerServerAction({"id":"component:save"');
     expect(result.serverCode).toContain('await database.save(value);');
-    expect(result.clientCode).toContain('createServerAction("component:save")');
+    expect(result.clientCode).toContain('createServerAction("component:save", { queryClient: __vxQueryClient');
+  });
+
+
+  it('lowers server action invalidation into the server Render Fabric channel', () => {
+    const source = `
+#script
+  server action updateCatalog(): Any {
+    invalidateTags(["catalog"])
+    invalidate("products")
+    return true
+  }
+#end script
+#view
+  View {}
+#end view
+`;
+    const parsed = parse(source, 'server-invalidation.vx');
+    expect(parsed.diagnostics).toHaveLength(0);
+    const analysis = analyze(parsed.ast);
+    expect(analysis.diagnostics.filter((diagnostic) => diagnostic.severity === 'error')).toHaveLength(0);
+    const result = lower(parsed.ast, analysis.graph, analysis.visual, analysis.data);
+    expect(result.serverCode).toContain('invalidateServerTags(["catalog"])');
+    expect(result.serverCode).toContain('invalidateServerQuery("products")');
   });
 
   it('lowers final if branches through structuralMount', () => {
@@ -121,7 +144,8 @@ View @grid(min: 240) { Text("x") }
     expect(roleAnalysis.diagnostics).toHaveLength(0);
     const roleResult = lower(role.ast, roleAnalysis.graph, roleAnalysis.visual, roleAnalysis.data);
     expect(roleResult.clientCode).toContain('attachVisualIntent(');
-    expect(roleResult.clientCode).toContain('grid-template-columns');
+    expect(roleResult.clientCode).not.toContain('grid-template-columns');
+    expect(roleAnalysis.visual?.cssText).toContain('grid-template-columns');
   });
 
   it('lowers keyed collections, pattern bindings, transitions, and visual source maps', () => {
@@ -229,3 +253,46 @@ it('lowers VX string interpolation consistently for client and server output', (
   expect(result.clientCode).toContain('"Hello " + String(ctx.name.value) + "!"');
   expect(result.serverCode).toContain('"Hello " + String(ctx.name) + "!"');
 });
+
+it('lowers dynamic #meta expressions for client navigation and SSR', () => {
+  const source = `#script
+  prop product: Any
+#end script
+#meta
+  title: product.name
+  description: product.summary
+  image: product.cover
+#end meta
+#view
+  Title(product.name)
+#end view`;
+  const parsed = parse(source, 'product-meta.vx');
+  expect(parsed.diagnostics).toHaveLength(0);
+  const analysis = analyze(parsed.ast);
+  expect(analysis.diagnostics).toHaveLength(0);
+  const result = lower(parsed.ast, analysis.graph, analysis.visual, analysis.data);
+  expect(result.clientCode).toContain('export function resolveMetadata(ctx = {})');
+  expect(result.clientCode).toContain('ctx.product.value.name');
+  expect(result.serverCode).toContain('export async function resolveMetadata(props = {}, context');
+  expect(result.serverCode).toContain('ctx.product.name');
+  expect(result.serverCode).toContain('const __vxMetadataContexts = new WeakMap()');
+  expect(result.serverCode).toContain('prepared');
+  expect(result.serverCode).toContain('setupServer');
+});
+
+it('exports __vxComponent in client code for hydration island resolution', () => {
+  const source = `#script
+  state open: Bool = false
+  action toggle() { open = !open }
+#end script
+#view
+  Button("Toggle") { click => toggle() }
+#end view`;
+  const parsed = parse(source, 'island-test.vx');
+  expect(parsed.diagnostics).toHaveLength(0);
+  const analysis = analyze(parsed.ast);
+  expect(analysis.diagnostics).toHaveLength(0);
+  const result = lower(parsed.ast, analysis.graph, analysis.visual, analysis.data);
+  expect(result.clientCode).toContain('export const __vxComponent = Object.freeze({ id: "vx-component", interactive: true });');
+});
+

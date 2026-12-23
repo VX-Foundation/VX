@@ -1,7 +1,15 @@
 import type { ComponentContract, ComponentModuleIR, ComponentProjectIR, ImportDeclaration, ScriptBlockNode } from '@vx-foundation/types';
 import type { DiagnosticCollector } from '../analyze/diagnostics.js';
 import { findScriptBlock, type findViewBlock } from './contract.js';
+import { isServerModuleSpecifier } from './server-module.js';
 import { ALLOWED_PUBLIC_KINDS, RESERVED_IMPORT_NAMES, UNSAFE_MEMBER_NAMES } from './validation-constants.js';
+
+const JAVASCRIPT_RESERVED_WORDS = new Set([
+  'break', 'case', 'catch', 'class', 'const', 'continue', 'debugger', 'default', 'delete', 'do', 'else', 'enum', 'export',
+  'extends', 'false', 'finally', 'for', 'function', 'if', 'import', 'in', 'instanceof', 'new', 'null', 'return', 'super',
+  'switch', 'this', 'throw', 'true', 'try', 'typeof', 'var', 'void', 'while', 'with', 'yield', 'let', 'static', 'await',
+  'implements', 'interface', 'package', 'private', 'protected', 'public', 'arguments', 'eval'
+]);
 
 export function validateContractDeclarations(
   contract: ComponentContract,
@@ -40,6 +48,18 @@ export function validateContractDeclarations(
           entry.span
         );
       }
+    }
+  }
+
+  // A prop becomes a local binding of the generated module, so a JavaScript keyword cannot name one.
+  for (const prop of contract.props) {
+    if (JAVASCRIPT_RESERVED_WORDS.has(prop.name)) {
+      diagnostics.error(
+        'VX_COMPONENT_RESERVED_PROP_NAME',
+        `Prop '${prop.name}' uses a JavaScript reserved word and cannot be declared.`,
+        prop.span,
+        prop.name === 'class' ? "Declare 'forward class' and mark the receiving node with @forward." : 'Choose another prop name.'
+      );
     }
   }
 
@@ -170,7 +190,8 @@ export function validateImports(
   );
 
   for (const declaration of declarations) {
-    if (declaration.defaultImport && !/^[A-Z][A-Za-z0-9_]*$/.test(declaration.defaultImport)) {
+    // The PascalCase rule names components; an ordinary server module exports whatever its author called it.
+    if (declaration.defaultImport && !isServerModuleSpecifier(declaration.source) && !/^[A-Z][A-Za-z0-9_]*$/.test(declaration.defaultImport)) {
       diagnostics.error(
         'VX_COMPONENT_IMPORT_CASE',
         `Visual component import '${declaration.defaultImport}' must begin with an uppercase letter.`,
@@ -209,6 +230,7 @@ export function validateImports(
   }
 
   for (const resolved of module.imports) {
+    if (resolved.external) continue;
     const target = project.modules.get(resolved.moduleId);
     if (!target) {
       diagnostics.error('VX_COMPONENT_MISSING_MODULE', `Resolved module '${resolved.moduleId}' is missing from the project graph.`, resolved.span);

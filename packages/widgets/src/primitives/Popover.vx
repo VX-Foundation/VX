@@ -1,15 +1,52 @@
 #script
   prop open: Bool = false
-  prop class: String = ""
+  prop placement: String = "bottom-start"
+  prop dismissOnEscape: Bool = true
+  prop ariaLabel: Optional<String>
 
   output onClose: Void
+  output onOpen: Void
   content default: optional
+  content trigger: optional
+  part root: container
+  forward attributes
+  forward class
+
+  action close() {
+    emit("onClose")
+  }
+
+  action toggle() {
+    if open {
+      emit("onClose")
+    } else {
+      emit("onOpen")
+    }
+  }
+
+  action closeOnEscape(key: String) {
+    if key == "Escape" && open && dismissOnEscape {
+      emit("onClose")
+    }
+  }
 #end script
 
 #view
-  View @popoverWrapper {
+  View @forward @part(name: root) @popoverWrapper {
+    dataPlacement: placement
+    keyDown => closeOnEscape($event)
+
+    View @popoverTrigger {
+      ariaExpanded: open
+      click => toggle()
+      Content(trigger)
+    }
+
     if open {
-      View @popoverPanel {
+      Popover @popoverPanel {
+        role: "dialog"
+        ariaLabel: ariaLabel
+
         Content(default)
       }
     }
@@ -18,6 +55,10 @@
   @popoverWrapper {
     display: inline-flex
     stack: true
+  }
+
+  @popoverTrigger {
+    flow: horizontal
   }
 
   @popoverPanel {

@@ -319,7 +319,8 @@ export class QueryClient {
 
   private async fetchRecord<TInput, TData>(record: QueryRecord<TInput, TData>, force: boolean): Promise<TData> {
     this.assertActive();
-    if (!force && record.promise && record.policy.deduplicate) return record.promise;
+    // An execution whose controller was aborted will reject; joining it would hand that rejection to a new observer.
+    if (!force && record.promise && record.policy.deduplicate && !record.controller?.signal.aborted) return record.promise;
     if (!force && isFresh(record.snapshot, record.policy, this.now())) return record.snapshot.data as TData;
 
     record.controller?.abort(new DOMException('Superseded query execution', 'AbortError'));
@@ -423,7 +424,18 @@ export class QueryClient {
   private release<TInput, TData>(record: QueryRecord<TInput, TData>, listener: (snapshot: QuerySnapshot<TData>) => void): void {
     record.listeners.delete(listener as (snapshot: QuerySnapshot<unknown>) => void);
     if (record.listeners.size > 0) return;
-    record.controller?.abort(new DOMException('Query has no active observers', 'AbortError'));
+    if (record.controller) {
+      record.controller.abort(new DOMException('Query has no active observers', 'AbortError'));
+      // The aborted execution no longer writes the snapshot, so it must not be left saying a fetch is in flight.
+      record.snapshot = {
+        ...record.snapshot,
+        status: record.snapshot.status === 'loading' ? 'idle' : record.snapshot.status,
+        fetchStatus: 'idle',
+        loading: false,
+        refreshing: false,
+        paused: false
+      };
+    }
     if (record.intervalTimer) {
       clearInterval(record.intervalTimer);
       delete record.intervalTimer;

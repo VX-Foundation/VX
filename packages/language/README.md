@@ -1,22 +1,29 @@
 # @vx-foundation/language
 
-Tokenizer, parser and AST for the VX .vx single-file component language.
-
-> VX 0.1 is an unstable release line. Use the `next` dist-tag for evaluated release candidates and review migration notes before upgrading.
+Tokenizer, parser, source spans, diagnostics, and AST for the VX `.vx` language.
 
 ## Installation
 
 ```bash
-pnpm add @vx-foundation/language
+npm install @vx-foundation/language
+# or: pnpm add @vx-foundation/language
+# or: yarn add @vx-foundation/language
+# or: bun add @vx-foundation/language
 ```
 
-Import only the documented public entrypoints declared by this package. Internal source paths are not part of the compatibility contract.
+Application authors normally use the VX framework/CLI rather than parsing source manually. Tooling authors can import the documented root entrypoint.
+
+```ts
+import { parse, tokenize, DiagnosticCodes } from '@vx-foundation/language';
+```
+
+The complete implementation-faithful language manual lives in `docs/language/`; the compact language specification lives in `docs/spec/`.
 
 ## Compatibility
 
-- Node.js 22 LTS or 24 LTS
+- Node.js 22 LTS or 24 LTS according to the package engine range
 - ESM only
-- Public API compatibility is enforced from the frozen VX API baseline
+- Internal source paths are not public API
 
 ## Security
 

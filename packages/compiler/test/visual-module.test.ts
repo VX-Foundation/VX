@@ -108,6 +108,15 @@ describe('extractComponentContract — visual module', () => {
 // resolveVisualProgram — with importedVisualRoles
 // ---------------------------------------------------------------------------
 describe('resolveVisualProgram with importedVisualRoles', () => {
+  it('preserves both viewport conditions and their arguments on an imported role', () => {
+    const { ast } = parse('#view\nexport @banner {\n when viewport(max: md) { inset: lg }\n when viewport(min: xl) { inset: xl }\n}\n#end view', 'styles.visual.vx');
+    const role = findViewBlock(ast)!.roles[0]!;
+    const consumer = parse('#view\n View @banner {}\n#end view', 'page.vx');
+    const result = analyze(consumer.ast, { importedVisualRoles: new Map([['banner', role]]) });
+    expect(result.diagnostics).toEqual([]);
+    expect(result.visual?.cssText).toContain('@media (max-width: 48rem)');
+    expect(result.visual?.cssText).toContain('@media (min-width: 80rem)');
+  });
   it('resolves an imported role in the consuming component', () => {
     // Simulate what the visual module exports
     const { ast: visualAst } = parse(

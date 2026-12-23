@@ -1,4 +1,5 @@
 import type { BaseNode, Diagnostic, ExpressionNode, ModelDeclaration, ScriptStatement, SourceSpan, TypeExpressionNode } from './ast.js';
+import type { DesignTokenKind } from './design-system-ir.js';
 
 // Widget AST
 export interface PropBindingNode extends BaseNode {
@@ -112,6 +113,14 @@ export interface VisualResolvedProperty {
   expression: ExpressionNode;
   mode: VisualPropertyMode;
   sourceRole: string;
+  /** Resolved design-system asset reference. Never populated from raw url() input. */
+  assetName?: string;
+  assetPublicPath?: string;
+  assetIntegrity?: string;
+  /** Exact design-system token referenced by this static visual property, when present. */
+  tokenName?: string;
+  /** DesignTokenKind preserved through projection for compiler compatibility enforcement. */
+  tokenKind?: DesignTokenKind;
 }
 
 export interface VisualResolvedCondition {
@@ -168,12 +177,24 @@ export interface VisualDesignRoleDefinition {
   uses?: string[];
 }
 
+export interface VisualDesignAsset {
+  kind: 'font' | 'image' | 'icon' | 'illustration' | 'other';
+  sourcePath: string;
+  publicPath: string;
+  integrity: string;
+  mediaType?: string;
+}
+
 export interface VisualDesignSystem {
   name: string;
   roles?: Record<string, VisualDesignRoleDefinition>;
   tokens?: Record<string, string | number>;
+  /** Token kinds are retained all the way to compiler property resolution. */
+  tokenKinds?: Record<string, DesignTokenKind>;
   modes?: Record<string, Record<string, string | number>>;
   breakpoints?: Record<string, string | number>;
+  /** Verified resource assets available to asset.<name> visual references. */
+  assets?: Record<string, VisualDesignAsset>;
 }
 
 export interface VisualStyleChunkIR { id: string; layer: string; cssText: string; critical: boolean; dependencies: string[]; }
@@ -312,13 +333,25 @@ export interface ScriptBlockNode extends BaseNode {
   statements: ScriptStatement[];
 }
 
+export interface MetaEntryNode extends BaseNode {
+  kind: 'MetaEntry';
+  name: string;
+  expression: ExpressionNode;
+}
+
+/** Page or layout metadata colocated with its `.vx` source. */
+export interface MetaBlockNode extends BaseNode {
+  kind: 'MetaBlock';
+  entries: MetaEntryNode[];
+}
+
 export interface ViewBlockNode extends BaseNode {
   kind: 'ViewBlock';
   children: ViewNode[];
   roles: VisualRoleDeclarationNode[];
 }
 
-export type TopLevelBlock = ScriptBlockNode | ViewBlockNode | ModelDeclaration;
+export type TopLevelBlock = ScriptBlockNode | MetaBlockNode | ViewBlockNode | ModelDeclaration;
 
 export interface ProgramNode extends BaseNode {
   kind: 'Program';

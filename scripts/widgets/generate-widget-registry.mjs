@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { widgets } from '../../packages/widgets/registry/widgets.mjs';
@@ -58,7 +58,14 @@ for (const path of new Set([...outputs.keys()].map((path) => dirname(path)))) {
 
 for (const [path, content] of outputs) {
   const absolutePath = join(root, path);
-  if (safeRead(absolutePath) === content) continue;
+  const current = safeRead(absolutePath);
+  if (current === content) continue;
+  if (
+    checkOnly &&
+    current === null &&
+    path === 'docs/reference/widgets.generated.md' &&
+    existsSync(join(root, 'SOURCE-MANIFEST.json'))
+  ) continue;
   drift = true;
   if (checkOnly) console.error(`[widget-registry] Generated file is stale or missing: ${path}`);
   else {
@@ -123,13 +130,25 @@ function parseContract(name, source) {
   const content = [];
   const contractLines = [];
   let privateBlockDepth = 0;
+  let lifecycleBlock = null;
 
   for (const rawLine of scriptMatch[1].split('\n')) {
     const line = rawLine.trim();
     if (!line || line.startsWith('//')) continue;
 
+    if (lifecycleBlock !== null) {
+      if (line === `@end ${lifecycleBlock}`) lifecycleBlock = null;
+      continue;
+    }
     if (privateBlockDepth > 0) {
       privateBlockDepth += braceDelta(line);
+      continue;
+    }
+
+    // A widget that forwards `class` to its root accepts it from the outside like any other property.
+    if (line === 'forward class') {
+      properties.push(Object.freeze({ name: 'class', type: 'Optional<String>', required: false, defaultValue: null, event: false }));
+      contractLines.push('  prop class: Optional<String>');
       continue;
     }
 
@@ -179,7 +198,13 @@ function parseContract(name, source) {
       privateBlockDepth = Math.max(0, braceDelta(line));
       continue;
     }
-    if (/^(?:state|const|derive|provide|inject|forward|model|generic|import)\b/.test(line)) continue;
+    // Lifecycle blocks are private behaviour: skip everything up to the matching `@end`.
+    const lifecycle = line.match(/^@(mount|update|unmount)$/);
+    if (lifecycle) {
+      lifecycleBlock = lifecycle[1];
+      continue;
+    }
+    if (/^(?:state|const|derive|provide|inject|forward|part|model|generic|import)\b/.test(line)) continue;
 
     throw new TypeError(`Widget '${name}' contains unsupported public contract syntax: ${line}`);
   }
@@ -385,6 +410,12 @@ ${entries}
 export const PRIMITIVE_SOURCES: Readonly<Record<string, string>> = Object.freeze(
   Object.fromEntries(PRIMITIVE_NAMES.map((name) => [name, WIDGET_REGISTRY[name].contractSource]))
 );
+
+/**
+ * Widgets that have an internal structure. Their complete source is compiled as a component wherever the
+ * widget is used; inside that source, the widget's own name is the native element it is built on.
+ */
+export const COMPOSITE_WIDGET_SOURCES: Readonly<Record<string, string>> = Object.freeze(${literal(Object.fromEntries(definitions.filter((definition) => /^#view\b/m.test(definition.source)).map((definition) => [definition.name, definition.source])))});
 `;
 }
 

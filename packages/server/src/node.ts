@@ -3,9 +3,21 @@ import { createReadStream, promises as fs } from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import type { Socket } from 'node:net';
+import { attachRequestRemoteAddress } from './rate-limit.js';
 
-export interface FetchApplication { handle(request: Request): Promise<Response>; waitForBackgroundWork?(): Promise<void>; }
+export interface FetchApplication {
+  handle(request: Request): Promise<Response>;
+  waitForBackgroundWork?(): Promise<void>;
+  shutdown?(): Promise<void>;
+}
 
+
+export interface StaticFileCacheControlContext {
+  pathname: string;
+  filePath: string;
+  immutable: boolean;
+  defaultCacheControl: string;
+}
 
 export interface StaticFileHandlerOptions {
   root: string;
@@ -13,6 +25,8 @@ export interface StaticFileHandlerOptions {
   immutablePrefix?: string;
   indexFiles?: readonly string[];
   maxAgeSeconds?: number;
+  /** Optional adapter-owned override for static response cache semantics. */
+  cacheControl?: string | ((context: Readonly<StaticFileCacheControlContext>) => string | undefined);
 }
 
 export function createStaticFileHandler(options: StaticFileHandlerOptions): (request: Request) => Promise<Response | undefined> {
@@ -20,6 +34,11 @@ export function createStaticFileHandler(options: StaticFileHandlerOptions): (req
   const prefix = normalizePrefix(options.prefix ?? '/');
   const immutablePrefix = options.immutablePrefix ?? '/assets/';
   const indexFiles = options.indexFiles ?? ['index.html'];
+  let canonicalRootPromise: Promise<string> | undefined;
+  const resolveCanonicalRoot = (): Promise<string> => {
+    canonicalRootPromise ??= fs.realpath(root).catch(() => root);
+    return canonicalRootPromise;
+  };
   return async (request) => {
     if (request.method !== 'GET' && request.method !== 'HEAD') return undefined;
     const url = new URL(request.url);
@@ -27,34 +46,51 @@ export function createStaticFileHandler(options: StaticFileHandlerOptions): (req
     let decoded: string;
     try { decoded = decodeURIComponent(url.pathname.slice(prefix.length)); } catch { return new Response('Bad Request', { status: 400 }); }
     if (decoded.includes('\0')) return new Response('Bad Request', { status: 400 });
+    const segments = decoded.split(/[\\/]+/).filter(Boolean);
+    if (segments.some((segment) => segment.startsWith('.'))) return new Response('Forbidden', { status: 403 });
     const candidate = path.resolve(root, '.' + path.sep + decoded.replace(/^[/\\]+/, ''));
     if (candidate !== root && !candidate.startsWith(root + path.sep)) return new Response('Forbidden', { status: 403 });
     let filePath = candidate;
     let stat;
     try {
-      stat = await fs.stat(filePath);
+      const lstat = await fs.lstat(filePath);
+      if (lstat.isSymbolicLink()) return new Response('Forbidden', { status: 403 });
+      stat = lstat;
       if (stat.isDirectory()) {
         let found: string | undefined;
         for (const index of indexFiles) {
           const target = path.join(filePath, index);
-          try { const targetStat = await fs.stat(target); if (targetStat.isFile()) { found = target; stat = targetStat; break; } } catch { /* ignore */ }
+          try {
+            const targetStat = await fs.lstat(target);
+            if (targetStat.isSymbolicLink()) return new Response('Forbidden', { status: 403 });
+            if (targetStat.isFile()) { found = target; stat = targetStat; break; }
+          } catch { /* ignore */ }
         }
         if (!found) return undefined;
         filePath = found;
       }
       if (!stat.isFile()) return undefined;
+      const [canonicalRoot, canonicalFile] = await Promise.all([resolveCanonicalRoot(), fs.realpath(filePath)]);
+      if (canonicalFile !== canonicalRoot && !canonicalFile.startsWith(canonicalRoot + path.sep)) {
+        return new Response('Forbidden', { status: 403 });
+      }
     } catch { return undefined; }
     const etag = `W/"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
-    if (request.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers: { etag } });
+    const immutable = url.pathname.startsWith(immutablePrefix);
+    const defaultCacheControl = immutable
+      ? 'public, max-age=31536000, immutable'
+      : `public, max-age=${Math.max(0, Math.floor(options.maxAgeSeconds ?? 300))}`;
+    const selectedCacheControl = typeof options.cacheControl === 'function'
+      ? options.cacheControl(Object.freeze({ pathname: url.pathname, filePath, immutable, defaultCacheControl })) ?? defaultCacheControl
+      : options.cacheControl ?? defaultCacheControl;
+    if (request.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers: { etag, 'cache-control': selectedCacheControl } });
     const headers = new Headers({
       'content-type': contentType(filePath),
       'content-length': String(stat.size),
       'last-modified': stat.mtime.toUTCString(),
       etag,
       'x-content-type-options': 'nosniff',
-      'cache-control': url.pathname.startsWith(immutablePrefix)
-        ? 'public, max-age=31536000, immutable'
-        : `public, max-age=${Math.max(0, Math.floor(options.maxAgeSeconds ?? 300))}`
+      'cache-control': selectedCacheControl
     });
     if (request.method === 'HEAD') return new Response(null, { status: 200, headers });
     return new Response(Readable.toWeb(createReadStream(filePath)) as never, { status: 200, headers });
@@ -65,6 +101,7 @@ export interface NodeServerOptions {
   hostname?: string;
   port?: number;
   origin?: string;
+  allowedHosts?: readonly string[];
   requestBodyLimitBytes?: number;
   gracefulShutdownMs?: number;
   compression?: boolean;
@@ -87,7 +124,12 @@ export async function startNodeServer(application: FetchApplication, options: No
   const server = createServer(async (incoming, outgoing) => {
     if (closing) { outgoing.writeHead(503, { connection: 'close', 'retry-after': '1' }); outgoing.end('Server is shutting down.'); return; }
     try {
-      const request = toWebRequest(incoming, options.origin ?? `http://${hostname}:${port}`, options.requestBodyLimitBytes ?? 16 * 1024 * 1024);
+      const request = toWebRequest(
+        incoming,
+        options.origin ?? `http://${hostname}:${port}`,
+        options.requestBodyLimitBytes ?? 16 * 1024 * 1024,
+        options.allowedHosts
+      );
       let response = await application.handle(request);
       if (options.compression) response = await compressResponse(request, response);
       await writeNodeResponse(outgoing, response);
@@ -122,11 +164,17 @@ export async function startNodeServer(application: FetchApplication, options: No
         new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve())),
         application.waitForBackgroundWork?.() ?? Promise.resolve()
       ]).finally(() => clearTimeout(deadline));
+      await application.shutdown?.();
     }
   };
 }
 
-export function toWebRequest(incoming: IncomingMessage, origin: string, maxBodyBytes: number): Request {
+export function toWebRequest(
+  incoming: IncomingMessage,
+  origin: string,
+  maxBodyBytes: number,
+  allowedHosts?: readonly string[]
+): Request {
   const controller = new AbortController();
   incoming.once('aborted', () => controller.abort(new DOMException('Client disconnected.', 'AbortError')));
   incoming.once('close', () => { if (!incoming.complete) controller.abort(new DOMException('Client disconnected.', 'AbortError')); });
@@ -135,9 +183,14 @@ export function toWebRequest(incoming: IncomingMessage, origin: string, maxBodyB
     if (Array.isArray(value)) for (const item of value) headers.append(name, item);
     else if (value !== undefined) headers.set(name, value);
   }
-  const host = headers.get('host');
-  const base = host ? `${origin.startsWith('https:') ? 'https' : 'http'}://${host}` : origin;
-  const url = new URL(incoming.url ?? '/', base);
+  const rawHost = headers.get('host')?.trim();
+  const validHost = rawHost && isSafeHostHeader(rawHost, allowedHosts) ? rawHost : undefined;
+  const base = validHost ? `${origin.startsWith('https:') ? 'https' : 'http'}://${validHost}` : origin;
+  const rawTarget = incoming.url ?? '/';
+  const safeTarget = rawTarget.startsWith('/') && !rawTarget.startsWith('//') && !rawTarget.startsWith('/\\')
+    ? rawTarget
+    : `/${rawTarget.replace(/^[/\\]+/, '')}`;
+  const url = new URL(safeTarget, base);
   const method = incoming.method ?? 'GET';
   const declared = Number(headers.get('content-length') ?? '0');
   if (Number.isFinite(declared) && declared > maxBodyBytes) throw new RequestBodyTooLargeError();
@@ -146,7 +199,20 @@ export function toWebRequest(incoming: IncomingMessage, origin: string, maxBodyB
     init.body = limitNodeBody(incoming, maxBodyBytes);
     init.duplex = 'half';
   }
-  return new Request(url, init);
+  const request = new Request(url, init);
+  attachRequestRemoteAddress(request, incoming.socket?.remoteAddress);
+  return request;
+}
+
+function isSafeHostHeader(host: string, allowedHosts?: readonly string[]): boolean {
+  if (host.length > 255 || !/^(?:\[[0-9A-Fa-f:]+\]|[A-Za-z0-9.-]+)(?::\d{1,5})?$/.test(host)) return false;
+  if (!allowedHosts || allowedHosts.length === 0) return true;
+  const normalized = host.toLowerCase();
+  const hostnameOnly = normalized.replace(/:\d+$/, '');
+  return allowedHosts.some((entry) => {
+    const candidate = entry.trim().toLowerCase();
+    return candidate === normalized || candidate === hostnameOnly;
+  });
 }
 
 export async function writeNodeResponse(outgoing: ServerResponse, response: Response): Promise<void> {

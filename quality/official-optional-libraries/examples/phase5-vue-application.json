@@ -1,0 +1,13 @@
+{
+  "name": "vx-vue-application",
+  "private": true,
+  "dependencies": {
+    "@vx-foundation/core": "0.2.0",
+    "@vx-foundation/router": "0.2.0",
+    "@vx-foundation/runtime": "0.2.0",
+    "@vx-foundation/server": "0.2.0",
+    "@vx-foundation/widgets": "0.2.0",
+    "@vx-foundation/vue": "0.2.0"
+  },
+  "note": "The application declares only @vx-foundation/vue for Vue integration. vue and @vitejs/plugin-vue are owned by the official optional library."
+}

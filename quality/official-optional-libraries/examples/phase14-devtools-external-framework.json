@@ -1,0 +1,27 @@
+{
+  "pureVX": {
+    "integration": "None",
+    "islands": 0,
+    "hydrationCostMs": 0
+  },
+  "activeIntegration": {
+    "manifest": {
+      "mode": "active",
+      "adapterId": "@vx-foundation/example-adapter",
+      "integrationVersion": "0.2.0",
+      "adapterAbiVersion": 1,
+      "extensions": [".example"]
+    },
+    "islands": {
+      "serverOnly": 1,
+      "lazy": 1,
+      "hydrated": 1,
+      "mounted": 1
+    },
+    "observability": [
+      "common lifecycle events",
+      "hydration duration",
+      "adapter/boundary diagnostics"
+    ]
+  }
+}

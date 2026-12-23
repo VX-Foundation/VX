@@ -1,7 +1,7 @@
 import type { ComponentContract, ComponentModuleIR, ComponentProjectIR, ContentRegionUseNode, ScriptBlockNode, ViewNode, WidgetNode } from '@vx-foundation/types';
 import ts from 'typescript';
 import type { DiagnosticCollector } from '../analyze/diagnostics.js';
-import { findViewBlock } from './contract.js';
+import { componentCallProp, findViewBlock } from './contract.js';
 import { buildContractTypeEnvironment, inferExpressionType, isContractTypeAssignable, validateComponentPropTypes } from './contract-types.js';
 import { CONTAINER_WIDGETS, CONTROL_WIDGETS, MEDIA_WIDGETS, PRIMITIVE_WIDGETS, SPECIAL_COMPONENT_WIDGETS, TEXT_WIDGETS } from './validation-constants.js';
 
@@ -25,6 +25,7 @@ export function validateEmits(
 
   for (const statement of script?.statements ?? []) {
     if (statement.kind !== 'ActionDeclaration' && statement.kind !== 'EffectDeclaration' && statement.kind !== 'LifecycleDirective') continue;
+    if (statement.kind === 'ActionDeclaration' && statement.streaming) continue;
     const expressionTypes = new Map(baseTypes);
     if (statement.kind === 'ActionDeclaration') {
       for (const parameter of statement.parameters) expressionTypes.set(parameter.name, parameter.typeAnnotation?.text ?? 'Unknown');
@@ -148,10 +149,11 @@ function validateComponentUse(
   const props = new Map(contract.props.map((prop) => [prop.name, prop]));
   const outputs = new Set(contract.outputs.map((output) => output.name));
   const suppliedProps = new Set<string>();
+  let callProp: string | undefined;
 
   if (node.isCall && node.callArgument) {
-    const candidates = contract.props.filter((prop) => prop.required);
-    if (candidates.length !== 1) {
+    const callTarget = componentCallProp(contract);
+    if (callTarget === undefined) {
       diagnostics.error(
         'VX_COMPONENT_AMBIGUOUS_CALL_ARGUMENT',
         `Component '${node.tagName}' uses call syntax, but its contract does not have exactly one required prop.`,
@@ -159,7 +161,8 @@ function validateComponentUse(
         'Use named prop bindings inside the component body.'
       );
     } else {
-      suppliedProps.add(candidates[0]!.name);
+      callProp = callTarget;
+      suppliedProps.add(callProp);
     }
   }
 
@@ -213,7 +216,8 @@ function validateComponentUse(
     new Map(contract.props.map((prop) => [prop.name, prop.type])),
     typeEnvironment,
     diagnostics,
-    contract.generics
+    contract.generics,
+    callProp
   );
   validateContentBindings(node, contract, diagnostics);
   validatePartBindings(node, contract, diagnostics);

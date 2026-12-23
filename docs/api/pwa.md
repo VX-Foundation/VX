@@ -1,0 +1,209 @@
+# @vx-foundation/pwa
+
+Optional, policy-driven Progressive Web App integration for Foundation VX.
+
+Current package line: `0.3.0`.
+
+## Public entries
+
+- `.` -> `./dist/index.d.ts`
+- `./background` -> `./dist/background.d.ts`
+- `./cache-coordinator` -> `./dist/cache-coordinator.d.ts`
+- `./client` -> `./dist/client.d.ts`
+- `./config` -> `./dist/config.d.ts`
+- `./contract` -> `./dist/contract.d.ts`
+- `./deployment` -> `./dist/deployment.d.ts`
+- `./notifications` -> `./dist/notifications.d.ts`
+- `./push` -> `./dist/push.d.ts`
+- `./security` -> `./dist/security.d.ts`
+
+## Exported symbols
+
+- `activatePWAUpdate` - function in `client.ts`
+- `assertPWADeployment` - function in `deployment.ts`
+- `checkPWAUpdate` - function in `client.ts`
+- `createPWABackgroundController` - function in `background.ts`
+- `createPWAFoundationArtifact` - function in `foundation.ts`
+- `createPWAInstallController` - function in `client.ts`
+- `createPWAManifest` - function in `manifest.ts`
+- `CreatePWAManifestResult` - interface in `manifest.ts`
+- `createPWANotificationsController` - function in `notifications.ts`
+- `createPWAPushController` - function in `push.ts`
+- `createPWAPushNotificationEnvelope` - function in `notifications.ts`
+- `createPWAServiceWorkerPlan` - function in `service-worker.ts`
+- `hasWhitespaceOrControl` - function in `url-safety.ts`
+- `invalidatePWACache` - function in `cache-coordinator.ts`
+- `normalizeNotificationOptions` - function in `notifications.ts`
+- `normalizePWAOptions` - function in `config.ts`
+- `onPWABackgroundEvent` - function in `background.ts`
+- `onPWACacheCoordination` - function in `cache-coordinator.ts`
+- `onPWAInstallability` - function in `client.ts`
+- `onPWANotificationEvent` - function in `notifications.ts`
+- `onPWAPushEvent` - function in `push.ts`
+- `onPWASecurityDiagnostic` - function in `security.ts`
+- `onPWAUpdate` - function in `client.ts`
+- `parsePWADeploymentArtifact` - function in `deployment.ts`
+- `parsePWAPushNotificationEnvelope` - function in `notifications.ts`
+- `parsePWAPushSubscriptionRecord` - function in `push.ts`
+- `purgePWAStorage` - function in `security.ts`
+- `pwa` - const in `client.ts`
+- `pwa` - function in `config.ts`
+- `PWA_CONTRACT_VERSION` - const in `contract.ts`
+- `PWA_DEPLOYMENT_ARTIFACT` - const in `contract.ts`
+- `PWA_DEPLOYMENT_HREF` - const in `contract.ts`
+- `PWA_FOUNDATION_ARTIFACT` - const in `contract.ts`
+- `PWA_FOUNDATION_CAPABILITIES` - const in `contract.ts`
+- `PWA_FOUNDATION_SCHEMA_VERSION` - const in `contract.ts`
+- `PWA_MANIFEST_ARTIFACT` - const in `contract.ts`
+- `PWA_MANIFEST_HREF` - const in `contract.ts`
+- `PWA_OFFLINE_ARTIFACT` - const in `contract.ts`
+- `PWA_OFFLINE_HREF` - const in `contract.ts`
+- `PWA_P1_CAPABILITIES` - const in `contract.ts`
+- `PWA_P10_CAPABILITIES` - const in `contract.ts`
+- `PWA_P10_SERVICE_WORKER_DISABLED_CAPABILITIES` - const in `contract.ts`
+- `PWA_P2_CAPABILITIES` - const in `contract.ts`
+- `PWA_P2_SERVICE_WORKER_DISABLED_CAPABILITIES` - const in `contract.ts`
+- `PWA_P3_CAPABILITIES` - const in `contract.ts`
+- `PWA_P3_PRECACHE_DISABLED_CAPABILITIES` - const in `contract.ts`
+- `PWA_P4_CAPABILITIES` - const in `contract.ts`
+- `PWA_P4_PRECACHE_AND_RUNTIME_CACHE_DISABLED_CAPABILITIES` - const in `contract.ts`
+- `PWA_P4_PRECACHE_DISABLED_CAPABILITIES` - const in `contract.ts`
+- `PWA_P4_RUNTIME_CACHE_DISABLED_CAPABILITIES` - const in `contract.ts`
+- `PWA_P4_SERVICE_WORKER_DISABLED_CAPABILITIES` - const in `contract.ts`
+- `PWA_P5_CAPABILITIES` - const in `contract.ts`
+- `PWA_P5_OFFLINE_DISABLED_CAPABILITIES` - const in `contract.ts`
+- `PWA_P6_CAPABILITIES` - const in `contract.ts`
+- `PWA_P6_UPDATES_DISABLED_CAPABILITIES` - const in `contract.ts`
+- `PWA_P7_CAPABILITIES` - const in `contract.ts`
+- `PWA_P7_UPDATES_DISABLED_CAPABILITIES` - const in `contract.ts`
+- `PWA_P8_CAPABILITIES` - const in `contract.ts`
+- `PWA_P8_DISABLED_CAPABILITIES` - const in `contract.ts`
+- `PWA_P8_NOTIFICATIONS_CAPABILITIES` - const in `contract.ts`
+- `PWA_P8_PUSH_CAPABILITIES` - const in `contract.ts`
+- `PWA_P9_CAPABILITIES` - const in `contract.ts`
+- `PWA_P9_DISABLED_CAPABILITIES` - const in `contract.ts`
+- `PWA_PACKAGE_VERSION` - const in `contract.ts`
+- `PWA_PLUGIN_NAME` - const in `contract.ts`
+- `PWA_PRECACHE_ARTIFACT` - const in `contract.ts`
+- `PWA_PRECACHE_HREF` - const in `contract.ts`
+- `PWA_RUNTIME_CACHE_ARTIFACT` - const in `contract.ts`
+- `PWA_RUNTIME_CACHE_HREF` - const in `contract.ts`
+- `PWA_SECURITY_ARTIFACT` - const in `contract.ts`
+- `PWA_SECURITY_HREF` - const in `contract.ts`
+- `PWA_SERVICE_WORKER_ARTIFACT` - const in `contract.ts`
+- `PWA_SERVICE_WORKER_DESCRIPTOR_ARTIFACT` - const in `contract.ts`
+- `PWA_SERVICE_WORKER_HREF` - const in `contract.ts`
+- `PWA_UPDATES_ARTIFACT` - const in `contract.ts`
+- `PWA_UPDATES_HREF` - const in `contract.ts`
+- `PWABackgroundCapabilityConfig` - interface in `contract.ts`
+- `PWABackgroundCapabilitySnapshot` - interface in `background.ts`
+- `PWABackgroundCapabilityState` - type in `background.ts`
+- `PWABackgroundConfig` - interface in `contract.ts`
+- `PWABackgroundController` - interface in `background.ts`
+- `PWABackgroundFallback` - type in `background.ts`
+- `PWABackgroundFallback` - type in `contract.ts`
+- `PWABackgroundFallbackReason` - type in `background.ts`
+- `PWABackgroundKind` - type in `background.ts`
+- `PWABackgroundOutcomeMode` - type in `background.ts`
+- `PWABackgroundPeriodicPermission` - type in `background.ts`
+- `PWABackgroundRegistrationOutcome` - interface in `background.ts`
+- `PWABackgroundSnapshot` - interface in `background.ts`
+- `PWABackgroundTask` - interface in `background.ts`
+- `PWABackgroundWorkerEvent` - type in `background.ts`
+- `PWACacheCoordinationEvent` - interface in `cache-coordinator.ts`
+- `PWACacheInvalidationRequest` - interface in `cache-coordinator.ts`
+- `PWACapability` - type in `contract.ts`
+- `PWACapabilityState` - type in `contract.ts`
+- `PWAConfigSnapshot` - interface in `manifest.ts`
+- `PWADeploymentArtifact` - interface in `contract.ts`
+- `PWADeploymentDiagnostic` - interface in `deployment.ts`
+- `PWADeploymentDiagnosticCode` - type in `deployment.ts`
+- `PWADeploymentValidationResult` - interface in `deployment.ts`
+- `PWADirection` - type in `contract.ts`
+- `PWADisplayMode` - type in `contract.ts`
+- `PWAFoundationArtifact` - interface in `contract.ts`
+- `PWAFoundationBuildDescriptor` - interface in `contract.ts`
+- `pwaGrant` - function in `config.ts`
+- `PWAIconConfig` - interface in `contract.ts`
+- `PWAIconPurpose` - type in `contract.ts`
+- `PWAImageResourceConfig` - interface in `contract.ts`
+- `PWAInstallController` - interface in `client.ts`
+- `PWAInstallListener` - type in `client.ts`
+- `PWAInstallOutcome` - type in `client.ts`
+- `PWAInstallResult` - interface in `client.ts`
+- `PWAInstallSnapshot` - interface in `client.ts`
+- `PWAInstallState` - type in `client.ts`
+- `PWAManifestArtifact` - interface in `contract.ts`
+- `PWANotificationAction` - interface in `notifications.ts`
+- `PWANotificationDirection` - type in `notifications.ts`
+- `PWANotificationOptions` - interface in `notifications.ts`
+- `PWANotificationPermission` - type in `notifications.ts`
+- `PWANotificationsConfig` - interface in `contract.ts`
+- `PWANotificationsController` - interface in `notifications.ts`
+- `PWANotificationSnapshot` - interface in `notifications.ts`
+- `PWANotificationWorkerEvent` - interface in `notifications.ts`
+- `PWAOfflineArtifact` - interface in `contract.ts`
+- `PWAOfflineConfig` - interface in `contract.ts`
+- `PWAOfflineNavigationStrategy` - type in `contract.ts`
+- `PWAOptions` - interface in `contract.ts`
+- `PWAOrientation` - type in `contract.ts`
+- `PWAPeriodicBackgroundTask` - interface in `background.ts`
+- `PWAPrecacheArtifact` - interface in `contract.ts`
+- `PWAPrecacheConfig` - interface in `contract.ts`
+- `PWAPrecacheStrategy` - type in `contract.ts`
+- `PWAPushConfig` - interface in `contract.ts`
+- `PWAPushController` - interface in `push.ts`
+- `PWAPushEnvelopeSerializeOptions` - interface in `notifications.ts`
+- `PWAPushMode` - type in `contract.ts`
+- `PWAPushNotificationEnvelope` - interface in `notifications.ts`
+- `PWAPushPermission` - type in `push.ts`
+- `PWAPushRotation` - type in `push.ts`
+- `PWAPushServerReconciliation` - interface in `push.ts`
+- `PWAPushSnapshot` - interface in `push.ts`
+- `PWAPushSubscribeOptions` - interface in `push.ts`
+- `PWAPushSubscriptionChangeHint` - interface in `push.ts`
+- `PWAPushSubscriptionKeys` - interface in `push.ts`
+- `PWAPushSubscriptionRecord` - interface in `push.ts`
+- `PWAPushWorkerEvent` - type in `push.ts`
+- `PWAResolvedConfig` - interface in `contract.ts`
+- `PWARuntimeCacheArtifact` - interface in `contract.ts`
+- `PWARuntimeCacheConfig` - interface in `contract.ts`
+- `PWARuntimeCacheResource` - type in `contract.ts`
+- `PWARuntimeCacheRuleConfig` - interface in `contract.ts`
+- `PWARuntimeCacheStrategy` - type in `contract.ts`
+- `PWASecurityArtifact` - interface in `contract.ts`
+- `PWASecurityDiagnostic` - interface in `security.ts`
+- `PWASecurityDiagnosticCode` - type in `security.ts`
+- `PWAServiceWorkerArtifact` - interface in `contract.ts`
+- `PWAServiceWorkerConfig` - interface in `contract.ts`
+- `PWAServiceWorkerPlan` - interface in `service-worker.ts`
+- `PWAServiceWorkerUpdateViaCache` - type in `contract.ts`
+- `PWAShortcutConfig` - interface in `contract.ts`
+- `PWAUpdateArtifact` - interface in `contract.ts`
+- `PWAUpdateClientEvent` - interface in `client.ts`
+- `PWAUpdateClientEventType` - type in `client.ts`
+- `PWAUpdateConfig` - interface in `contract.ts`
+- `PWAUpdateStrategy` - type in `contract.ts`
+- `PWAWebAppManifest` - interface in `contract.ts`
+- `PWAWebAppManifestIcon` - interface in `contract.ts`
+- `PWAWebAppManifestScreenshot` - interface in `contract.ts`
+- `PWAWebAppManifestShortcut` - interface in `contract.ts`
+- `reconcilePWAPushSubscriptions` - function in `push.ts`
+- `ResolvedPWAOptions` - type in `contract.ts`
+- `resolvePWAOfflineArtifact` - function in `offline.ts`
+- `resolvePWAPrecacheArtifact` - function in `precache.ts`
+- `resolvePWARuntimeCacheArtifact` - function in `runtime-cache.ts`
+- `resolvePWASecurityArtifact` - function in `security.ts`
+- `resolvePWAUpdateArtifact` - function in `updates.ts`
+- `serializePWAFoundationArtifact` - function in `foundation.ts`
+- `serializePWAPushNotificationEnvelope` - function in `notifications.ts`
+- `serializePWAPushSubscriptionRecord` - function in `push.ts`
+- `sha256Hex` - function in `sha256.ts`
+- `snapshotPushSubscription` - function in `push.ts`
+- `snapshotPWAConfig` - function in `manifest.ts`
+- `verifyPWAFoundationArtifact` - function in `foundation.ts`
+- `WorkerContainerLike` - interface in `worker-ready.ts`
+
+## Stability
+
+Only entries listed above are public. Imports from `src`, `dist`, or undeclared files are unsupported and rejected by the official-application gate.

@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/language-server",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Language Server for the VX framework",
   "main": "./dist/server.js",
@@ -25,5 +25,6 @@
   },
   "engines": {
     "node": ">=22.11.0 <23 || >=24.11.0 <25"
-  }
+  },
+  "homepage": "https://vx.veellv.tech/packages/language-server"
 }

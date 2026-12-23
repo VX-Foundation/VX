@@ -2,7 +2,7 @@
 
 Deterministic fuzzing, secret scanning, and supply-chain policy primitives for VX.
 
-Current package line: `0.2.0`.
+Current package line: `0.3.0`.
 
 ## Public entries
 

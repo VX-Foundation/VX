@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "phase": "P18",
+  "contract": "LegacyFrameworkRemoval",
+  "governedCore": ["core", "compiler", "bundler", "runtime", "server"],
+  "rules": {
+    "concreteFrameworkImportsForbidden": true,
+    "concreteFrameworkDependenciesForbidden": true,
+    "concreteFrameworkSwitchesForbidden": true,
+    "neutralExternalFrameworkProtocolAllowed": true,
+    "officialPackagesOwnConcreteToolchains": true
+  },
+  "diagnostics": ["VX_EXTERNAL_FRAMEWORK_LEGACY_COUPLING_FORBIDDEN", "VX_EXTERNAL_FRAMEWORK_PHASE18_TEST_FAILURE"]
+}

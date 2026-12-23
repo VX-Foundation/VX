@@ -1,21 +1,34 @@
 import type { ExpressionNode, ViewBlockNode, ViewNode, WidgetNode, WidgetProperty } from '@vx-foundation/types';
 import type { DiagnosticCollector } from './diagnostics.js';
-import { FORM_CONTROL_WIDGETS as FORM_CONTROLS, INTERACTIVE_WIDGETS } from '../components/validation-constants.generated.js';
+import { CONTAINER_WIDGETS, FORM_CONTROL_WIDGETS as FORM_CONTROLS, INTERACTIVE_WIDGETS } from '../components/validation-constants.generated.js';
+import { PRIMITIVE_CALL_PROPERTIES } from '../codegen/primitive-metadata.generated.js';
 const LABEL_PROPERTIES = ['ariaLabel', 'ariaLabelledBy'] as const;
+const DIALOG_WIDGETS = new Set(['Modal', 'Drawer']);
+const KEYBOARD_EVENTS = new Set(['keyDown', 'keyUp', 'keyPress']);
+
+/** Branch of an `if`/`when` a widget lives in; two widgets on different branches of one block never coexist. */
+type BranchPath = readonly (readonly [object, number])[];
+
+function mutuallyExclusive(left: BranchPath, right: BranchPath): boolean {
+  return left.some(([block, branch]) => right.some(([other, otherBranch]) => other === block && otherBranch !== branch));
+}
 
 /**
  * Enforces accessibility invariants that can be proven from the VX source tree.
  * Runtime-only facts such as computed contrast remain browser-conformance work.
  */
 export function validateAccessibility(view: ViewBlockNode, diagnostics: DiagnosticCollector): void {
-  const staticIds = new Map<string, WidgetNode>();
+  const staticIds = new Map<string, { widget: WidgetNode; path: BranchPath }[]>();
   const references: Array<{ widget: WidgetNode; property: WidgetProperty; id: string }> = [];
 
-  const walk = (node: ViewNode, interactiveAncestor?: WidgetNode): void => {
+  const walk = (node: ViewNode, interactiveAncestor?: WidgetNode, path: BranchPath = []): void => {
     if (node.kind === 'Widget') {
       const id = staticString(property(node, 'id')?.expression);
       if (id) {
-        const previous = staticIds.get(id);
+        const declared = staticIds.get(id) ?? [];
+        const previous = declared.find((entry) => !mutuallyExclusive(entry.path, path))?.widget;
+        declared.push({ widget: node, path });
+        staticIds.set(id, declared);
         if (previous) {
           diagnostics.error(
             'VX_A11Y_DUPLICATE_ID',
@@ -24,8 +37,6 @@ export function validateAccessibility(view: ViewBlockNode, diagnostics: Diagnost
             'Use a unique id so labels and descriptions target exactly one element.',
             [`First declaration starts at ${previous.span.start.line}:${previous.span.start.column}.`]
           );
-        } else {
-          staticIds.set(id, node);
         }
       }
 
@@ -47,23 +58,25 @@ export function validateAccessibility(view: ViewBlockNode, diagnostics: Diagnost
         );
       }
 
-      const nextAncestor = interactive ?? interactiveAncestor;
-      node.children.forEach((child) => walk(child, nextAncestor));
-      node.contentRegions.forEach((region) => region.children.forEach((child) => walk(child, nextAncestor)));
+      // A dialog, drawer, popover, tab set or accordion is interactive as a whole, but it exists to hold
+      // other controls: only a control that cannot contain others forbids interactive descendants.
+      const nextAncestor = (interactive && !CONTAINER_WIDGETS.has(node.tagName) ? interactive : undefined) ?? interactiveAncestor;
+      node.children.forEach((child) => walk(child, nextAncestor, path));
+      node.contentRegions.forEach((region) => region.children.forEach((child) => walk(child, nextAncestor, path)));
       return;
     }
     if (node.kind === 'IfBlock') {
-      node.branches.forEach((branch) => branch.children.forEach((child) => walk(child, interactiveAncestor)));
+      node.branches.forEach((branch, index) => branch.children.forEach((child) => walk(child, interactiveAncestor, [...path, [node, index]])));
       return;
     }
     if (node.kind === 'WhenBlock') {
-      node.branches.forEach((branch) => branch.children.forEach((child) => walk(child, interactiveAncestor)));
-      node.fallback?.forEach((child) => walk(child, interactiveAncestor));
+      node.branches.forEach((branch, index) => branch.children.forEach((child) => walk(child, interactiveAncestor, [...path, [node, index]])));
+      node.fallback?.forEach((child) => walk(child, interactiveAncestor, [...path, [node, -1]]));
       return;
     }
     if (node.kind === 'KeyedCollection') {
-      node.children.forEach((child) => walk(child, interactiveAncestor));
-      node.fallbacks.forEach((fallback) => fallback.children.forEach((child) => walk(child, interactiveAncestor)));
+      node.children.forEach((child) => walk(child, interactiveAncestor, [...path, [node, 0]]));
+      node.fallbacks.forEach((fallback, index) => fallback.children.forEach((child) => walk(child, interactiveAncestor, [...path, [node, index + 1]])));
     }
   };
 
@@ -96,7 +109,7 @@ function validateWidget(widget: WidgetNode, diagnostics: DiagnosticCollector): v
 
   const explicitRole = staticString(property(widget, 'role')?.expression);
   if ((explicitRole === 'button' || explicitRole === 'link') && !INTERACTIVE_WIDGETS.has(widget.tagName)) {
-    const hasKeyboard = Boolean(property(widget, 'keyDown') || property(widget, 'keyUp') || property(widget, 'keyPress'));
+    const hasKeyboard = widget.properties.some((candidate) => KEYBOARD_EVENTS.has(candidate.name));
     if (!hasKeyboard) diagnostics.error(
       'VX_A11Y_KEYBOARD_MODEL',
       `Custom ${explicitRole} role requires a keyboard interaction model.`,
@@ -104,7 +117,7 @@ function validateWidget(widget: WidgetNode, diagnostics: DiagnosticCollector): v
       explicitRole === 'button' ? 'Handle Enter and Space, or use the native Button widget.' : 'Handle Enter, or use the native Link widget.'
     );
   }
-  if ((explicitRole === 'dialog' || widget.tagName === 'Dialog') && !hasTextualName(widget, ['title', ...LABEL_PROPERTIES])) {
+  if ((explicitRole === 'dialog' || DIALOG_WIDGETS.has(widget.tagName)) && !['title', ...LABEL_PROPERTIES].some((name) => hasMeaningfulProperty(widget, name))) {
     diagnostics.error('VX_A11Y_DIALOG_NAME', 'Dialog requires an accessible name.', widget.span, 'Provide title, ariaLabel, or ariaLabelledBy.');
   }
   if (explicitRole === 'alert' && !widget.children.some(containsText) && !widget.callArgument) {
@@ -147,14 +160,11 @@ function validateWidget(widget: WidgetNode, diagnostics: DiagnosticCollector): v
       'Provide text, ariaLabel, ariaLabelledBy, or textual children.'
     );
   }
-  if (widget.tagName === 'Icon' && staticBoolean(property(widget, 'decorative')?.expression) === false) {
-    requireAccessibleProperty(widget, LABEL_PROPERTIES, diagnostics, 'VX_A11Y_ICON_NAME', 'Non-decorative Icon requires an accessible label.');
-  }
 }
 
 function validateImage(widget: WidgetNode, diagnostics: DiagnosticCollector): void {
   const decorative = staticBoolean(property(widget, 'decorative')?.expression) === true;
-  const alt = property(widget, 'alt');
+  const alt = property(widget, 'alt') ?? (widget.callArgument ? { expression: widget.callArgument, span: widget.callArgument.span } : undefined);
   if (!decorative && !alt) {
     diagnostics.error(
       'VX_A11Y_IMAGE_ALT',
@@ -190,6 +200,10 @@ function requireAccessibleProperty(
   code: string,
   message: string
 ): void {
+  // The call argument names the widget only when it is one of the naming properties:
+  // `Input(email)` passes a value, not a label.
+  const callProperty = Object.hasOwn(PRIMITIVE_CALL_PROPERTIES, widget.tagName) ? PRIMITIVE_CALL_PROPERTIES[widget.tagName] : undefined;
+  if (widget.callArgument && !isEmptyLiteral(widget.callArgument) && callProperty !== undefined && names.includes(callProperty)) return;
   if (names.some((name) => hasMeaningfulProperty(widget, name))) return;
   diagnostics.error(code, message, widget.span, `Provide one of: ${names.join(', ')}.`);
 }
@@ -203,7 +217,7 @@ function hasTextualName(widget: WidgetNode, properties: readonly string[]): bool
 function containsText(node: ViewNode): boolean {
   if (node.kind === 'Text') return node.value.trim().length > 0;
   if (node.kind === 'Widget') {
-    if (node.tagName === 'Text' || node.tagName === 'Title') return Boolean(node.callArgument && !isEmptyLiteral(node.callArgument));
+    if (node.tagName === 'Text' || node.tagName === 'Title') return Boolean(node.callArgument && !isEmptyLiteral(node.callArgument)) || hasMeaningfulProperty(node, 'text');
     return node.children.some(containsText);
   }
   if (node.kind === 'IfBlock') return node.branches.some((branch) => branch.children.some(containsText));

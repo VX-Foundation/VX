@@ -25,5 +25,16 @@
       "}"
     ],
     "description": "Create a managed VX query"
+  },
+  "VX page metadata": {
+    "prefix": "vxmeta",
+    "body": [
+      "#meta",
+      "  title: \"${1:Page title}\"",
+      "  description: \"${2:Page description}\"",
+      "  ${3:image}: \"${4:/social/default.png}\"",
+      "#end meta"
+    ],
+    "description": "Create colocated page SEO metadata"
   }
 }

@@ -140,6 +140,7 @@ describe('Phase 10 final router contract', () => {
       twitter: { card: 'summary_large_image', images: ['/user.png'] },
       structuredData: { '@context': 'https://schema.org', name: '</script><script>alert(1)</script>' }
     });
+    expect(html).toContain('<title>User · VX</title>');
     expect(html).toContain('property="og:title" content="User · VX"');
     expect(html).toContain('hreflang="pt-BR"');
     expect(html).not.toContain('</script><script>alert(1)</script>');

@@ -21,14 +21,30 @@ export function runNodeAdapter(outDir: string, options: NodeAdapterOptions = {})
 
 function nodeEntry(serverEntry: string, clientEntry: string): string {
   return `import path from 'node:path';
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { FileSystemRenderCacheStore } from '@vx-foundation/router/server';
 import { createStaticFileHandler, startNodeServer } from '@vx-foundation/server/node';
 import createVXServerApplication from ${JSON.stringify(`./${serverEntry}`)};
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
-const staticFiles = createStaticFileHandler({ root: path.resolve(currentDir, '../client'), prefix: '/', immutablePrefix: '/assets/' });
+const clientDirectory = path.resolve(currentDir, '../client');
+const isrCacheDirectory = path.join(currentDir, 'isr-cache');
+const pwaDeploymentManifest = readJson(path.join(clientDirectory, 'vx.pwa-deployment.json'));
+const staticFiles = fs.existsSync(clientDirectory)
+  ? createStaticFileHandler({ root: clientDirectory, prefix: '/', immutablePrefix: '/assets/', cacheControl: ({ pathname, defaultCacheControl }) => deploymentCacheControl(pathname, pwaDeploymentManifest, defaultCacheControl) })
+  : async () => null;
+const iconManifest = readJson(path.join(clientDirectory, 'vx.icons.json'));
+const documentLinkManifest = readJson(path.join(clientDirectory, 'vx.document-links.json'));
+if (!process.env.VX_CSRF_SECRET) {
+  console.warn('[VX] VX_CSRF_SECRET is not set: forms and server actions that require a CSRF token will be rejected. Set the same secret on every instance.');
+}
 const application = createVXServerApplication({
   clientEntry: ${JSON.stringify(clientEntry)},
+  cacheStore: new FileSystemRenderCacheStore({ cacheDir: isrCacheDirectory }),
+  images: { loadLocalAsset: (assetPath) => loadLocalImageAsset(clientDirectory, assetPath) },
+  ...(Array.isArray(iconManifest?.icons) && iconManifest.icons.length ? { icons: iconManifest.icons } : {}),
+  ...(Array.isArray(documentLinkManifest?.links) && documentLinkManifest.links.length ? { documentLinks: documentLinkManifest.links } : {}),
   csrfSecret: process.env.VX_CSRF_SECRET,
   platform: {
     requestTimeoutMs: positiveInteger(process.env.VX_REQUEST_TIMEOUT_MS, 120_000),
@@ -66,6 +82,26 @@ process.once('SIGTERM', () => void shutdown('SIGTERM'));
 function positiveInteger(value, fallback) {
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+function readJson(filePath) { try { return JSON.parse(fs.readFileSync(filePath, 'utf8')); } catch { return undefined; } }
+function loadLocalImageAsset(rootDir, assetPath) {
+  const target = path.resolve(rootDir, '.' + path.sep + String(assetPath).replace(/^[/\\\\]+/, ''));
+  if (target !== rootDir && !target.startsWith(rootDir + path.sep)) return undefined;
+  if (!fs.existsSync(target) || !fs.statSync(target).isFile()) return undefined;
+  const ext = path.extname(target).toLowerCase();
+  const mime = ext === '.svg' ? 'image/svg+xml' : ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : ext === '.avif' ? 'image/avif' : ext === '.gif' ? 'image/gif' : ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : undefined;
+  if (!mime) return undefined;
+  return { bytes: new Uint8Array(fs.readFileSync(target)), contentType: mime };
+}
+function deploymentCacheControl(pathname, manifest, fallback) {
+  if (!manifest || manifest.schema !== 'vx.pwa-deployment' || manifest.version !== 1 || !Array.isArray(manifest.rules)) return fallback;
+  for (const rule of manifest.rules) {
+    if (!rule || typeof rule.pattern !== 'string' || typeof rule.cacheControl !== 'string') continue;
+    if (rule.pattern === pathname) return rule.cacheControl;
+    if (rule.pattern.endsWith('/*') && pathname.startsWith(rule.pattern.slice(0, -1))) return rule.cacheControl;
+    if (rule.pattern === '/*') return rule.cacheControl;
+  }
+  return fallback;
 }
 `;
 }

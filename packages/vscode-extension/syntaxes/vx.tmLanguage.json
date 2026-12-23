@@ -13,6 +13,9 @@
       "include": "#script"
     },
     {
+      "include": "#meta"
+    },
+    {
       "include": "#view"
     }
   ],
@@ -89,11 +92,37 @@
           "name": "support.function.builtin.vx"
         },
         {
-          "match": "\\b(Bool|Int|Float|String|Void|Any|Optional|List|Map|Result|Event)\\b",
+          "match": "\\b(Bool|Int|Float|String|Void|Any|Optional|List|Map|Event)\\b",
           "name": "support.type.vx"
         },
         {
           "include": "source.ts"
+        }
+      ]
+    },
+    "meta": {
+      "begin": "^\\s*(#meta)\\b",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.section.vx"
+        }
+      },
+      "end": "^\\s*(#end\\s+meta)\\b",
+      "endCaptures": {
+        "1": {
+          "name": "keyword.control.section.vx"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "match": "\\b(title|titleTemplate|description|language|canonical|image|index|robots|type|siteName|locale|twitterCard|alternates|openGraph|twitter|structuredData|custom)(?=\\s*:)",
+          "name": "variable.other.property.vx"
+        },
+        {
+          "include": "source.ts#expression"
         }
       ]
     },

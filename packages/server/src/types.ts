@@ -1,4 +1,5 @@
 import type { RequestRuntime } from '@vx-foundation/runtime/server';
+import type { CookieJar } from './cookies.js';
 
 export type Awaitable<T> = T | Promise<T>;
 
@@ -36,6 +37,7 @@ export interface ServerRequestContext<TLocals extends Record<string, unknown> = 
   readonly signal: AbortSignal;
   readonly runtime: RequestRuntime;
   readonly locals: TLocals;
+  readonly cookies?: CookieJar;
   readonly session?: ServerSession<TSession>;
   readonly responseHeaders: Headers;
   readonly waitUntil: ServerWaitUntil;
@@ -71,6 +73,8 @@ export interface ServerSpan {
 }
 
 export interface ServerTrace {
+  readonly traceId?: string;
+  readonly spanId?: string;
   startSpan(name: string, attributes?: Readonly<Record<string, ServerTraceAttribute>>): ServerSpan;
 }
 

@@ -1,0 +1,93 @@
+{
+  "name": "@vx-foundation/icons",
+  "version": "0.3.0",
+  "description": "Industrial-grade unified icon system for the VX Framework with Font Awesome, Heroicons, and Lucide support.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./fa": {
+      "types": "./dist/fa/index.d.ts",
+      "import": "./dist/fa/index.js"
+    },
+    "./heroic": {
+      "types": "./dist/heroic/index.d.ts",
+      "import": "./dist/heroic/index.js"
+    },
+    "./lucide": {
+      "types": "./dist/lucide/index.d.ts",
+      "import": "./dist/lucide/index.js"
+    },
+    "./lazy": {
+      "types": "./dist/lazy.d.ts",
+      "import": "./dist/lazy.js"
+    },
+    "./register": {
+      "types": "./dist/register.d.ts",
+      "import": "./dist/register.js"
+    },
+    "./svg": {
+      "types": "./dist/core/svg.d.ts",
+      "import": "./dist/core/svg.js"
+    },
+    "./types": {
+      "types": "./dist/core/types.d.ts",
+      "import": "./dist/core/types.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.11.0 <23 || >=24.11.0 <25"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "sideEffects": false,
+  "dependencies": {
+    "@vx-foundation/types": "workspace:*"
+  },
+  "devDependencies": {
+    "@fortawesome/fontawesome-free": "^6.7.2",
+    "heroicons": "^2.2.0",
+    "lucide": "^1.16.0",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "author": {
+    "name": "Veelv"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VX-Foundation/vx.git",
+    "directory": "packages/icons"
+  },
+  "homepage": "https://vx.veellv.tech/packages/icons",
+  "bugs": {
+    "url": "https://github.com/VX-Foundation/vx/issues"
+  },
+  "keywords": [
+    "vx",
+    "icons",
+    "fontawesome",
+    "heroicons",
+    "lucide",
+    "svg",
+    "enterprise",
+    "multi-framework"
+  ]
+}

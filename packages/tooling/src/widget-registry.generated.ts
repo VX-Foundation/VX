@@ -54,6 +54,12 @@ export const WIDGET_COMPLETIONS: readonly CompletionEntry[] = Object.freeze([
       "insertText": "Checkbox"
     },
     {
+      "label": "Combobox",
+      "kind": "widget",
+      "detail": "VX control primitive · renders <div>",
+      "insertText": "Combobox(${1:value})"
+    },
+    {
       "label": "DataTable",
       "kind": "widget",
       "detail": "VX data primitive · renders <table>",
@@ -84,6 +90,12 @@ export const WIDGET_COMPLETIONS: readonly CompletionEntry[] = Object.freeze([
       "insertText": "ErrorSummary {\n  ${1}\n}"
     },
     {
+      "label": "External",
+      "kind": "widget",
+      "detail": "VX interop primitive · renders <div>",
+      "insertText": "External {\n  ${1}\n}"
+    },
+    {
       "label": "FieldError",
       "kind": "widget",
       "detail": "VX feedback primitive · renders <span>",
@@ -112,12 +124,6 @@ export const WIDGET_COMPLETIONS: readonly CompletionEntry[] = Object.freeze([
       "kind": "widget",
       "detail": "VX feedback primitive · renders <div>",
       "insertText": "FormError"
-    },
-    {
-      "label": "Icon",
-      "kind": "widget",
-      "detail": "VX display primitive · renders <span>",
-      "insertText": "Icon"
     },
     {
       "label": "IFrame",

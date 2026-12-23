@@ -6,6 +6,7 @@ import type {
   StoreLifetime,
   TypeExpressionNode
 } from './index.js';
+import type { RenderFragmentPolicyIR } from './render-ir.js';
 
 export interface QueryPolicyIR {
   staleTimeMs: number;
@@ -89,6 +90,7 @@ export interface FormIR {
 }
 
 export interface DataProgramIR {
+  fragmentCache?: RenderFragmentPolicyIR;
   schemas: SchemaIR[];
   forms: FormIR[];
   queries: QueryIR[];

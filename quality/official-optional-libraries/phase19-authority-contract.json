@@ -1,0 +1,26 @@
+{
+  "schema": "vx.external-framework-authority-contract",
+  "version": 1,
+  "authority": "ExternalFrameworkAdapter",
+  "controlPlaneChecks": [
+    "registry-selected",
+    "package-security-validated",
+    "adapter-ABI-validated",
+    "runtime-id-matches-registry",
+    "runtime-version-matches-package",
+    "runtime-extensions-match-registry"
+  ],
+  "delegatedExecutors": [
+    "./vite",
+    "./client",
+    "./server"
+  ],
+  "rule": "No delegated executor may be loaded before the authoritative adapter passes all control-plane checks.",
+  "failClosedDiagnostics": [
+    "VX_EXTERNAL_ADAPTER_ENTRYPOINT_MISSING",
+    "VX_EXTERNAL_ADAPTER_INVALID",
+    "VX_EXTERNAL_ADAPTER_IDENTITY_MISMATCH",
+    "VX_EXTERNAL_ADAPTER_EXTENSION_MISMATCH",
+    "VX_EXTERNAL_ADAPTER_OWNERSHIP_VIOLATION"
+  ]
+}

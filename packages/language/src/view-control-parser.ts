@@ -370,7 +370,7 @@ function parseOptionalTransition(scanner: Scanner, diagnostics: Diagnostic[]): S
     );
     return undefined;
   }
-  const expression = readParenExpression(scanner);
+  const expression = readParenExpression(scanner, diagnostics);
   if (!expression.text.trim()) {
     diagnostics.push(
       createDiagnostic(DiagnosticCodes.InvalidStructuralTransition, 'A structural transition expression cannot be empty.', expression.span)

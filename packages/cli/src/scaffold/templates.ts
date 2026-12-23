@@ -1,4 +1,4 @@
-export const PROJECT_TEMPLATES = ['basic', 'starter', 'fullstack', 'library'] as const;
+export const PROJECT_TEMPLATES = ['basic', 'starter', 'fullstack', 'api', 'library'] as const;
 
 export type ProjectTemplate = (typeof PROJECT_TEMPLATES)[number];
 
@@ -13,13 +13,13 @@ const DESCRIPTORS: Readonly<Record<ProjectTemplate, TemplateDescriptor>> = Objec
   basic: Object.freeze({
     name: 'basic',
     library: false,
-    description: 'Minimal client and server rendered VX application.',
+    description: 'Minimal VX application with a single page.',
     requiredFiles: Object.freeze(['package.json', 'vx.config.ts', 'tsconfig.json', 'public/vx.svg', 'src/pages/page.vx'])
   }),
   starter: Object.freeze({
     name: 'starter',
     library: false,
-    description: 'Multi-route VX starter with layout, tests, and an endpoint.',
+    description: 'Clean multi-route VX starter with a shared layout.',
     requiredFiles: Object.freeze([
       'package.json',
       'vx.config.ts',
@@ -27,14 +27,13 @@ const DESCRIPTORS: Readonly<Record<ProjectTemplate, TemplateDescriptor>> = Objec
       'public/vx.svg',
       'src/pages/layout.vx',
       'src/pages/page.vx',
-      'src/pages/about/page.vx',
-      'src/pages/api/health/endpoint.ts'
+      'src/pages/about/page.vx'
     ])
   }),
   fullstack: Object.freeze({
     name: 'fullstack',
     library: false,
-    description: 'Server-rendered VX application with actions, endpoint, and deployment configuration.',
+    description: 'Focused server-rendered VX application with unified backend modules, controllers, and route policy.',
     requiredFiles: Object.freeze([
       'package.json',
       'vx.config.ts',
@@ -43,13 +42,28 @@ const DESCRIPTORS: Readonly<Record<ProjectTemplate, TemplateDescriptor>> = Objec
       'src/pages/layout.vx',
       'src/pages/page.vx',
       'src/pages/route.json',
-      'src/pages/api/health/endpoint.ts'
+      'src/server/app.module.ts'
+    ])
+  }),
+  api: Object.freeze({
+    name: 'api',
+    library: false,
+    description: 'Standalone VX backend API with modular controllers, DI services, unified schemas, and OpenAPI 3.1.',
+    requiredFiles: Object.freeze([
+      'package.json',
+      'vx.config.ts',
+      'tsconfig.json',
+      'src/server/app.module.ts',
+      'src/server/modules/status/status.module.ts',
+      'src/server/modules/status/status.controller.ts',
+      'src/server/modules/status/status.service.ts',
+      'src/server/modules/status/status.dto.ts'
     ])
   }),
   library: Object.freeze({
     name: 'library',
     library: true,
-    description: 'Convention-based VX component library.',
+    description: 'Minimal convention-based VX component library.',
     requiredFiles: Object.freeze([
       'package.json',
       'vx.config.ts',

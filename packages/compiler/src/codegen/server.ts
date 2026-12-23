@@ -1,7 +1,6 @@
 import type {
-  ComponentContract,
   DataProgramIR,
-  QueryPolicyIR,
+  MetaBlockNode,
   ScriptBlockNode,
   ViewBlockNode,
   ViewNode,
@@ -10,78 +9,44 @@ import type {
   WidgetNode
 } from '@vx-foundation/types';
 import type { ComponentCodegenContext, ComponentCodegenImport } from '../components/codegen-context.js';
-import { componentImport, contentOutletName, isRuntimeDeclaration } from './component-module.js';
-import { bodyContainsAwait, lowerBody, lowerExpression, type JavaScriptBinding } from './javascript.js';
+import type { ReactiveGraph } from '../analyze/graph-builder.js';
+import { componentCallProp } from '../components/contract.js';
+import { staticHeadingTag } from './dom-helpers.js';
+import { componentImport, contentOutletName, externalImport, setupStatements } from './component-module.js';
+import { lowerExpression, type JavaScriptBinding } from './javascript.js';
 import { expandInterpolatedExpression } from '../interpolation.js';
 import { normalizeVisualExpression } from '../visual/expression.js';
-import { emitClientForms, emitSchemas, emitServerFormHandlers } from '../forms/codegen.js';
+import { emitSchemas, emitServerFormHandlers } from '../forms/codegen.js';
 import { FORM_CONTROL_WIDGETS } from '../components/validation-constants.generated.js';
+import { isInteractive } from '../components/interaction.js';
 import { PRIMITIVE_CALL_PROPERTIES, PRIMITIVE_NATIVE_ELEMENTS } from './primitive-metadata.generated.js';
-
-interface ServerSymbols {
-  plain: Set<string>;
-}
+import { emitMetadataObject } from './metadata.js';
+import { emitServerComponentWrapper } from './server-fragment.js';
+import {
+  collectServerSymbols,
+  generateActions,
+  generateServerHeadlessFactory,
+  generateServerSetup,
+  type ServerSymbols
+} from './server-setup.js';
 
 type ViewBindings = Readonly<Record<string, JavaScriptBinding>>;
-
-/** Emits request-scoped server actions, setup, component rendering, and hydration metadata. */
-export function generateServerCode(
-  scriptBlock: ScriptBlockNode | undefined,
-  viewBlock: ViewBlockNode | undefined,
-  data: DataProgramIR,
-  visual: VisualProgramIR | undefined,
-  component: ComponentCodegenContext | undefined
-): string {
-  const imports = generateServerImports(component);
-  const symbols = collectServerSymbols(scriptBlock, component);
-  let code = imports.code;
-  if (data.schemas.length || data.forms.length) code += `import { schema, createForm } from '@vx-foundation/forms';\nimport { registerServerForm, serverFormAttributes, serverFieldAttributes, serverFieldErrorAttributes, renderCsrfField, renderMethodOverride, renderErrorSummary } from '@vx-foundation/forms/server';\n`;
-  code += `import { registerServerAction, renderText, renderElement, renderComment, renderIsland, renderContent, renderCollection, renderStructuralRange, selectPatternBranch, acquireStore, createComponentScope, provideComponentContext, acquireComponentContext, disposeComponentScope, createCleanupStack, disposeCleanupStack } from '@vx-foundation/runtime/server';\n\n`;
-  code += generateActions(scriptBlock, component);
-  code += emitSchemas(data.schemas, new Map());
-  code += emitServerFormHandlers(data.forms, component?.contract.id ?? 'component');
-  code += generateServerSetup(scriptBlock, data, symbols, component, imports.headlessFactories, imports.componentRenderers);
-
-  if (component?.moduleKind === 'headless') {
-    code += generateServerHeadlessFactory(component.contract);
-    return code;
-  }
-
-  const emitter = new ServerViewEmitter(symbols, visual, component, imports.componentRenderers);
-  code += `async function __vxRenderView(ctx, context, content = {}) {\n`;
-  code += `  let html = '';\n`;
-  for (const node of viewBlock?.children ?? []) emitter.walk(node, 'html', 1, 'ctx', 'context', 'content', {});
-  code += emitter.code;
-  code += `  return html;\n}\n\n`;
-
-  const moduleId = component?.contract.id ?? 'vx-component';
-  const interactive = isInteractive(scriptBlock, viewBlock, component);
-  code += `export const __vxComponent = Object.freeze({ id: ${JSON.stringify(moduleId)}, interactive: ${String(interactive)} });\n`;
-  code += `export async function renderComponent(props = {}, context, content = {}, parentScope = null, forwarded = {}) {\n`;
-  code += `  if (!context) throw new TypeError('VX server rendering requires a ServerRenderContext.');\n`;
-  code += `  const ctx = await setupServer(props, context, content, parentScope, forwarded);\n`;
-  code += `  const html = await __vxRenderView(ctx, context, content);\n`;
-  if (interactive) {
-    code += `  return context.hydration === 'islands' ? renderIsland(context, ${JSON.stringify(moduleId)}, props, html) : html;\n`;
-  } else {
-    code += `  return html;\n`;
-  }
-  code += `}\n`;
-  return code;
-}
 
 interface GeneratedServerImports {
   code: string;
   componentRenderers: ReadonlyMap<string, string>;
   headlessFactories: ReadonlyMap<string, string>;
+  externalRenderers: ReadonlyMap<string, string>;
 }
 
 function generateServerImports(component: ComponentCodegenContext | undefined): GeneratedServerImports {
   const lines: string[] = [];
   const componentRenderers = new Map<string, string>();
   const headlessFactories = new Map<string, string>();
+  const externalRenderers = new Map<string, string>();
   let componentIndex = 0;
   let headlessIndex = 0;
+  let externalIndex = 0;
   const seen = new Set<string>();
   for (const imported of component?.imports ?? []) {
     if (seen.has(imported.moduleId)) continue;
@@ -90,178 +55,88 @@ function generateServerImports(component: ComponentCodegenContext | undefined): 
       const local = `__vxRenderComponent_${componentIndex++}`;
       componentRenderers.set(imported.moduleId, local);
       lines.push(`import { renderComponent as ${local} } from ${JSON.stringify(imported.specifier)};`);
-    } else {
+    } else if (imported.moduleKind === 'headless') {
       const local = `__vxCreateServerHeadless_${headlessIndex++}`;
       headlessFactories.set(imported.moduleId, local);
       lines.push(`import { createServerHeadlessModule as ${local} } from ${JSON.stringify(imported.specifier)};`);
+    } else if (imported.moduleKind === 'interop' && imported.external) {
+      const local = `__vxRenderExternal_${externalIndex++}`;
+      externalRenderers.set(imported.moduleId, local);
+      lines.push(`import { renderExternal as ${local} } from ${JSON.stringify(imported.specifier)};`);
     }
   }
-  return { code: lines.length ? `${lines.join('\n')}\n` : '', componentRenderers, headlessFactories };
-}
-
-function generateActions(scriptBlock: ScriptBlockNode | undefined, component: ComponentCodegenContext | undefined): string {
-  let code = '';
-  const bindings = createServerBindings(collectServerSymbols(scriptBlock, component));
-  for (const statement of scriptBlock?.statements ?? []) {
-    if (statement.side !== 'server' || statement.kind !== 'ActionDeclaration') continue;
-    const parameters = statement.parameters.map((parameter) => parameter.name);
-    const body = lowerBody(statement.body, { bindings, locals: parameters });
-    const asyncKeyword = bodyContainsAwait(statement.body) ? 'async ' : '';
-    const contract = {
-      id: `${component?.contract.id ?? 'component'}:${statement.name}`,
-      name: statement.name,
-      parameters: statement.parameters.map((parameter) => ({
-        name: parameter.name,
-        ...(parameter.typeAnnotation ? { type: parameter.typeAnnotation.text } : {}),
-        optional: parameter.optional ?? false
-      })),
-      ...(statement.returnType ? { returnType: statement.returnType.text } : {}),
-      authorization: 'authenticated',
-      csrf: 'required'
-    };
-    code += `export const ${statement.name} = registerServerAction(${JSON.stringify(contract)}, ${asyncKeyword}(${parameters.join(', ')}) => {\n`;
-    code += `${indent(body, 2)}\n`;
-    code += `});\n\n`;
+  for (const serverModule of component?.serverModules ?? []) {
+    const named = serverModule.bindings.map((binding) => binding.imported === binding.local ? binding.local : `${binding.imported} as ${binding.local}`);
+    const clause = [serverModule.defaultImport, named.length ? `{ ${named.join(', ')} }` : undefined].filter(Boolean).join(', ');
+    lines.push(clause ? `import ${clause} from ${JSON.stringify(serverModule.specifier)};` : `import ${JSON.stringify(serverModule.specifier)};`);
   }
-  return code;
+  return { code: lines.length ? `${lines.join('\n')}\n` : '', componentRenderers, headlessFactories, externalRenderers };
 }
 
-function generateServerSetup(
+/** Emits request-scoped server actions, setup, component rendering, and hydration metadata. */
+export function generateServerCode(
   scriptBlock: ScriptBlockNode | undefined,
+  metaBlock: MetaBlockNode | undefined,
+  viewBlock: ViewBlockNode | undefined,
+  graph: ReactiveGraph,
   data: DataProgramIR,
-  symbols: ServerSymbols,
-  component: ComponentCodegenContext | undefined,
-  headlessFactories: ReadonlyMap<string, string>,
-  componentRenderers: ReadonlyMap<string, string>
+  visual: VisualProgramIR | undefined,
+  component: ComponentCodegenContext | undefined
 ): string {
-  const bindings = createServerBindings(symbols);
-  const queryPolicies = new Map(data.queries.map((query) => [query.name, query.policy]));
-  let code = `export async function setupServer(props = {}, context, content = {}, parentScope = null, forwarded = {}) {\n`;
-  code += `  const __vxCleanup = createCleanupStack(${JSON.stringify(component?.contract.id ?? 'server-component')});\n`;
-  code += `  const __vxComponentScope = createComponentScope(parentScope);\n`;
-  code += `  __vxCleanup.push(() => disposeComponentScope(__vxComponentScope));\n`;
-  code += `  let __vxDisposed = false;\n`;
-  code += `  const __vxDispose = () => {\n`;
-  code += `    if (__vxDisposed) return;\n`;
-  code += `    __vxDisposed = true;\n`;
-  code += `    disposeCleanupStack(__vxCleanup);\n`;
-  code += `  };\n`;
-  code += `  context.onCleanup(__vxDispose);\n`;
-  code += `  const __vxPending = [];\n`;
-  code += `  const __vxOwner = ${JSON.stringify(component?.contract.id ?? 'component')};\n`;
-  if (component?.moduleKind === 'component') code += `  const Self = renderComponent;\n`;
+  const imports = generateServerImports(component);
+  const symbols = collectServerSymbols(scriptBlock, component);
+  let code = imports.code;
+  const hasRouteStringQuery = (scriptBlock?.statements ?? []).some(
+    (statement) => statement.kind === 'QueryDeclaration' && /^(['"]).*\1$/.test(statement.source.text.trim())
+  );
+  const hasServerStream = (scriptBlock?.statements ?? []).some(
+    (statement) => statement.kind === 'ActionDeclaration' && statement.streaming === true
+  );
+  if (data.schemas.length || data.forms.length) code += `import { schema, createForm } from '@vx-foundation/forms';\nimport { registerServerForm, serverFormAttributes, serverFieldAttributes, serverFieldErrorAttributes, renderCsrfField, renderFormReturnField, renderMutationField, renderMethodOverride, renderErrorSummary } from '@vx-foundation/forms/server';\n`;
+  code += `import { registerServerAction${hasServerStream ? ', registerServerStream' : ''}, invalidateServerTags, invalidateServerQuery, invalidateServerPath, renderIsland, renderText, renderElement, renderComment, renderExternalIsland, renderContent, renderCollection, renderStructuralRange, selectPatternBranch, acquireStore, createComponentScope, provideComponentContext, acquireComponentContext, disposeComponentScope, createCleanupStack, disposeCleanupStack, assertExternalSerializable, normalizeExternalIslandStrategy${hasRouteStringQuery ? ', optionalServerRequest' : ''} } from '@vx-foundation/runtime/server';\n\n`;
+  code += emitSchemas(data.schemas, new Map());
+  code += generateActions(scriptBlock, component, data.schemas);
+  code += emitServerFormHandlers(data.forms, component?.contract.id ?? 'component');
+  const statements = setupStatements(scriptBlock?.statements ?? [], graph);
+  code += generateServerSetup(statements, data, symbols, component, imports.headlessFactories, imports.componentRenderers);
 
-  const headlessInstances = new Map<string, string>();
-  let headlessIndex = 0;
-  for (const imported of component?.imports ?? []) {
-    if (imported.moduleKind !== 'headless' || headlessInstances.has(imported.moduleId)) continue;
-    const factory = headlessFactories.get(imported.moduleId);
-    if (!factory) continue;
-    const instance = `__vxHeadless_${headlessIndex++}`;
-    headlessInstances.set(imported.moduleId, instance);
-    code += `  const ${instance} = await ${factory}(context);\n`;
-    code += `  __vxCleanup.push(() => ${instance}.dispose());\n`;
-  }
-  for (const imported of component?.imports ?? []) {
-    if (imported.moduleKind !== 'headless' || imported.imported === 'default') continue;
-    const instance = headlessInstances.get(imported.moduleId);
-    if (instance) code += `  const ${imported.local} = ${instance}.exports[${JSON.stringify(imported.imported)}];\n`;
+  if (metaBlock) {
+    const metadataBindings = new Map<string, JavaScriptBinding>();
+    for (const name of symbols.plain) metadataBindings.set(name, { root: 'ctx', path: [name] });
+    code += `const __vxMetadataContexts = new WeakMap();\n`;
+    code += `export async function resolveMetadata(props = {}, context, parentScope = null) {\n`;
+    code += `  if (!context) throw new TypeError('VX metadata resolution requires a ServerRenderContext.');\n`;
+    code += `  __vxMetadataContexts.get(context)?.__vxDispose();\n`;
+    code += `  const ctx = await setupServer(props, context, {}, parentScope);\n`;
+    code += `  __vxMetadataContexts.set(context, ctx);\n`;
+    code += `  try { return Object.freeze(${emitMetadataObject(metaBlock, metadataBindings)}); }\n`;
+    code += `  catch (error) { __vxMetadataContexts.delete(context); ctx.__vxDispose(); throw error; }\n`;
+    code += `}\n\n`;
   }
 
-  for (const imported of component?.imports ?? []) {
-    if (imported.moduleKind !== 'component' || imported.imported !== 'default') continue;
-    const renderer = componentRenderers.get(imported.moduleId);
-    if (renderer) code += `  const ${imported.local} = ${renderer};
-`;
+  if (component?.moduleKind === 'headless') {
+    code += generateServerHeadlessFactory(component.contract);
+    return code;
   }
 
-  let storeIndex = 0;
-  for (const statement of scriptBlock?.statements ?? []) {
-    if (!isRuntimeDeclaration(statement)) continue;
-    switch (statement.kind) {
-      case 'PropDeclaration': {
-        const fallback = statement.defaultValue ? lowerExpression(statement.defaultValue.text, { bindings }) : 'undefined';
-        code += `  const ${statement.name} = Object.prototype.hasOwnProperty.call(props, ${JSON.stringify(statement.name)}) ? props[${JSON.stringify(statement.name)}] : ${fallback};\n`;
-        break;
-      }
-      case 'ModelDeclarationNode': {
-        const fallback = lowerExpression(statement.defaultValue.text, { bindings });
-        code += `  const ${statement.name} = Object.prototype.hasOwnProperty.call(props, ${JSON.stringify(statement.name)}) ? props[${JSON.stringify(statement.name)}] : ${fallback};
-`;
-        break;
-      }
-      case 'ContextInjectDeclaration': {
-        const lease = `__vxContextLease_${statement.name}`;
-        const fallback = statement.fallback ? `() => ${lowerExpression(statement.fallback.text, { bindings })}` : 'undefined';
-        code += `  const ${lease} = acquireComponentContext(__vxComponentScope.parent, ${JSON.stringify(statement.name)}, ${fallback}, ${String(!statement.fallback)});
-`;
-        code += `  const ${statement.name} = ${lease}.value.value;
-`;
-        code += `  __vxCleanup.push(() => ${lease}.release());
-`;
-        break;
-      }
-      case 'ContextProvideDeclaration':
-        code += `  provideComponentContext(__vxComponentScope, ${JSON.stringify(statement.name)}, ${lowerExpression(statement.expression.text, { bindings })});
-`;
-        break;
-      case 'ConstDeclaration':
-        code += `  const ${statement.name} = ${lowerExpression(statement.initializer.text, { bindings })};\n`;
-        break;
-      case 'StateDeclaration':
-        code += `  let ${statement.name} = ${lowerExpression(statement.initializer.text, { bindings })};\n`;
-        break;
-      case 'DeriveDeclaration':
-        code += `  const ${statement.name} = ${lowerExpression(statement.expression.text, { bindings })};\n`;
-        break;
-      case 'FormDeclaration': {
-        code += emitClientForms(data.forms.filter((form) => form.name === statement.name), bindings, '  ', component?.contract.id ?? 'component', 'context.formStates');
-        break;
-      }
-      case 'QueryDeclaration': {
-        const source = lowerExpression(statement.source.text, { bindings });
-        const inputs = statement.arguments.map((argument) => `${JSON.stringify(argument.name)}: ${lowerExpression(argument.expression.text, { bindings })}`).join(', ');
-        const queryPolicy = queryPolicies.get(statement.name);
-        const policy = emitQueryPolicy(queryPolicy);
-        const enabled = queryPolicy?.enabled ? `, enabled: () => ${lowerExpression(queryPolicy.enabled.text, { bindings })}` : '';
-        const tags = queryPolicy?.tags.length ? `, tags: ${JSON.stringify(queryPolicy.tags)}` : '';
-        code += `  const ${statement.name} = context.query({ name: ${JSON.stringify(statement.name)}, source: (__vxInput, __vxQuery) => (${source})(__vxInput, __vxQuery), input: () => ({ ${inputs} }), policy: ${policy}${enabled}${tags} }, { ${inputs} });\n`;
-        code += `  if (${statement.name}.pending) __vxPending.push(${statement.name}.pending.catch(() => undefined));\n`;
-        break;
-      }
-      case 'StoreDeclaration': {
-        const lease = `__vxStoreLease_${storeIndex++}`;
-        code += `  const ${lease} = acquireStore(context.runtime.stores, ${JSON.stringify(statement.from)}, ${JSON.stringify(statement.lifetime)}, __vxOwner);\n`;
-        code += `  const ${statement.name} = ${lease}.value;\n`;
-        code += `  __vxCleanup.push(() => ${lease}.release());\n`;
-        break;
-      }
-      case 'ActionDeclaration':
-        if (statement.side === 'server') code += `  const ${statement.name} = (...args) => { throw new Error('Server action ${statement.name} cannot execute during SSR rendering.'); };\n`;
-        else code += `  const ${statement.name} = () => undefined;\n`;
-        break;
-      case 'ImportDeclaration':
-      case 'OutputDeclaration':
-      case 'ContentDeclaration':
-      case 'VisualPartDeclaration':
-      case 'GenericDeclaration':
-      case 'SchemaDeclaration':
-      case 'ForwardDeclaration':
-      case 'EffectDeclaration':
-      case 'LifecycleDirective':
-        break;
-    }
-  }
-  code += `  if (context.streaming === 'blocking' && __vxPending.length > 0) await Promise.all(__vxPending);\n`;
-  const exports = [...symbols.plain].join(', ');
-  code += `  return { ${exports}${exports ? ', ' : ''}__vxCleanup, __vxDispose, __vxPending, __vxRuntime: context.runtime, __vxContent: content, __vxComponentScope, __vxForwarded: forwarded };\n`;
-  code += `}\n\n`;
+  const emitter = new ServerViewEmitter(symbols, visual, component, imports.componentRenderers, imports.externalRenderers);
+  code += `async function __vxRenderView(ctx, context, content = {}) {\n`;
+  code += `  let html = '';\n`;
+  for (const node of viewBlock?.children ?? []) emitter.walk(node, 'html', 1, 'ctx', 'context', 'content', {});
+  code += emitter.code;
+  code += `  return html;\n}\n\n`;
+
+  const moduleId = component?.contract.id ?? 'vx-component';
+  const interactive = isInteractive(scriptBlock, viewBlock, component);
+  code += emitServerComponentWrapper({
+    moduleId,
+    revision: component?.revision ?? moduleId,
+    interactive,
+    ...(data.fragmentCache ? { fragmentCache: data.fragmentCache } : {}),
+    props: component?.contract.props ?? [],
+    hasMetadata: Boolean(metaBlock)
+  });
   return code;
-}
-
-function generateServerHeadlessFactory(contract: ComponentContract): string {
-  const exports = contract.exports.map((item) => `${JSON.stringify(item.name)}: ctx[${JSON.stringify(item.name)}]`).join(', ');
-  return `export async function createServerHeadlessModule(context) {\n  const ctx = await setupServer({}, context, {});\n  return { exports: Object.freeze({ ${exports} }), dispose() { ctx.__vxDispose(); } };\n}\n`;
 }
 
 class ServerViewEmitter {
@@ -273,7 +148,8 @@ class ServerViewEmitter {
     private readonly symbols: ServerSymbols,
     private readonly visual: VisualProgramIR | undefined,
     private readonly component: ComponentCodegenContext | undefined,
-    private readonly componentRenderers: ReadonlyMap<string, string>
+    private readonly componentRenderers: ReadonlyMap<string, string>,
+    private readonly externalRenderers: ReadonlyMap<string, string>
   ) {}
 
   walk(node: ViewNode, target: string, indentLevel: number, ctx: string, renderContext: string, content: string, scope: ViewBindings): void {
@@ -308,6 +184,15 @@ class ServerViewEmitter {
     }
     if (node.tagName === 'Portal') {
       this.line(indentLevel, `${target} += renderComment(${JSON.stringify(`vx:portal:${sourceId}`)});`);
+      // Portal content only exists on the client, but DomEmitter still numbers every node inside it.
+      // Walk the same providers and drop their output so later siblings keep matching source IDs.
+      const emitted = this.code;
+      this.emitContentProviders(node, this.next('portal_content'), indentLevel, ctx, renderContext, content, scope);
+      this.code = emitted;
+      return;
+    }
+    if (node.tagName === 'External') {
+      this.emitExternal(node, sourceId, target, indentLevel, ctx, renderContext, content, scope);
       return;
     }
     const imported = componentImport(this.component, node.tagName);
@@ -319,7 +204,7 @@ class ServerViewEmitter {
     const child = this.next('children');
     const attrs = this.next('attrs');
     const visualNode = this.visualNode(node);
-    const tag = getPrimitiveTag(node.tagName, visualNode?.semantic?.name);
+    const tag = staticHeadingTag(node) ?? getPrimitiveTag(node.tagName, visualNode?.semantic?.name);
     this.line(indentLevel, `let ${child} = '';`);
     this.line(indentLevel, `const ${attrs} = Object.create(null);`);
     const formControllerProperty = ['Form', 'FormError', 'ErrorSummary'].includes(node.tagName) ? node.properties.find((property) => property.kind === 'PropBinding' && property.name === 'controller') : undefined;
@@ -329,12 +214,12 @@ class ServerViewEmitter {
     if (formController && formControllerProperty?.kind === 'PropBinding') {
       this.line(indentLevel, `const ${formController} = ${this.expression(formControllerProperty.expression.text, ctx, scope)};`);
       if (node.tagName === 'Form') {
-        this.line(indentLevel, `Object.assign(${attrs}, serverFormAttributes(${formController}));`);
-        this.line(indentLevel, `${child} += renderCsrfField(${renderContext}.csrfToken) + renderMethodOverride(${formController}.config.method);`);
+        this.line(indentLevel, `Object.assign(${attrs}, serverFormAttributes(${formController}, ${renderContext}.requestURL.pathname + ${renderContext}.requestURL.search));`);
+        this.line(indentLevel, `${child} += renderCsrfField(${renderContext}.csrfToken) + renderFormReturnField(${renderContext}.requestURL.pathname + ${renderContext}.requestURL.search) + renderMutationField() + renderMethodOverride(${formController}.config.method);`);
       } else if (node.tagName === 'FormError') {
-        this.line(indentLevel, `if (${formController}.snapshot.status === 'failure' && typeof ${formController}.snapshot.result === 'string') ${child} += renderText(${formController}.snapshot.result); else ${attrs}.hidden = true;`);
+        this.line(indentLevel, `if (${formController}.snapshot.status === 'failure' && typeof ${formController}.snapshot.result === 'string') { ${attrs}.role = ${attrs}.role ?? 'alert'; ${attrs}.tabindex = -1; ${attrs}['data-vx-form-error'] = ''; if (${formController}.snapshot.errors.length === 0 && ${formController}.config.focusErrors !== false) ${attrs}.autofocus = true; ${child} += renderText(${formController}.snapshot.result); } else ${attrs}.hidden = true;`);
       } else if (node.tagName === 'ErrorSummary') {
-        this.line(indentLevel, `if (${formController}.snapshot.errors.length > 0) { ${attrs}.role = ${attrs}.role ?? 'alert'; ${child} += renderErrorSummary(${formController}); } else ${attrs}.hidden = true;`);
+        this.line(indentLevel, `if (${formController}.snapshot.errors.length > 0) { ${attrs}.role = ${attrs}.role ?? 'alert'; ${attrs}.tabindex = -1; ${attrs}['data-vx-error-summary'] = ''; ${child} += renderErrorSummary(${formController}); } else ${attrs}.hidden = true;`);
       }
     }
     if (fieldPath && fieldProperty?.kind === 'PropBinding') {
@@ -368,6 +253,11 @@ class ServerViewEmitter {
       if (isTextProperty(node.tagName, property.name)) this.line(indentLevel, `${child} += renderText(${expression});`);
       else this.line(indentLevel, `${attrs}[${JSON.stringify(property.name)}] = ${expression};`);
     }
+    if (fieldPath && scope['$vxForm'] && (node.tagName === 'Radio' || node.tagName === 'Checkbox')) {
+      // The control's own value is only known after its properties: a radio (or a checkbox of a
+      // multi-value field) is checked when that value is the selected one, not whenever the field is set.
+      this.line(indentLevel, `if (${attrs}.value !== undefined) ${attrs}.checked = serverFieldAttributes(${scope['$vxForm'].root}, ${fieldPath}, ${JSON.stringify(node.tagName)}, ${attrs}.value).checked;`);
+    }
     const childScope = node.tagName === 'Form' && formController ? { ...scope, $vxForm: { root: formController } } : scope;
     for (const childNode of node.children) this.walk(childNode, child, indentLevel, ctx, renderContext, content, childScope);
     if (node.forwardTarget) {
@@ -376,6 +266,54 @@ class ServerViewEmitter {
       this.line(indentLevel, `if (${ctx}.__vxForwarded.style && typeof ${ctx}.__vxForwarded.style === 'object') ${attrs}.style = { ...(${attrs}.style ?? {}), ...${ctx}.__vxForwarded.style };`);
     }
     this.line(indentLevel, `${target} += renderElement(${JSON.stringify(tag)}, ${attrs}, ${child}, ${JSON.stringify(sourceId)}, ${JSON.stringify(node.tagName)});`);
+  }
+
+  private emitExternal(
+    node: WidgetNode,
+    sourceId: string,
+    target: string,
+    indentLevel: number,
+    ctx: string,
+    renderContext: string,
+    content: string,
+    scope: ViewBindings
+  ): void {
+    const componentProperty = node.properties.find((property) => property.kind === 'PropBinding' && property.name === 'component');
+    const propsProperty = node.properties.find((property) => property.kind === 'PropBinding' && property.name === 'props');
+    const strategyProperty = node.properties.find((property) => property.kind === 'PropBinding' && property.name === 'client');
+    const componentName = componentProperty?.expression.text.trim() ?? '';
+    const imported = externalImport(this.component, componentName);
+    if (!componentProperty || !imported?.external) throw new Error(`External requires a statically imported external component, received '${componentName || '<missing>'}'.`);
+    const renderer = this.externalRenderers.get(imported.moduleId);
+    if (!renderer) throw new Error(`Missing server renderer for external component '${imported.moduleId}'.`);
+
+    const child = this.next('external_children');
+    const attrs = this.next('external_attrs');
+    const props = this.next('external_props');
+    const strategy = this.next('external_strategy');
+    const host = this.next('external_host_html');
+    const rendered = this.next('external_server_html');
+    const contents = this.next('external_host_contents');
+    const visualNode = this.visualNode(node);
+    this.line(indentLevel, `let ${child} = '';`);
+    this.line(indentLevel, `const ${attrs} = Object.create(null);`);
+    this.line(indentLevel, `${attrs}["data-vx-external-framework"] = ${JSON.stringify(imported.external.framework)};`);
+    this.line(indentLevel, `${attrs}["data-vx-external-module"] = ${JSON.stringify(imported.external.id)};`);
+    this.line(indentLevel, `${attrs}["data-vx-external-ssr"] = "true";`);
+    if (visualNode?.classNames.length) this.line(indentLevel, `${attrs}.class = ${JSON.stringify(visualNode.classNames.join(' '))};`);
+    const dynamicStyles = [...(visualNode?.structural?.properties ?? []), ...(visualNode?.semantic?.properties ?? [])].filter((property) => property.mode === 'dynamic');
+    if (dynamicStyles.length > 0) {
+      this.line(indentLevel, `${attrs}.style = Object.create(null);`);
+      for (const property of dynamicStyles) this.line(indentLevel, `${attrs}.style[${JSON.stringify(property.cssName)}] = ${this.visualExpression(property.expression.text, ctx, scope)};`);
+    }
+    for (const childNode of node.children) this.walk(childNode, child, indentLevel, ctx, renderContext, content, scope);
+    this.line(indentLevel, `const ${props} = ${propsProperty ? this.expression(propsProperty.expression.text, ctx, scope) : '{}'} ?? {};`);
+    this.line(indentLevel, `assertExternalSerializable(${props});`);
+    this.line(indentLevel, `const ${strategy} = normalizeExternalIslandStrategy(${strategyProperty ? this.expression(strategyProperty.expression.text, ctx, scope) : '"visible"'});`);
+    this.line(indentLevel, `const ${rendered} = await ${renderer}(${props});`);
+    this.line(indentLevel, `const ${contents} = ${rendered} === "" ? ${child} : ${rendered};`);
+    this.line(indentLevel, `const ${host} = renderElement("div", ${attrs}, ${contents}, ${JSON.stringify(sourceId)}, "External");`);
+    this.line(indentLevel, `${target} += renderExternalIsland(${renderContext}, ${JSON.stringify(imported.external.id)}, ${props}, ${host}, ${strategy});`);
   }
 
   private emitComponent(
@@ -398,8 +336,8 @@ class ServerViewEmitter {
     this.line(indentLevel, `const ${props} = Object.create(null);`);
     this.line(indentLevel, `const ${forwarded} = { attributes: Object.create(null) };`);
     if (node.isCall && node.callArgument) {
-      const targetProp = imported.contract.props.find((prop) => prop.required);
-      if (targetProp) this.line(indentLevel, `${props}[${JSON.stringify(targetProp.name)}] = ${this.expression(node.callArgument.text, ctx, scope)};`);
+      const targetProp = componentCallProp(imported.contract);
+      if (targetProp) this.line(indentLevel, `${props}[${JSON.stringify(targetProp)}] = ${this.expression(node.callArgument.text, ctx, scope)};`);
     }
     for (const property of node.properties) {
       if (property.kind !== 'PropBinding' || property.name === 'ref') continue;
@@ -524,6 +462,19 @@ class ServerViewEmitter {
     const item = this.next('item');
     const index = this.next('index');
     const itemHtml = this.next('item_html');
+    // Walk the item before its fallbacks, as in DomEmitter, so nested nodes
+    // receive the same source IDs regardless of the active collection branch.
+    const renderItem = this.next('render_item');
+    const itemScope: ViewBindings = {
+      ...scope,
+      [node.itemName]: { root: item },
+      ...(node.indexName ? { [node.indexName]: { root: index } } : {})
+    };
+    this.line(indentLevel, `const ${renderItem} = async (${item}, ${index}) => {`);
+    this.line(indentLevel + 1, `let ${itemHtml} = '';`);
+    for (const child of node.children) this.walk(child, itemHtml, indentLevel + 1, ctx, renderContext, content, itemScope);
+    this.line(indentLevel + 1, `return ${itemHtml};`);
+    this.line(indentLevel, `};`);
     const fallbacks: string[] = [];
     for (const fallback of node.fallbacks) {
       const renderer = this.next(`${fallback.branch}_fallback`);
@@ -538,16 +489,7 @@ class ServerViewEmitter {
       this.line(indentLevel, `};`);
       fallbacks.push(`${fallback.branch}: ${renderer}`);
     }
-    const itemScope: ViewBindings = {
-      ...scope,
-      [node.itemName]: { root: item },
-      ...(node.indexName ? { [node.indexName]: { root: index } } : {})
-    };
-    this.line(indentLevel, `${target} += renderComment(${JSON.stringify(`vx:collection:${sourceId}`)}) + await renderCollection(${renderContext}, ${JSON.stringify(sourceId)}, ${this.expression(node.collection.text, ctx, scope)}, async (${item}, ${index}) => {`);
-    this.line(indentLevel + 1, `let ${itemHtml} = '';`);
-    for (const child of node.children) this.walk(child, itemHtml, indentLevel + 1, ctx, renderContext, content, itemScope);
-    this.line(indentLevel + 1, `return ${itemHtml};`);
-    this.line(indentLevel, `}, { ${fallbacks.join(', ')} });`);
+    this.line(indentLevel, `${target} += renderComment(${JSON.stringify(`vx:collection:${sourceId}`)}) + await renderCollection(${renderContext}, ${JSON.stringify(sourceId)}, ${this.expression(node.collection.text, ctx, scope)}, ${renderItem}, { ${fallbacks.join(', ')} });`);
   }
 
   private expression(source: string, ctx: string, scope: ViewBindings): string {
@@ -575,55 +517,8 @@ class ServerViewEmitter {
   }
 
   private nextSourceId(node: ViewNode): string {
-    return `vxv-${node.span.start.offset}-${this.sourceId++}`;
+    return `${this.component?.contract.id ?? 'vx'}:vxv-${node.span.start.offset}-${this.sourceId++}`;
   }
-}
-
-function collectServerSymbols(scriptBlock: ScriptBlockNode | undefined, component: ComponentCodegenContext | undefined): ServerSymbols {
-  const plain = new Set<string>();
-  if (component?.moduleKind === 'component') plain.add('Self');
-  for (const statement of scriptBlock?.statements ?? []) if (statement.name && isRuntimeDeclaration(statement)) plain.add(statement.name);
-  for (const imported of component?.imports ?? []) {
-    if (imported.moduleKind === 'component' && imported.imported === 'default') plain.add(imported.local);
-    else if (imported.moduleKind === 'headless' && imported.imported !== 'default') plain.add(imported.local);
-  }
-  return { plain };
-}
-
-function createServerBindings(symbols: ServerSymbols): Map<string, JavaScriptBinding> {
-  return new Map([...symbols.plain].map((name) => [name, { root: name }]));
-}
-
-function emitQueryPolicy(policy: QueryPolicyIR | undefined): string {
-  if (!policy) return '{}';
-  const { enabled: _enabled, tags: _tags, ...runtimePolicy } = policy;
-  return JSON.stringify(runtimePolicy);
-}
-
-function isInteractive(scriptBlock: ScriptBlockNode | undefined, viewBlock: ViewBlockNode | undefined, component: ComponentCodegenContext | undefined): boolean {
-  if (component?.imports.some((entry) => entry.moduleKind === 'component')) return true;
-  if (scriptBlock?.statements.some((statement) =>
-    statement.kind === 'StateDeclaration' || statement.kind === 'FormDeclaration' || statement.kind === 'ModelDeclarationNode' || statement.kind === 'ContextProvideDeclaration' || statement.kind === 'ContextInjectDeclaration' || statement.kind === 'EffectDeclaration' || statement.kind === 'ActionDeclaration' ||
-    statement.kind === 'QueryDeclaration' || statement.kind === 'StoreDeclaration' || statement.kind === 'LifecycleDirective'
-  )) return true;
-  return containsEvent(viewBlock?.children ?? []);
-}
-
-function containsEvent(nodes: readonly ViewNode[]): boolean {
-  for (const node of nodes) {
-    if (node.kind === 'Widget') {
-      if (node.properties.some((property) => property.kind === 'EventBinding')) return true;
-      if (containsEvent(node.children)) return true;
-      if (node.contentRegions.some((region) => containsEvent(region.children))) return true;
-    } else if (node.kind === 'IfBlock') {
-      if (node.branches.some((branch) => containsEvent(branch.children))) return true;
-    } else if (node.kind === 'WhenBlock') {
-      if (node.branches.some((branch) => containsEvent(branch.children)) || (node.fallback && containsEvent(node.fallback))) return true;
-    } else if (node.kind === 'KeyedCollection') {
-      if (containsEvent(node.children) || node.fallbacks.some((fallback) => containsEvent(fallback.children))) return true;
-    }
-  }
-  return false;
 }
 
 function isFormControl(widgetName: string): boolean {
@@ -643,10 +538,4 @@ function callProperty(widgetName: string): string {
 
 function isTextProperty(widgetName: string, property: string): boolean {
   return property === 'text' || property === 'label' || (property === 'value' && widgetName === 'TextArea');
-}
-
-function indent(source: string, spaces: number): string {
-  if (!source.trim()) return `${' '.repeat(spaces)}// empty`;
-  const prefix = ' '.repeat(spaces);
-  return source.split('\n').map((line) => `${prefix}${line}`).join('\n');
 }

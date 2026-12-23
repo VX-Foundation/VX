@@ -2,26 +2,54 @@
   prop open: Bool = false
   prop title: String = ""
   prop side: String = "right"
-  prop class: String = ""
 
   output onClose: Void
   content default: optional
+  part root: container
+  forward attributes
+  forward class
 
   action close() {
     emit("onClose")
+  }
+
+  action closeFromOverlay(native: Any) {
+    if native.target == native.currentTarget {
+      emit("onClose")
+    }
+  }
+
+  action closeOnEscape(key: String) {
+    if key == "Escape" {
+      emit("onClose")
+    }
   }
 #end script
 
 #view
   if open {
     View @drawerOverlay {
-      View @drawerPanel {
+      justify: side == "left" ? "start" : "end"
+      dataSide: side
+      click => closeFromOverlay($nativeEvent)
+      keyDown => closeOnEscape($event)
+
+      Drawer @forward @part(name: root) @drawerPanel {
+        role: "dialog"
+        ariaModal: true
+        ariaLabel: title
+        tabIndex: -1
+
         View @drawerHeader {
-          Title(title) @drawerTitle
+          Title(title) @drawerTitle {
+            level: 2
+          }
           Button("✕") @closeBtn {
+            ariaLabel: "Close"
             click => close()
           }
         }
+
         View @drawerBody {
           Content(default)
         }

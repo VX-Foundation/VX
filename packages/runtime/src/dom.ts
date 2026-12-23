@@ -2,6 +2,13 @@ import type { Cleanup } from './structural.js';
 import { isURLAttribute, sanitizeURLAttribute, secureExternalRelation } from './security/url.js';
 import { listenDOMEvent, setDOMAttribute, setDOMProperty, setDOMStyle, setDOMStyles } from './dom-target.js';
 import { WIDGET_DEFAULT_ATTRIBUTES } from './widget-metadata.generated.js';
+import {
+  formatOptimizedImageSrcSet,
+  formatOptimizedImageUrl,
+  isOptimizableImageSource,
+  parseImageQuality,
+  scheduleResponsiveImageResolution
+} from './image.js';
 export { conditionalMount, collectionMount, listMount, matchViewPattern, matchesPattern, selectPatternBranch, structuralMount } from './structural.js';
 export type { Cleanup, CollectionFallbackRenderers, CollectionInput, CollectionResource, MountBlock, MountOutput, StructuralKey, StructuralScope, StructuralSelection, StructuralTransition, StructuralTransitionInput, ViewPatternDescriptor } from './structural.js';
 
@@ -9,6 +16,18 @@ export type { Cleanup, CollectionFallbackRenderers, CollectionInput, CollectionR
 const unitlessStyleProperties = new Set([
   'opacity', 'zIndex', 'fontWeight', 'lineHeight', 'flexGrow', 'flexShrink', 'order'
 ]);
+
+interface ImageRuntimeState {
+  fallbackSrc: string | undefined;
+  fallbackApplied: boolean;
+  placeholder: 'none' | 'blur';
+  rawSrc?: string | undefined;
+  optimize: boolean;
+  quality: number;
+  intrinsicWidth?: number | undefined;
+}
+
+const imageRuntimeStates = new WeakMap<HTMLImageElement, ImageRuntimeState>();
 
 export function setText(node: Node, value: unknown): void {
   const text = value == null ? '' : String(value);
@@ -35,6 +54,32 @@ export function markWidget(node: HTMLElement, widgetName: string, scope?: string
   node.dataset['vxWidget'] = widgetName;
   if (scope) node.dataset['vxScope'] = scope;
   applyWidgetDefaults(node, widgetName);
+  if (widgetName === 'Image' && node instanceof HTMLImageElement) ensureImageRuntime(node);
+}
+
+type ClientIconProps = Readonly<{ size?: string; color?: string }>;
+type ClientIconResolver = (name: string, props?: Record<string, unknown>) => string | null;
+
+/**
+ * Renders an icon into its host element without bundling icon data into the client runtime.
+ * A resolver registered by `@vx-foundation/icons/register` answers synchronously; otherwise
+ * only the provider that owns the icon is loaded on demand. Server-rendered icons are
+ * already in the DOM, so hydration never reaches this path.
+ */
+function renderClientIcon(node: HTMLElement, iconName: string, props: ClientIconProps): void {
+  const resolver = (globalThis as { __VX_ICON_RESOLVER__?: ClientIconResolver }).__VX_ICON_RESOLVER__;
+  if (typeof resolver === 'function') {
+    const svg = resolver(iconName, props);
+    if (svg) node.innerHTML = svg;
+    return;
+  }
+  void import('@vx-foundation/icons/lazy')
+    .then((icons) => icons.renderIconLazy(iconName, props))
+    .then((svg) => {
+      // The property may have changed while the provider chunk was loading.
+      if (svg && node.getAttribute('data-icon') === iconName) node.innerHTML = svg;
+    })
+    .catch(() => { /* a missing icon chunk must not break rendering */ });
 }
 
 /** Links a concrete DOM node to its stable VX visual-source map entry. */
@@ -64,12 +109,49 @@ export function setWidgetProperty(
     return;
   }
 
-  if (property === 'decorative' && (widgetName === 'Image' || widgetName === 'Icon')) {
+  // The heading element is fixed when it is created; a level that differs from it is announced through ARIA.
+  if (widgetName === 'Title' && property === 'level') {
+    const level = Number(value);
+    if (Number.isInteger(level) && level >= 1 && level <= 6 && node.tagName !== `H${level}`) node.setAttribute('aria-level', String(level));
+    else node.removeAttribute('aria-level');
+    return;
+  }
+
+  if (property === 'dataIcon' || property === 'data-icon') {
+    const iconName = String(value);
+    node.setAttribute('data-icon', iconName);
+    if (!node.firstElementChild || node.firstElementChild.getAttribute('data-icon') !== iconName) {
+      const sizeAttr = node.getAttribute('width') || node.getAttribute('height') || undefined;
+      renderClientIcon(node, iconName, {
+        ...(sizeAttr ? { size: sizeAttr } : {}),
+        color: node.getAttribute('color') ?? 'currentColor'
+      });
+    }
+    return;
+  }
+
+  if (property === 'decorative' && widgetName === 'Image') {
     const decorative = Boolean(value);
     setAttribute(node, 'aria-hidden', decorative);
     if (widgetName === 'Image' && decorative) setAttribute(node, 'alt', '');
     if (decorative) node.setAttribute('role', 'presentation');
     else if (node.getAttribute('role') === 'presentation') node.removeAttribute('role');
+    return;
+  }
+
+  if (widgetName === 'Modal' && isDialogElement(node)) {
+    if (property === 'open') { setDialogOpen(node, Boolean(value)); return; }
+    if (property === 'dismissOnEscape' || property === 'dismissOnBackdrop') {
+      // Behaviour switches, not HTML attributes: they are read by the dialog listeners below.
+      installDialogBehavior(node);
+      node.dataset[property === 'dismissOnEscape' ? 'vxDismissEscape' : 'vxDismissBackdrop'] = value === false ? 'false' : 'true';
+      return;
+    }
+  }
+
+  if (widgetName === 'Accordion' && property === 'expanded' && node.tagName === 'DETAILS') {
+    // `<details>` is opened by its own property; `aria-expanded` on it has no effect.
+    setProperty(node, 'open', Boolean(value));
     return;
   }
 
@@ -79,7 +161,25 @@ export function setWidgetProperty(
     return;
   }
 
-  if (property === 'ariaLabel' && widgetName === 'Icon' && value) node.removeAttribute('aria-hidden');
+  if (widgetName === 'Image' && node instanceof HTMLImageElement) {
+    if (property === 'intrinsicWidth') { setImageIntrinsicDimension(node, 'width', value); return; }
+    if (property === 'intrinsicHeight') { setImageIntrinsicDimension(node, 'height', value); return; }
+    if (property === 'optimize') { setImageOptimize(node, value); return; }
+    if (property === 'quality') { setImageQuality(node, value); return; }
+    if (property === 'fallbackSrc') { setImageFallback(node, value); return; }
+    if (property === 'responsive') { setImageResponsive(node, value); return; }
+    if (property === 'placeholder') { setImagePlaceholder(node, value); return; }
+    if (property === 'priority') { setImagePriority(node, value); return; }
+    if (property === 'loading') { setImageLoading(node, value); return; }
+    if (property === 'decoding') { setImageDecoding(node, value); return; }
+  }
+
+  if (widgetName === 'IFrame' && property === 'loading') {
+    const mode = value == null ? undefined : String(value);
+    if (mode !== undefined && mode !== 'lazy' && mode !== 'eager') throw new TypeError(`VX IFrame loading must be 'lazy' or 'eager'.`);
+    setAttribute(node, 'loading', mode);
+    return;
+  }
 
   const normalizedAttribute = normalizeAttribute(property);
   if (isURLAttribute(normalizedAttribute)) {
@@ -88,8 +188,20 @@ export function setWidgetProperty(
       node.removeAttribute(normalizedAttribute);
       node.dataset['vxBlockedUrl'] = normalizedAttribute;
     } else {
-      setAttribute(node, normalizedAttribute, safe);
       delete node.dataset['vxBlockedUrl'];
+      if (widgetName === 'Image' && property === 'src' && node instanceof HTMLImageElement) {
+        const state = ensureImageRuntime(node);
+        state.rawSrc = safe;
+        state.fallbackApplied = false;
+        if (state.optimize) {
+          syncOptimizedImageDom(node, state);
+          return;
+        }
+      }
+      setAttribute(node, normalizedAttribute, safe);
+      if (widgetName === 'Image' && property === 'src' && node instanceof HTMLImageElement && node.dataset['vxImageResponsive'] === 'true') {
+        void scheduleResponsiveImageResolution(node);
+      }
     }
     return;
   }
@@ -111,7 +223,7 @@ export function setWidgetProperty(
     return;
   }
 
-  if (['checked', 'selected', 'disabled', 'required', 'readOnly', 'muted', 'controls', 'loop', 'autoplay'].includes(property)) {
+  if (['checked', 'selected', 'disabled', 'required', 'readOnly', 'muted', 'controls', 'loop', 'autoplay', 'autoPlay', 'playsInline'].includes(property)) {
     setProperty(node, normalizeDomProperty(property), Boolean(value));
     return;
   }
@@ -164,9 +276,25 @@ export function onWidgetEvent(
   handler: (eventValue: unknown, nativeEvent: Event) => void
 ): Cleanup {
   const nativeName = normalizeEventName(widgetName, eventName);
+  const outputName = widgetOutputBaseName(eventName);
   return on(node, nativeName, (event) => {
     let value: unknown = event;
     const target = event.currentTarget;
+
+    if (widgetName === 'Modal' && nativeName === 'close' && programmaticDialogCloses.delete(node)) {
+      // The dialog closed because the application set `open` to false: there is nothing to report back.
+      return;
+    }
+    if (outputName !== undefined) {
+      // A widget output (`onChange`, `onSearch`, `onSelect`): the value is what the control inside it holds,
+      // or the detail of a custom event dispatched from the widget content.
+      const source = event.target;
+      if (typeof CustomEvent !== 'undefined' && event instanceof CustomEvent) value = event.detail;
+      else if (source instanceof HTMLInputElement) value = source.type === 'checkbox' || source.type === 'radio' ? source.checked : source.type === 'file' ? source.files : source.value;
+      else if (source instanceof HTMLTextAreaElement || source instanceof HTMLSelectElement) value = source.value;
+      handler(value, event);
+      return;
+    }
 
     if (eventName === 'change' && target instanceof HTMLInputElement) {
       value = target.type === 'checkbox' || target.type === 'radio' ? target.checked : target.value;
@@ -210,8 +338,205 @@ function releaseStyle(scope: string): void {
   installedStyles.delete(scope);
 }
 
+function ensureImageRuntime(node: HTMLImageElement): ImageRuntimeState {
+  const existing = imageRuntimeStates.get(node);
+  if (existing) return existing;
+  const state: ImageRuntimeState = { fallbackSrc: undefined, fallbackApplied: false, placeholder: 'none', optimize: false, quality: 75 };
+  imageRuntimeStates.set(node, state);
+  node.addEventListener('load', () => {
+    node.dataset['vxImageStatus'] = 'ready';
+  });
+  node.addEventListener('error', () => {
+    if (state.fallbackSrc && !state.fallbackApplied) {
+      state.fallbackApplied = true;
+      node.dataset['vxImageStatus'] = 'loading';
+      setAttribute(node, 'src', state.fallbackSrc);
+      return;
+    }
+    node.dataset['vxImageStatus'] = 'error';
+  });
+  return state;
+}
+
+function setImageIntrinsicDimension(node: HTMLImageElement, attribute: 'width' | 'height', value: unknown): void {
+  const state = ensureImageRuntime(node);
+  if (value === undefined || value === null || value === false || value === '') {
+    node.removeAttribute(attribute);
+    if (attribute === 'width') {
+      state.intrinsicWidth = undefined;
+      if (state.optimize) syncOptimizedImageDom(node, state);
+    }
+    return;
+  }
+  const numeric = typeof value === 'number' ? value : Number(value);
+  if (!Number.isSafeInteger(numeric) || numeric <= 0) throw new TypeError(`VX Image ${attribute === 'width' ? 'intrinsicWidth' : 'intrinsicHeight'} must be a positive safe integer.`);
+  setAttribute(node, attribute, numeric);
+  if (attribute === 'width') {
+    state.intrinsicWidth = numeric;
+    if (state.optimize) syncOptimizedImageDom(node, state);
+  }
+}
+
+function setImageOptimize(node: HTMLImageElement, value: unknown): void {
+  const state = ensureImageRuntime(node);
+  state.optimize = Boolean(value);
+  if (state.optimize) {
+    syncOptimizedImageDom(node, state);
+  } else {
+    delete node.dataset['vxImageOptimized'];
+    node.removeAttribute('srcset');
+    if (state.rawSrc) setAttribute(node, 'src', state.rawSrc);
+  }
+}
+
+function setImageQuality(node: HTMLImageElement, value: unknown): void {
+  const state = ensureImageRuntime(node);
+  state.quality = parseImageQuality(value);
+  if (state.optimize) syncOptimizedImageDom(node, state);
+}
+
+function syncOptimizedImageDom(node: HTMLImageElement, state: ImageRuntimeState): void {
+  node.dataset['vxImageOptimized'] = 'endpoint';
+  const rawSrc = state.rawSrc ?? node.getAttribute('src') ?? undefined;
+  if (!rawSrc || !isOptimizableImageSource(rawSrc)) return;
+  state.rawSrc = rawSrc;
+  setAttribute(node, 'src', formatOptimizedImageUrl(rawSrc, state.intrinsicWidth ?? 1080, state.quality));
+  setAttribute(node, 'srcset', formatOptimizedImageSrcSet(rawSrc, state.intrinsicWidth, state.quality));
+  if (!node.hasAttribute('sizes')) {
+    setAttribute(node, 'sizes', state.intrinsicWidth ? `(max-width: ${state.intrinsicWidth}px) 100vw, ${state.intrinsicWidth}px` : '100vw');
+  }
+}
+
+function setImageFallback(node: HTMLImageElement, value: unknown): void {
+  const state = ensureImageRuntime(node);
+  if (value === undefined || value === null || value === false || value === '') {
+    state.fallbackSrc = undefined;
+    state.fallbackApplied = false;
+    return;
+  }
+  const safe = sanitizeURLAttribute(value, { attribute: 'src', tagName: 'img' });
+  if (safe === undefined) throw new TypeError('VX Image fallbackSrc must be a safe image URL.');
+  state.fallbackSrc = safe;
+  state.fallbackApplied = false;
+}
+
+function setImageResponsive(node: HTMLImageElement, value: unknown): void {
+  const enabled = Boolean(value);
+  if (enabled) {
+    node.dataset['vxImageResponsive'] = 'true';
+    void scheduleResponsiveImageResolution(node);
+  } else {
+    delete node.dataset['vxImageResponsive'];
+    node.removeAttribute('srcset');
+    delete node.dataset['vxImageOptimized'];
+  }
+}
+
+function setImagePlaceholder(node: HTMLImageElement, value: unknown): void {
+  const mode = value == null ? 'none' : String(value);
+  if (mode !== 'none' && mode !== 'blur') throw new TypeError(`VX Image placeholder must be 'none' or 'blur'.`);
+  const state = ensureImageRuntime(node);
+  state.placeholder = mode;
+  if (mode === 'none') {
+    delete node.dataset['vxImagePlaceholder'];
+    delete node.dataset['vxImageStatus'];
+    return;
+  }
+  node.dataset['vxImagePlaceholder'] = mode;
+  node.dataset['vxImageStatus'] = node.complete && node.naturalWidth > 0 ? 'ready' : 'loading';
+}
+
+function setImagePriority(node: HTMLImageElement, value: unknown): void {
+  const priority = value == null ? 'auto' : String(value);
+  if (priority !== 'auto' && priority !== 'high' && priority !== 'low') throw new TypeError(`VX Image priority must be 'auto', 'high', or 'low'.`);
+  if (priority === 'auto') node.removeAttribute('fetchpriority');
+  else setAttribute(node, 'fetchpriority', priority);
+}
+
+function setImageLoading(node: HTMLImageElement, value: unknown): void {
+  const mode = value == null ? 'lazy' : String(value);
+  if (mode !== 'lazy' && mode !== 'eager') throw new TypeError(`VX Image loading must be 'lazy' or 'eager'.`);
+  setAttribute(node, 'loading', mode);
+}
+
+function setImageDecoding(node: HTMLImageElement, value: unknown): void {
+  const mode = value == null ? 'async' : String(value);
+  if (mode !== 'async' && mode !== 'sync' && mode !== 'auto') throw new TypeError(`VX Image decoding must be 'async', 'sync', or 'auto'.`);
+  setAttribute(node, 'decoding', mode);
+}
+
+/** `onTabChange` -> `tabchange`: the DOM event a widget output listens to. Plain events (`click`) are not outputs. */
+function widgetOutputBaseName(eventName: string): string | undefined {
+  return /^on[A-Z]/.test(eventName) ? eventName.slice(2).toLowerCase() : undefined;
+}
+
+const WIDGET_OUTPUT_NATIVE_EVENTS: Readonly<Record<string, string>> = Object.freeze({
+  // The native `select` event is about text selection; choosing files is a `change`.
+  'FileUpload:onSelect': 'change',
+  'Combobox:onSearch': 'input'
+});
+
+function isDialogElement(node: HTMLElement): node is HTMLDialogElement {
+  return node.tagName === 'DIALOG';
+}
+
+const dialogBehaviors = new WeakSet<HTMLElement>();
+const dialogDesiredOpen = new WeakMap<HTMLElement, boolean>();
+const programmaticDialogCloses = new WeakSet<HTMLElement>();
+
+/** Escape and backdrop dismissal for a modal dialog, honouring the widget's switches. */
+function installDialogBehavior(node: HTMLDialogElement): void {
+  if (dialogBehaviors.has(node)) return;
+  dialogBehaviors.add(node);
+  node.addEventListener('cancel', (event) => {
+    if (node.dataset['vxDismissEscape'] === 'false') event.preventDefault();
+  });
+  node.addEventListener('click', (event) => {
+    // A click on the backdrop is delivered to the dialog itself; one on its content has another target.
+    if (event.target !== node || node.dataset['vxDismissBackdrop'] === 'false') return;
+    const box = node.getBoundingClientRect();
+    const inside = box.width > 0 && box.height > 0
+      && event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+    if (inside) return;
+    if (typeof node.close === 'function') node.close();
+    else { node.removeAttribute('open'); node.dispatchEvent(new Event('close')); }
+  });
+}
+
+function setDialogOpen(node: HTMLDialogElement, open: boolean): void {
+  installDialogBehavior(node);
+  dialogDesiredOpen.set(node, open);
+  const apply = (): void => {
+    if (dialogDesiredOpen.get(node) !== open) return;
+    if (open) {
+      if (typeof node.showModal !== 'function' || !node.isConnected) { node.setAttribute('open', ''); return; }
+      if (node.dataset['vxModal'] === 'true' && node.open) return;
+      // Opened by the server markup or by the attribute: still an ordinary box, without backdrop or focus containment.
+      if (node.hasAttribute('open')) node.removeAttribute('open');
+      node.showModal();
+      node.dataset['vxModal'] = 'true';
+      return;
+    }
+    const wasModal = node.dataset['vxModal'] === 'true';
+    delete node.dataset['vxModal'];
+    if (wasModal && node.open && typeof node.close === 'function') {
+      programmaticDialogCloses.add(node);
+      node.close();
+    } else node.removeAttribute('open');
+  };
+  // A dialog can only become modal once it is in the document; the template is built detached.
+  if (open && !node.isConnected) {
+    node.setAttribute('open', '');
+    queueMicrotask(apply);
+    return;
+  }
+  apply();
+}
+
 function normalizeEventName(widgetName: string, eventName: string): string {
   if (eventName === 'change' && ['Input', 'TextArea', 'Slider'].includes(widgetName)) return 'input';
+  const output = widgetOutputBaseName(eventName);
+  if (output !== undefined) return WIDGET_OUTPUT_NATIVE_EVENTS[`${widgetName}:${eventName}`] ?? output;
   const aliases: Record<string, string> = {
     mouseEnter: 'mouseenter',
     mouseLeave: 'mouseleave',
@@ -240,8 +565,13 @@ function normalizeAttribute(property: string): string {
     crossOrigin: 'crossorigin',
     referrerPolicy: 'referrerpolicy',
     allowFullScreen: 'allowfullscreen',
+    autoPlay: 'autoplay',
+    playsInline: 'playsinline',
+    fetchPriority: 'fetchpriority',
     maxLength: 'maxlength',
     minLength: 'minlength',
+    tabIndex: 'tabindex',
+    readOnly: 'readonly',
     dataTestId: 'data-testid'
   };
   return aliases[property] ?? property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
@@ -254,7 +584,6 @@ function applyWidgetDefaults(node: HTMLElement, widgetName: string): void {
     const attribute = normalizeAttribute(property);
     if (!node.hasAttribute(attribute)) node.setAttribute(attribute, value);
   }
-  if (widgetName === 'Icon' && !node.hasAttribute('aria-label')) node.setAttribute('aria-hidden', 'true');
 }
 
 function resolveStyleProperty(widgetName: string, property: string, value: unknown): [string, string] | null {

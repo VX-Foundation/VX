@@ -1,0 +1,553 @@
+#meta
+  title: "Project Structure — VX Documentation"
+  description: "Explore the clean, compiler-owned architecture of a VX application. File-based routing, visual components, headless modules, and server backend."
+#end meta
+
+#script
+  import Icon from "@vx-foundation/icons"
+
+  state activeTab: String = "tree"
+
+  action selectTab(tab: String) {
+    activeTab = tab
+  }
+#end script
+
+#view
+  View @pageBody {
+    View @breadcrumb {
+      Link("Docs") @breadcrumbLink { href: "/" }
+      Text("/") @breadcrumbSep
+      Link("Getting Started") @breadcrumbLink { href: "/getting-started" }
+      Text("/") @breadcrumbSep
+      Text("Project Structure") @breadcrumbCurrent
+    }
+
+    View @contentHeader {
+      View @tagBadge {
+        Icon { name: "folder-tree" size: "14px" }
+        Text("Architecture & Conventions") @tagText
+      }
+      Title("Enterprise Project Structure") @pageTitle
+      Text("VX uses strict filesystem conventions so the compiler discovers routes, visual components, headless modules, and server boundaries without manual configuration.") @pageSubtitle
+    }
+
+    View @sectionBlock {
+      View @sectionHeader {
+        Text("INTERACTIVE EXPLORER") @sectionEyebrow
+        Title("Filesystem Structure & Code Contracts") @sectionTitle { level: 2 }
+        Text("Select any layer below to inspect its anatomical role and canonical source code:") @sectionDesc
+      }
+
+      View @tabBar {
+        if activeTab == "tree" {
+          Button("Workspace Tree") @tabBtnActive
+        }
+        if activeTab != "tree" {
+          Button("Workspace Tree") @tabBtnInactive { click => selectTab("tree") }
+        }
+        if activeTab == "page" {
+          Button("page.vx (Route View)") @tabBtnActive
+        }
+        if activeTab != "page" {
+          Button("page.vx (Route View)") @tabBtnInactive { click => selectTab("page") }
+        }
+        if activeTab == "layout" {
+          Button("layout.vx (Route Shell)") @tabBtnActive
+        }
+        if activeTab != "layout" {
+          Button("layout.vx (Route Shell)") @tabBtnInactive { click => selectTab("layout") }
+        }
+        if activeTab == "component" {
+          Button("ProductCard.vx (Visual)") @tabBtnActive
+        }
+        if activeTab != "component" {
+          Button("ProductCard.vx (Visual)") @tabBtnInactive { click => selectTab("component") }
+        }
+        if activeTab == "module" {
+          Button("cart.vx (Headless)") @tabBtnActive
+        }
+        if activeTab != "module" {
+          Button("cart.vx (Headless)") @tabBtnInactive { click => selectTab("module") }
+        }
+        if activeTab == "endpoint" {
+          Button("endpoint.ts (API)") @tabBtnActive
+        }
+        if activeTab != "endpoint" {
+          Button("endpoint.ts (API)") @tabBtnInactive { click => selectTab("endpoint") }
+        }
+        if activeTab == "config" {
+          Button("vx.config.ts (Config)") @tabBtnActive
+        }
+        if activeTab != "config" {
+          Button("vx.config.ts (Config)") @tabBtnInactive { click => selectTab("config") }
+        }
+      }
+
+      View @codeShowcaseFrame {
+        View @terminalHeader {
+          View @terminalDots {
+            View @dotRed {}
+            View @dotYellow {}
+            View @dotGreen {}
+            if activeTab == "tree" {
+              Text("workspace-anatomy.txt") @terminalFileName
+            }
+            if activeTab == "page" {
+              Text("src/pages/page.vx") @terminalFileName
+            }
+            if activeTab == "layout" {
+              Text("src/pages/layout.vx") @terminalFileName
+            }
+            if activeTab == "component" {
+              Text("src/components/ProductCard.vx") @terminalFileName
+            }
+            if activeTab == "module" {
+              Text("src/modules/cart.vx") @terminalFileName
+            }
+            if activeTab == "endpoint" {
+              Text("src/pages/api/users/endpoint.ts") @terminalFileName
+            }
+            if activeTab == "config" {
+              Text("vx.config.ts") @terminalFileName
+            }
+          }
+          Text("Canonical Architecture") @terminalBadge
+        }
+
+        View @terminalBody {
+          if activeTab == "tree" {
+            View @codeLine { Text("my-vx-app/") @tokenFolder }
+            View @codeLine { Text("  ├── public/                    # Static assets served at root with immutable cache headers") @tokenComment }
+            View @codeLine { Text("  │   ├── favicon.svg            # Site favicon (automatically linked in HTML head)") @tokenFile }
+            View @codeLine { Text("  │   └── vx.svg                 # Brand vector graphics and icons") @tokenFile }
+            View @codeLine { Text("  ├── src/                       # Application source code") @tokenComment }
+            View @codeLine { Text("  │   ├── pages/                 # File-based routing tree (compiler-scanned)") @tokenComment }
+            View @codeLine { Text("  │   │   ├── layout.vx          # Shared route shell (declares Content(route))") @tokenKeyword }
+            View @codeLine { Text("  │   │   ├── page.vx            # Home page visual route (/)") @tokenKeyword }
+            View @codeLine { Text("  │   │   ├── loading.vx         # Streaming suspense placeholder") @tokenFile }
+            View @codeLine { Text("  │   │   ├── error.vx           # Route segment fault boundary") @tokenFile }
+            View @codeLine { Text("  │   │   ├── not-found.vx       # Missing resource view (404)") @tokenFile }
+            View @codeLine { Text("  │   │   ├── route.json         # Route rendering policy (static, isr, ssr)") @tokenFile }
+            View @codeLine { Text("  │   │   └── api/               # API endpoint route tree") @tokenComment }
+            View @codeLine { Text("  │   │       └── users/") @tokenComment }
+            View @codeLine { Text("  │   │           └── endpoint.ts # REST endpoint handlers (GET, POST, etc.)") @tokenString }
+            View @codeLine { Text("  │   ├── components/            # Reusable visual components (.vx WITH #view)") @tokenComment }
+            View @codeLine { Text("  │   │   └── ProductCard.vx     # UI component with Visual IR styling") @tokenKeyword }
+            View @codeLine { Text("  │   ├── modules/               # Headless VX modules (.vx WITHOUT #view)") @tokenComment }
+            View @codeLine { Text("  │   │   └── cart.vx            # Reactive state machines, stores, business logic") @tokenString }
+            View @codeLine { Text("  │   └── server/                # Server-only TypeScript (excluded from client bundle)") @tokenComment }
+            View @codeLine { Text("  │       ├── app.module.ts      # Dependency injection root module") @tokenFile }
+            View @codeLine { Text("  │       ├── catalog.ts         # Server-side business domain logic") @tokenFile }
+            View @codeLine { Text("  │       └── db.ts              # Database connection and queries") @tokenFile }
+            View @codeLine { Text("  ├── vx.config.ts               # Central framework configuration (defineConfig)") @tokenString }
+            View @codeLine { Text("  ├── package.json               # Workspace dependencies and scripts") @tokenFile }
+            View @codeLine { Text("  └── tsconfig.json              # Strict TypeScript options & path aliases") @tokenFile }
+          }
+
+          if activeTab == "page" {
+            View @codeLine { Text("#meta") @tokenSection }
+            View @codeLine { Text("  title: \"Home — My VX Application\"") @tokenString }
+            View @codeLine { Text("  description: \"Compiler-owned reactive page.\"") @tokenString }
+            View @codeLine { Text("#end meta") @tokenSection }
+            View @codeLine { Text("") }
+            View @codeLine { Text("#script") @tokenSection }
+            View @codeLine { Text("  import ProductCard from \"../components/ProductCard.vx\"") @tokenKeyword }
+            View @codeLine { Text("  import { cartItems } from \"../modules/cart.vx\"") @tokenKeyword }
+            View @codeLine { Text("  state selectedCategory: String = \"all\"") @tokenKeyword }
+            View @codeLine { Text("#end script") @tokenSection }
+            View @codeLine { Text("") }
+            View @codeLine { Text("#view") @tokenSection }
+            View @codeLine { Text("  View @pageContainer {") }
+            View @codeLine { Text("    Title(\"Catalog\") @heading") }
+            View @codeLine { Text("    Text(\"Cart items: {cartItems.length}\") @badge") }
+            View @codeLine { Text("  }") }
+            View @codeLine { Text("  @pageContainer { flow: vertical gap: xl inset: 2xl surface: base }") @tokenComment }
+            View @codeLine { Text("  @heading { typography: display.sm color: sapphire-950 weight: 800 }") @tokenComment }
+            View @codeLine { Text("  @badge { typography: label.sm surface: sapphire-50 color: sapphire-700 corner: pill }") @tokenComment }
+            View @codeLine { Text("#end view") @tokenSection }
+          }
+
+          if activeTab == "layout" {
+            View @codeLine { Text("#script") @tokenSection }
+            View @codeLine { Text("  content route: required") @tokenKeyword }
+            View @codeLine { Text("#end script") @tokenSection }
+            View @codeLine { Text("") }
+            View @codeLine { Text("#view") @tokenSection }
+            View @codeLine { Text("  View @appShell {") }
+            View @codeLine { Text("    View @topbar {") }
+            View @codeLine { Text("      Link(\"My App\") @brandLink { href: \"/\" }") }
+            View @codeLine { Text("    }") }
+            View @codeLine { Text("    View @mainOutlet {") }
+            View @codeLine { Text("      Content(route)              // Retained across child route transitions") @tokenComment }
+            View @codeLine { Text("    }") }
+            View @codeLine { Text("  }") }
+            View @codeLine { Text("  @appShell { flow: vertical minHeight: viewport surface: base }") @tokenComment }
+            View @codeLine { Text("  @topbar { flow: horizontal align: items.center insetX: xl insetY: md surface: raised borderBottom: subtle }") @tokenComment }
+            View @codeLine { Text("  @mainOutlet { width: fill minHeight: viewport }") @tokenComment }
+            View @codeLine { Text("#end view") @tokenSection }
+          }
+
+          if activeTab == "component" {
+            View @codeLine { Text("#script") @tokenSection }
+            View @codeLine { Text("  prop title: String") @tokenKeyword }
+            View @codeLine { Text("  prop price: String") @tokenKeyword }
+            View @codeLine { Text("  output add: Action<Void>") @tokenKeyword }
+            View @codeLine { Text("#end script") @tokenSection }
+            View @codeLine { Text("") }
+            View @codeLine { Text("#view") @tokenSection }
+            View @codeLine { Text("  View @productCard {") }
+            View @codeLine { Text("    Title(title) @cardTitle") }
+            View @codeLine { Text("    Text(price) @priceTag") }
+            View @codeLine { Text("    Button(\"Add to Cart\") @addBtn { click => add() }") }
+            View @codeLine { Text("  }") }
+            View @codeLine { Text("  @productCard { flow: vertical gap: md inset: lg surface: raised border: subtle corner: xl elevation: sm }") @tokenComment }
+            View @codeLine { Text("  @cardTitle { typography: title.sm color: sapphire-900 weight: 700 }") @tokenComment }
+            View @codeLine { Text("  @priceTag { typography: mono.sm color: emerald-600 weight: 700 }") @tokenComment }
+            View @codeLine { Text("  @addBtn { surface: sapphire-600 color: cloud-50 corner: md insetX: md insetY: sm }") @tokenComment }
+            View @codeLine { Text("#end view") @tokenSection }
+          }
+
+          if activeTab == "module" {
+            View @codeLine { Text("// Headless VX Module: Pure reactive logic, zero #view, zero DOM cost") @tokenComment }
+            View @codeLine { Text("#script") @tokenSection }
+            View @codeLine { Text("  export state cartItems: List<String> = []") @tokenKeyword }
+            View @codeLine { Text("  export state totalCount: Int = 0") @tokenKeyword }
+            View @codeLine { Text("") }
+            View @codeLine { Text("  export action addToCart(item: String) {") @tokenKeyword }
+            View @codeLine { Text("    cartItems = [...cartItems, item]") @tokenString }
+            View @codeLine { Text("    totalCount = totalCount + 1") @tokenString }
+            View @codeLine { Text("  }") }
+            View @codeLine { Text("") }
+            View @codeLine { Text("  export action clearCart() {") @tokenKeyword }
+            View @codeLine { Text("    cartItems = []") @tokenString }
+            View @codeLine { Text("    totalCount = 0") @tokenString }
+            View @codeLine { Text("  }") }
+            View @codeLine { Text("#end script") @tokenSection }
+          }
+
+          if activeTab == "endpoint" {
+            View @codeLine { Text("// Server HTTP Endpoint Handler: src/pages/api/users/endpoint.ts") @tokenComment }
+            View @codeLine { Text("import type { EndpointContext } from '@vx-foundation/server';") @tokenKeyword }
+            View @codeLine { Text("") }
+            View @codeLine { Text("export async function GET(ctx: EndpointContext): Promise<Response> {") @tokenKeyword }
+            View @codeLine { Text("  const users = [") @tokenString }
+            View @codeLine { Text("    { id: 'u_1', name: 'Alice Enterprise', role: 'admin' },") @tokenString }
+            View @codeLine { Text("    { id: 'u_2', name: 'Bob Engineer', role: 'developer' }") @tokenString }
+            View @codeLine { Text("  ];") @tokenString }
+            View @codeLine { Text("  return Response.json(users, {") @tokenKeyword }
+            View @codeLine { Text("    headers: { 'Cache-Control': 's-maxage=60, stale-while-revalidate' }") @tokenString }
+            View @codeLine { Text("  });") @tokenKeyword }
+            View @codeLine { Text("}") }
+          }
+
+          if activeTab == "config" {
+            View @codeLine {
+              Text("import ") @tokenKeyword
+              Text("{ ")
+              Text("defineConfig") @tokenSection
+              Text(" } ")
+              Text("from ") @tokenKeyword
+              Text("'@vx-foundation/core'") @tokenString
+              Text(";")
+            }
+            View @codeLine { Text("") }
+            View @codeLine {
+              Text("export default ") @tokenKeyword
+              Text("defineConfig") @tokenSection
+              Text("({")
+            }
+            View @codeLine {
+              Text("  ")
+              Text("adapter") @tokenKeyword
+              Text(": ")
+              Text("'static'") @tokenString
+              Text(", ")
+              Text("// 'static' | 'node' | 'cloudflare' | 'vercel'") @tokenComment
+            }
+            View @codeLine {
+              Text("  ")
+              Text("build") @tokenKeyword
+              Text(": {")
+            }
+            View @codeLine {
+              Text("    ")
+              Text("targets") @tokenKeyword
+              Text(": [")
+              Text("'browser'") @tokenString
+              Text(", ")
+              Text("'server'") @tokenString
+              Text(", ")
+              Text("'static'") @tokenString
+              Text("],")
+            }
+            View @codeLine {
+              Text("    ")
+              Text("deterministic") @tokenKeyword
+              Text(": ")
+              Text("true") @tokenSection
+              Text(",")
+            }
+            View @codeLine {
+              Text("    ")
+              Text("reproducible") @tokenKeyword
+              Text(": ")
+              Text("true") @tokenSection
+            }
+            View @codeLine {
+              Text("  ")
+              Text("}")
+            }
+            View @codeLine {
+              Text("});")
+            }
+          }
+        }
+      }
+    }
+
+    View @sectionBlock {
+      View @sectionHeader {
+        Text("ARCHITECTURAL DISCIPLINES") @sectionEyebrow
+        Title("The Four Code Layers") @sectionTitle { level: 2 }
+        Text("Every file in your VX workspace belongs to one of four strict boundaries enforced by the compiler:") @sectionDesc
+      }
+
+      View @bentoGrid {
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("src/pages/") @bentoCardTitle
+            Text("ROUTING TREE") @bentoBadge
+          }
+          Text("File-based routing system. Each folder maps to a URL path. Contains page.vx, layout.vx, loading.vx, error.vx, not-found.vx, route.json, and endpoint.ts. Preserves layouts across navigation via Layout Branch Retention.") @bentoCardText
+        }
+
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("src/components/") @bentoCardTitle
+            Text("VISUAL COMPONENTS") @bentoBadge
+          }
+          Text("Reusable UI components containing a #view block. They define props, local reactive state, and Visual IR styling. Compiles to surgical, non-virtual DOM updates without runtime VDOM overhead.") @bentoCardText
+        }
+
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("src/modules/") @bentoCardTitle
+            Text("HEADLESS MODULES") @bentoBadge
+          }
+          Text("Pure reactive state machines and stores containing NO #view block. Carries zero DOM cost. Exported state and actions can be consumed seamlessly across pages, components, and external frameworks.") @bentoCardText
+        }
+
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("src/server/") @bentoCardTitle
+            Text("INDUSTRIAL BACKEND") @bentoBadge
+          }
+          Text("Server-only TypeScript code: dependency injection root (app.module.ts), controllers, services, database queries, and secrets. The compiler guarantees this code is completely excluded from client bundles.") @bentoCardText
+        }
+      }
+    }
+
+    View @sectionBlock {
+      View @sectionHeader {
+        Text("PLATFORM CONFIGURATION") @sectionEyebrow
+        Title("Platform Configuration (vx.config.ts)") @sectionTitle { level: 2 }
+        Text("The vx.config.ts file is the central, type-safe configuration root of your VX application. It dictates the deployment adapter, deterministic build policies, development server ports, and multi-target compilation.") @sectionDesc
+      }
+
+      View @codeShowcaseFrame {
+        View @terminalHeader {
+          View @terminalDots {
+            View @dotRed {}
+            View @dotYellow {}
+            View @dotGreen {}
+            Text("vx.config.ts") @terminalFileName
+          }
+          Text("Central Platform Config") @terminalBadge
+        }
+        View @terminalBody {
+          View @codeLine {
+            Text("import ") @tokenKeyword
+            Text("{ ")
+            Text("defineConfig") @tokenSection
+            Text(" } ")
+            Text("from ") @tokenKeyword
+            Text("'@vx-foundation/core'") @tokenString
+            Text(";")
+          }
+          View @codeLine { Text("") }
+          View @codeLine {
+            Text("export default ") @tokenKeyword
+            Text("defineConfig") @tokenSection
+            Text("({")
+          }
+          View @codeLine {
+            Text("  ")
+            Text("adapter") @tokenKeyword
+            Text(": ")
+            Text("'static'") @tokenString
+            Text(", ")
+            Text("// 'static' | 'node' | 'cloudflare' | 'vercel'") @tokenComment
+          }
+          View @codeLine {
+            Text("  ")
+            Text("build") @tokenKeyword
+            Text(": {")
+          }
+          View @codeLine {
+            Text("    ")
+            Text("targets") @tokenKeyword
+            Text(": [")
+            Text("'browser'") @tokenString
+            Text(", ")
+            Text("'server'") @tokenString
+            Text(", ")
+            Text("'static'") @tokenString
+            Text("],")
+          }
+          View @codeLine {
+            Text("    ")
+            Text("deterministic") @tokenKeyword
+            Text(": ")
+            Text("true") @tokenSection
+            Text(",")
+          }
+          View @codeLine {
+            Text("    ")
+            Text("reproducible") @tokenKeyword
+            Text(": ")
+            Text("true") @tokenSection
+          }
+          View @codeLine {
+            Text("  ")
+            Text("}")
+          }
+          View @codeLine {
+            Text("});")
+          }
+        }
+      }
+
+      View @bentoGrid {
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("adapter") @bentoCardTitle
+            Text("CORE CONTRACT") @bentoBadge
+          }
+          Text("Defines the deployment runtime adapter. Supports 'static' (zero-server JAMStack), 'node' (Node.js LTS cluster), 'cloudflare' (Edge workers), and 'vercel' (Serverless functions).") @bentoCardText
+        }
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("build.targets") @bentoCardTitle
+            Text("MULTI-TARGET") @bentoBadge
+          }
+          Text("Specifies the bundle targets: 'browser' for client hydration assets, 'server' for SSR handlers, and 'static' for route prerendering into dist/client.") @bentoCardText
+        }
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("deterministic & reproducible") @bentoCardTitle
+            Text("VERIFIED BUILDS") @bentoBadge
+          }
+          Text("Guarantees bit-for-bit identical hashes across distributed build pipelines. Clamps SOURCE_DATE_EPOCH and eliminates timestamp variations.") @bentoCardText
+        }
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("server") @bentoCardTitle
+            Text("DEV SERVER") @bentoBadge
+          }
+          Text("Configures local development server options: HTTP/HTTPS port, strict port enforcement, and host binding for Docker and containerized dev environments.") @bentoCardText
+        }
+      }
+    }
+
+    View @sectionBlock {
+      View @warningCard {
+        View @warningHeader {
+          Icon { name: "shield-halved" size: "16px" }
+          Text("Compiler-Generated Directories (.vx and dist)") @warningTitle
+        }
+        Text("Do not treat .vx or dist as source directories. The .vx directory stores incremental compiler cache, virtual modules, and ASTs. The dist directory stores deployable bundles. Both are generated reproducibly from source.") @warningDesc
+      }
+    }
+
+    View @navCardsGrid {
+      Link @navCardCol {
+        href: "/getting-started/installation"
+        Text("PREVIOUS") @navCardKicker
+        View @navCardTitleRow {
+          Icon { name: "arrow-left" size: "14px" }
+          Text("Installation") @navCardTitle
+        }
+        Text("Review package manager installation and editor tooling integration.") @navCardDesc
+      }
+      Link @navCardCol {
+        href: "/getting-started/cli-commands"
+        Text("NEXT") @navCardKicker
+        View @navCardTitleRow {
+          Text("CLI Commands") @navCardTitle
+          Icon { name: "arrow-right" size: "14px" }
+        }
+        Text("Master the complete CLI suite: dev, build, check, and test.") @navCardDesc
+      }
+    }
+  }
+
+  @pageBody { flow: vertical gap: 2xl width: fill }
+  @breadcrumb { flow: horizontal align: items.center gap: xs typography: label.xs color: cloud-400 }
+  @breadcrumbLink { color: cloud-500 decoration: none when hover { color: sapphire-600 } }
+  @breadcrumbSep { color: cloud-300 }
+  @breadcrumbCurrent { color: sapphire-700 weight: 600 }
+
+  @contentHeader { flow: vertical gap: sm borderBottom: subtle paddingBottom: xl }
+  @tagBadge { flow: horizontal align: items.center gap: xs surface: sapphire-50 color: sapphire-700 corner: pill insetX: sm insetY: xs typography: label.xs weight: 700 width: fit }
+  @tagText { weight: 700 }
+  @pageTitle { typography: display.sm color: sapphire-950 weight: 800 letterSpacing: -0.02rem }
+  @pageSubtitle { typography: body.lg color: cloud-600 lineHeight: 1.6 }
+
+  @sectionBlock { flow: vertical gap: lg }
+  @sectionHeader { flow: vertical gap: xs maxWidth: 44rem }
+  @sectionEyebrow { typography: label.xs color: sapphire-600 weight: 700 letterSpacing: 0.08rem textTransform: uppercase }
+  @sectionTitle { typography: heading.xl color: sapphire-950 weight: 800 letterSpacing: -0.02rem }
+  @sectionDesc { typography: body.md color: cloud-600 lineHeight: 1.6 }
+
+  @tabBar { flow: horizontal wrap: wrap gap: xs surface: steel-900 inset: xs corner: lg border: steel-800 }
+  @tabBtnActive { typography: mono.xs surface: steel-800 color: cloud-50 weight: 700 insetX: md insetY: sm corner: md border: steel-700 shadow: xs cursor: pointer }
+  @tabBtnInactive { typography: mono.xs surface: transparent color: cloud-400 weight: 500 insetX: md insetY: sm corner: md border: none cursor: pointer when hover { color: cloud-100 surface: steel-800 } }
+
+  @codeShowcaseFrame { flow: vertical surface: steel-950 border: steel-800 corner: xl elevation: md overflow: hidden width: fill textAlign: left }
+  @terminalHeader { flow: horizontal align: items.center justify: content.between insetX: lg insetY: sm surface: steel-900 borderBottom: steel-800 }
+  @terminalDots { flow: horizontal gap: xs align: items.center }
+  @dotRed { surface: cherry-500 width: 0.65rem height: 0.65rem corner: pill flexShrink: 0 }
+  @dotYellow { surface: sunset-500 width: 0.65rem height: 0.65rem corner: pill flexShrink: 0 }
+  @dotGreen { surface: emerald-500 width: 0.65rem height: 0.65rem corner: pill flexShrink: 0 }
+  @terminalFileName { typography: mono.xs color: cloud-400 weight: 600 letterSpacing: 0.04rem marginLeft: sm }
+  @terminalBadge { typography: mono.xs surface: steel-800 color: cloud-300 corner: md insetX: sm insetY: 2px border: steel-700 }
+  @terminalBody { flow: vertical gap: xs inset: lg typography: mono.sm overflow: auto lineHeight: 1.6 color: cloud-100 }
+  @codeLine { flow: horizontal align: items.center whiteSpace: pre }
+
+  @tokenComment { color: cloud-500 fontStyle: italic }
+  @tokenSection { color: cherry-400 weight: 700 }
+  @tokenKeyword { color: sapphire-400 weight: 600 }
+  @tokenString { color: emerald-400 }
+  @tokenFolder { color: sapphire-400 weight: 700 }
+  @tokenFile { color: cloud-300 }
+
+  @bentoGrid { display: grid columns: auto minColumn: 18rem gap: lg width: fill }
+  @bentoCard { flow: vertical gap: sm inset: xl surface: raised border: subtle corner: xl elevation: sm when hover { elevation: md border: sapphire-300 } }
+  @bentoCardHeader { flow: horizontal align: items.center justify: content.between width: fill }
+  @bentoBadge { typography: label.xs color: sapphire-700 surface: sapphire-50 insetX: sm insetY: xs corner: pill width: fit weight: 700 letterSpacing: 0.04rem }
+  @bentoCardTitle { typography: heading.sm color: sapphire-900 weight: 700 }
+  @bentoCardText { typography: body.sm color: cloud-600 lineHeight: 1.6 }
+
+  @warningCard { flow: vertical gap: xs surface: sunset-50 border: sunset-200 corner: xl inset: xl }
+  @warningHeader { flow: horizontal align: items.center gap: sm color: sunset-700 }
+  @warningTitle { typography: heading.xs weight: 700 color: sunset-950 }
+  @warningDesc { typography: body.sm color: sunset-900 lineHeight: 1.6 }
+
+  @navCardsGrid { flow: horizontal gap: md marginY: xl when viewport(max: sm) { flow: vertical } }
+  @navCardCol { flow: vertical gap: xs surface: base border: subtle corner: lg inset: lg flexGrow: 1 decoration: none when hover { border: primary shadow: md } }
+  @navCardKicker { typography: label.xs color: sapphire-600 weight: 700 letterSpacing: 0.05rem textTransform: uppercase }
+  @navCardTitleRow { flow: horizontal align: items.center gap: xs color: cloud-900 }
+  @navCardTitle { typography: title.sm color: cloud-900 weight: 700 decoration: none when hover { color: sapphire-600 } }
+  @navCardDesc { typography: body.xs color: cloud-500 lineHeight: 1.5 }
+#end view

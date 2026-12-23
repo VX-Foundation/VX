@@ -1,0 +1,29 @@
+{
+  "schema": "vx.plugin-sandbox-adversarial-audit",
+  "version": 1,
+  "id": "P1-G.1",
+  "status": "implemented-awaiting-installed-runtime-tests",
+  "resolvedFindings": [
+    "sandbox internal trust-domain import exposure",
+    "plugin/dependency source substitution after integrity snapshot",
+    "unbounded mediated IPC amplification within one host call",
+    "persistent cache corruption treated as a silent miss",
+    "cache target symlink/TOCTOU write exposure"
+  ],
+  "controls": [
+    "internal VX modules excluded from plugin allowed roots",
+    "per-module SHA-256 pin checked at loader time",
+    "active call-id validation for all mediated IPC",
+    "per-call mediated request budget",
+    "O_NOFOLLOW cache reads where supported",
+    "exclusive temporary cache writes and atomic rename",
+    "fail-closed invalid/mismatched deterministic cache"
+  ],
+  "runtimeTests": [
+    "internal VX module import attempt",
+    "post-snapshot source swap",
+    "mediated API amplification",
+    "corrupted persistent cache"
+  ],
+  "releaseRule": "Do not mark P1-G.1 runtime-proven until the installed @vx-foundation/plugins Vitest suite passes."
+}

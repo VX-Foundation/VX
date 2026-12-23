@@ -28,12 +28,22 @@ export {
 } from './dom.js';
 export { createDOMElement, resolveDOMNamespace, setDOMAttribute, setDOMAttributeNS, setDOMProperty, setDOMStyle, setDOMStyles, listenDOMEvent, attachShadowRoot, defineCustomElement, upgradeCustomElements, DOM_NAMESPACES } from './dom-target.js';
 export type { DOMNamespace, CreateDOMElementOptions, DOMAttributeOptions, DOMEventOptions, ShadowRootOptions } from './dom-target.js';
-export { transitionElement, transitionElements, runRouteTransition, runSharedElementTransition, cancelElementTransition, normalizeTransition, prefersReducedMotion } from './transitions.js';
+export { transitionElement, transitionElements, runRouteTransition, runSharedElementTransition, cancelElementTransition, normalizeTransition, prefersReducedMotion, SLOT_TRANSITION_STYLES } from './transitions.js';
 export type { TransitionPhase, TransitionState, TransitionDefinition, TransitionInput, TransitionController, RouteTransitionOptions, SharedElement } from './transitions.js';
 
 export { attachVisualIntent, applyVisualSemantics, setVisualProperty, setVisualState } from './visual.js';
 export type { Cleanup, CollectionFallbackRenderers, CollectionInput, CollectionResource, MountBlock, MountOutput, StructuralKey, StructuralScope, StructuralSelection, StructuralTransition, StructuralTransitionInput, ViewPatternDescriptor } from './dom.js';
 export { createServerAction } from './rpc.js';
+export type { ServerActionResponse, ServerActionClientOptions, ServerActionClient, ServerActionInvocationOptions, RuntimeInvalidationContext } from './rpc.js';
+export { createServerStream } from './stream-client.js';
+export type {
+  ServerStreamStatus,
+  ServerStreamSnapshot,
+  ServerStreamClientOptions,
+  ServerStreamExecution,
+  ServerStreamClient
+} from './stream-client.js';
+export { serializeServerValue, deserializeServerValue } from './server-platform/serialization.js';
 export { defineTheme, installTheme } from './theme.js';
 export type { ThemeDefinition } from './theme.js';
 export {
@@ -99,6 +109,7 @@ export { hydrateIslands } from './islands.js';
 export type { HydratableComponentModule, HydrationIslandState, IslandHydrationOptions, IslandHydrationStrategy } from './islands.js';
 
 export { sanitizeURLAttribute, isURLAttribute, secureExternalRelation } from './security/url.js';
+export { applyResponsiveImageManifest, scheduleResponsiveImageResolution } from './image.js';
 export { resumeBoundaries } from './resumable.js';
 export type { ResumableBoundaryState, ResumableBoundaryContext, ResumableModule, ResumeBoundariesOptions } from './resumable.js';
 
@@ -108,3 +119,64 @@ export { scopeCss, createCssModule, installStyleChunk, extractStyles, eliminateD
 export type { StyleLayer, StyleChunk, StyleManifest } from './styling.js';
 export { accessibleName, createFocusTrap, createRovingTabIndex, announce, contrast, auditAccessibility } from './accessibility.js';
 export type { ContrastResult, AccessibilityIssue, FocusTrap } from './accessibility.js';
+
+export type { RuntimeInvalidation } from './invalidation.js';
+
+// Design System IR v1 — declarative/build-time contract. The legacy runtime design-system
+// helpers above remain compatible while new systems can use the versioned IR directly.
+export {
+  DESIGN_SYSTEM_LIMITS,
+  DESIGN_SYSTEM_SCHEMA,
+  DESIGN_SYSTEM_SCHEMA_VERSION,
+  DESIGN_TOKEN_KINDS,
+  canonicalizeDesignSystemValue,
+  prettyDesignSystemValue,
+  DesignSystemJsonError,
+  DesignSystemValidationError,
+  defineDesignSystemIR,
+  parseDesignSystemIR,
+  parseDesignSystemJson,
+  validateDesignSystemIR,
+  resolveDesignSystemIR,
+  resolveDesignTokensIR,
+  toVisualDesignSystem,
+  validateDesignComponentCompatibility,
+  diffDesignSystems
+} from '@vx-foundation/design-system';
+export type {
+  DesignAssetIR,
+  DesignAssetKind,
+  DesignAssetSourceIR,
+  DesignAssetSourceKind,
+  DesignComponentAccessibilityIR,
+  DesignComponentContractIR,
+  DesignComponentEventContractIR,
+  DesignComponentPropContractIR,
+  DesignComponentSlotContractIR,
+  DesignComponentValueType,
+  DesignSystemChange,
+  DesignSystemChangeKind,
+  DesignSystemDiagnostic,
+  DesignSystemDiagnosticCode,
+  DesignSystemDiagnosticSeverity,
+  DesignSystemJsonErrorCode,
+  DesignSystemIR,
+  DesignSystemSchemaVersion,
+  DesignSystemSelectionIR,
+  DesignThemeIR,
+  DesignTokenDefinition,
+  DesignTokenInput,
+  DesignTokenKind,
+  DesignTokenMap,
+  DesignTokenPrimitive,
+  DesignTokenReference,
+  DesignVariantAxisIR,
+  DesignVariantOptionIR,
+  ResolvedDesignSystemIR,
+  ResolvedDesignTokenIR
+} from '@vx-foundation/design-system';
+
+export { mountExternalIsland, activateExternalHydrationIsland } from './external-islands.js';
+export { createPerformanceTrace } from './performance-trace.js';
+export type { PerformanceTrace, PerformanceTraceEntry, PerformanceTraceMetadata, PerformanceTraceOptions, PerformanceTracePhase, PerformanceTraceSnapshot, PerformanceTraceSpan } from './performance-trace.js';
+export type { ExternalIslandController, ExternalIslandEventHandlers, ExternalRuntimeDescriptor, ExternalRuntimeInstance, ExternalRuntimeModule } from './external-islands.js';

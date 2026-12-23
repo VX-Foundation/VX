@@ -33,7 +33,7 @@ describe('VS Code extension contract', () => {
 
   it('ships valid generated widget snippets and a staged language server', () => {
     const snippets = JSON.parse(readFileSync(resolve(root, 'snippets/widgets.generated.json'), 'utf8')) as Record<string, unknown>;
-    expect(Object.keys(snippets)).toHaveLength(43);
+    expect(Object.keys(snippets)).toHaveLength(44);
     expect(snippets).toHaveProperty('VX Accordion widget');
     expect(readFileSync(resolve(root, 'server/server.js'), 'utf8')).toContain('createConnection');
   });

@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import { generateKeyPairSync } from 'node:crypto';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { importVxDesignSystemIR } from '../packages/design-system-providers/dist/index.js';
+import { createDesignSystemAttestation, createDesignSystemLockfile, signDesignSystemAttestation, verifyDesignSystemSupplyChain, writeDesignSystemLockfile } from '../packages/design-system-security/dist/index.js';
+
+const root = mkdtempSync(join(tmpdir(), 'vx-design-security-'));
+const source = JSON.stringify({ schema:'https://vx.veellv.tech/schemas/design-system/v1', schemaVersion:1, name:'secure', version:'1.0.0', tokens:{'color.brand':{kind:'color',value:'#3366ff'}} });
+writeFileSync(join(root, 'design.json'), source);
+const result = importVxDesignSystemIR(source, { name:'secure', version:'1.0.0', source:'design.json' });
+const {privateKey, publicKey}=generateKeyPairSync('ed25519');
+const payload=createDesignSystemAttestation({sourcePath:'design.json',source,result});
+const signed=signDesignSystemAttestation(payload,{signer:'vx:test',privateKey:privateKey.export({type:'pkcs8',format:'pem'})});
+writeDesignSystemLockfile(root, createDesignSystemLockfile([{path:'design.json',configuredFormat:'vx-ir',attestation:signed}]));
+const verification=verifyDesignSystemSupplyChain({root,sourcePath:'design.json',configuredFormat:'vx-ir',source,result,policy:{requireLockfile:true,frozenLockfile:true,requireSignatures:true,allowedSigners:['vx:test'],publicKeys:{'vx:test':publicKey.export({type:'spki',format:'pem'}).toString()}}});
+assert.equal(verification.locked,true); assert.equal(verification.signed,true);
+const changed=source.replace('#3366ff','#000000'); const changedResult=importVxDesignSystemIR(changed,{name:'secure',version:'1.0.0',source:'design.json'});
+assert.throws(()=>verifyDesignSystemSupplyChain({root,sourcePath:'design.json',configuredFormat:'vx-ir',source:changed,result:changedResult,policy:{frozenLockfile:true}}),/LOCK_MISMATCH/);
+console.log('VX Design System Security verification passed (source integrity, semantic lock, Ed25519 trust root, and drift rejection).');

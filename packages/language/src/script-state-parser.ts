@@ -1,99 +1,41 @@
-import type { ConstDeclaration, DeriveDeclaration, ExecutionSide, PropDeclaration, SourcePosition, StateDeclaration, TypeExpressionNode } from '@vx-foundation/types';
+import type {
+  ConstDeclaration, DeriveDeclaration, Diagnostic, ExecutionSide, PropDeclaration,
+  SourcePosition, StateDeclaration, TypeExpressionNode
+} from '@vx-foundation/types';
+import { createDiagnostic, DiagnosticCodes } from './errors.js';
 import { readLineExpression } from './expression.js';
-import { type Scanner } from './scanner.js';
+import type { Scanner } from './scanner.js';
 
-export function parseProp(scanner: Scanner, side: ExecutionSide, start: SourcePosition): PropDeclaration {
+export function parseValueDeclaration(
+  scanner: Scanner,
+  keyword: 'prop' | 'const' | 'state' | 'derive',
+  side: ExecutionSide,
+  start: SourcePosition,
+  diagnostics: Diagnostic[]
+): PropDeclaration | ConstDeclaration | StateDeclaration | DeriveDeclaration {
   scanner.skipInlineWhitespace();
+  const nameStart = scanner.position();
   const name = scanner.readIdentifier();
-  scanner.skipInlineWhitespace();
-  scanner.match(':');
-  scanner.skipInlineWhitespace();
-
-  const typeExpression = readLineExpression(scanner, ['=']);
-  const typeAnnotation: TypeExpressionNode = {
-    kind: 'TypeExpression',
-    text: typeExpression.text,
-    span: typeExpression.span
-  };
-
-  scanner.skipInlineWhitespace();
-  let defaultValue: PropDeclaration['defaultValue'];
-
-  if (scanner.peek() === '=') {
-    scanner.advance();
-    scanner.skipInlineWhitespace();
-    defaultValue = readLineExpression(scanner);
+  if (!name) {
+    diagnostics.push(createDiagnostic(DiagnosticCodes.ExpectedToken, `Expected a name after '${keyword}'.`, scanner.span(nameStart)));
   }
-
-  return {
-    kind: 'PropDeclaration',
-    name,
-    side,
-    typeAnnotation,
-    span: scanner.span(start),
-    ...(defaultValue !== undefined ? { defaultValue } : {})
-  };
-}
-
-export function parseConst(scanner: Scanner, side: ExecutionSide, start: SourcePosition): ConstDeclaration {
-  scanner.skipInlineWhitespace();
-  const name = scanner.readIdentifier();
   scanner.skipInlineWhitespace();
   scanner.match(':');
   scanner.skipInlineWhitespace();
-  const typeExpression = readLineExpression(scanner, ['=']);
-  const typeAnnotation: TypeExpressionNode = {
-    kind: 'TypeExpression',
-    text: typeExpression.text,
-    span: typeExpression.span
-  };
+  const type = readLineExpression(scanner, ['=']);
+  const typeAnnotation: TypeExpressionNode = { ...type, kind: 'TypeExpression' };
 
+  const hasInitializer = scanner.match('=');
   scanner.skipInlineWhitespace();
-  scanner.match('=');
-  scanner.skipInlineWhitespace();
-  const initializer = readLineExpression(scanner);
-
-  return { kind: 'ConstDeclaration', name, side, typeAnnotation, initializer, span: scanner.span(start) };
-}
-
-export function parseState(scanner: Scanner, side: ExecutionSide, start: SourcePosition): StateDeclaration {
-  scanner.skipInlineWhitespace();
-  const name = scanner.readIdentifier();
-  scanner.skipInlineWhitespace();
-  scanner.match(':');
-  scanner.skipInlineWhitespace();
-  const typeExpression = readLineExpression(scanner, ['=']);
-  const typeAnnotation: TypeExpressionNode = {
-    kind: 'TypeExpression',
-    text: typeExpression.text,
-    span: typeExpression.span
-  };
-
-  scanner.skipInlineWhitespace();
-  scanner.match('=');
-  scanner.skipInlineWhitespace();
-  const initializer = readLineExpression(scanner);
-
-  return { kind: 'StateDeclaration', name, side, typeAnnotation, initializer, span: scanner.span(start) };
-}
-
-export function parseComputed(scanner: Scanner, side: ExecutionSide, start: SourcePosition): DeriveDeclaration {
-  scanner.skipInlineWhitespace();
-  const name = scanner.readIdentifier();
-  scanner.skipInlineWhitespace();
-  scanner.match(':');
-  scanner.skipInlineWhitespace();
-  const typeExpression = readLineExpression(scanner, ['=']);
-  const typeAnnotation: TypeExpressionNode = {
-    kind: 'TypeExpression',
-    text: typeExpression.text,
-    span: typeExpression.span
-  };
-
-  scanner.skipInlineWhitespace();
-  scanner.match('=');
-  scanner.skipInlineWhitespace();
-  const expression = readLineExpression(scanner);
-
-  return { kind: 'DeriveDeclaration', name, side, typeAnnotation, expression, span: scanner.span(start) };
+  const value = readLineExpression(scanner);
+  if ((hasInitializer || keyword !== 'prop') && !value.text) {
+    diagnostics.push(createDiagnostic(DiagnosticCodes.ExpectedToken, `Expected an initializer for '${keyword} ${name}'.`, value.span));
+  }
+  const fields = { name, side, typeAnnotation, span: scanner.span(start) };
+  switch (keyword) {
+    case 'prop': return { ...fields, kind: 'PropDeclaration', ...(hasInitializer ? { defaultValue: value } : {}) };
+    case 'const': return { ...fields, kind: 'ConstDeclaration', initializer: value };
+    case 'state': return { ...fields, kind: 'StateDeclaration', initializer: value };
+    case 'derive': return { ...fields, kind: 'DeriveDeclaration', expression: value };
+  }
 }

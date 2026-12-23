@@ -45,7 +45,8 @@ export class RealtimeHub {
     const deliveries: Promise<void>[] = [];
     for (const peer of this.peers.values()) {
       if (!peer.topics.has(message.topic) && !peer.topics.has('*')) continue;
-      deliveries.push(Promise.resolve(peer.send(message)));
+      // A peer whose socket throws synchronously must not stop delivery to the peers after it.
+      try { deliveries.push(Promise.resolve(peer.send(message))); } catch { /* the peer's own transport reports the failure */ }
     }
     await Promise.allSettled(deliveries);
   }

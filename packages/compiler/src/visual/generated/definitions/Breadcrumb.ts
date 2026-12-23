@@ -13,7 +13,7 @@ export const definition = Object.freeze({
     ],
     "callProperty": null,
     "defaults": {},
-    "contractSource": "#script\n  prop separator: String = \"/\"\n  prop class: String = \"\"\n  content default: optional\n#end script\n",
+    "contractSource": "#script\n  prop separator: String = \"/\"\n  content default: optional\n  prop class: Optional<String>\n#end script\n",
     "properties": [
       {
         "name": "separator",
@@ -23,7 +23,7 @@ export const definition = Object.freeze({
       },
       {
         "name": "class",
-        "type": "String",
+        "type": "Optional<String>",
         "required": false,
         "event": false
       }

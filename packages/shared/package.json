@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/shared",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -42,7 +42,7 @@
     "url": "git+https://github.com/VX-Foundation/vx.git",
     "directory": "packages/shared"
   },
-  "homepage": "https://github.com/VX-Foundation/vx/tree/main/packages/shared#readme",
+  "homepage": "https://vx.veellv.tech/packages/shared",
   "bugs": {
     "url": "https://github.com/VX-Foundation/vx/issues"
   },

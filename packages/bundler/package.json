@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/bundler",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "VX deterministic asset pipeline, multi-target build system, and official deployment adapters",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -32,17 +32,21 @@
   },
   "dependencies": {
     "@vx-foundation/compiler": "workspace:*",
+    "@vx-foundation/interop": "workspace:*",
     "@vx-foundation/language": "workspace:*",
     "@vx-foundation/router": "workspace:*",
+    "@vx-foundation/runtime": "workspace:*",
+    "@vx-foundation/server": "workspace:*",
+    "@vx-foundation/seo": "workspace:*",
     "@vx-foundation/shared": "workspace:*",
-    "@vx-foundation/types": "workspace:*",
-    "@vx-foundation/tooling": "workspace:*"
+    "@vx-foundation/tooling": "workspace:*",
+    "@vx-foundation/types": "workspace:*"
   },
   "peerDependencies": {
-    "vite": "^6.0.0"
+    "vite": "^6.4.4"
   },
   "devDependencies": {
-    "vite": "^6.0.0"
+    "vite": "^6.4.4"
   },
   "license": "MIT",
   "engines": {
@@ -66,7 +70,7 @@
     "url": "git+https://github.com/VX-Foundation/vx.git",
     "directory": "packages/bundler"
   },
-  "homepage": "https://github.com/VX-Foundation/vx/tree/main/packages/bundler#readme",
+  "homepage": "https://vx.veellv.tech/packages/bundler",
   "bugs": {
     "url": "https://github.com/VX-Foundation/vx/issues"
   },

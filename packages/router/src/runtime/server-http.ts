@@ -1,6 +1,6 @@
 import type { RuntimeServerRouteRecord } from '../types.js';
 import { normalizeRoutePathname } from './search.js';
-import type { CachedPage } from './server-contract.js';
+import type { RenderCacheEntry, RenderCacheResponseStatus } from './cache.js';
 
 export function normalizeEndpointResponse(value: unknown): Response {
   if (value instanceof Response) return withSecurityHeaders(value);
@@ -34,15 +34,10 @@ export function securityHeaders(initial: HeadersInit): Headers {
   return headers;
 }
 
-export function isCacheFresh(entry: CachedPage, mode: RuntimeServerRouteRecord['policy']['generation']['mode'], revalidateSeconds: number | undefined): boolean {
-  if (mode === 'static') return true;
-  if (mode !== 'incremental' || !revalidateSeconds) return false;
-  return Date.now() - entry.createdAt < revalidateSeconds * 1000;
-}
-
-export function cachedResponse(entry: CachedPage, head: boolean, status: 'hit' | 'miss'): Response {
-  const headers = new Headers(entry.headers);
+export function cachedResponse(entry: RenderCacheEntry, head: boolean, status: RenderCacheResponseStatus): Response {
+  const headers = new Headers(entry.headers as HeadersInit);
   headers.set('x-vx-cache', status);
+  headers.set('x-vx-cache-version', String(entry.version));
   return new Response(head ? null : entry.body, { status: entry.status, headers });
 }
 
@@ -58,12 +53,18 @@ export function stripBasePath(pathname: string, basePath: string): string | unde
   return pathname.startsWith(`${basePath}/`) ? pathname.slice(basePath.length) : undefined;
 }
 
+export function isProtocolRelativeOrUnsafePath(target: string): boolean {
+  return /^\/[/\\]/.test(target) || /[\r\n\0]/.test(target);
+}
+
 export function withBasePath(pathname: string, basePath: string): string {
+  if (isProtocolRelativeOrUnsafePath(pathname)) return basePath || '/';
   if (!basePath || !pathname.startsWith('/')) return pathname;
   return pathname === '/' ? basePath || '/' : `${basePath}${pathname}`;
 }
 
 export function resolveRedirect(target: string, current: URL, basePath: string): string {
+  if (isProtocolRelativeOrUnsafePath(target)) return basePath || '/';
   if (!target.startsWith('/')) return new URL(target, current).href;
   return withBasePath(target, basePath);
 }

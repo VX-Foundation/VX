@@ -37,7 +37,7 @@ if (violations.length > 0) {
 function inspectTrackedTypeScriptBuildInfo(directory) {
   let tracked = '';
   try {
-    tracked = execFileSync('git', ['ls-files', '*.tsbuildinfo', '*.tsbuildinfo.*'], {
+    tracked = execFileSync('git', ['-c', 'core.fsmonitor=false', 'ls-files', '*.tsbuildinfo', '*.tsbuildinfo.*'], {
       cwd: directory,
       encoding: 'utf8'
     }).trim();

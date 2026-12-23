@@ -1,88 +1,55 @@
-# Native widgets
+# VX Widgets
 
-VX exposes 43 canonical native widgets. Contracts are generated from primitive .vx sources and semantic metadata from the canonical registry.
+VX Widgets are the framework's canonical native UI primitives. The registry currently contains **44 compiler-known widgets** across **12 categories**, with client/SSR native lowering, generated contracts, Visual integration, form integration, accessibility/security semantics, and tooling metadata driven from one canonical registry.
 
-## Categories
+## Complete manual
 
-### Composite
+The professional manual is maintained under [`docs/widgets/manual/`](./manual/README.md). Start with:
 
-- [Accordion](./components/Accordion.md) — native `<details>`, 4 properties, 1 events.
+- [Getting started](./manual/getting-started.md)
+- [Architecture](./manual/architecture.md)
+- [Registry and contracts](./manual/registry-and-contracts.md)
+- [Syntax and usage](./manual/syntax-and-usage.md)
+- [Events and payloads](./manual/events-and-payloads.md)
+- [Visual styling](./manual/visual-styling.md)
+- [Accessibility](./manual/accessibility.md)
+- [SSR, hydration, and output](./manual/ssr-hydration-and-output.md)
+- [Framework contract](./manual/framework-contract.md)
+- [Production checklist](./manual/production-checklist.md)
 
-### Control
+## Generated widget reference
 
-- [Button](./components/Button.md) — native `<button>`, 13 properties, 3 events.
-- [Checkbox](./components/Checkbox.md) — native `<input>`, 14 properties, 3 events.
-- [DatePicker](./components/DatePicker.md) — native `<input>`, 5 properties, 1 events.
-- [FileUpload](./components/FileUpload.md) — native `<input>`, 4 properties, 1 events.
-- [Input](./components/Input.md) — native `<input>`, 23 properties, 5 events.
-- [Radio](./components/Radio.md) — native `<input>`, 11 properties, 1 events.
-- [Select](./components/Select.md) — native `<select>`, 14 properties, 3 events.
-- [Slider](./components/Slider.md) — native `<input>`, 13 properties, 3 events.
-- [Switch](./components/Switch.md) — native `<input>`, 9 properties, 1 events.
-- [TextArea](./components/TextArea.md) — native `<textarea>`, 18 properties, 4 events.
+Exact per-widget contracts are generated under [`docs/widgets/components/`](./components/) from the canonical registry and primitive public contracts. Category summaries are generated beside this file.
 
-### Data
+## Composite widgets are components
 
-- [DataTable](./components/DataTable.md) — native `<table>`, 1 properties, 0 events.
-- [List](./components/List.md) — native `<ul>`, 10 properties, 2 events.
-- [VirtualList](./components/VirtualList.md) — native `<div>`, 2 properties, 0 events.
+Widgets that declare a `#view` — Accordion, Avatar, Badge, Breadcrumb, Combobox, DataTable, DatePicker, Drawer, FileUpload, Modal, Popover, Skeleton, Spinner, Tabs, Toast, Tooltip and VirtualList — are compiled as components wherever they are used. No import is needed: the compiler ships their source and adds the component to the project.
 
-### Display
+```vx
+#view
+  Modal @sheet {
+    open: open
+    title: "Settings"
+    onClose => open = false
 
-- [Avatar](./components/Avatar.md) — native `<span>`, 4 properties, 0 events.
-- [Badge](./components/Badge.md) — native `<span>`, 3 properties, 0 events.
-- [Icon](./components/Icon.md) — native `<span>`, 9 properties, 1 events.
+    Text("Body")
 
-### Feedback
+    content footer {
+      Button("Done") { click => open = false }
+    }
+  }
 
-- [ErrorSummary](./components/ErrorSummary.md) — native `<div>`, 3 properties, 0 events.
-- [FieldError](./components/FieldError.md) — native `<span>`, 2 properties, 0 events.
-- [FormError](./components/FormError.md) — native `<div>`, 2 properties, 0 events.
-- [ProgressBar](./components/ProgressBar.md) — native `<progress>`, 6 properties, 0 events.
-- [Skeleton](./components/Skeleton.md) — native `<div>`, 3 properties, 0 events.
-- [Spinner](./components/Spinner.md) — native `<span>`, 2 properties, 0 events.
-- [Toast](./components/Toast.md) — native `<div>`, 6 properties, 1 events.
-- [Tooltip](./components/Tooltip.md) — native `<span>`, 3 properties, 0 events.
+  @sheet { gap: lg }
+#end view
+```
 
-### Form
+- Named regions are filled with `content <name> { ... }`; everything else goes to the default region.
+- A visual role on the widget (`Modal @sheet`) styles its `root` part, and `class`, `id`, ARIA and `data-*` attributes are forwarded to that same node.
+- Call syntax passes the widget's main property: `Accordion("Title")`, `Badge("New")`, `Combobox(value)`, `DatePicker(value)`.
+- Overlays and grouping widgets (Modal, Drawer, Popover, Tabs, Accordion) may contain buttons, links and inputs.
+- Importing a component of the same name replaces the built-in widget in that file.
+- State is controlled by the page: the widget reports `onClose`, `onToggle`, `onPageChange`, `onChange` and the page updates the property it passed in.
 
-- [FieldGroup](./components/FieldGroup.md) — native `<fieldset>`, 3 properties, 0 events.
-- [Form](./components/Form.md) — native `<form>`, 7 properties, 2 events.
+## Application usage
 
-### Layout
-
-- [Divider](./components/Divider.md) — native `<hr>`, 5 properties, 0 events.
-- [ScrollView](./components/ScrollView.md) — native `<div>`, 15 properties, 3 events.
-- [View](./components/View.md) — native `<div>`, 25 properties, 3 events.
-
-### Media
-
-- [Audio](./components/Audio.md) — native `<audio>`, 10 properties, 4 events.
-- [Canvas](./components/Canvas.md) — native `<canvas>`, 5 properties, 2 events.
-- [IFrame](./components/IFrame.md) — native `<iframe>`, 12 properties, 2 events.
-- [Image](./components/Image.md) — native `<img>`, 13 properties, 2 events.
-- [Video](./components/Video.md) — native `<video>`, 17 properties, 5 events.
-
-### Navigation
-
-- [Breadcrumb](./components/Breadcrumb.md) — native `<nav>`, 2 properties, 0 events.
-- [Link](./components/Link.md) — native `<a>`, 9 properties, 1 events.
-- [Tabs](./components/Tabs.md) — native `<div>`, 3 properties, 1 events.
-
-### Overlay
-
-- [Drawer](./components/Drawer.md) — native `<aside>`, 5 properties, 1 events.
-- [Modal](./components/Modal.md) — native `<dialog>`, 5 properties, 1 events.
-- [Popover](./components/Popover.md) — native `<div>`, 3 properties, 1 events.
-
-### Text
-
-- [Text](./components/Text.md) — native `<span>`, 14 properties, 0 events.
-- [Title](./components/Title.md) — native `<h1>`, 3 properties, 0 events.
-
-## Contract policy
-
-- Widget names, native elements, properties, events, content regions, defaults, compiler validation, DOM lowering, SSR lowering, tooling metadata, snippets, and this reference derive from the same registry.
-- Unknown properties and events are diagnostics.
-- Client and SSR lowering must preserve the same native element and widget identity.
-- Run `pnpm widgets:generate`, `pnpm widgets:check`, and `pnpm widgets:verify-lowering` after contract changes.
+Widgets are used directly in VX `#view` syntax. `@vx-foundation/widgets` exports registry/contract metadata; it does not export JavaScript component values named `Button`, `Modal`, and so on.

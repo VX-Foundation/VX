@@ -1,11 +1,16 @@
 #script
   prop itemHeight: Int = 40
-  prop class: String = ""
+
   content default: optional
+  part root: container
+  forward attributes
+  forward class
 #end script
 
 #view
-  ScrollView @virtualScroll {
+  ScrollView @forward @part(name: root) @virtualScroll {
+    dataItemHeight: itemHeight
+
     Content(default)
   }
 

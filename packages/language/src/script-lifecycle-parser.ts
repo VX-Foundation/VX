@@ -1,9 +1,10 @@
 import type { Diagnostic, LifecycleDirective, LifecycleDirectiveName } from '@vx-foundation/types';
 import { createDiagnostic, DiagnosticCodes } from './errors.js';
+import { readLiteralOrComment } from './expression.js';
 import { type Scanner } from './scanner.js';
 import { recoverToNextLine } from './script-parser-utils.js';
 
-const LIFECYCLE_NAMES: readonly LifecycleDirectiveName[] = ['mount', 'unmount', 'update'];
+const LIFECYCLE_NAMES: readonly LifecycleDirectiveName[] = ['mount', 'unmount', 'update', 'auth'];
 
 export function parseLifecycleDirective(scanner: Scanner, diagnostics: Diagnostic[]): LifecycleDirective {
   const start = scanner.position();
@@ -52,22 +53,11 @@ function readUntilDirectiveEnd(scanner: Scanner, name: string): { body: string; 
       return { body: body.trim(), terminated: true };
     }
 
-    if (scanner.peek() === '"' || scanner.peek() === "'" || scanner.peek() === '`') {
-      const quote = scanner.peek();
-      body += scanner.advance();
-      while (!scanner.isAtEnd && scanner.peek() !== quote) {
-        if (scanner.peek() === '\\') {
-          body += scanner.advance();
-          if (!scanner.isAtEnd) {
-            body += scanner.advance();
-          }
-          continue;
-        }
-        body += scanner.advance();
-      }
-      if (!scanner.isAtEnd) {
-        body += scanner.advance();
-      }
+    // Strings, template literals, comments and regular expressions are skipped as units, so a quote
+    // inside a comment cannot hide the closing directive.
+    const literal = readLiteralOrComment(scanner);
+    if (literal !== undefined) {
+      body += literal;
       continue;
     }
 

@@ -92,7 +92,8 @@ function compileRange(range: string): readonly ComparatorSet[] {
 function compileComparatorSet(source: string): ComparatorSet {
   const hyphen = /^(\S+)\s+-\s+(\S+)$/.exec(source);
   if (hyphen) return compileHyphen(hyphen[1]!, hyphen[2]!);
-  const tokens = source.split(/\s+/).filter(Boolean);
+  // `>= 1.2.3` is the same comparator as `>=1.2.3`.
+  const tokens = source.replace(/(<=|>=|<|>|=|\^|~)\s+/g, '$1').split(/\s+/).filter(Boolean);
   if (tokens.length === 0) return [];
   return tokens.flatMap(compileToken);
 }
@@ -119,7 +120,9 @@ function compileToken(token: string): Comparator[] {
   if (!value) throw new TypeError(`Invalid comparator '${token}'.`);
   if (!operator) return wildcard(value);
   if (!value.exact) {
-    if (operator === '=' || operator === '>=') return [comparator('>=', lowerVersion(value))];
+    // `=1.2` means "any 1.2.x", exactly like a bare `1.2`: it has an upper bound.
+    if (operator === '=') return wildcard(value);
+    if (operator === '>=') return [comparator('>=', lowerVersion(value))];
     if (operator === '>') return [comparator('>=', upperExclusive(value))];
     if (operator === '<') return [comparator('<', lowerVersion(value))];
     if (operator === '<=') return [comparator('<', upperExclusive(value))];

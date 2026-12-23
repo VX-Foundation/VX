@@ -14,8 +14,21 @@ import type {
   VisualPartKind,
   VisualRoleDeclarationNode
 } from './index.js';
+import type { RenderDependencyManifest, RenderManifestFragment } from './render-ir.js';
 
 export type ComponentModuleKind = 'component' | 'headless' | 'visual' | 'interop';
+export type ExternalFrameworkId = string;
+/** @deprecated Use ExternalFrameworkId. Kept as a source-compatible neutral alias during the migration. */
+export type ExternalFramework = ExternalFrameworkId;
+export type ExternalIslandStrategy = 'load' | 'lazy' | 'idle' | 'visible' | 'interaction' | 'none';
+
+export interface ExternalComponentDescriptor {
+  id: string;
+  framework: ExternalFrameworkId;
+  source: string;
+  resolvedPath: string;
+  exportName: 'default';
+}
 
 export interface ComponentGenericContract {
   name: string;
@@ -89,6 +102,8 @@ export interface ComponentContract {
   exports: HeadlessExportContract[];
   /** Exported visual roles — populated only when kind === 'visual'. */
   visualExports: VisualRoleExport[];
+  /** Prop that receives the argument of call syntax (`Badge("New")`) when it is not the single required prop. */
+  callProperty?: string;
 }
 
 export interface ResolvedImportBinding {
@@ -102,6 +117,8 @@ export interface ResolvedComponentImport {
   moduleId: string;
   moduleKind: ComponentModuleKind;
   bindings: ResolvedImportBinding[];
+  /** Present when the import is delegated to a native external framework toolchain. */
+  external?: ExternalComponentDescriptor;
   span: SourceSpan;
 }
 
@@ -112,6 +129,16 @@ export interface ComponentModuleIR {
   ast: ProgramNode;
   contract: ComponentContract;
   imports: ResolvedComponentImport[];
+  /** Ordinary TypeScript/JavaScript modules imported for server declarations only. */
+  serverImports?: ResolvedServerModuleImport[];
+}
+
+export interface ResolvedServerModuleImport {
+  source: string;
+  resolvedPath: string;
+  defaultImport?: string;
+  bindings: ResolvedImportBinding[];
+  span: SourceSpan;
 }
 
 export interface ComponentProjectIR {
@@ -132,12 +159,29 @@ export interface ComponentArtifact {
   outputFileName: string;
   clientCode: string;
   serverCode: string;
+  /** Source text the artifact was compiled from. A built-in widget has no file on disk to read it back from. */
+  source?: string;
+  /** Compiler-generated visual CSS. Present for artifacts produced by Foundation VX 0.2. */
+  cssText?: string;
   viewSourceMap: ViewSourceMapEntry[];
   contract: ComponentContract;
+  /** External framework modules referenced by this artifact. They are not compiled as VX modules. */
+  externalImports?: readonly ExternalComponentDescriptor[];
+  render?: RenderManifestFragment;
+}
+
+export interface ComponentCompileMetrics {
+  totalMs: number;
+  moduleCount: number;
+  compiledModules: number;
+  dependencyEdges: number;
+  revisions: Readonly<Record<string, string>>;
 }
 
 export interface ComponentProjectBuild {
   entryId: string;
   artifacts: Map<string, ComponentArtifact>;
   diagnostics: Diagnostic[];
+  renderManifest?: RenderDependencyManifest;
+  metrics?: ComponentCompileMetrics;
 }

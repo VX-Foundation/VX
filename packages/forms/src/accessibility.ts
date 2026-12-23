@@ -46,6 +46,17 @@ export function focusFirstError(form: HTMLFormElement, issues: readonly Validati
   return null;
 }
 
+/** Restores focus after a failed enhanced submission, preferring the first invalid field. */
+export function focusFormFailure(form: HTMLFormElement, issues: readonly ValidationIssue[]): HTMLElement | null {
+  const field = focusFirstError(form, issues);
+  if (field) return field;
+  const fallback = form.querySelector<HTMLElement>('[data-vx-form-error], [data-vx-error-summary]');
+  if (!fallback) return null;
+  if (fallback.tabIndex < 0 && !fallback.hasAttribute('tabindex')) fallback.tabIndex = -1;
+  fallback.focus({ preventScroll: false });
+  return fallback;
+}
+
 export function announceFormResult(form: HTMLFormElement, message: string, assertive = false): void {
   const owner = form.ownerDocument;
   const id = `${form.id || 'vx-form'}-announcer`;

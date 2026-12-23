@@ -1,7 +1,7 @@
 import type { DataProgramIR, QueryPolicyIR, ScriptBlockNode, ScriptStatement } from '@vx-foundation/types';
 import type { ReactiveGraph } from '../analyze/graph-builder.js';
 import type { ComponentCodegenContext } from '../components/codegen-context.js';
-import { isRuntimeDeclaration } from './component-module.js';
+import { isRuntimeDeclaration, setupStatements } from './component-module.js';
 import { bodyContainsAwait, lowerBody, lowerExpression } from './javascript.js';
 import { createSetupBindings, indent, type ComponentSymbols } from './dom-helpers.js';
 import { emitClientForms, emitSchemas } from '../forms/codegen.js';
@@ -71,23 +71,22 @@ export function generateSetup(
 
   for (const statement of scriptBlock.statements) {
     if (statement.side !== 'server' || statement.kind !== 'ActionDeclaration') continue;
+    if (statement.streaming) {
+      code += `  const ${statement.name} = createServerStream(${JSON.stringify(`${component?.contract.id ?? 'component'}:${statement.name}`)}, { queryClient: __vxQueryClient, applyInvalidation: (value, invalidationContext) => __vxRuntime.applyInvalidation(value, invalidationContext) });\n`;
+      code += `  __vxCleanup.push(() => ${statement.name}.abort());\n`;
+      emitted.add(statement);
+      continue;
+    }
     const proxy = `__vxServer_${statement.name}`;
-    code += `  const ${proxy} = createServerAction(${JSON.stringify(`${component?.contract.id ?? 'component'}:${statement.name}`)});\n`;
+    code += `  const ${proxy} = createServerAction(${JSON.stringify(`${component?.contract.id ?? 'component'}:${statement.name}`)}, { queryClient: __vxQueryClient, applyInvalidation: (value, invalidationContext) => __vxRuntime.applyInvalidation(value, invalidationContext) });\n`;
     const parameters = statement.parameters.map((parameter) => parameter.name);
-    code += `  const ${statement.name} = createAction((__vxAction${parameters.length ? `, ${parameters.join(', ')}` : ''}) => ${proxy}(${parameters.join(', ')}), { name: ${JSON.stringify(statement.name)}, queryClient: __vxQueryClient });\n`;
+    code += `  const ${statement.name} = createAction((__vxAction${parameters.length ? `, ${parameters.join(', ')}` : ''}) => ${proxy}.invoke([${parameters.join(', ')}], { mutationId: __vxAction.idempotencyKey, signal: __vxAction.signal }), { name: ${JSON.stringify(statement.name)}, queryClient: __vxQueryClient });\n`;
     emitted.add(statement);
-  }
-
-  const ordered = graph.order
-    .map((id) => graph.nodes.get(id)?.statement)
-    .filter((statement): statement is ScriptStatement => Boolean(statement));
-  for (const statement of scriptBlock.statements) {
-    if (!ordered.includes(statement)) ordered.push(statement);
   }
 
   let effectId = 0;
   let storeId = 0;
-  for (const statement of ordered) {
+  for (const statement of setupStatements(scriptBlock.statements, graph)) {
     if (emitted.has(statement) || statement.side !== 'client') continue;
     emitted.add(statement);
 
@@ -144,6 +143,8 @@ export function generateSetup(
         break;
       }
       case 'QueryDeclaration': {
+        const trimmedSource = statement.source.text.trim();
+        const isStringRoute = /^(['"]).*\1$/.test(trimmedSource);
         const source = lowerExpression(statement.source.text, { bindings });
         const inputs = statement.arguments
           .map((argument) => `${JSON.stringify(argument.name)}: ${lowerExpression(argument.expression.text, { bindings })}`)
@@ -151,7 +152,10 @@ export function generateSetup(
         const policy = queryPolicies.get(statement.name);
         const enabled = policy?.enabled ? `, enabled: () => ${lowerExpression(policy.enabled.text, { bindings })}` : '';
         const tags = policy?.tags.length ? `, tags: ${JSON.stringify(policy.tags)}` : '';
-        code += `  const ${statement.name} = createQuery(__vxQueryClient, { name: ${JSON.stringify(statement.name)}, source: (__vxInput, __vxQuery) => (${source})(__vxInput, __vxQuery), input: () => ({ ${inputs} }), policy: ${emitQueryPolicy(policy)}${enabled}${tags} });\n`;
+        const sourceExpr = isStringRoute
+          ? `async (__vxInput, __vxQuery) => { const __vxUrl = new URL(${source}, typeof window !== 'undefined' ? window.location.origin : 'http://vx.local'); if (__vxInput && typeof __vxInput === 'object') { for (const [__vxK, __vxV] of Object.entries(__vxInput)) { if (__vxV !== undefined && __vxV !== null) __vxUrl.searchParams.set(__vxK, String(__vxV)); } } const __vxRes = await fetch(__vxUrl, { method: 'GET', headers: { accept: 'application/json' }, credentials: 'same-origin', signal: __vxQuery?.signal }); if (!__vxRes.ok) throw new Error(\`VX query ${statement.name} failed with HTTP \${__vxRes.status}\`); return __vxRes.json(); }`
+          : `(__vxInput, __vxQuery) => (${source})(__vxInput, __vxQuery)`;
+        code += `  const ${statement.name} = createQuery(__vxQueryClient, { name: ${JSON.stringify(statement.name)}, source: ${sourceExpr}, input: () => ({ ${inputs} }), policy: ${emitQueryPolicy(policy)}${enabled}${tags} });\n`;
         code += `  __vxCleanup.push(() => ${statement.name}.dispose());\n`;
         break;
       }
@@ -187,6 +191,7 @@ export function generateSetup(
         break;
       }
       case 'LifecycleDirective': {
+        if (statement.name === 'auth') break;
         const body = indent(lowerBody(statement.body, { bindings }), 4);
         if (statement.name === 'update') {
           const id = `__vxUpdateEffect${effectId++}`;
@@ -213,6 +218,7 @@ export function generateSetup(
       case 'GenericDeclaration':
       case 'SchemaDeclaration':
       case 'ForwardDeclaration':
+      case 'CacheDeclaration':
         break;
     }
   }

@@ -144,5 +144,5 @@ export const BUILTIN_ROLES: Readonly<Record<string, BuiltinRoleDefinition>> = {
 };
 
 export function getBuiltinRole(name: string): BuiltinRoleDefinition | undefined {
-  return BUILTIN_ROLES[name];
+  return Object.hasOwn(BUILTIN_ROLES, name) ? BUILTIN_ROLES[name] : undefined;
 }

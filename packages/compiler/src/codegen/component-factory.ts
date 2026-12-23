@@ -3,7 +3,7 @@
  * explicit ownership and idempotent cleanup; nested visual components remain
  * wrapper-free and are tracked through private node boundaries.
  */
-import type { ComponentContract, VisualProgramIR } from '@vx-foundation/types';
+import type { ComponentContract } from '@vx-foundation/types';
 
 /** Emits the lifecycle factory used by headless VX modules. */
 export function generateHeadlessFactory(contract: ComponentContract): string {
@@ -29,11 +29,9 @@ export function generateHeadlessFactory(contract: ComponentContract): string {
 }
 
 /** Emits a wrapper-free nested component factory with explicit node boundaries. */
-export function generateComponentFactory(hasView: boolean, visual?: VisualProgramIR): string {
-  const install = styleInstallation(visual);
+export function generateComponentFactory(hasView: boolean): string {
   return `export function createComponent(props = {}, runtime = {}, outputs = {}, content = {}, parts = {}, options = {}) {\n` +
     `  const ctx = setup(props, runtime, outputs, options.parentScope ?? null);\n` +
-    install +
     `  const start = document.createComment('vx:component:start');\n` +
     `  const end = document.createComment('vx:component:end');\n` +
     `  const node = document.createDocumentFragment();\n` +
@@ -70,12 +68,10 @@ export function generateComponentFactory(hasView: boolean, visual?: VisualProgra
 }
 
 /** Emits the root application mount without exposing internal boundary comments. */
-export function generateApplicationMount(visual?: VisualProgramIR): string {
-  const install = styleInstallation(visual);
+export function generateApplicationMount(): string {
   return `export default function mountApp(rootElement, props = {}, runtime = {}) {\n` +
     `  if (!(rootElement instanceof Element)) throw new TypeError('VX mount target must be a DOM Element.');\n` +
     `  const ctx = setup(props, runtime, {}, null);\n` +
-    install +
     `  rootElement.replaceChildren(template(ctx, {}, {}, {}));\n` +
     `  for (const hook of ctx.__vxUpdate) ctx.__vxCleanup.push(() => hook.dispose());\n` +
     `  let active = true;\n` +
@@ -97,10 +93,4 @@ export function generateApplicationMount(visual?: VisualProgramIR): string {
     `  }\n` +
     `  return dispose;\n` +
     `}\n`;
-}
-
-function styleInstallation(visual?: VisualProgramIR): string {
-  return visual?.cssText
-    ? `  ctx.__vxCleanup.push(installStyles(${JSON.stringify(visual.scopeId)}, ${JSON.stringify(visual.cssText)}));\n`
-    : '';
 }

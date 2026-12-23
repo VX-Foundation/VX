@@ -1,5 +1,6 @@
-import type { ScriptBlockNode, SourceSpan, ComponentContract } from '@vx-foundation/types';
+import type { ScriptBlockNode, MetaBlockNode, ModelDeclaration, SourceSpan, ComponentContract } from '@vx-foundation/types';
 import { generateContractDTS } from './contract-dts.js';
+import { primitiveTypeDeclarations } from './primitive-types.js';
 
 export interface VirtualSpanMapping {
   virtualStart: number;
@@ -14,6 +15,32 @@ export interface VirtualTSOutput {
   /** Additional virtual .d.ts files generated for imported VX modules */
   dependencies: Map<string, string>;
 }
+
+
+const SEO_METADATA_TYPE_DECLARATIONS = [
+  'interface __VX_SEOAlternateLanguage { language: string; href: string; }',
+  'interface __VX_SEOOpenGraphMetadata { title?: string; description?: string; type?: string; url?: string; siteName?: string; locale?: string; images?: readonly string[]; }',
+  "interface __VX_SEOTwitterMetadata { card?: 'summary' | 'summary_large_image' | 'app' | 'player'; site?: string; creator?: string; title?: string; description?: string; images?: readonly string[]; }",
+  'interface __VX_SEOMetadata {',
+  '  title?: string;',
+  '  titleTemplate?: string;',
+  '  description?: string;',
+  '  language?: string;',
+  '  robots?: string;',
+  '  canonical?: string;',
+  '  image?: string;',
+  '  alternates?: readonly __VX_SEOAlternateLanguage[];',
+  '  openGraph?: __VX_SEOOpenGraphMetadata;',
+  '  twitter?: __VX_SEOTwitterMetadata;',
+  '  structuredData?: Readonly<Record<string, unknown>> | readonly Readonly<Record<string, unknown>>[];',
+  '  custom?: Readonly<Record<string, string>>;',
+  '  index?: boolean;',
+  '  type?: string;',
+  '  siteName?: string;',
+  '  locale?: string;',
+  "  twitterCard?: __VX_SEOTwitterMetadata['card'];",
+  '}'
+] as const;
 
 function normalizeExpr(text: string): string {
   if (text.trim() === 'none') return 'null';
@@ -37,7 +64,9 @@ function normalizeType(text?: string): string {
 export function generateVirtualTS(
   script: ScriptBlockNode | undefined,
   filePath: string,
-  importedContracts?: Map<string, ComponentContract>
+  importedContracts?: Map<string, ComponentContract>,
+  meta?: MetaBlockNode,
+  models: readonly ModelDeclaration[] = []
 ): VirtualTSOutput {
   const mappings: VirtualSpanMapping[] = [];
   const lines: string[] = [];
@@ -58,23 +87,26 @@ export function generateVirtualTS(
   }
 
   append('// Auto-generated virtual TS module for VX #script analysis');
-  // 'export {}' makes this file an ES module so that 'declare global' is valid (TS2669).
   append('export {};');
-  append('declare global {');
-  append('  var $event: Event;');
-  append('  var none: any;');
-  append('  type Bool = boolean;');
-  append('  type Any = any;');
-  append('  type Void = void;');
-  append('}');
+  for (const declaration of primitiveTypeDeclarations) append(declaration);
+  append('declare const $event: Event, none: null;');
+  append('declare function emit(name: string, ...args: any[]): void;');
+  append('declare const $action: any, $stream: any;');
+  append('declare const optimistic: (...args: any[]) => any, progress: (...args: any[]) => void, refresh: (...args: any[]) => any;');
+  append('declare const invalidate: (...args: any[]) => any, invalidateTags: (...args: any[]) => any, invalidatePath: (...args: any[]) => any, revalidatePath: (...args: any[]) => any;');
+  for (const model of models) {
+    append(`interface ${model.name} {`);
+    for (const field of model.fields) append(`${field.name}: ${field.typeAnnotation.text};`, field.span);
+    append('}');
+  }
 
-  if (!script) {
+  if (!script && !meta) {
     return { code: lines.join('\n'), filePath, mappings, dependencies };
   }
 
   let effectCount = 0;
 
-  for (const statement of script.statements) {
+  for (const statement of script?.statements ?? []) {
     switch (statement.kind) {
       case 'ImportDeclaration': {
         const specs = statement.specifiers
@@ -83,20 +115,22 @@ export function generateVirtualTS(
         const def = statement.defaultImport ? `${statement.defaultImport}${specs ? ', ' : ''}` : '';
         const clause = def || specs ? `${def}${specs ? `{ ${specs} }` : ''} from ` : '';
         
+        // External framework sources are compiler-recognized island handles. Their
+        // native toolchains own the source file, so the VX virtual TS program
+        // models only the imported handle instead of compiling that source.
+        if (importedContracts?.get(statement.source)?.kind === 'interop') {
+          if (statement.defaultImport) append(`declare const ${statement.defaultImport}: any;`, statement.span);
+          break;
         // Check if this is a VX module import
-        if (statement.source.endsWith('.vx') && importedContracts?.has(statement.source)) {
+        } else if (importedContracts?.has(statement.source)) {
           // Generate .d.ts for the imported VX module
           const contract = importedContracts.get(statement.source)!;
           const dtsPath = `${statement.source}.d.ts`;
           const dtsContent = generateContractDTS(contract);
           dependencies.set(dtsPath, dtsContent);
           
-          // Import from the virtual .d.ts file
-          append(`import ${clause}'${dtsPath}';`, statement.span);
-        } else {
-          // Regular import (JS/TS or unresolved VX import)
-          append(`import ${clause}'${statement.source}';`, statement.span);
         }
+        append(`import ${clause}${JSON.stringify(statement.source)};`, statement.span);
         break;
       }
       case 'PropDeclaration': {
@@ -136,18 +170,30 @@ export function generateVirtualTS(
           .map((p) => `${p.name}${p.optional ? '?' : ''}: ${normalizeType(p.typeAnnotation?.text)}`)
           .join(', ');
         const retType = normalizeType(statement.returnType?.text);
-        const ret = retType !== 'any' ? `: Promise<${retType}>` : ': Promise<void>';
+        if (statement.streaming) {
+          const chunkType = retType !== 'any' ? retType : 'unknown';
+          append(
+            `export declare const ${statement.name}: ((${params}) => Promise<unknown> & AsyncIterable<${chunkType}>) & { readonly status: 'idle' | 'streaming' | 'completed' | 'error' | 'aborted'; readonly streaming: boolean; readonly running: boolean; readonly chunks: readonly (${chunkType})[]; readonly latest: (${chunkType}) | undefined; readonly data: unknown; readonly error: Error | undefined; abort(reason?: unknown): void; cancel(reason?: unknown): void; reset(): void; };`,
+            statement.span
+          );
+          append(
+            `async function __vx_stream_${statement.name}(emit: (chunk: ${chunkType}) => void, emitChunk: (chunk: ${chunkType}) => void, ${params}): Promise<void> {\n${statement.body}\n}`,
+            statement.span
+          );
+          break;
+        }
+        // Without a declared return type the body decides it; annotating `void` would reject every `return value`.
+        const ret = retType !== 'any' ? `: Promise<${retType}>` : '';
         append(`export async function ${statement.name}(${params})${ret} {\n${statement.body}\n}`, statement.span);
         break;
       }
       case 'EffectDeclaration': {
         effectCount += 1;
-        append(`function __vx_effect_${effectCount}() {\n${statement.body}\n}`, statement.span);
+        append(`function __vx_effect_${effectCount}($effect: any) {\n${statement.body}\n}`, statement.span);
         break;
       }
       case 'QueryDeclaration':
       case 'StoreDeclaration':
-      case 'SchemaDeclaration':
       case 'FormDeclaration':
       case 'ContextInjectDeclaration':
       case 'ContextProvideDeclaration': {
@@ -156,9 +202,26 @@ export function generateVirtualTS(
         }
         break;
       }
+      case 'SchemaDeclaration':
+        append(`type ${statement.name} = { ${statement.fields.map((field) => `${field.name}${field.optional ? '?' : ''}: ${field.typeAnnotation.text}`).join('; ')} };`, statement.span);
+        append(`export declare const ${statement.name}: any;`, statement.span);
+        break;
+      case 'ModelDeclarationNode':
+        append(`export declare let ${statement.name}: ${statement.typeAnnotation.text};`, statement.span);
+        break;
+      case 'GenericDeclaration':
+        append(`type ${statement.name} = ${statement.constraint?.text ?? 'any'};`, statement.span);
+        break;
       default:
         break;
     }
+  }
+
+  if (meta?.entries.length) {
+    for (const declaration of SEO_METADATA_TYPE_DECLARATIONS) append(declaration);
+  }
+  for (const entry of meta?.entries ?? []) {
+    append(`const __vx_meta_${entry.name}: __VX_SEOMetadata[${JSON.stringify(entry.name)}] = (${normalizeExpr(entry.expression.text)});`, entry.expression.span);
   }
 
   return {

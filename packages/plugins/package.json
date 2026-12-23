@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/plugins",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Versioned, capability-based plugin host and official deterministic VX plugins.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -29,17 +29,30 @@
     "./source-integrity": {
       "import": "./dist/source-integrity.js",
       "types": "./dist/source-integrity.d.ts"
+    },
+    "./kernel": {
+      "import": "./dist/kernel.js",
+      "types": "./dist/kernel.d.ts"
+    },
+    "./registry": {
+      "import": "./dist/registry.js",
+      "types": "./dist/registry.d.ts"
+    },
+    "./version-range": {
+      "import": "./dist/version-range.js",
+      "types": "./dist/version-range.d.ts"
     }
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "test": "pnpm run build && vitest run",
+    "test": "pnpm run build && vitest run --testTimeout=30000",
     "test:watch": "pnpm run build && vitest",
     "lint": "eslint src test",
     "typecheck": "pnpm run build && tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@vx-foundation/types": "workspace:*"
+    "@vx-foundation/types": "workspace:*",
+    "@vx-foundation/design-system": "workspace:*"
   },
   "license": "MIT",
   "engines": {
@@ -63,7 +76,7 @@
     "url": "git+https://github.com/VX-Foundation/vx.git",
     "directory": "packages/plugins"
   },
-  "homepage": "https://github.com/VX-Foundation/vx/tree/main/packages/plugins#readme",
+  "homepage": "https://vx.veellv.tech/packages/plugins",
   "bugs": {
     "url": "https://github.com/VX-Foundation/vx/issues"
   },

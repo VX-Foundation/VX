@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/testing",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Official VX unit, component, DOM, SSR, hydration, route, action, endpoint, visual, accessibility, and performance testing contracts.",
   "type": "module",
   "main": "./dist/index.js",
@@ -75,7 +75,7 @@
     "url": "git+https://github.com/VX-Foundation/vx.git",
     "directory": "packages/testing"
   },
-  "homepage": "https://github.com/VX-Foundation/vx/tree/main/packages/testing#readme",
+  "homepage": "https://vx.veellv.tech/packages/testing",
   "bugs": {
     "url": "https://github.com/VX-Foundation/vx/issues"
   },

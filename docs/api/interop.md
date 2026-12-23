@@ -2,32 +2,107 @@
 
 Typed JavaScript and TypeScript interoperability contracts for VX.
 
-Current package line: `0.2.0`.
+Current package line: `0.3.0`.
 
 ## Public entries
 
 - `.` -> `./dist/index.d.ts`
+- `./adapter` -> `./dist/adapter.d.ts`
 - `./browser` -> `./dist/browser.d.ts`
 - `./contracts` -> `./dist/contracts.d.ts`
+- `./external` -> `./dist/external.d.ts`
+- `./external-framework-state` -> `./dist/external-framework-state.d.ts`
+- `./framework` -> `./dist/framework.d.ts`
 - `./node` -> `./dist/node.d.ts`
+- `./optional-library-registry` -> `./dist/optional-library-registry.d.ts`
+- `./optional-library-security` -> `./dist/optional-library-security.d.ts`
 - `./resolver` -> `./dist/resolver.d.ts`
 - `./runtime` -> `./dist/runtime.d.ts`
 
 ## Exported symbols
 
 - `assertBrowserModule` - function in `browser.ts`
+- `assertExternalAdapterCapability` - function in `adapter.ts`
+- `assertExternalIslandHost` - function in `external.ts`
+- `assertExternalSerializable` - function in `external.ts`
+- `assertInstalledExternalFrameworkPackageSecurity` - function in `optional-library-security.ts`
 - `assertInteropBoundary` - function in `contracts.ts`
 - `assertNodeModule` - function in `node.ts`
+- `assertOfficialOptionalLibraryResolvedEntrypoint` - function in `optional-library-registry.ts`
 - `browserApi` - function in `browser.ts`
+- `buildExternalImageSrcSet` - function in `external.ts`
+- `buildExternalImageUrl` - function in `external.ts`
 - `callback` - function in `runtime.ts`
 - `clientOnly` - function in `runtime.ts`
+- `cloneExternalSerializable` - function in `external.ts`
 - `construct` - function in `runtime.ts`
+- `createExternalAdapterRequestContext` - function in `adapter.ts`
+- `DEFAULT_EXTERNAL_ADAPTER_SECURITY_POLICY` - const in `adapter.ts`
+- `defineExternalFrameworkAdapter` - function in `adapter.ts`
+- `defineFrameworkElement` - function in `framework.ts`
 - `defineInteropModule` - function in `contracts.ts`
 - `defineJSClass` - function in `runtime.ts`
 - `defineJSFunction` - function in `runtime.ts`
+- `discoverExternalFrameworkApplicationState` - function in `external-framework-state.ts`
+- `discoverInstalledOfficialOptionalLibraries` - function in `optional-library-registry.ts`
+- `DiscoverOfficialOptionalLibrariesOptions` - interface in `optional-library-registry.ts`
 - `DisposableCallback` - interface in `types.ts`
+- `EnabledExternalFrameworkState` - interface in `external-framework-state.ts`
 - `environmentCompatible` - function in `contracts.ts`
+- `EXTERNAL_ADAPTER_SECURITY_POLICY_VERSION` - const in `adapter.ts`
+- `EXTERNAL_FRAMEWORK_ADAPTER_ABI_VERSION` - const in `adapter.ts`
+- `EXTERNAL_FRAMEWORK_APPLICATION_STATE_VERSION` - const in `external-framework-state.ts`
+- `EXTERNAL_IMAGE_OPTIMIZER_WIDTHS` - const in `external.ts`
+- `EXTERNAL_ISLAND_BOUNDARY_VERSION` - const in `external.ts`
+- `ExternalAdapterBuildMode` - type in `adapter.ts`
+- `ExternalAdapterCapabilityRequestMap` - interface in `adapter.ts`
+- `ExternalAdapterCapabilityResultMap` - interface in `adapter.ts`
+- `ExternalAdapterCompileRequest` - interface in `adapter.ts`
+- `ExternalAdapterCompileResult` - interface in `adapter.ts`
+- `ExternalAdapterDiagnostic` - interface in `adapter.ts`
+- `ExternalAdapterDiagnosticLocation` - interface in `adapter.ts`
+- `ExternalAdapterDiagnosticSeverity` - type in `adapter.ts`
+- `ExternalAdapterDiagnosticsRequest` - interface in `adapter.ts`
+- `ExternalAdapterHmrRequest` - interface in `adapter.ts`
+- `ExternalAdapterHmrResult` - interface in `adapter.ts`
+- `ExternalAdapterHook` - type in `adapter.ts`
+- `ExternalAdapterHydrationPlan` - interface in `adapter.ts`
+- `ExternalAdapterHydrationRequest` - interface in `adapter.ts`
+- `ExternalAdapterPrivilegedHostCapability` - type in `adapter.ts`
+- `ExternalAdapterRequestContext` - interface in `adapter.ts`
+- `ExternalAdapterSecurityPolicy` - interface in `adapter.ts`
+- `ExternalAdapterSourceMapRequest` - interface in `adapter.ts`
+- `ExternalAdapterSourceMapResult` - interface in `adapter.ts`
+- `ExternalAdapterSsrRequest` - interface in `adapter.ts`
+- `ExternalAdapterSsrResult` - interface in `adapter.ts`
+- `ExternalAdapterTarget` - type in `adapter.ts`
+- `ExternalAdapterTransformRequest` - interface in `adapter.ts`
+- `ExternalAdapterTransformResult` - interface in `adapter.ts`
+- `ExternalFrameworkAdapter` - interface in `adapter.ts`
+- `ExternalFrameworkAdapterCapability` - type in `adapter.ts`
+- `ExternalFrameworkAdapterError` - class in `adapter.ts`
+- `ExternalFrameworkAdapterHooks` - interface in `adapter.ts`
+- `ExternalFrameworkApplicationDiagnostic` - interface in `external-framework-state.ts`
+- `ExternalFrameworkApplicationDiagnosticSeverity` - type in `external-framework-state.ts`
+- `ExternalFrameworkApplicationMode` - type in `external-framework-state.ts`
+- `ExternalFrameworkApplicationState` - type in `external-framework-state.ts`
+- `ExternalFrameworkApplicationStateError` - class in `external-framework-state.ts`
+- `ExternalImageOptions` - interface in `external.ts`
+- `externalIslandActivationMode` - function in `external.ts`
+- `ExternalIslandActivationMode` - type in `external.ts`
+- `ExternalIslandInstance` - interface in `external.ts`
+- `ExternalIslandModule` - interface in `external.ts`
+- `ExternalIslandMountOptions` - interface in `external.ts`
+- `ExternalIslandServerModule` - interface in `external.ts`
+- `ExternalIslandServerRenderOptions` - interface in `external.ts`
+- `ExternalLinkOptions` - interface in `external.ts`
 - `FFIOptions` - interface in `types.ts`
+- `formatExternalLocalizedHref` - function in `external.ts`
+- `FrameworkElementOptions` - interface in `framework.ts`
+- `FrameworkIsland` - interface in `framework.ts`
+- `FrameworkIslandInstance` - interface in `framework.ts`
+- `FrameworkIslandMountOptions` - interface in `framework.ts`
+- `hasOfficialOptionalLibraryMetadata` - function in `optional-library-registry.ts`
 - `InteropDeclaration` - interface in `types.ts`
 - `InteropDiagnostic` - interface in `types.ts`
 - `InteropEnvironment` - type in `types.ts`
@@ -39,15 +114,44 @@ Current package line: `0.2.0`.
 - `InteropValueKind` - type in `types.ts`
 - `JSClass` - interface in `runtime.ts`
 - `JSFunction` - interface in `runtime.ts`
+- `loadInstalledOfficialOptionalLibrary` - function in `optional-library-registry.ts`
+- `navigateExternalHref` - function in `external.ts`
+- `normalizeExternalIslandStrategy` - function in `external.ts`
 - `normalizeInteropError` - function in `runtime.ts`
+- `OFFICIAL_OPTIONAL_LIBRARY_AUTHORITY` - const in `optional-library-registry.ts`
+- `OFFICIAL_OPTIONAL_LIBRARY_METADATA_SCHEMA_VERSION` - const in `optional-library-registry.ts`
+- `OFFICIAL_OPTIONAL_LIBRARY_SECURITY_SCAN_VERSION` - const in `optional-library-security.ts`
+- `OfficialOptionalLibraryAdapterMetadata` - interface in `optional-library-registry.ts`
+- `OfficialOptionalLibraryCompatibility` - interface in `optional-library-registry.ts`
+- `OfficialOptionalLibraryDependencyIsolationMetadata` - interface in `optional-library-registry.ts`
+- `OfficialOptionalLibraryDiagnostic` - interface in `optional-library-registry.ts`
+- `OfficialOptionalLibraryDiagnosticSeverity` - type in `optional-library-registry.ts`
+- `OfficialOptionalLibraryKind` - type in `optional-library-registry.ts`
+- `OfficialOptionalLibraryMetadata` - interface in `optional-library-registry.ts`
+- `OfficialOptionalLibraryPackageManifest` - interface in `optional-library-registry.ts`
+- `OfficialOptionalLibraryRegistry` - class in `optional-library-registry.ts`
+- `OfficialOptionalLibraryRegistryError` - class in `optional-library-registry.ts`
+- `OfficialOptionalLibrarySecurityDiagnostic` - interface in `optional-library-security.ts`
+- `OfficialOptionalLibrarySecurityDiagnosticSeverity` - type in `optional-library-security.ts`
+- `OfficialOptionalLibrarySecurityError` - class in `optional-library-security.ts`
+- `OfficialOptionalLibrarySecurityMetadata` - interface in `optional-library-registry.ts`
+- `OfficialOptionalLibrarySecurityProfile` - type in `optional-library-registry.ts`
 - `promiseFrom` - function in `runtime.ts`
+- `PureVXExternalFrameworkState` - interface in `external-framework-state.ts`
 - `readableStreamFrom` - function in `runtime.ts`
+- `RegisteredOfficialOptionalLibrary` - interface in `optional-library-registry.ts`
 - `ResolvedInteropPackage` - interface in `types.ts`
+- `resolveExternalFrameworkApplicationState` - function in `external-framework-state.ts`
+- `resolveExternalImageAttributes` - function in `external.ts`
+- `resolveExternalLinkAttributes` - function in `external.ts`
 - `ResolveInteropPackageOptions` - interface in `resolver.ts`
 - `resolveNpmInteropPackage` - function in `resolver.ts`
 - `serverOnly` - function in `runtime.ts`
 - `treeShakeInterop` - function in `contracts.ts`
+- `validateExternalAdapterSecurityPolicy` - function in `adapter.ts`
+- `validateExternalFrameworkAdapter` - function in `adapter.ts`
 - `validateInteropModule` - function in `contracts.ts`
+- `validateOfficialOptionalLibraryPackageManifest` - function in `optional-library-registry.ts`
 
 ## Stability
 

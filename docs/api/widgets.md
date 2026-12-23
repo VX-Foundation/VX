@@ -2,7 +2,7 @@
 
 Industrial-grade Native Widget Primitives for the VX Framework
 
-Current package line: `0.2.0`.
+Current package line: `0.3.0`.
 
 ## Public entries
 
@@ -18,17 +18,18 @@ Current package line: `0.2.0`.
 - `definition` - const in `generated/definitions/Button.ts`
 - `definition` - const in `generated/definitions/Canvas.ts`
 - `definition` - const in `generated/definitions/Checkbox.ts`
+- `definition` - const in `generated/definitions/Combobox.ts`
 - `definition` - const in `generated/definitions/DataTable.ts`
 - `definition` - const in `generated/definitions/DatePicker.ts`
 - `definition` - const in `generated/definitions/Divider.ts`
 - `definition` - const in `generated/definitions/Drawer.ts`
 - `definition` - const in `generated/definitions/ErrorSummary.ts`
+- `definition` - const in `generated/definitions/External.ts`
 - `definition` - const in `generated/definitions/FieldError.ts`
 - `definition` - const in `generated/definitions/FieldGroup.ts`
 - `definition` - const in `generated/definitions/FileUpload.ts`
 - `definition` - const in `generated/definitions/Form.ts`
 - `definition` - const in `generated/definitions/FormError.ts`
-- `definition` - const in `generated/definitions/Icon.ts`
 - `definition` - const in `generated/definitions/IFrame.ts`
 - `definition` - const in `generated/definitions/Image.ts`
 - `definition` - const in `generated/definitions/Input.ts`

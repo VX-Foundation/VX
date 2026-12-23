@@ -14,7 +14,7 @@ const required = [
 ];
 for (const relative of required) assert.ok(fs.existsSync(path.join(root, relative)), `Missing Phase 14 artifact: ${relative}`);
 const codegen = fs.readFileSync(path.join(root, 'packages/router/src/build/codegen.ts'), 'utf8');
-assert.match(codegen, /from '@vx-foundation\/server'/);
+assert.match(codegen, /from '@vx-foundation\/router\/server'/);
 const nodeAdapter = fs.readFileSync(path.join(root, 'packages/bundler/src/adapters/node.ts'), 'utf8');
 assert.match(nodeAdapter, /startNodeServer/);
 assert.match(nodeAdapter, /gracefulShutdownMs/);

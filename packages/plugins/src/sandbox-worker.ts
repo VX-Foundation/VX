@@ -1,6 +1,6 @@
 import processModule from 'node:process';
 import { parentPort, workerData } from 'node:worker_threads';
-import type { Integration, IntegrationContext, PluginDiagnostic, PluginHook, PluginHookContext, PluginHookName, PluginManifest } from '@vx-foundation/types';
+import type { DesignComponentMappingIR, DesignSystemIR, DocumentLinkDescriptor, Integration, IntegrationContext, PluginDiagnostic, PluginHook, PluginHookContext, PluginHookName, PluginManifest, ServiceWorkerDescriptor } from '@vx-foundation/types';
 
 interface WorkerData { moduleSpecifier: string; root: string; sourceIntegrity: string; declaredManifest?: PluginManifest; options?: Record<string, unknown>; }
 type Operation =
@@ -8,7 +8,10 @@ type Operation =
   | { kind: 'view-transform'; identifier: string }
   | { kind: 'adapter'; adapter: { name: string; module: string } }
   | { kind: 'diagnostic'; diagnostic: Omit<PluginDiagnostic, 'plugin'> }
-  | { kind: 'emit-file'; path: string; content: string | Uint8Array };
+  | { kind: 'emit-file'; path: string; content: string | Uint8Array }
+  | { kind: 'document-link'; link: DocumentLinkDescriptor }
+  | { kind: 'service-worker'; worker: ServiceWorkerDescriptor }
+  | { kind: 'design-system'; system: DesignSystemIR; mappings: readonly DesignComponentMappingIR[] };
 interface RequestMessage { type: 'setup' | 'hook' | 'dispose' | 'response'; id: number; name?: PluginHookName; context?: Omit<PluginHookContext, 'signal'>; value?: unknown; error?: string; }
 
 if (!parentPort) throw new Error('VX plugin sandbox requires a parent port.');
@@ -29,8 +32,9 @@ try {
   const resolved = typeof candidate === 'function' ? await candidate(data.options ?? {}) : candidate;
   if (!resolved || typeof resolved !== 'object' || typeof (resolved as Partial<Integration>).name !== 'string' || typeof (resolved as Partial<Integration>).setup !== 'function') throw new TypeError('Plugin module must export an Integration or integration factory.');
   integration = resolved as Integration;
-  const runtimeManifest = integration.manifest ?? { name: integration.name, version: '0.0.0-legacy', apiVersion: '1', capabilities: ['config'], permissions: [], deterministic: false };
-  if (runtimeManifest.integrity !== undefined || runtimeManifest.signature !== undefined || runtimeManifest.signer !== undefined) {
+  const runtimeManifest: PluginManifest = integration.manifest ?? { manifestVersion: 1, name: integration.name, version: '0.0.0-legacy', framework: '^0.1.0', apiVersion: '1', capabilities: ['config'], permissions: [], deterministic: false };
+  const rawManifest = runtimeManifest as unknown as Record<string, unknown>;
+  if (rawManifest['integrity'] !== undefined || rawManifest['signature'] !== undefined || rawManifest['signer'] !== undefined) {
     throw new Error(`Plugin '${runtimeManifest.name}' must keep integrity and signatures in vx.plugin.json, not executable code.`);
   }
   if (data.declaredManifest) {
@@ -81,6 +85,9 @@ function createContext(): IntegrationContext {
     addDiagnostic(diagnostic) { operations.push({ kind: 'diagnostic', diagnostic }); },
     emitFile(path, content) { operations.push({ kind: 'emit-file', path, content }); },
     readProjectFile(relativePath) { return requestParent<string>('read-project-file', { relativePath }); },
+    registerDocumentLink(link) { operations.push({ kind: 'document-link', link }); },
+    registerServiceWorker(worker) { operations.push({ kind: 'service-worker', worker }); },
+    publishDesignSystem(system, mappings = []) { operations.push({ kind: 'design-system', system, mappings }); },
     cache<T>(key: string, factory: () => T | Promise<T>): Promise<T> {
       if (!manifest.deterministic) return Promise.resolve(factory());
       const existing = cache.get(key);

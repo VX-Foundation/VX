@@ -1,7 +1,7 @@
-import { announceFormResult, applyFieldAccessibility, fieldControlId, fieldErrorId, focusFirstError } from './accessibility.js';
+import { announceFormResult, applyFieldAccessibility, fieldControlId, fieldErrorId, focusFormFailure, focusFirstError } from './accessibility.js';
 import { decodeFormData } from './decode.js';
 import type { FormController } from './controller.js';
-import type { FormSubmissionResult, ValidationIssue } from './types.js';
+import type { FormInvalidation, FormSubmissionResult, ValidationIssue } from './types.js';
 
 export interface EnhanceFormOptions<T extends Record<string, unknown>, R = unknown> {
   controller: FormController<T, R>;
@@ -9,6 +9,7 @@ export interface EnhanceFormOptions<T extends Record<string, unknown>, R = unkno
   method?: string;
   headers?: HeadersInit;
   navigate?: (location: string) => void | Promise<void>;
+  applyInvalidation?: (invalidation: FormInvalidation, context?: Readonly<{ mutationId?: string; source: 'form' }>) => void | Promise<void>;
   onResult?: (result: FormSubmissionResult<R>) => void;
   onProgress?: (loaded: number, total?: number) => void;
   focusErrors?: boolean;
@@ -23,8 +24,12 @@ export function enhanceForm<T extends Record<string, unknown>, R = unknown>(form
   const syncFromElement = (target: EventTarget | null, phase: 'input' | 'blur'): void => {
     if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement)) return;
     if (!target.name) return;
+    if (phase === 'input' && !target.name.startsWith('_vx_') && form.dataset['vxMutationSubmitted'] === '1') {
+      rotateMutationIdentity(form);
+      delete form.dataset['vxMutationSubmitted'];
+    }
     const value = readControlValue(target, form);
-    if (phase === 'input') options.controller.setValue(target.name, value, { validate: true });
+    if (phase === 'input') options.controller.setValue(target.name, value);
     else options.controller.blur(target.name);
   };
 
@@ -43,10 +48,16 @@ export function enhanceForm<T extends Record<string, unknown>, R = unknown>(form
     const submitEvent = event as SubmitEvent;
     if (options.preserveNativeValidation === true && !form.reportValidity()) return;
     event.preventDefault();
-    submissionController?.abort();
-    submissionController = new AbortController();
-    void submitEnhanced(form, options, submitEvent.submitter, submissionController.signal).finally(() => {
-      if (submissionController?.signal.aborted === false) submissionController = null;
+    if (submissionController) {
+      submissionController.abort();
+      options.controller.cancel();
+    }
+    const activeController = new AbortController();
+    submissionController = activeController;
+    ensureMutationIdentity(form);
+    form.dataset['vxMutationSubmitted'] = '1';
+    void submitEnhanced(form, options, submitEvent.submitter, activeController).finally(() => {
+      if (submissionController === activeController) submissionController = null;
     });
   }, { signal });
 
@@ -63,11 +74,15 @@ export function enhanceForm<T extends Record<string, unknown>, R = unknown>(form
   return () => { controller.abort(); submissionController?.abort(); unsubscribe(); options.controller.cancel(); };
 }
 
-async function submitEnhanced<T extends Record<string, unknown>, R>(form: HTMLFormElement, options: EnhanceFormOptions<T, R>, submitter: HTMLElement | null, signal: AbortSignal): Promise<void> {
+async function submitEnhanced<T extends Record<string, unknown>, R>(form: HTMLFormElement, options: EnhanceFormOptions<T, R>, submitter: HTMLElement | null, requestController: AbortController): Promise<void> {
+  const signal = requestController.signal;
   const formData = new FormData(form, submitter instanceof HTMLButtonElement || submitter instanceof HTMLInputElement ? submitter : undefined);
-  for (const [key, value] of Object.entries(decodeFormData(formData))) options.controller.setValue(key, value);
+  const mutationId = typeof formData.get('_vx_mutation') === 'string' ? String(formData.get('_vx_mutation')) : undefined;
+  for (const [key, value] of Object.entries(decodeFormData(formData))) options.controller.setValue(key, value, { validate: false });
   const valid = await options.controller.validate('submit');
+  if (signal.aborted) return;
   if (!valid) {
+    if (options.controller.snapshot.status !== 'failure') return;
     const issues = options.controller.snapshot.errors;
     if (options.focusErrors !== false) focusFirstError(form, issues);
     announceFormResult(form, `${issues.length} form field${issues.length === 1 ? '' : 's'} require attention.`, true);
@@ -75,22 +90,33 @@ async function submitEnhanced<T extends Record<string, unknown>, R>(form: HTMLFo
   }
 
   let result: FormSubmissionResult<R>;
-  if (options.action ?? options.controller.config.action ?? form.getAttribute('action')) {
-    result = await sendForm(form, formData, options, submitter, signal);
-  } else {
-    result = await options.controller.submit();
+  const remote = Boolean(options.action ?? options.controller.config.action ?? form.getAttribute('action'));
+  try {
+    if (remote) {
+      options.controller.beginEnhancedSubmission(() => requestController.abort(new DOMException('Form submission cancelled.', 'AbortError')));
+      result = await sendForm(form, formData, options, submitter, signal);
+    } else {
+      result = await options.controller.submit();
+    }
+  } catch (error) {
+    if (signal.aborted || isAbortError(error)) return;
+    result = { ok: false, status: 0, formError: 'Network error.', fieldErrors: [] };
   }
+  if (signal.aborted) return;
+  if (remote) options.controller.finishEnhancedSubmission(result);
   options.onResult?.(result);
   if (result.ok) {
+    if (result.invalidation && options.applyInvalidation) await options.applyInvalidation(result.invalidation, { ...(mutationId ? { mutationId } : {}), source: 'form' });
     announceFormResult(form, 'Form submitted successfully.');
     if (result.redirect) {
       if (options.navigate) await options.navigate(result.redirect);
       else window.location.assign(result.redirect);
     }
-    if (result.reset) form.reset();
+    rotateMutationIdentity(form);
+    delete form.dataset['vxMutationSubmitted'];
+    if (result.reset ?? options.controller.config.resetOnSuccess) form.reset();
   } else {
-    options.controller.setServerErrors(result.fieldErrors, result.formError);
-    if (options.focusErrors !== false) focusFirstError(form, result.fieldErrors);
+    if (options.focusErrors !== false) focusFormFailure(form, result.fieldErrors);
     announceFormResult(form, result.formError ?? 'The form contains errors.', true);
     renderServerErrors(form, result.fieldErrors);
   }
@@ -101,9 +127,12 @@ async function sendForm<T extends Record<string, unknown>, R>(form: HTMLFormElem
   const submitMethod = submitter instanceof HTMLButtonElement || submitter instanceof HTMLInputElement ? submitter.getAttribute('formmethod') : null;
   const action = submitAction ?? options.action ?? options.controller.config.action ?? form.getAttribute('action') ?? window.location.href;
   const method = (submitMethod ?? options.method ?? options.controller.config.method ?? form.getAttribute('method') ?? 'post').toUpperCase();
-  if (options.onProgress && hasFiles(data)) return uploadWithProgress<R>(action, method, data, options.headers, options.onProgress, signal);
+  if (hasFiles(data)) return uploadWithProgress<R>(action, method, data, options.headers, (loaded, total) => {
+    options.controller.reportEnhancedProgress(loaded, total);
+    options.onProgress?.(loaded, total);
+  }, signal);
   const csrf = document.querySelector<HTMLMetaElement>('meta[name="vx-csrf"]')?.content;
-  const response = await fetch(action, { method, body: data, headers: { Accept: 'application/json', ...(csrf ? { 'x-vx-csrf': csrf } : {}), ...options.headers }, credentials: 'same-origin', signal });
+  const response = await fetch(action, { method, body: data, headers: { Accept: 'application/json', 'x-vx-route': `${window.location.pathname}${window.location.search}`, ...(csrf ? { 'x-vx-csrf': csrf } : {}), ...(typeof data.get('_vx_mutation') === 'string' ? { 'x-vx-mutation-id': String(data.get('_vx_mutation')) } : {}), ...options.headers }, credentials: 'same-origin', signal });
   return parseResponse<R>(response);
 }
 
@@ -111,10 +140,13 @@ function uploadWithProgress<R>(url: string, method: string, data: FormData, head
   return new Promise((resolve) => {
     const request = new XMLHttpRequest();
     request.open(method, url);
-    request.withCredentials = true;
+    // Matches the fetch path (credentials: 'same-origin'): cookies never go to another origin.
     request.setRequestHeader('Accept', 'application/json');
+    request.setRequestHeader('x-vx-route', `${window.location.pathname}${window.location.search}`);
     const csrf = document.querySelector<HTMLMetaElement>('meta[name="vx-csrf"]')?.content;
     if (csrf) request.setRequestHeader('x-vx-csrf', csrf);
+    const mutationId = data.get('_vx_mutation');
+    if (typeof mutationId === 'string') request.setRequestHeader('x-vx-mutation-id', mutationId);
     for (const [name, value] of new Headers(headers)) request.setRequestHeader(name, value);
     request.upload.addEventListener('progress', (event) => progress(event.loaded, event.lengthComputable ? event.total : undefined));
     request.addEventListener('load', () => {
@@ -133,6 +165,27 @@ async function parseResponse<R>(response: Response): Promise<FormSubmissionResul
   try { return await response.json() as FormSubmissionResult<R>; }
   catch { return response.ok ? { ok: true, status: response.status } : { ok: false, status: response.status, formError: response.statusText || 'Form submission failed.', fieldErrors: [] }; }
 }
+function ensureMutationIdentity(form: HTMLFormElement): HTMLInputElement {
+  let input = form.querySelector<HTMLInputElement>('input[name="_vx_mutation"]');
+  if (!input) {
+    input = form.ownerDocument.createElement('input');
+    input.type = 'hidden';
+    input.name = '_vx_mutation';
+    input.value = createMutationIdentity();
+    form.prepend(input);
+  }
+  return input;
+}
+function rotateMutationIdentity(form: HTMLFormElement): string {
+  const input = ensureMutationIdentity(form);
+  input.value = createMutationIdentity();
+  input.defaultValue = input.value;
+  return input.value;
+}
+function createMutationIdentity(): string {
+  return globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+}
+
 function readControlValue(control: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement, form: HTMLFormElement): unknown {
   if (control instanceof HTMLInputElement && control.type === 'checkbox') {
     const group = Array.from(form.querySelectorAll<HTMLInputElement>(`input[type="checkbox"][name="${CSS.escape(control.name)}"]`));
@@ -146,6 +199,7 @@ function readControlValue(control: HTMLInputElement | HTMLSelectElement | HTMLTe
 }
 function hasFiles(data: FormData): boolean { for (const value of data.values()) if (typeof File !== 'undefined' && value instanceof File) return true; return false; }
 function renderServerErrors(form: HTMLFormElement, issues: readonly ValidationIssue[]): void { for (const issue of issues) { const element = form.ownerDocument.getElementById(`${form.id || 'vx-form'}-${issue.path.replace(/[^A-Za-z0-9_-]+/g, '-')}-error`); if (element) element.textContent = issue.message; } }
+function isAbortError(error: unknown): boolean { return error instanceof DOMException ? error.name === 'AbortError' : error instanceof Error && error.name === 'AbortError'; }
 
 const VX_FORM_CONTROLLER = Symbol.for('vx.form.controller');
 
@@ -159,6 +213,16 @@ export function bindFormElement<T extends Record<string, unknown>, R>(element: H
     csrfInput.name = '_vx_csrf';
     csrfInput.value = csrf;
     element.prepend(csrfInput);
+  }
+  ensureMutationIdentity(element);
+  let returnInput = element.querySelector<HTMLInputElement>('input[name="_vx_return"]');
+  const view = element.ownerDocument.defaultView;
+  if (!returnInput && view) {
+    returnInput = element.ownerDocument.createElement('input');
+    returnInput.type = 'hidden';
+    returnInput.name = '_vx_return';
+    returnInput.value = `${view.location.pathname}${view.location.search}`;
+    element.prepend(returnInput);
   }
   const merged = {
     ...(controller.config.action ? { action: controller.config.action } : {}),
@@ -181,7 +245,8 @@ export function bindFormField(element: HTMLInputElement | HTMLSelectElement | HT
   element.name ||= path;
   element.id ||= fieldControlId(form?.id || controller.config.id || 'vx-form', path);
   const sync = (snapshot: ReturnType<typeof controller.field>): void => {
-    if (element instanceof HTMLInputElement && (element.type === 'checkbox' || element.type === 'radio')) element.checked = Boolean(snapshot.value);
+    if (element instanceof HTMLInputElement && element.type === 'radio') element.checked = snapshot.value !== undefined && snapshot.value !== null && String(snapshot.value) === element.value;
+    else if (element instanceof HTMLInputElement && element.type === 'checkbox') element.checked = Array.isArray(snapshot.value) ? snapshot.value.map(String).includes(element.value) : Boolean(snapshot.value);
     else if (element instanceof HTMLInputElement && element.type === 'file') { /* file inputs cannot be assigned programmatically */ }
     else if (element instanceof HTMLSelectElement && element.multiple && Array.isArray(snapshot.value)) {
       for (const option of Array.from(element.options)) option.selected = snapshot.value.includes(option.value);
@@ -212,6 +277,8 @@ export function bindFieldError(element: HTMLElement, path: string): () => void {
 
 export function bindFormError<T extends Record<string, unknown>>(element: HTMLElement, controller: FormController<T, unknown>): () => void {
   element.setAttribute('role', element.getAttribute('role') ?? 'alert');
+  element.setAttribute('data-vx-form-error', '');
+  if (!element.hasAttribute('tabindex')) element.tabIndex = -1;
   return controller.subscribe((snapshot) => {
     const message = snapshot.status === 'failure' && typeof snapshot.result === 'string' ? snapshot.result : '';
     element.textContent = message;
@@ -221,6 +288,8 @@ export function bindFormError<T extends Record<string, unknown>>(element: HTMLEl
 
 export function bindErrorSummary<T extends Record<string, unknown>>(element: HTMLElement, controller: FormController<T, unknown>): () => void {
   element.setAttribute('role', element.getAttribute('role') ?? 'alert');
+  element.setAttribute('data-vx-error-summary', '');
+  if (!element.hasAttribute('tabindex')) element.tabIndex = -1;
   return controller.subscribe((snapshot) => {
     element.replaceChildren();
     if (snapshot.errors.length === 0) { element.hidden = true; return; }

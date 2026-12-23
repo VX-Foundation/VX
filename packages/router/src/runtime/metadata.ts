@@ -6,6 +6,7 @@ const documentDefaults = new WeakMap<Document, { title: string; language: string
 export function resolveRouteTitle(metadata: RouteMetadata): string | undefined {
   if (!metadata.title) return undefined;
   if (!metadata.titleTemplate) return metadata.title;
+  if (metadata.titleTemplate.includes('{title}')) return metadata.titleTemplate.replace(/\{title\}/g, metadata.title);
   return metadata.titleTemplate.includes('%s')
     ? metadata.titleTemplate.replace(/%s/g, metadata.title)
     : `${metadata.title} ${metadata.titleTemplate}`;
@@ -58,6 +59,7 @@ export function applyRouteMetadata(metadata: RouteMetadata, documentTarget: Docu
 export function renderRouteMetadata(metadata: RouteMetadata): string {
   const title = resolveRouteTitle(metadata);
   const pieces: string[] = [];
+  if (title) pieces.push(`<title>${escapeText(title)}</title>`);
   if (metadata.description) pieces.push(metaName('description', metadata.description));
   if (metadata.robots) pieces.push(metaName('robots', metadata.robots));
   if (metadata.canonical) pieces.push(`<link rel="canonical" href="${escapeAttribute(metadata.canonical)}">`);
@@ -197,4 +199,5 @@ function pushName(pieces: string[], name: string, content: string | undefined): 
 function pushProperty(pieces: string[], property: string, content: string | undefined): void { if (content !== undefined) pieces.push(`<meta property="${escapeAttribute(property)}" content="${escapeAttribute(content)}">`); }
 function safeJson(value: unknown): string { return JSON.stringify(value).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026'); }
 function escapeSelector(value: string): string { return value.replace(/["\\]/g, '\\$&'); }
+function escapeText(value: string): string { return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function escapeAttribute(value: string): string { return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }

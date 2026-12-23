@@ -1,10 +1,21 @@
 #script
   prop size: String = "md"
-  prop class: String = ""
+
+  derive dimension: String = size == "sm" ? "16px" : size == "lg" ? "40px" : "24px"
+
+  part root: container
+  forward attributes
+  forward class
 #end script
 
 #view
-  View @spinnerRing {}
+  View @forward @part(name: root) @spinnerRing {
+    role: "status"
+    ariaLabel: "Loading"
+    width: dimension
+    height: dimension
+    dataSize: size
+  }
 
   @spinnerRing {
     corner: round

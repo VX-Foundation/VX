@@ -1,15 +1,18 @@
-import { effect, state } from '../state.js';
+import { effect, state, untrack } from '../state.js';
 import { emitDevtoolsEvent } from '../devtools.js';
 import { createQueryKey, hashQueryKey } from './key.js';
 import type { QueryClient, QuerySubscription } from './client.js';
 import type { QueryDescriptor, QueryResource, QuerySnapshot } from './types.js';
 
+let nextQueryInstanceId = 0;
+
 export function createQuery<TInput, TData>(
   client: QueryClient,
   descriptor: QueryDescriptor<TInput, TData>
 ): QueryResource<TData> {
-  const debugId = `query:${descriptor.name}`;
-  emitDevtoolsEvent('query', 'register', debugId, { id: debugId, category: 'query', name: descriptor.name, status: 'idle', createdAt: Date.now(), updatedAt: Date.now() });
+  const debugId = `query:${descriptor.name}:${++nextQueryInstanceId}`;
+  const createdAt = Date.now();
+  emitDevtoolsEvent('query', 'register', debugId, { id: debugId, category: 'query', name: descriptor.name, status: 'idle', metadata: { key: [descriptor.name], tags: [], policy: descriptor.policy ?? null }, createdAt, updatedAt: createdAt });
   const snapshot = state<QuerySnapshot<TData>>(idleSnapshot());
   let subscription: QuerySubscription<TData> | undefined;
   let currentKey: readonly unknown[] = Object.freeze([descriptor.name]);
@@ -28,8 +31,12 @@ export function createQuery<TInput, TData>(
       subscription = undefined;
       currentKey = nextKey;
       currentTags = nextTags;
-      snapshot.value = pausedSnapshot(snapshot.value);
-      emitDevtoolsEvent('query', 'update', debugId, { id: debugId, category: 'query', name: descriptor.name, status: 'paused', value: snapshot.value, createdAt: Date.now(), updatedAt: Date.now() });
+      // Read untracked and written once: a tracked read plus a fresh object would make this effect re-run itself forever.
+      const previous = untrack(() => snapshot.value);
+      if (previous.paused) return;
+      const paused = pausedSnapshot(previous);
+      snapshot.value = paused;
+      emitDevtoolsEvent('query', 'update', debugId, { id: debugId, category: 'query', name: descriptor.name, status: 'paused', value: paused, metadata: { key: nextKey, hash: nextHash, tags: nextTags, enabled: false, policy: descriptor.policy ?? null }, createdAt, updatedAt: Date.now() });
       return;
     }
     if (nextHash === hashQueryKey(currentKey) && subscription) return;
@@ -38,7 +45,7 @@ export function createQuery<TInput, TData>(
     currentTags = nextTags;
     subscription = client.observe(nextKey, input, descriptor, (next) => {
       snapshot.value = next;
-      emitDevtoolsEvent('query', 'update', debugId, { id: debugId, category: 'query', name: descriptor.name, status: next.status, value: next, createdAt: Date.now(), updatedAt: Date.now() });
+      emitDevtoolsEvent('query', 'update', debugId, { id: debugId, category: 'query', name: descriptor.name, status: next.status, value: next, metadata: { key: currentKey, hash: nextHash, tags: currentTags, enabled: true, policy: descriptor.policy ?? null }, createdAt, updatedAt: Date.now() });
     });
     pending = subscription.fetch(false).finally(() => {
       pending = undefined;

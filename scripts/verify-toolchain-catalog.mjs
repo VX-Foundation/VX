@@ -4,7 +4,10 @@ import { relative, resolve } from 'node:path';
 const root = resolve(import.meta.dirname, '..');
 const managed = new Set(['@types/node', 'eslint', 'typescript', 'vitest']);
 const manifests = [resolve(root, 'package.json')];
-for (const directory of ['apps', 'packages']) {
+// Official applications are intentionally package-manager neutral and therefore use
+// ordinary semver ranges. The internal repository catalog governs only the root,
+// packages, and test workspace manifests.
+for (const directory of ['packages', 'apps']) {
   for (const entry of readdirSync(resolve(root, directory), { withFileTypes: true })) {
     if (entry.isDirectory()) manifests.push(resolve(root, directory, entry.name, 'package.json'));
   }
@@ -30,4 +33,4 @@ if (violations.length) {
   for (const violation of violations) console.error(`- ${violation}`);
   process.exit(1);
 }
-console.log(`Toolchain catalog verified across ${manifests.length} workspace manifests.`);
+console.log(`Toolchain catalog verified across ${manifests.length} internal workspace manifests (official apps use portable semver).`);

@@ -1,0 +1,23 @@
+{
+  "pureVX": {
+    "version": 1,
+    "mode": "pure-vx",
+    "externalFramework": null
+  },
+  "singleExternalFramework": {
+    "version": 1,
+    "mode": "external-framework",
+    "externalFramework": {
+      "id": "@vx-foundation/example-external",
+      "kind": "external-framework",
+      "packageVersion": "0.2.0"
+    }
+  },
+  "invalidMultipleExternalFrameworks": {
+    "diagnostic": "VX_EXTERNAL_FRAMEWORK_CONFLICT",
+    "externalFrameworks": [
+      "@vx-foundation/example-a",
+      "@vx-foundation/example-b"
+    ]
+  }
+}

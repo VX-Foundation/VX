@@ -23,6 +23,12 @@ This document defines package ownership and communication boundaries for the cur
 | `@vx-foundation/runtime` | runtime | yes | selected reactive, DOM, data, visual, and component primitives |
 | `@vx-foundation/forms` | split | client and server slices | schemas, form state, progressive enhancement, secure form dispatch, and accessibility |
 | `@vx-foundation/data` | split | client and server slices | persistence, offline mutations, infinite data, realtime transports, and cache synchronization |
+| `@vx-foundation/cache` | server/platform | no | distributed Render Fabric backends, strong transactional KV adapters, Redis integration, and CDN purge bridges |
+| `@vx-foundation/design-system` | shared/build time | no | declarative Design System IR, typed tokens, themes, variants, component contracts, assets, validation, and compiler projection |
+| `@vx-foundation/design-system-providers` | build/development time | no | secure deterministic DTCG, Tokens Studio, Figma Variables and VX-IR import providers, mappings, provider sessions, and bounded file hot reload |
+| `@vx-foundation/design-system-security` | build/development time | no | Design System source integrity, exact lockfiles, Ed25519 provenance attestations, trust roots, and organization supply-chain policy |
+| `@vx-foundation/design-system-acquisition` | build/development time | no | controlled HTTPS/Figma source acquisition, SSRF defense, credential isolation, conditional cache, and offline source reuse |
+| `@vx-foundation/governance` | build/CI policy | no | signed external organization policy, trust profiles, approvals, monotonic security ceilings, and enterprise CI governance |
 | `@vx-foundation/router` | split | client and server slices | final route graph, typed URLs, matching, middleware, loaders, navigation, metadata, and rendering coordination |
 | `@vx-foundation/server` | server | no | request contexts, cookies, sessions, middleware, endpoints, authorization, security, observability, and production adapters |
 | `@vx-foundation/bundler` | build time | no | Vite integration, artifact graph, adapters |

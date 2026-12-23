@@ -1,9 +1,0 @@
-{
-  "render": "server",
-  "preload": "intent",
-  "hydration": "islands",
-  "streaming": "stream",
-  "generation": {
-    "mode": "dynamic"
-  }
-}

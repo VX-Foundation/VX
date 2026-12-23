@@ -14,7 +14,7 @@ export function createWorkspaceApiSnapshot(rootDir: string, options: CreateWorks
     .map((path) => snapshotPackage(path, options.includePrivate ?? false))
     .filter((value): value is PublicPackageSnapshot => Boolean(value))
     .sort((left, right) => left.name.localeCompare(right.name));
-  return { schema: 'https://vx.veelv.site/schemas/public-api-snapshot/v1', version: 1, packages };
+  return { schema: 'https://vx.veellv.tech/schemas/public-api-snapshot/v1', version: 1, packages };
 }
 
 export function snapshotPackage(packageJsonPath: string, includePrivate = false): PublicPackageSnapshot | undefined {
@@ -45,8 +45,15 @@ export function collectPublicSymbols(entryPath: string): PublicSymbolSnapshot[] 
 }
 
 function collectFile(path: string, output: Map<string, PublicSymbolSnapshot>, visited: Set<string>, aliases: ReadonlyMap<string, string> | undefined): void {
-  if (visited.has(path)) return;
-  visited.add(path);
+  // Named re-exports from the same declaration file can expose disjoint value/type
+  // symbol sets. Key visits by the alias projection so a prior value re-export does
+  // not suppress a later `export type { ... }` from the same module.
+  const aliasKey = aliases
+    ? [...aliases.entries()].sort(([left], [right]) => left.localeCompare(right)).map(([local, exported]) => `${local}=>${exported}`).join(',')
+    : '*';
+  const visitKey = `${path}\0${aliasKey}`;
+  if (visited.has(visitKey)) return;
+  visited.add(visitKey);
   const sourceText = readFileSync(path, 'utf8');
   const source = ts.createSourceFile(path, sourceText, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   const printer = ts.createPrinter({ removeComments: true, newLine: ts.NewLineKind.LineFeed });

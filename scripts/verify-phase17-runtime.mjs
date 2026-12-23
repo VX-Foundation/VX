@@ -68,10 +68,10 @@ try {
   assert.ok(!assets.hints.entry.some((hint) => hint.href === '/assets/route.css'));
   assert.ok(assets.hints.deferred.some((hint) => hint.href === '/assets/route-deadbeef.js'));
   const bootstrap = readDeploymentBootstrap(clientDir, '/assets/vx-client-deadbeef.js');
-  assert.deepEqual(bootstrap.styleAssets?.map((style) => style.href), ['/assets/app.css']);
+  assert.deepEqual(bootstrap.styleAssets?.map((style) => style.href), ['/assets/app.css', '/assets/route.css']);
   const withoutPreload = await runAssetPipeline({ root, clientDir, publicDir, publicAssetMode: 'both', integrity: 'sha384', optimize: true, preload: false, prefetch: false, criticalAssets: ['/assets/vx-client-deadbeef.js', '/assets/app.css'], responsiveImages: [] });
   assert.equal(withoutPreload.hints.entry.length, 0);
-  assert.deepEqual(readDeploymentBootstrap(clientDir, '/assets/vx-client-deadbeef.js').styleAssets?.map((style) => style.href), ['/assets/app.css']);
+  assert.deepEqual(readDeploymentBootstrap(clientDir, '/assets/vx-client-deadbeef.js').styleAssets?.map((style) => style.href), ['/assets/app.css', '/assets/route.css']);
 
   const runtime = createRequestRuntime({ requestId: 'phase17', applicationId: 'vx' });
   const context = createServerRenderContext({ runtime, routeId: 'home', requestURL: new URL('https://vx.test/'), hydration: 'full' });

@@ -1,32 +1,70 @@
-import type { RouteDataDeclaration, RuntimeRouteRecord, VXRouteComponentInstance, VXRouteComponentModule } from '../types.js';
+import type { RouteDataDeclaration, RouteLocation, RuntimeRouteRecord, VXRouteComponentInstance, VXRouteComponentModule } from '../types.js';
+import type { SEOMetadata } from '@vx-foundation/types';
+import { mergeRouteMetadata } from '../metadata-merge.js';
+
+export interface LoadedClientSlotModule {
+  readonly name: string;
+  readonly layoutIndex: number;
+  readonly modulePath: string;
+  readonly module: VXRouteComponentModule;
+}
 
 export interface LoadedRouteModules {
   page?: VXRouteComponentModule;
   layouts: VXRouteComponentModule[];
+  slots?: LoadedClientSlotModule[];
   byPath: ReadonlyMap<string, VXRouteComponentModule>;
+}
+
+export interface MountedLayoutSegment {
+  readonly modulePath: string;
+  readonly instance: VXRouteComponentInstance;
+  readonly replaceChild?: ((newChild: VXRouteComponentInstance, cleanups?: Array<() => void>) => void) | undefined;
 }
 
 export interface MountedRouteBranch {
   dispose(): void;
   contexts: ReadonlyMap<string, Readonly<Record<string, unknown>>>;
+  readonly layouts?: readonly MountedLayoutSegment[] | undefined;
+  readonly pageInstance?: VXRouteComponentInstance | undefined;
+  root?: Element | undefined;
+  readonly instances?: readonly VXRouteComponentInstance[] | undefined;
+}
+
+export interface ClientSlotOverride {
+  readonly name: string;
+  readonly layoutIndex?: number;
+  readonly modulePath?: string;
+  readonly module: VXRouteComponentModule;
+  readonly props?: Readonly<Record<string, unknown>>;
 }
 
 export async function loadRouteModules(route: RuntimeRouteRecord, signal?: AbortSignal): Promise<LoadedRouteModules> {
   assertActive(signal);
   const layoutPromises = route.loadLayouts.map((load) => load());
   const pagePromise = route.loadPage?.();
-  const [layouts, page] = await Promise.all([
+  const slotPromises = (route.loadSlots ?? []).map(async (slot): Promise<LoadedClientSlotModule | null> => {
+    const loader = slot.loadPage ?? slot.loadDefault;
+    const modulePath = slot.pagePath ?? slot.defaultPath ?? `slot:${slot.layoutIndex}:${slot.name}`;
+    if (!loader) return null;
+    const mod = await loader();
+    return { name: slot.name, layoutIndex: slot.layoutIndex, modulePath, module: mod };
+  });
+  const [layouts, page, rawSlots] = await Promise.all([
     Promise.all(layoutPromises),
-    pagePromise ?? Promise.resolve(undefined)
+    pagePromise ?? Promise.resolve(undefined),
+    Promise.all(slotPromises)
   ]);
   assertActive(signal);
+  const slots = rawSlots.filter((item): item is LoadedClientSlotModule => item !== null);
   const byPath = new Map<string, VXRouteComponentModule>();
   route.layoutPaths.forEach((filePath, index) => {
     const module = layouts[index];
     if (module) byPath.set(filePath, module);
   });
   if (route.pagePath && page) byPath.set(route.pagePath, page);
-  return { layouts, ...(page ? { page } : {}), byPath };
+  for (const slot of slots) byPath.set(slot.modulePath, slot.module);
+  return { layouts, ...(page ? { page } : {}), ...(slots.length ? { slots } : {}), byPath };
 }
 
 export function mountRouteModules(
@@ -34,31 +72,263 @@ export function mountRouteModules(
   route: RuntimeRouteRecord,
   loaded: LoadedRouteModules,
   props: Readonly<Record<string, unknown>>,
-  runtime: Readonly<Record<string, unknown>> = {}
+  runtime: Readonly<Record<string, unknown>> = {},
+  slotOverrides: readonly ClientSlotOverride[] = []
 ): MountedRouteBranch {
   if (!loaded.page) throw new Error(`Route '${route.path}' does not provide a page component.`);
   const contexts = new Map<string, Readonly<Record<string, unknown>>>();
   let child = createInstance(loaded.page, props, runtime, {}, route.pagePath ?? route.path);
   const instances = [child];
+  const pageInstance = child;
   contexts.set(route.pagePath ?? route.path, child.ctx);
+  const layoutSegments: MountedLayoutSegment[] = [];
 
   try {
     for (let index = loaded.layouts.length - 1; index >= 0; index -= 1) {
       const module = loaded.layouts[index]!;
       const modulePath = route.layoutPaths[index] ?? `layout:${index}`;
       const projected = child;
-      child = createInstance(module, props, runtime, { route: () => ({ node: projected.node, cleanup: projected.dispose }) }, modulePath);
+
+      let renderedNodes = Array.from(projected.node.childNodes);
+      let activeChild = projected;
+      let activeCleanups: Array<() => void> = [() => activeChild.dispose()];
+
+      const replaceChild = (newChild: VXRouteComponentInstance, cleanups: Array<() => void> = [() => newChild.dispose()]): void => {
+        const firstNode = renderedNodes[0];
+        const parentNode = firstNode?.parentNode;
+        const nextSibling = renderedNodes[renderedNodes.length - 1]?.nextSibling;
+
+        for (const cleanup of [...activeCleanups].reverse()) {
+          try { cleanup(); } catch { /* cleanup is best-effort */ }
+        }
+        for (const node of renderedNodes) {
+          node.parentNode?.removeChild(node);
+        }
+
+        activeChild = newChild;
+        activeCleanups = cleanups;
+        const newNodes = Array.from(newChild.node.childNodes);
+        renderedNodes = newNodes;
+
+        if (parentNode) {
+          if (nextSibling) {
+            parentNode.insertBefore(newChild.node, nextSibling);
+          } else {
+            parentNode.appendChild(newChild.node);
+          }
+        }
+      };
+
+      const contentProviders: Record<string, () => { node: DocumentFragment; cleanup: () => void }> = {
+        route: () => ({
+          node: activeChild.node,
+          cleanup: () => {
+            for (const cleanup of [...activeCleanups].reverse()) cleanup();
+            activeCleanups = [];
+          }
+        })
+      };
+
+      for (const slot of loaded.slots ?? []) {
+        if (slot.layoutIndex !== index) continue;
+        const slotInstance = createInstance(slot.module, props, runtime, {}, slot.modulePath);
+        instances.push(slotInstance);
+        contexts.set(slot.modulePath, slotInstance.ctx);
+        contentProviders[slot.name] = () => ({ node: slotInstance.node, cleanup: slotInstance.dispose });
+      }
+
+      for (const override of slotOverrides) {
+        const targetIndex = override.layoutIndex ?? loaded.layouts.length - 1;
+        if (targetIndex !== index) continue;
+        const overridePath = override.modulePath ?? `slot-override:${index}:${override.name}`;
+        const slotInstance = createInstance(override.module, override.props ?? props, runtime, {}, overridePath);
+        instances.push(slotInstance);
+        contexts.set(overridePath, slotInstance.ctx);
+        contentProviders[override.name] = () => ({ node: slotInstance.node, cleanup: slotInstance.dispose });
+      }
+
+      child = createInstance(module, props, runtime, contentProviders, modulePath);
       instances.push(child);
       contexts.set(modulePath, child.ctx);
+      layoutSegments[index] = {
+        modulePath,
+        instance: child,
+        replaceChild
+      };
     }
 
     root.replaceChildren(child.node);
     for (const instance of instances) instance.mount?.();
-    return { dispose: () => child.dispose(), contexts };
+    return {
+      dispose: () => {
+        for (const instance of [...instances].reverse()) instance.dispose();
+      },
+      contexts,
+      layouts: layoutSegments,
+      pageInstance,
+      root,
+      instances
+    };
   } catch (error) {
-    child.dispose();
+    for (const instance of [...instances].reverse()) instance.dispose();
     throw error;
   }
+}
+
+function shallowEqualRecords(a: Readonly<Record<string, unknown>>, b: Readonly<Record<string, unknown>>): boolean {
+  if (a === b) return true;
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  for (const key of keysA) {
+    if (a[key] !== b[key]) return false;
+  }
+  return true;
+}
+
+export function tryRetainLayoutBranch(
+  previousBranch: MountedRouteBranch | undefined,
+  previousRoute: RuntimeRouteRecord | undefined,
+  previousLocation: RouteLocation | undefined,
+  nextRoute: RuntimeRouteRecord,
+  nextLocation: RouteLocation,
+  nextLoaded: LoadedRouteModules,
+  nextProps: Readonly<Record<string, unknown>>,
+  runtime: Readonly<Record<string, unknown>> = {},
+  slotOverrides: readonly ClientSlotOverride[] = []
+): MountedRouteBranch | null {
+  if (
+    !previousBranch?.layouts?.length ||
+    !previousRoute ||
+    !previousLocation ||
+    slotOverrides.length > 0 ||
+    !nextLoaded.page ||
+    !previousBranch.root
+  ) {
+    return null;
+  }
+
+  const maxPrefix = Math.min(
+    previousRoute.layoutPaths.length,
+    nextRoute.layoutPaths.length,
+    previousBranch.layouts.length,
+    nextLoaded.layouts.length
+  );
+  let commonCount = 0;
+  for (let i = 0; i < maxPrefix; i += 1) {
+    if (previousRoute.layoutPaths[i] !== nextRoute.layoutPaths[i]) break;
+    const segment = previousBranch.layouts[i];
+    if (!segment || !segment.replaceChild) break;
+    if (!shallowEqualRecords(previousLocation.params, nextLocation.params)) break;
+    commonCount += 1;
+  }
+
+  if (commonCount === 0) return null;
+
+  const innermostRetainedIndex = commonCount - 1;
+  const innermostSegment = previousBranch.layouts[innermostRetainedIndex];
+  if (!innermostSegment?.replaceChild) return null;
+
+  const contexts = new Map<string, Readonly<Record<string, unknown>>>();
+
+  for (let i = 0; i < commonCount; i += 1) {
+    const layoutPath = previousRoute.layoutPaths[i];
+    if (layoutPath) {
+      const existing = previousBranch.contexts.get(layoutPath);
+      if (existing) contexts.set(layoutPath, existing);
+    }
+  }
+
+  let child = createInstance(nextLoaded.page, nextProps, runtime, {}, nextRoute.pagePath ?? nextRoute.path);
+  const newInstances: VXRouteComponentInstance[] = [child];
+  const newPageInstance = child;
+  contexts.set(nextRoute.pagePath ?? nextRoute.path, child.ctx);
+  const newLayoutSegments: MountedLayoutSegment[] = [];
+
+  for (let index = nextLoaded.layouts.length - 1; index >= commonCount; index -= 1) {
+    const module = nextLoaded.layouts[index]!;
+    const modulePath = nextRoute.layoutPaths[index] ?? `layout:${index}`;
+    const projected = child;
+
+    let renderedNodes = Array.from(projected.node.childNodes);
+    let activeChild = projected;
+    let activeCleanups: Array<() => void> = [() => activeChild.dispose()];
+
+    const replaceChild = (newChild: VXRouteComponentInstance, cleanups: Array<() => void> = [() => newChild.dispose()]): void => {
+      const firstNode = renderedNodes[0];
+      const parentNode = firstNode?.parentNode;
+      const nextSibling = renderedNodes[renderedNodes.length - 1]?.nextSibling;
+
+      for (const cleanup of [...activeCleanups].reverse()) {
+        try { cleanup(); } catch { /* cleanup is best-effort */ }
+      }
+      for (const node of renderedNodes) {
+        node.parentNode?.removeChild(node);
+      }
+
+      activeChild = newChild;
+      activeCleanups = cleanups;
+      const newNodes = Array.from(newChild.node.childNodes);
+      renderedNodes = newNodes;
+
+      if (parentNode) {
+        if (nextSibling) {
+          parentNode.insertBefore(newChild.node, nextSibling);
+        } else {
+          parentNode.appendChild(newChild.node);
+        }
+      }
+    };
+
+    const contentProviders: Record<string, () => { node: DocumentFragment; cleanup: () => void }> = {
+      route: () => ({
+        node: activeChild.node,
+        cleanup: () => {
+          for (const cleanup of [...activeCleanups].reverse()) cleanup();
+          activeCleanups = [];
+        }
+      })
+    };
+
+    for (const slot of nextLoaded.slots ?? []) {
+      if (slot.layoutIndex !== index) continue;
+      const slotInstance = createInstance(slot.module, nextProps, runtime, {}, slot.modulePath);
+      newInstances.push(slotInstance);
+      contexts.set(slot.modulePath, slotInstance.ctx);
+      contentProviders[slot.name] = () => ({ node: slotInstance.node, cleanup: slotInstance.dispose });
+    }
+
+    child = createInstance(module, nextProps, runtime, contentProviders, modulePath);
+    newInstances.push(child);
+    contexts.set(modulePath, child.ctx);
+    newLayoutSegments[index - commonCount] = {
+      modulePath,
+      instance: child,
+      replaceChild
+    };
+  }
+
+  innermostSegment.replaceChild(child, [() => {
+    for (const inst of [...newInstances].reverse()) inst.dispose();
+  }]);
+
+  for (const inst of newInstances) inst.mount?.();
+
+  const retainedLayoutSegments = previousBranch.layouts.slice(0, commonCount);
+  const combinedLayouts = [...retainedLayoutSegments, ...newLayoutSegments];
+  const retainedInstances = retainedLayoutSegments.map((seg) => seg.instance);
+  const allInstances = [...retainedInstances, ...newInstances];
+
+  return {
+    dispose: () => {
+      for (const inst of [...allInstances].reverse()) inst.dispose();
+    },
+    contexts,
+    layouts: combinedLayouts,
+    pageInstance: newPageInstance,
+    root: previousBranch.root,
+    instances: allInstances
+  };
 }
 
 export function mountBoundary(
@@ -116,6 +386,24 @@ export function routeActions(
   return Object.freeze(output);
 }
 
+export function resolveMountedRouteMetadata(
+  route: RuntimeRouteRecord,
+  loaded: LoadedRouteModules,
+  mounted: MountedRouteBranch
+): SEOMetadata {
+  let metadata: SEOMetadata = {};
+  route.layoutPaths.forEach((modulePath, index) => {
+    const module = loaded.layouts[index];
+    const context = mounted.contexts.get(modulePath);
+    if (module?.resolveMetadata && context) metadata = mergeRouteMetadata(metadata, module.resolveMetadata(context));
+  });
+  if (loaded.page?.resolveMetadata) {
+    const context = mounted.contexts.get(route.pagePath ?? route.path);
+    if (context) metadata = mergeRouteMetadata(metadata, loaded.page.resolveMetadata(context));
+  }
+  return Object.freeze(metadata);
+}
+
 function createInstance(
   module: VXRouteComponentModule,
   props: Readonly<Record<string, unknown>>,
@@ -124,7 +412,16 @@ function createInstance(
   label: string
 ): VXRouteComponentInstance {
   if (!module.createComponent) throw new TypeError(`VX ${label} does not export createComponent().`);
-  return module.createComponent(props, runtime, {}, content);
+  const raw = module.createComponent(props, runtime, {}, content);
+  let disposed = false;
+  return {
+    ...raw,
+    dispose: () => {
+      if (disposed) return;
+      disposed = true;
+      raw.dispose();
+    }
+  };
 }
 
 function groupDeclarations(declarations: readonly RouteDataDeclaration[]): Map<string, RouteDataDeclaration[]> {
@@ -151,4 +448,3 @@ function isRefetchable(value: unknown): value is { refetch(): Promise<unknown> }
 function assertActive(signal?: AbortSignal): void {
   if (signal?.aborted) throw signal.reason ?? new DOMException('Navigation cancelled.', 'AbortError');
 }
-

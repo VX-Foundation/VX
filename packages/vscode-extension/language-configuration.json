@@ -24,8 +24,8 @@
   ],
   "folding": {
     "markers": {
-      "start": "^\\s*#(?:script|view)\\b",
-      "end": "^\\s*#end\\s+(?:script|view)\\b"
+      "start": "^\\s*#(?:script|meta|view)\\b",
+      "end": "^\\s*#end\\s+(?:script|meta|view)\\b"
     }
   }
 }

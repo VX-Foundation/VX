@@ -13,8 +13,8 @@ export const definition = Object.freeze({
     ],
     "callProperty": null,
     "defaults": {},
-    "source": "#script\n  prop title: String = \"\"\n  prop message: String = \"\"\n  prop variant: String = \"info\"\n  prop visible: Bool = true\n  prop class: String = \"\"\n\n  output onDismiss: Void\n\n  action dismiss() {\n    emit(\"onDismiss\")\n  }\n#end script\n\n#view\n  if visible {\n    View @toastContainer {\n      View @toastCard {\n        View @toastContent {\n          Text(title) @toastTitle\n          Text(message) @toastMessage\n        }\n        Button(\"✕\") @dismissBtn {\n          click => dismiss()\n        }\n      }\n    }\n  }\n\n  @toastContainer {\n    flow: horizontal\n    items: center\n    content: end\n    inset: md\n    z: toast\n  }\n\n  @toastCard {\n    flow: horizontal\n    items: center\n    content: space-between\n    gap: md\n    inset: md\n    corner: lg\n    elevation: md\n    surface: steel-900\n    border: steel-800\n  }\n\n  @toastContent {\n    flow: vertical\n  }\n\n  @toastTitle {\n    tone: cloud-50\n  }\n\n  @toastMessage {\n    tone: cloud-300\n  }\n\n  @dismissBtn {\n    surface: transparent\n    tone: cloud-400\n    when hover {\n      tone: cloud-50\n    }\n  }\n#end view\n",
-    "contractSource": "#script\n  prop title: String = \"\"\n  prop message: String = \"\"\n  prop variant: String = \"info\"\n  prop visible: Bool = true\n  prop class: String = \"\"\n  output onDismiss: Void\n#end script\n",
+    "source": "#script\n  prop title: String = \"\"\n  prop message: String = \"\"\n  prop variant: String = \"info\"\n  prop visible: Bool = true\n  prop duration: Optional<Number> = 5000\n  prop dismissible: Bool = true\n  prop ariaLive: String = \"polite\"\n\n  state timer: Any = null\n\n  output onDismiss: Void\n  part root: container\n  forward attributes\n  forward class\n\n  action dismiss() {\n    emit(\"onDismiss\")\n  }\n\n  action schedule() {\n    if duration != null && duration > 0 {\n      timer = setTimeout(() => dismiss(), duration)\n    }\n  }\n\n  @mount\n    schedule()\n  @end mount\n\n  @unmount\n    clearTimeout(timer)\n  @end unmount\n#end script\n\n#view\n  if visible {\n    View @toastContainer {\n      View @forward @part(name: root) @toastCard {\n        role: ariaLive == \"assertive\" ? \"alert\" : \"status\"\n        ariaLive: ariaLive\n        ariaAtomic: true\n        dataVariant: variant\n\n        View @toastContent {\n          if title != \"\" {\n            Text(title) @toastTitle\n          }\n          if message != \"\" {\n            Text(message) @toastMessage\n          }\n        }\n\n        if dismissible {\n          Button(\"✕\") @dismissBtn {\n            ariaLabel: \"Dismiss\"\n            click => dismiss()\n          }\n        }\n      }\n    }\n  }\n\n  @toastContainer {\n    flow: horizontal\n    items: center\n    content: end\n    inset: md\n    z: toast\n  }\n\n  @toastCard {\n    flow: horizontal\n    items: center\n    content: space-between\n    gap: md\n    inset: md\n    corner: lg\n    elevation: md\n    surface: steel-900\n    border: steel-800\n  }\n\n  @toastContent {\n    flow: vertical\n    gap: xs\n  }\n\n  @toastTitle {\n    tone: cloud-50\n  }\n\n  @toastMessage {\n    tone: cloud-300\n  }\n\n  @dismissBtn {\n    surface: transparent\n    tone: cloud-400\n    when hover {\n      tone: cloud-50\n      surface: steel-800\n    }\n  }\n#end view\n",
+    "contractSource": "#script\n  prop title: String = \"\"\n  prop message: String = \"\"\n  prop variant: String = \"info\"\n  prop visible: Bool = true\n  prop duration: Optional<Number> = 5000\n  prop dismissible: Bool = true\n  prop ariaLive: String = \"polite\"\n  output onDismiss: Void\n  prop class: Optional<String>\n#end script\n",
     "properties": [
       {
         "name": "title",
@@ -45,10 +45,24 @@ export const definition = Object.freeze({
         "event": false
       },
       {
-        "name": "class",
+        "name": "duration",
+        "type": "Optional<Number>",
+        "required": false,
+        "defaultValue": "5000",
+        "event": false
+      },
+      {
+        "name": "dismissible",
+        "type": "Bool",
+        "required": false,
+        "defaultValue": "true",
+        "event": false
+      },
+      {
+        "name": "ariaLive",
         "type": "String",
         "required": false,
-        "defaultValue": "\"\"",
+        "defaultValue": "\"polite\"",
         "event": false
       },
       {
@@ -57,6 +71,13 @@ export const definition = Object.freeze({
         "required": false,
         "defaultValue": null,
         "event": true
+      },
+      {
+        "name": "class",
+        "type": "Optional<String>",
+        "required": false,
+        "defaultValue": null,
+        "event": false
       }
     ],
     "events": [

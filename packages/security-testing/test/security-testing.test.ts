@@ -16,3 +16,24 @@ describe('@vx-foundation/security-testing', () => {
   });
   it('requires integrity by default', () => expect(reviewLockfileText('lockfileVersion: 9').some((item) => item.code === 'VX_SUPPLY_INTEGRITY' && item.severity === 'error')).toBe(true));
 });
+
+describe('supply-chain review of remote sources', () => {
+  const remoteIssues = (specification: string) => reviewPackageManifest({ dependencies: { tool: specification } }).filter((issue) => issue.code === 'VX_SUPPLY_REMOTE_SPEC');
+
+  it('recognises the Git forms that carry no protocol', () => {
+    for (const specification of ['owner/repo', 'owner/repo#v1.2.3', 'git@github.com:owner/repo.git', 'github:owner/repo', 'file:../tool']) {
+      expect(remoteIssues(specification), specification).toHaveLength(1);
+    }
+    for (const specification of ['^1.2.3', '1.x', 'latest', 'npm:other@^2.0.0', 'workspace:*']) {
+      expect(remoteIssues(specification), specification).toHaveLength(0);
+    }
+  });
+
+  it('flags a lockfile entry resolved from a tarball address or a Git repository', () => {
+    const integrity = 'integrity: sha512-AAAA\n';
+    const codes = (source: string) => reviewLockfileText(source).map((issue) => issue.code);
+    expect(codes(`${integrity}resolution: {tarball: https://example.test/tool.tgz}\n`)).toContain('VX_SUPPLY_LOCK_REMOTE');
+    expect(codes(`${integrity}resolution: {type: git, repo: example}\n`)).toContain('VX_SUPPLY_LOCK_REMOTE');
+    expect(codes(`${integrity}  version: 1.2.3\n`)).not.toContain('VX_SUPPLY_LOCK_REMOTE');
+  });
+});

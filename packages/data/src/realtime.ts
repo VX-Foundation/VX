@@ -56,16 +56,17 @@ export class RealtimeClient {
   async connect(): Promise<void> {
     if (this._status === 'open' || this._status === 'connecting') return;
     this.clearReconnect();
-    this.controller = new AbortController();
+    const controller = new AbortController();
+    this.controller = controller;
     this._status = this.reconnectAttempt > 0 ? 'reconnecting' : 'connecting';
     try {
       const connection = await this.options.transport.connect({
         url: this.options.url,
-        signal: this.controller.signal,
+        signal: controller.signal,
         ...(this.options.protocols ? { protocols: this.options.protocols } : {}),
         ...(this.lastEventId ? { resumeFrom: this.lastEventId } : {})
       });
-      if (this.controller.signal.aborted) {
+      if (controller.signal.aborted) {
         connection.close(1000, 'Cancelled');
         return;
       }
@@ -75,6 +76,8 @@ export class RealtimeClient {
       connection.onMessage((value) => this.receive(value));
       connection.onClose(() => this.handleClose());
       connection.onError((error) => this.options.onError?.(error));
+      // A new connection starts with no topics on the server, so every live subscription is declared again.
+      if (this.options.transport.duplex !== false) for (const topic of this.subscriptions.keys()) connection.send(this.frame('vx:subscribe', { topic }, 'message'));
       this.flushBuffer();
       this.startHeartbeat();
     } catch (error) {
@@ -98,12 +101,12 @@ export class RealtimeClient {
     const listeners = this.subscriptions.get(topic) ?? new Set();
     listeners.add(listener as (message: RealtimeMessage) => void);
     this.subscriptions.set(topic, listeners);
-    if (listeners.size === 1 && this.options.transport.duplex !== false) this.publish('vx:subscribe', { topic });
+    if (listeners.size === 1) this.control('vx:subscribe', topic);
     return () => {
       listeners.delete(listener as (message: RealtimeMessage) => void);
       if (listeners.size === 0) {
         this.subscriptions.delete(topic);
-        if (this.options.transport.duplex !== false) this.publish('vx:unsubscribe', { topic });
+        this.control('vx:unsubscribe', topic);
       }
     };
   }
@@ -113,7 +116,7 @@ export class RealtimeClient {
   }
 
   publish(topic: string, data: unknown, type = 'message'): void {
-    const value = JSON.stringify({ id: randomId(), topic, type, data, timestamp: Date.now() });
+    const value = this.frame(topic, data, type);
     if (this.connection && this._status === 'open') {
       this.connection.send(value);
       return;
@@ -124,6 +127,16 @@ export class RealtimeClient {
       this.buffer.shift();
     }
     this.buffer.push(value);
+  }
+
+  private frame(topic: string, data: unknown, type: string): string {
+    return JSON.stringify({ id: randomId(), topic, type, data, timestamp: Date.now() });
+  }
+
+  /** Subscription changes are sent only while open; connect() declares the live set on every (re)connection. */
+  private control(topic: 'vx:subscribe' | 'vx:unsubscribe', subscribed: string): void {
+    if (this.options.transport.duplex === false || !this.connection || this._status !== 'open') return;
+    this.connection.send(this.frame(topic, { topic: subscribed }, 'message'));
   }
 
   private receive(value: string): void {
@@ -137,7 +150,10 @@ export class RealtimeClient {
   }
 
   private handleClose(): void {
+    // Release the transport explicitly: an EventSource keeps reconnecting on its own after an error.
+    const stale = this.connection;
     this.connection = undefined;
+    try { stale?.close(1000, 'Reconnecting'); } catch { /* already closed */ }
     this.stopHeartbeat();
     if (this._status === 'closed' || this.controller?.signal.aborted) return;
     if (this.options.reconnect === false) {

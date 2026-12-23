@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "phase": "P15",
+  "contract": "ExternalFrameworkSecurityIsolation",
+  "securityPolicyVersion": 1,
+  "profile": "restricted-v1",
+  "rules": {
+    "securityMetadataRequired": true,
+    "privilegedHostCapabilitiesAreEmpty": true,
+    "adapterInvocationUsesLeastCapability": true,
+    "adapterPayloadsAreDeeplyHardened": true,
+    "requestAndResultBudgetsAreEnforced": true,
+    "adapterTimeoutIsEnforced": true,
+    "packageOwnedRuntimeIsScannedBeforeToolingImport": true,
+    "directPrivilegedNodeImportsAreDenied": true,
+    "directProcessEnvironmentAccessIsDenied": true,
+    "directNetworkAccessIsDenied": true,
+    "vxHostAndCompilerInternalsAreDenied": true,
+    "standardEntrypointsMustBePackageLocal": true,
+    "resolvedEntrypointsMustRemainInsidePackageRoot": true,
+    "metadataInspectionDoesNotExecuteAdapter": true,
+    "phase16CompatibilityMatrixNotImplemented": true
+  },
+  "privilegedHostCapabilities": [
+    "filesystem",
+    "process",
+    "environment",
+    "child-process",
+    "network",
+    "compiler-internals"
+  ],
+  "standardEntrypoints": [
+    "./adapter",
+    "./client",
+    "./server",
+    "./vite"
+  ],
+  "diagnostics": [
+    "VX_OPTIONAL_LIBRARY_SECURITY_METADATA_INVALID",
+    "VX_OPTIONAL_LIBRARY_PRIVILEGED_HOST_ACCESS_DENIED",
+    "VX_OPTIONAL_LIBRARY_ENTRYPOINT_ESCAPE",
+    "VX_OPTIONAL_LIBRARY_PRIVILEGED_MODULE_DENIED",
+    "VX_OPTIONAL_LIBRARY_COMPILER_INTERNAL_ACCESS_DENIED",
+    "VX_OPTIONAL_LIBRARY_NETWORK_ACCESS_DENIED",
+    "VX_EXTERNAL_ADAPTER_PRIVILEGED_HOST_ACCESS_DENIED",
+    "VX_EXTERNAL_ADAPTER_PAYLOAD_INVALID",
+    "VX_EXTERNAL_ADAPTER_BUDGET_EXCEEDED",
+    "VX_EXTERNAL_ADAPTER_TIMEOUT",
+    "VX_EXTERNAL_TOOLCHAIN_SECURITY_VIOLATION",
+    "VX_EXTERNAL_TOOLCHAIN_CONFINEMENT_VIOLATION",
+    "VX_EXTERNAL_SECURITY_RELEASE_CONTRACT_MISSING",
+    "VX_EXTERNAL_SECURITY_PHASE15_TEST_FAILURE"
+  ]
+}

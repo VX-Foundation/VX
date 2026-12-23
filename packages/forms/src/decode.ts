@@ -57,5 +57,5 @@ export function encodeFormData(value: unknown, data = new FormData(), prefix = '
 function normalizeName(name: string): string {
   return name.replace(/\[([^\]]*)\]/g, (_match, segment: string) => segment ? `.${segment}` : '').replace(/^\./, '');
 }
-function readPath(root: Record<string, unknown>, path: string): unknown { let current: unknown = root; for (const segment of path.split('.')) { if (!current || typeof current !== 'object') return undefined; current = (current as Record<string, unknown>)[segment]; } return current; }
+function readPath(root: Record<string, unknown>, path: string): unknown { let current: unknown = root; for (const segment of path.split('.')) { if (!current || typeof current !== 'object' || !Object.hasOwn(current, segment)) return undefined; current = (current as Record<string, unknown>)[segment]; } return current; }
 function isBlob(value: unknown): value is Blob { return typeof Blob !== 'undefined' && value instanceof Blob; }

@@ -2,14 +2,17 @@
 
 Tabs is a navigation widget lowered to `<div>` in client and SSR output.
 
-## Canonical contract
+## Canonical public contract
 
 ```vx
 #script
   prop activeTab: String = ""
+  prop orientation: String = "horizontal"
+  prop ariaLabel: Optional<String>
   prop class: String = ""
   output onTabChange: String
   content default: optional
+  content panels: optional
 #end script
 ```
 
@@ -28,6 +31,8 @@ Tabs is a navigation widget lowered to `<div>` in client and SSR output.
 | Name | Type | Default | Required |
 |---|---|---|---|
 | `activeTab` | `String` | `""` | no |
+| `orientation` | `String` | `"horizontal"` | no |
+| `ariaLabel` | `Optional<String>` | — | no |
 | `class` | `String` | `""` | no |
 
 ## Events and outputs
@@ -41,6 +46,7 @@ Tabs is a navigation widget lowered to `<div>` in client and SSR output.
 | Name | Cardinality | Required |
 |---|---|---|
 | `default` | `optional` | no |
+| `panels` | `optional` | no |
 
 ## Usage shape
 
@@ -51,6 +57,12 @@ Tabs is a navigation widget lowered to `<div>` in client and SSR output.
   }
 #end view
 ```
+
+## Current framework boundary
+
+- Direct canonical lowering uses the generated native-element contract; internal prototype `#view` code in a primitive source is not automatically mounted as a component implementation.
+- Registry types/defaults/required flags are public contract metadata; current native-widget analysis strongly validates names/scope but not every type/required rule with custom-component structural assignability.
+- Event names are public contracts, but only the runtime-normalized/native event paths actually fire automatically; higher-level semantic outputs require an implementation that dispatches them.
 
 ## Production guidance
 

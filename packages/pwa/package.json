@@ -1,0 +1,112 @@
+{
+  "name": "@vx-foundation/pwa",
+  "version": "0.3.0",
+  "description": "Optional, policy-driven Progressive Web App integration for Foundation VX.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./config": {
+      "import": "./dist/config.js",
+      "types": "./dist/config.d.ts"
+    },
+    "./contract": {
+      "import": "./dist/contract.js",
+      "types": "./dist/contract.d.ts"
+    },
+    "./client": {
+      "import": "./dist/client.js",
+      "types": "./dist/client.d.ts"
+    },
+    "./push": {
+      "import": "./dist/push.js",
+      "types": "./dist/push.d.ts"
+    },
+    "./notifications": {
+      "import": "./dist/notifications.js",
+      "types": "./dist/notifications.d.ts"
+    },
+    "./background": {
+      "import": "./dist/background.js",
+      "types": "./dist/background.d.ts"
+    },
+    "./security": {
+      "import": "./dist/security.js",
+      "types": "./dist/security.d.ts"
+    },
+    "./cache-coordinator": {
+      "import": "./dist/cache-coordinator.js",
+      "types": "./dist/cache-coordinator.d.ts"
+    },
+    "./deployment": {
+      "import": "./dist/deployment.js",
+      "types": "./dist/deployment.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "lint": "eslint src test",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@vx-foundation/types": "workspace:*",
+    "@vx-foundation/runtime": "workspace:*",
+    "@vx-foundation/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.11.0 <23 || >=24.11.0 <25"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "author": {
+    "name": "Veelv"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VX-Foundation/vx.git",
+    "directory": "packages/pwa"
+  },
+  "homepage": "https://vx.veellv.tech/packages/pwa",
+  "bugs": {
+    "url": "https://github.com/VX-Foundation/vx/issues"
+  },
+  "keywords": [
+    "vx",
+    "web-framework",
+    "pwa",
+    "progressive-web-app",
+    "service-worker"
+  ],
+  "vx": {
+    "optionalLibrary": {
+      "schemaVersion": 1,
+      "authority": "vx-foundation",
+      "official": true,
+      "id": "@vx-foundation/pwa",
+      "kind": "capability",
+      "compatibility": {
+        "minVXVersion": "0.2.0",
+        "maxVXVersionExclusive": "0.3.0"
+      }
+    }
+  }
+}

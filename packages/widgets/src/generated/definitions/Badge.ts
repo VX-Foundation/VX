@@ -13,8 +13,8 @@ export const definition = Object.freeze({
     ],
     "callProperty": "label",
     "defaults": {},
-    "source": "#script\n  prop label: String = \"\"\n  prop variant: String = \"default\"\n  prop class: String = \"\"\n#end script\n\n#view\n  View @badgeWrapper {\n    Text(label) @badgeLabel\n  }\n\n  @badgeWrapper {\n    flow: horizontal\n    items: center\n    content: center\n    inset: badge\n    corner: pill\n    surface: sapphire-900\n    border: sapphire-800\n  }\n\n  @badgeLabel {\n    tone: sapphire-100\n  }\n#end view\n",
-    "contractSource": "#script\n  prop label: String = \"\"\n  prop variant: String = \"default\"\n  prop class: String = \"\"\n#end script\n",
+    "source": "#script\n  prop label: String = \"\"\n  prop variant: String = \"default\"\n\n  part root: container\n  forward attributes\n  forward class\n#end script\n\n#view\n  View @forward @part(name: root) @badgeWrapper {\n    dataVariant: variant\n\n    Text(label) @badgeLabel\n  }\n\n  @badgeWrapper {\n    flow: horizontal\n    items: center\n    content: center\n    inset: badge\n    corner: pill\n    surface: sapphire-900\n    border: sapphire-800\n  }\n\n  @badgeLabel {\n    tone: sapphire-100\n  }\n#end view\n",
+    "contractSource": "#script\n  prop label: String = \"\"\n  prop variant: String = \"default\"\n  prop class: Optional<String>\n#end script\n",
     "properties": [
       {
         "name": "label",
@@ -32,9 +32,9 @@ export const definition = Object.freeze({
       },
       {
         "name": "class",
-        "type": "String",
+        "type": "Optional<String>",
         "required": false,
-        "defaultValue": "\"\"",
+        "defaultValue": null,
         "event": false
       }
     ],

@@ -319,6 +319,15 @@ export const VX_COLOR_PALETTES: Record<string, ColorShadeScale | string> = {
 
 /** Resolves a palette color name and shade to its hex value. */
 export function resolveVXColor(name: string, shade?: number | string): string | undefined {
+  if (!name) return undefined;
+  if (shade === undefined && name.includes('-')) {
+    const dash = name.lastIndexOf('-');
+    const baseName = name.slice(0, dash);
+    const shadePart = name.slice(dash + 1);
+    if (/^\d+$/.test(shadePart)) {
+      return resolveVXColor(baseName, shadePart);
+    }
+  }
   const palette = VX_COLOR_PALETTES[name.toLowerCase()];
   if (!palette) return undefined;
   if (typeof palette === 'string') return palette;

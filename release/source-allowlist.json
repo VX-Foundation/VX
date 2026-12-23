@@ -1,5 +1,5 @@
 {
-  "$schema": "https://vx.veelv.site/schemas/source-allowlist/v1",
+  "$schema": "https://vx.veellv.tech/schemas/source-allowlist/v1",
   "version": 1,
   "includeFiles": [
     ".editorconfig",
@@ -47,7 +47,8 @@
   "excludePrefixes": [
     "docs/api/",
     "docs/reference/widgets.generated.md",
-    "release-artifacts/"
+    "release-artifacts/",
+    "artifacts/"
   ],
   "forbiddenSegments": [
     ".cache",

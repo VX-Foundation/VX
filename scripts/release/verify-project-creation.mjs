@@ -30,9 +30,17 @@ try {
     const descriptor = resolveTemplate(template);
     assert.deepEqual(result.createdFiles.filter((file) => descriptor.requiredFiles.includes(file)).sort(), [...descriptor.requiredFiles].sort());
     validateManifest(result.root, template);
-    const componentCount = compileVXFiles(result.root);
     checkCommand(join(result.root, 'src'));
     lintCommand(join(result.root, 'src'));
+
+    if (template === 'api') {
+      const appModuleSource = readFileSync(join(result.root, 'src/server/app.module.ts'), 'utf8');
+      assert.match(appModuleSource, /defineModule/, 'api template must define AppModule using defineModule.');
+      summary.push({ template, files: result.createdFiles.length, components: 0, modules: 2 });
+      continue;
+    }
+
+    const componentCount = compileVXFiles(result.root);
     testComponentCommand(template === 'library'
       ? join(result.root, 'src/components/Card.vx')
       : join(result.root, 'src/pages/page.vx'));
@@ -59,6 +67,7 @@ try {
   }
 
   verifyScaffoldSafety();
+  verifyPackageManagerVariants();
   verifyPublishedCliContainsTemplates();
   console.log(`VX project creation verification passed (${summary.map((item) => `${item.template}:${item.files} files`).join(', ')}).`);
 } finally {
@@ -88,9 +97,10 @@ function verifyScaffoldSafety() {
 function validateManifest(root, template) {
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   assert.equal(manifest.type, 'module');
-  assert.equal(manifest.packageManager, 'pnpm@11.19.0');
+  assert.equal(manifest.packageManager, 'npm@10.8.0');
   assert.equal(manifest.engines?.node, '>=22.11.0 <23 || >=24.11.0 <25');
-  assert.equal(manifest.engines?.pnpm, '>=11.19.0 <12');
+  assert.equal(manifest.engines?.npm, '>=10.0.0');
+  assert.equal(manifest.engines?.pnpm, undefined);
   const mandatory = template === 'library'
     ? ['build', 'check', 'lint', 'test', 'doctor', 'package', 'verify']
     : ['dev', 'build', 'preview', 'check', 'lint', 'test', 'doctor', 'verify'];
@@ -100,20 +110,77 @@ function validateManifest(root, template) {
       if (name.startsWith('@vx-foundation/')) assert.equal(version, `^${FRAMEWORK_VERSION}`, `${template} did not pin ${name} to the generated framework line.`);
     }
   }
+  if (template === 'library') {
+    assert.equal(manifest.peerDependencies?.['@vx-foundation/widgets'], `^${FRAMEWORK_VERSION}`, 'library must expose the official widget contract as a peer');
+    assert.equal(manifest.devDependencies?.['@vx-foundation/widgets'], `^${FRAMEWORK_VERSION}`, 'library must install widgets for development');
+  } else if (template === 'api') {
+    assert.equal(manifest.dependencies?.['@vx-foundation/server'], `^${FRAMEWORK_VERSION}`, 'api must install the official server package');
+    assert.equal(manifest.dependencies?.['@vx-foundation/forms'], `^${FRAMEWORK_VERSION}`, 'api must install the unified schema/forms package');
+    const tsconfig = JSON.parse(readFileSync(join(root, 'tsconfig.json'), 'utf8'));
+    assert.deepEqual(tsconfig.compilerOptions?.paths?.['@/*'], ['src/*'], 'api must share the @ alias with TypeScript, Vite, and VX');
+  } else {
+    assert.equal(manifest.dependencies?.['@vx-foundation/widgets'], `^${FRAMEWORK_VERSION}`, `${template} must install the official widget package`);
+    assert.equal(manifest.dependencies?.['@vx-foundation/seo'], `^${FRAMEWORK_VERSION}`, `${template} must install the official SEO package`);
+    assert.doesNotMatch(readFileSync(join(root, 'vx.config.ts'), 'utf8'), /__VX_PROJECT_/, `${template} must not leak unreplaced SEO template tokens`);
+    if (template !== 'starter') {
+      assert.doesNotMatch(readFileSync(join(root, 'vx.config.ts'), 'utf8'), /\bseo\s*:/, `${template} must keep public SEO zero-config`);
+    }
+    assert.match(readFileSync(join(root, 'src', 'pages', 'page.vx'), 'utf8'), /#meta[\s\S]*title\s*:/, `${template} must colocate page metadata in #meta`);
+    const tsconfig = JSON.parse(readFileSync(join(root, 'tsconfig.json'), 'utf8'));
+    assert.deepEqual(tsconfig.compilerOptions?.paths?.['@/*'], ['src/*'], `${template} must share the @ alias with TypeScript, Vite, and VX`);
+  }
+}
+
+function verifyPackageManagerVariants() {
+  const variants = {
+    pnpm: { pin: 'pnpm@11.19.0', engine: ['pnpm', '>=11.19.0 <12'], instructions: ['pnpm install', 'pnpm verify'] },
+    npm: { pin: 'npm@10.8.0', engine: ['npm', '>=10.0.0'], instructions: ['npm install', 'npm run verify'] },
+    yarn: { pin: 'yarn@1.22.22', engine: ['yarn', '>=1.22.0'], instructions: ['yarn install', 'yarn verify'] },
+    bun: { pin: 'bun@1.1.0', engine: ['bun', '>=1.1.0'], instructions: ['bun install', 'bun run verify'] }
+  };
+  for (const [manager, expected] of Object.entries(variants)) {
+    const result = scaffoldProject({
+      cwd: temporary,
+      name: `vx-${manager}-verification`,
+      template: 'basic',
+      frameworkVersion: FRAMEWORK_VERSION,
+      packageManager: manager
+    });
+    const manifest = JSON.parse(readFileSync(join(result.root, 'package.json'), 'utf8'));
+    assert.equal(manifest.packageManager, expected.pin);
+    assert.equal(manifest.engines?.[expected.engine[0]], expected.engine[1]);
+    for (const other of Object.keys(variants).filter((candidate) => candidate !== manager)) {
+      assert.equal(manifest.engines?.[other], undefined, `${manager} project leaked the ${other} engine constraint.`);
+    }
+    const readme = readFileSync(join(result.root, 'README.md'), 'utf8');
+    for (const instruction of expected.instructions) assert.ok(readme.includes(instruction), `${manager} README omits '${instruction}'.`);
+  }
 }
 
 function compileVXFiles(root) {
   const files = walk(root).filter((file) => file.endsWith('.vx'));
   assert.ok(files.length > 0, `Generated project '${root}' has no VX sources.`);
   for (const file of files) {
+    const source = readFileSync(file, 'utf8');
     const result = compileComponentProject(file, { rootDir: root, frameworkVersion: FRAMEWORK_VERSION, failFast: true });
     assertNoDiagnostics(result.diagnostics, relative(root, file));
     assert.ok(result.artifacts.size > 0, `Compiler emitted no artifacts for '${relative(root, file)}'.`);
+    if (/^\s*@[A-Za-z][A-Za-z0-9_.-]*\s*(?:uses\s+@[A-Za-z][A-Za-z0-9_.-]*\s*)?\{/mu.test(source)) {
+      const css = [...result.artifacts.values()].map((artifact) => artifact.cssText ?? '').join('\n').trim();
+      assert.ok(css.length > 0, `Template visual roles in '${relative(root, file)}' did not emit CSS.`);
+    }
   }
   return files.length;
 }
 
 function verifyPublishedCliContainsTemplates() {
+  for (const template of PROJECT_TEMPLATES) {
+    const rawManifest = JSON.parse(readFileSync(join(workspace, 'packages', 'cli', 'templates', template, 'package.json'), 'utf8'));
+    assert.equal(rawManifest.packageManager, undefined, `${template} raw template must not pin a package manager.`);
+    for (const manager of ['npm', 'pnpm', 'yarn', 'bun']) {
+      assert.equal(rawManifest.engines?.[manager], undefined, `${template} raw template leaked ${manager} engine policy.`);
+    }
+  }
   const packed = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['pack', '--ignore-scripts', '--dry-run', '--json'], {
     cwd: join(workspace, 'packages/cli'),
     encoding: 'utf8',

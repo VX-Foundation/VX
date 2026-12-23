@@ -1,9 +1,79 @@
 import ts from 'typescript';
 
+export interface TypeScriptPathAlias {
+  pattern: string;
+  replacements: readonly string[];
+}
+
+function normalizePath(p: string): string {
+  return p.replaceAll('\\', '/');
+}
+
 function getDirname(filePath: string): string {
-  const normalized = filePath.replaceAll('\\', '/');
+  const normalized = normalizePath(filePath);
   const lastIndex = normalized.lastIndexOf('/');
   return lastIndex >= 0 ? normalized.slice(0, lastIndex) : '.';
+}
+
+function formatPlatformPath(p: string): string {
+  if (typeof process !== 'undefined' && process.platform === 'win32') {
+    return p.replaceAll('/', '\\');
+  }
+  return p;
+}
+
+function resolvePath(base: string, relativePath?: string): string {
+  if (!relativePath) {
+    return formatPlatformPath(normalizePath(base));
+  }
+  const normBase = normalizePath(base);
+  const normRel = normalizePath(relativePath);
+
+  const isWindowsAbsolute = /^[a-zA-Z]:[\\/]/.test(normRel);
+  const isPosixAbsolute = normRel.startsWith('/');
+
+  let segments: string[];
+  let prefix = '';
+
+  if (isWindowsAbsolute) {
+    prefix = normRel.slice(0, 3);
+    segments = normRel.slice(3).split('/');
+  } else if (isPosixAbsolute) {
+    prefix = '/';
+    segments = normRel.slice(1).split('/');
+  } else {
+    const baseWinMatch = /^[a-zA-Z]:\/?/.exec(normBase);
+    if (baseWinMatch) {
+      prefix = baseWinMatch[0].endsWith('/') ? baseWinMatch[0] : `${baseWinMatch[0]}/`;
+      const baseRest = normBase.slice(baseWinMatch[0].length);
+      segments = `${baseRest}/${normRel}`.split('/');
+    } else if (normBase.startsWith('/')) {
+      prefix = '/';
+      segments = `${normBase.slice(1)}/${normRel}`.split('/');
+    } else {
+      segments = `${normBase}/${normRel}`.split('/');
+    }
+  }
+
+  const resolved: string[] = [];
+  for (const seg of segments) {
+    if (!seg || seg === '.') continue;
+    if (seg === '..') {
+      if (resolved.length > 0 && resolved[resolved.length - 1] !== '..') {
+        resolved.pop();
+      } else if (!prefix) {
+        resolved.push('..');
+      }
+    } else {
+      resolved.push(seg);
+    }
+  }
+
+  const result = `${prefix}${resolved.join('/')}`;
+  if (typeof process !== 'undefined' && process.platform === 'win32') {
+    return result.replaceAll('/', '\\');
+  }
+  return result;
 }
 
 const defaultCompilerOptions: ts.CompilerOptions = {
@@ -13,6 +83,8 @@ const defaultCompilerOptions: ts.CompilerOptions = {
   strict: false,
   noImplicitAny: false,
   noEmit: true,
+  // A .vx file names the server module it imports with its real extension.
+  allowImportingTsExtensions: true,
   allowJs: true,
   skipLibCheck: true
 };
@@ -43,7 +115,8 @@ export function loadTSConfig(rootDir: string): ts.CompilerOptions {
     );
 
     if (parsed.errors.length > 0) {
-      const hasFatalError = parsed.errors.some((e) => e.category === ts.DiagnosticCategory.Error);
+      // TS18003 ("no inputs were found") is normal for a project made only of .vx files and must not discard its options.
+      const hasFatalError = parsed.errors.some((e) => e.category === ts.DiagnosticCategory.Error && e.code !== 18003);
       if (hasFatalError) {
         console.warn(`VX TypeScript: tsconfig.json has errors, using defaults`);
         return { ...defaultCompilerOptions };
@@ -55,7 +128,13 @@ export function loadTSConfig(rootDir: string): ts.CompilerOptions {
       ...defaultCompilerOptions,
       ...parsed.options,
       // Ensure these options are always set for VX
+      // The virtual program only checks one .vx file and what it imports: a project-reference build
+      // (`composite`) would demand that every imported module be listed in that project's file list.
+      composite: false,
+      incremental: false,
       noEmit: true,
+      // A .vx file names the server module it imports with its real extension.
+      allowImportingTsExtensions: true,
       skipLibCheck: true
     };
     
@@ -69,6 +148,49 @@ export function loadTSConfig(rootDir: string): ts.CompilerOptions {
     console.warn(`VX TypeScript: Error loading tsconfig.json, using defaults:`, error);
     return { ...defaultCompilerOptions };
   }
+}
+
+/** Reads `compilerOptions.paths` as absolute, reusable aliases for VX and Vite. */
+export function loadTSConfigPathAliases(rootDir: string): readonly TypeScriptPathAlias[] {
+  const configPath = ts.findConfigFile(rootDir, ts.sys.fileExists, 'tsconfig.json');
+  if (!configPath) return Object.freeze([]);
+  const configFile = ts.readConfigFile(configPath, ts.sys.readFile);
+  if (configFile.error) return Object.freeze([]);
+  const configDirectory = getDirname(configPath);
+  const parsed = ts.parseJsonConfigFileContent(configFile.config, ts.sys, configDirectory);
+  // Without `baseUrl`, TypeScript resolves `paths` against the config file that declares them, which may be an extended one.
+  const pathsBasePath = (parsed.options as { pathsBasePath?: unknown }).pathsBasePath;
+  const base = parsed.options.baseUrl ?? (typeof pathsBasePath === 'string' ? pathsBasePath : configDirectory);
+  const aliases = Object.entries(parsed.options.paths ?? {}).map(([pattern, replacements]) => Object.freeze({
+    pattern,
+    replacements: Object.freeze((replacements ?? []).map((replacement) => resolvePath(base, replacement)))
+  }));
+  aliases.sort((left, right) => aliasSpecificity(right.pattern) - aliasSpecificity(left.pattern));
+  return Object.freeze(aliases);
+}
+
+export function resolveTypeScriptPathAlias(
+  specifier: string,
+  aliases: readonly TypeScriptPathAlias[]
+): readonly string[] | undefined {
+  for (const alias of aliases) {
+    const star = alias.pattern.indexOf('*');
+    if (star < 0) {
+      if (specifier === alias.pattern) return alias.replacements;
+      continue;
+    }
+    const prefix = alias.pattern.slice(0, star);
+    const suffix = alias.pattern.slice(star + 1);
+    if (!specifier.startsWith(prefix) || !specifier.endsWith(suffix)) continue;
+    const wildcard = specifier.slice(prefix.length, specifier.length - suffix.length || undefined);
+    return alias.replacements.map((replacement) => resolvePath(replacement.replace('*', wildcard)));
+  }
+  return undefined;
+}
+
+function aliasSpecificity(pattern: string): number {
+  const wildcard = pattern.indexOf('*');
+  return (wildcard < 0 ? 1_000_000 : 0) + pattern.replace('*', '').length;
 }
 
 /**

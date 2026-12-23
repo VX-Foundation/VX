@@ -1,10 +1,13 @@
 #script
+  prop field: Optional<String>
   prop value: String = ""
   prop placeholder: String = "Select date..."
   prop label: String = "Select date"
-  prop class: String = ""
 
   output onChange: String
+  part root: control
+  forward attributes
+  forward class
 
   action notifyChange(nextValue: String) {
     emit("onChange", nextValue)
@@ -12,7 +15,7 @@
 #end script
 
 #view
-  Input @dateInput {
+  Input @forward @part(name: root) @dateInput {
     value: value
     placeholder: placeholder
     ariaLabel: label

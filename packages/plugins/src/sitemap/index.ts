@@ -1,4 +1,5 @@
 import type { Integration } from '@vx-foundation/types';
+import { pluginHostFrameworkVersion } from '../version.js';
 
 export interface SitemapOptions {
   site: string;
@@ -10,19 +11,17 @@ export interface SitemapOptions {
 export default function sitemap(options: SitemapOptions): Integration {
   const site = normalizeSite(options?.site);
   return {
-    name: '@vx-foundation/sitemap',
+    name: '@vx-foundation/plugins/sitemap',
     manifest: {
-      name: '@vx-foundation/sitemap', version: '0.2.0', apiVersion: '1',
+      manifestVersion: 1, name: '@vx-foundation/plugins/sitemap', version: pluginHostFrameworkVersion(), apiVersion: '1', framework: '>=0.2.0 <2.0.0',
       capabilities: ['build', 'emit-file'], permissions: ['read-project', 'write-output'], deterministic: true
     },
     setup(context) {
       context.registerHook('buildEnd', async (hook) => {
-        const xml = await context.cache(`sitemap:${site}:${JSON.stringify(options.exclude ?? [])}`, async () => {
-          if (!hook.outDir) throw new Error('Sitemap generation requires a build output directory.');
-          const manifest = await context.readProjectFile(`${hook.outDir}/vx.routes.json`);
-          return generateSitemap(manifest, site, options);
-        });
-        context.emitFile('sitemap.xml', xml);
+        // Not cached: the result depends on the route manifest of this very build, and generating it is cheap.
+        if (!hook.outDir) throw new Error('Sitemap generation requires a build output directory.');
+        const manifest = await context.readProjectFile(`${hook.outDir}/vx.routes.json`);
+        context.emitFile('sitemap.xml', generateSitemap(manifest, site, options));
       });
     }
   };
@@ -38,9 +37,11 @@ function generateSitemap(manifest: string, site: string, options: SitemapOptions
     if (pathname.includes(':') || pathname.includes('*') || excluded.has(pathname)) return [];
     return [pathname];
   }).sort();
+  // Routes resolve under the path of `site`, so `https://example.com/blog/` keeps its `/blog` prefix.
+  const base = site.endsWith('/') ? site : `${site}/`;
   const changefreq = options.changefreq ? `\n    <changefreq>${options.changefreq}</changefreq>` : '';
   const priority = options.priority !== undefined ? `\n    <priority>${validatePriority(options.priority)}</priority>` : '';
-  const urls = routes.map((pathname) => `  <url>\n    <loc>${escapeXml(new URL(pathname, site).toString())}</loc>${changefreq}${priority}\n  </url>`).join('\n');
+  const urls = routes.map((pathname) => `  <url>\n    <loc>${escapeXml(new URL(`.${pathname.startsWith('/') ? pathname : `/${pathname}`}`, base).toString())}</loc>${changefreq}${priority}\n  </url>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 function normalizeSite(value: string | undefined): string {

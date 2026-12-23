@@ -1,15 +1,37 @@
 #script
   prop activeTab: String = ""
-  prop class: String = ""
+  prop orientation: String = "horizontal"
+  prop ariaLabel: Optional<String>
 
   output onTabChange: String
   content default: optional
+  content panels: optional
+  part root: container
+  forward attributes
+  forward class
+
+  action selectTab(id: String) {
+    emit("onTabChange", id)
+  }
 #end script
 
 #view
-  View @tabsWrapper {
+  View @forward @part(name: root) @tabsWrapper {
+    layout: orientation == "vertical" ? "row" : "column"
+    dataOrientation: orientation
+    dataActiveTab: activeTab
+
     View @tabsHeader {
+      role: "tablist"
+      ariaLabel: ariaLabel
+      ariaOrientation: orientation
+      layout: orientation == "vertical" ? "column" : "row"
+
       Content(default)
+    }
+
+    View @tabsPanels {
+      Content(panels)
     }
   }
 
@@ -23,5 +45,10 @@
     gap: sm
     borderBottom: steel-800
     inset: sm
+  }
+
+  @tabsPanels {
+    flow: vertical
+    tone: cloud-200
   }
 #end view

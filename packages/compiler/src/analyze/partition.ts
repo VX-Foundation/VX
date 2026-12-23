@@ -1,7 +1,10 @@
 import type { ScriptBlockNode, ViewBlockNode, ViewNode, ExpressionNode, StateStatement } from '@vx-foundation/types';
 import type { DiagnosticCollector } from './diagnostics.js';
-import type { ReactiveGraph } from './graph-builder.js';
+import { collectStatementIdentifiers, type ReactiveGraph, type ReactiveNode } from './graph-builder.js';
 import { findForbiddenClientAccess } from './security.js';
+import { expandInterpolatedExpression } from '../interpolation.js';
+import { collectReferencedIdentifiers } from './expression-identifiers.js';
+import { serverModuleNames } from '../components/server-module.js';
 
 interface StatementSource {
   code: string;
@@ -41,26 +44,41 @@ function getStatementSources(statement: StateStatement): StatementSource[] {
     case 'GenericDeclaration':
     case 'SchemaDeclaration':
     case 'ForwardDeclaration':
+    case 'CacheDeclaration':
       return [];
   }
 }
 
 export function validatePartitioning(
-  _scriptBlock: ScriptBlockNode,
+  scriptBlock: ScriptBlockNode,
   viewBlock: ViewBlockNode | undefined,
   graph: ReactiveGraph,
   diagnostics: DiagnosticCollector
 ): void {
   const serverDeclarations = new Set<string>();
   const clientDeclarations = new Set<string>();
+  const declared: ReadonlySet<string> = new Set(graph.nodes.keys());
+  const serverOnly = serverModuleNames(scriptBlock);
 
   for (const [id, node] of graph.nodes) {
     if (node.statement.side === 'server') serverDeclarations.add(id);
     else clientDeclarations.add(id);
 
+    if (node.statement.side === 'server') continue;
+    if (serverOnly.size > 0) {
+      const used = [...collectStatementIdentifiers(node.statement)].find((identifier) => serverOnly.has(identifier) && !graph.nodes.has(identifier));
+      if (used) {
+        diagnostics.error(
+          'VX_SERVER_MODULE_CLIENT_USE',
+          `Declaration '${id}' uses '${used}', imported from a server module, outside a server declaration.`,
+          node.statement.span,
+          "A TypeScript or JavaScript module imported by a .vx file never reaches the browser: use it inside a 'server action' or 'server query'."
+        );
+      }
+    }
     if (node.statement.side !== 'client') continue;
     for (const source of getStatementSources(node.statement)) {
-      const forbidden = findForbiddenClientAccess(source.code, source.mode);
+      const forbidden = findForbiddenClientAccess(source.code, source.mode, declared);
       if (!forbidden) continue;
       diagnostics.error(
         forbidden.reason === 'environment secret access' ? 'VX_ENV_LEAK' : 'VX_CLIENT_FORBIDDEN_ACCESS',
@@ -86,6 +104,7 @@ export function validatePartitioning(
         );
       }
     } else if (serverDeclarations.has(id)) {
+      if (node.statement.kind === 'ActionDeclaration') reportActionSetupCapture(id, node, graph, serverDeclarations, importedNames(scriptBlock), serverOnly, diagnostics);
       for (const dependency of node.dependencies) {
         if (!clientDeclarations.has(dependency)) continue;
         diagnostics.error(
@@ -98,12 +117,73 @@ export function validatePartitioning(
     }
   }
 
-  if (viewBlock) walkView(viewBlock.children, diagnostics);
+  if (viewBlock) walkView(viewBlock.children, diagnostics, declared, serverOnly);
 }
 
-function walkView(nodes: readonly ViewNode[], diagnostics: DiagnosticCollector): void {
-  const check = (expression: ExpressionNode): void => {
-    const forbidden = findForbiddenClientAccess(expression.text, 'expression');
+function importedNames(scriptBlock: ScriptBlockNode): ReadonlySet<string> {
+  const names = new Set<string>();
+  for (const statement of scriptBlock.statements) {
+    if (statement.kind !== 'ImportDeclaration') continue;
+    if (statement.defaultImport) names.add(statement.defaultImport);
+    for (const specifier of statement.specifiers) names.add(specifier.local);
+  }
+  return names;
+}
+
+/**
+ * Server actions are registered once per module and run in their own request, outside the
+ * component setup that owns server state, queries and imported module instances. Referencing
+ * one of those compiles to a free variable that only fails when the action is invoked.
+ */
+function reportActionSetupCapture(
+  id: string,
+  node: ReactiveNode,
+  graph: ReactiveGraph,
+  serverDeclarations: ReadonlySet<string>,
+  imports: ReadonlySet<string>,
+  serverOnly: ReadonlySet<string>,
+  diagnostics: DiagnosticCollector
+): void {
+  const captured: string[] = [];
+  for (const dependency of node.dependencies) {
+    if (serverDeclarations.has(dependency) && graph.nodes.get(dependency)?.statement.kind !== 'ActionDeclaration') captured.push(dependency);
+  }
+  if (imports.size > 0) {
+    for (const identifier of collectStatementIdentifiers(node.statement)) {
+      if (imports.has(identifier) && !serverOnly.has(identifier) && !graph.nodes.has(identifier)) captured.push(identifier);
+    }
+  }
+  for (const name of captured) {
+    diagnostics.error(
+      'VX_SERVER_ACTION_SETUP_CAPTURE',
+      `Server action '${id}' references '${name}', which only exists while the component is rendering.`,
+      node.statement.span,
+      'Server actions run in a separate request: pass the value as an action parameter or read it from a request-independent source.'
+    );
+  }
+}
+
+function walkView(nodes: readonly ViewNode[], diagnostics: DiagnosticCollector, declared: ReadonlySet<string>, serverOnly: ReadonlySet<string> = new Set()): void {
+  const withNames = (...names: readonly (string | undefined)[]): ReadonlySet<string> => {
+    const added = names.filter((name): name is string => typeof name === 'string' && !declared.has(name));
+    return added.length === 0 ? declared : new Set([...declared, ...added]);
+  };
+  const check = (expression: ExpressionNode, scope: ReadonlySet<string> = declared): void => {
+    if (serverOnly.size > 0) {
+      const expanded = expandInterpolatedExpression(expression.text);
+      const sources = expanded.expressions.length > 0 ? expanded.expressions : [expression.text];
+      const used = sources.flatMap((source) => [...collectReferencedIdentifiers(source)]).find((identifier) => serverOnly.has(identifier) && !scope.has(identifier));
+      if (used) {
+        diagnostics.error(
+          'VX_SERVER_MODULE_CLIENT_USE',
+          `The view uses '${used}', imported from a server module.`,
+          expression.span,
+          "A TypeScript or JavaScript module imported by a .vx file never reaches the browser: read the value through a 'server query' or 'server action'."
+        );
+      }
+    }
+    // Interpolated strings are lowered to code, so inspect what will actually run.
+    const forbidden = findForbiddenClientAccess(expandInterpolatedExpression(expression.text).source, 'expression', scope);
     if (!forbidden) return;
     diagnostics.error(
       forbidden.reason === 'environment secret access' ? 'VX_ENV_LEAK' : 'VX_CLIENT_FORBIDDEN_ACCESS',
@@ -117,23 +197,25 @@ function walkView(nodes: readonly ViewNode[], diagnostics: DiagnosticCollector):
     if (node.kind === 'Widget') {
       if (node.callArgument) check(node.callArgument);
       for (const property of node.properties) check(property.expression);
-      walkView(node.children, diagnostics);
+      walkView(node.children, diagnostics, declared, serverOnly);
+      for (const region of node.contentRegions) walkView(region.children, diagnostics, declared, serverOnly);
     } else if (node.kind === 'IfBlock') {
       for (const branch of node.branches) {
         if (branch.condition) check(branch.condition);
-        walkView(branch.children, diagnostics);
+        walkView(branch.children, diagnostics, declared, serverOnly);
       }
       if (node.transition) check(node.transition.expression);
     } else if (node.kind === 'WhenBlock') {
       check(node.expression);
-      for (const branch of node.branches) walkView(branch.children, diagnostics);
-      if (node.fallback) walkView(node.fallback, diagnostics);
+      for (const branch of node.branches) walkView(branch.children, diagnostics, withNames(branch.pattern.binding), serverOnly);
+      if (node.fallback) walkView(node.fallback, diagnostics, declared, serverOnly);
       if (node.transition) check(node.transition.expression);
     } else if (node.kind === 'KeyedCollection') {
       check(node.collection);
-      check(node.key);
-      walkView(node.children, diagnostics);
-      for (const fallback of node.fallbacks) walkView(fallback.children, diagnostics);
+      const itemScope = withNames(node.itemName, node.indexName);
+      check(node.key, itemScope);
+      walkView(node.children, diagnostics, itemScope, serverOnly);
+      for (const fallback of node.fallbacks) walkView(fallback.children, diagnostics, fallback.branch === 'error' ? withNames(fallback.binding) : declared, serverOnly);
       if (node.transition) check(node.transition.expression);
     }
   }

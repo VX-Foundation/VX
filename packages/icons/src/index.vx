@@ -1,0 +1,22 @@
+#script
+  prop name: String
+  prop size: Optional<String> = "24px"
+  prop color: Optional<String> = "currentColor"
+  prop className: Optional<String> = ""
+#end script
+
+#view
+  View @iconContainer {
+    dataIcon: name
+    width: size
+    height: size
+  }
+
+  @iconContainer {
+    display: inlineFlex
+    items: center
+    content: center
+    lineHeight: 1
+    flexShrink: 0
+  }
+#end view

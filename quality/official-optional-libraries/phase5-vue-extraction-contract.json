@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "phase": "P5",
+  "library": "@vx-foundation/vue",
+  "packageVersion": "0.2.0",
+  "adapterAbiVersion": 1,
+  "metadataKind": "external-framework",
+  "ownedExtensions": [".vue"],
+  "installation": "npm install @vx-foundation/vue",
+  "ownership": {
+    "adapter": "packages/vue/src/adapter.ts",
+    "browserRuntime": "packages/vue/src/client.ts",
+    "runtimeBridge": "packages/vue/src/testing.ts",
+    "serverRuntime": "packages/vue/src/server.ts",
+    "nativeViteToolchain": "packages/vue/src/vite.ts",
+    "compilerAdapter": "packages/vue/src/compiler.ts",
+    "hmrAdapter": "packages/vue/src/hmr.ts",
+    "ssrAdapter": "packages/vue/src/ssr-runtime.ts"
+  },
+  "dependencyOwnership": ["vue", "@vitejs/plugin-vue", "typescript"],
+  "retiredLegacySurface": [
+    "packages/interop/src/vue.ts",
+    "@vx-foundation/interop/vue",
+    "@vx-foundation/runtime/client#createVueIsland"
+  ],
+  "deferredLegacySelectors": [
+    "packages/compiler/src/components/resolver.ts",
+    "packages/compiler/src/project.ts",
+    "packages/bundler/src/interop.ts",
+    "packages/bundler/src/plugin.ts",
+    "packages/types/src/component-ir.ts"
+  ],
+  "rules": {
+    "oneManualIntegrationInstall": true,
+    "applicationMustNotManuallyOwnVueRuntime": true,
+    "applicationMustNotManuallyOwnVueVitePlugin": true,
+    "vueRuntimeBridgeLivesOutsideFoundation": true,
+    "vueViteToolchainLivesOutsideFoundation": true,
+    "vueServerHelperLivesOutsideFoundation": true,
+    "adapterMetadataIsExplicit": true,
+    "sourceExtensionStillUsesLegacySelectorUntilP8": true,
+    "bundlerUsageSwitchStillExistsUntilP9": true,
+    "routerOwnershipRemainsVX": true,
+    "formsOwnershipRemainsVX": true,
+    "renderFabricOwnershipRemainsVX": true,
+    "globalLifecycleOwnershipRemainsVX": true,
+    "adapterOwnsCompilation": true,
+    "adapterOwnsTransformation": true,
+    "adapterOwnsSsrHook": true,
+    "adapterOwnsHydrationHook": true,
+    "adapterOwnsHmrHook": true,
+    "adapterOwnsSourceMaps": true,
+    "adapterOwnsDiagnostics": true,
+    "sfcCompilerLivesInsideOptionalLibrary": true,
+    "scopedStyleMetadataIsPreserved": true
+  },
+  "diagnostics": [
+    "VX_EXTERNAL_FRAMEWORK_NOT_ENABLED",
+    "VX_VUE_SOURCE_EXTENSION_UNSUPPORTED",
+    "VX_EXTERNAL_TOOLCHAIN_INVALID",
+    "VX_VUE_SSR_MODULE_INVALID",
+    "VX_VUE_SSR_EXPORT_INVALID",
+    "VX_VUE_SSR_EXPORT_MISSING",
+    "VX_VUE_SFC_PARSE_ERROR",
+    "VX_VUE_SFC_COMPILE_ERROR",
+    "VX_VUE_TEMPLATE_COMPILE_ERROR",
+    "VX_VUE_TEMPLATE_COMPILE_WARNING",
+    "VX_VUE_CUSTOM_BLOCK_DEFERRED"
+  ],
+  "capabilities": ["compile", "transform", "ssr", "hydration", "hmr", "source-map", "diagnostics"]
+}

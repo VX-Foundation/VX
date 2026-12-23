@@ -1,34 +1,32 @@
+#meta
+  titleTemplate: "%s | VX Starter"
+  description: "VX modern full-stack web application starter with typed routing."
+#end meta
+
 #script
   content route: required
 #end script
 
 #view
   View @shell {
-    View @nav {
-      View @navBrand {
-        Image @navLogo {
+    View @header {
+      Link @brandGroup {
+        href: "/"
+        Image @logo {
           src: "/vx.svg"
-          alt: "VX"
+          alt: "VX Logo"
         }
-        Text("VX App") @navWordmark
-        Text("v0.2.0") @navBadge
+        Text("VX Starter") @brand
       }
-      View @navLinks {
-        Link("Home") @navLink {
-          href: "/"
-        }
-        Link("About") @navLink {
-          href: "/about"
-        }
+      View @nav {
+        Link("Home") @navLink { href: "/" }
+        Link("About") @navLink { href: "/about" }
+        Link("Documentation") @navLink { href: "https://vx.veellv.tech" }
       }
     }
 
     View @main {
       Content(route)
-    }
-
-    View @siteFooter {
-      Text("Built with VX Framework · Production Quality Engine") @siteFooterText
     }
   }
 
@@ -38,84 +36,58 @@
     surface: base
   }
 
-  @nav {
+  @header {
     flow: horizontal
-    items: center
-    content: between
+    align: items.center
+    justify: content.between
+    gap: lg
     insetX: xl
     insetY: md
-    border: subtle
-    borderBottom: subtle
     surface: raised
-    elevation: sm
+    borderBottom: subtle
   }
 
-  @navBrand {
+  @brandGroup {
     flow: horizontal
-    items: center
+    align: items.center
     gap: sm
+    decoration: none
   }
 
-  @navLogo {
-    width: 32
-    height: 32
+  @logo {
+    width: 2rem
+    height: 2rem
   }
 
-  @navWordmark {
+  @brand {
     typography: heading.sm
-    tone: strong
-    letterSpacing: -0.02em
+    color: cloud-900
+    weight: 800
   }
 
-  @navBadge {
-    typography: label.xs
-    tone: muted
-    surface: highlighted
-    corner: sm
-    inset: control.sm
-  }
-
-  @navLinks {
+  @nav {
     flow: horizontal
-    gap: sm
-    items: center
+    gap: md
+    align: items.center
   }
 
   @navLink {
-    typography: label.md
-    tone: muted
-    inset: control.sm
-    corner: md
-    transition: fast
+    typography: label.sm
+    color: cloud-600
+    weight: 600
     decoration: none
-
     when hover {
-      surface: highlighted
-      tone: strong
+      color: sapphire-600
     }
   }
 
   @main {
-    flexGrow: 1
-    flow: vertical
-    inset: xl
-    maxWidth: 960
-    marginX: auto
     width: fill
-  }
-
-  @siteFooter {
-    flow: horizontal
-    items: center
-    content: center
-    insetY: lg
-    border: subtle
-    borderTop: subtle
-    surface: raised
-  }
-
-  @siteFooterText {
-    typography: body.xs
-    tone: muted
+    maxWidth: 48rem
+    marginX: auto
+    inset: xl
+    flow: vertical
+    align: items.center
+    justify: content.center
   }
 #end view

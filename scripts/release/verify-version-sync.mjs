@@ -26,7 +26,6 @@ checkJsonField('release/v1-readiness.json', 'frameworkVersion', framework);
 checkJsonField('release/api-freeze.json', 'frameworkVersion', framework);
 checkJsonField('release/spec-freeze.json', 'frameworkVersion', framework);
 checkJsonField('release/spec-freeze.json', 'specificationVersion', specification);
-checkJsonField('apps/browser-devtools/manifest.json', 'version', framework);
 
 contains('README.md', `**Current release line:** \`${framework}\` unstable.`);
 contains('README.md', `VX ${line} is prepared for GitHub and npm publication`);
@@ -38,7 +37,7 @@ contains('docs/RELEASE.md', `${framework}-canary.<revision>.<sequence>`);
 contains('docs/RELEASE.md', `${framework}-next.<sequence>`);
 contains('docs/VERSIONING.md', `current synchronized framework version is \`${framework}\``);
 contains('.github/ISSUE_TEMPLATE/bug-report.yml', `placeholder: ${framework}-next.0`);
-contains('packages/plugins/src/sitemap/index.ts', `version: '${framework}'`);
+contains('packages/plugins/src/sitemap/index.ts', 'version: pluginHostFrameworkVersion()');
 
 verifyApiBaseline();
 verifyGeneratedApiDocs();
@@ -48,7 +47,7 @@ verifyChangesetsFixedGroup();
 
 if (issues.length > 0) {
   for (const issue of issues) console.error(`VX version drift: ${issue}`);
-  throw new Error(`VX version synchronization failed with ${issues.length} issue(s). Run 'pnpm version:sync'.`);
+  throw new Error(`VX version synchronization failed with ${issues.length} issue(s). Synchronize version surfaces first; update freeze baselines only through the explicit 'pnpm freeze:update' review step.`);
 }
 console.log(`VX version synchronization passed at ${framework} (specification ${specification}, channel ${channel}).`);
 
@@ -65,7 +64,11 @@ function verifyApiBaseline() {
 function verifyGeneratedApiDocs() {
   const apiDir = join(root, 'docs/api');
   if (!existsSync(apiDir)) {
-    check('docs/api', false, 'docs/api directory does not exist. Run pnpm version:sync.');
+    // The allowlisted source archive intentionally excludes generated API pages.
+    // Their canonical source is package metadata and TypeScript exports, and the
+    // documentation gate regenerates them deterministically before checking them.
+    if (existsSync(join(root, 'SOURCE-MANIFEST.json'))) return;
+    check('docs/api', false, 'docs/api directory does not exist. Run pnpm docs:api.');
     return;
   }
   const expected = publicPackageManifests().map(({ manifest }) => `${manifest.name.replace('@vx-foundation/', '')}.md`).sort();

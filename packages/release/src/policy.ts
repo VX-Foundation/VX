@@ -47,7 +47,7 @@ export function validatePackagePolicy(manifest: Readonly<Record<string, unknown>
   const repository = record(manifest['repository']);
   const repositoryUrl = typeof manifest['repository'] === 'string' ? manifest['repository'] : repository?.['url'];
   if (repositoryUrl !== expectedRepository) error('VX_RELEASE_REPOSITORY', `Package repository must be '${expectedRepository}'.`);
-  if (typeof manifest['homepage'] !== 'string' || !manifest['homepage'].startsWith('https://github.com/VX-Foundation/vx')) error('VX_RELEASE_HOMEPAGE', 'Public package requires a canonical HTTPS homepage.');
+  if (typeof manifest['homepage'] !== 'string' || !manifest['homepage'].startsWith('https://vx.veellv.tech')) error('VX_RELEASE_HOMEPAGE', 'Public package requires a canonical HTTPS homepage.');
   const bugs = record(manifest['bugs']);
   if (bugs?.['url'] !== 'https://github.com/VX-Foundation/vx/issues') error('VX_RELEASE_BUGS', 'Public package requires the canonical issue tracker.');
 

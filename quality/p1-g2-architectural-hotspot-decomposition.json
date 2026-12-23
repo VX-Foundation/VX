@@ -1,0 +1,59 @@
+{
+  "schema": "vx.architectural-hotspot-decomposition",
+  "version": 1,
+  "id": "P1-G.2",
+  "status": "implemented-awaiting-installed-runtime-regression",
+  "principle": "Decompose responsibilities without changing behavior or public ownership.",
+  "modules": {
+    "packages/runtime/src/server-platform/render.ts": 707,
+    "packages/runtime/src/server-platform/render-markup.ts": 264,
+    "packages/bundler/src/service-workers.ts": 632,
+    "packages/bundler/src/service-worker-client.ts": 163,
+    "packages/bundler/src/plugin.ts": 686,
+    "packages/bundler/src/plugin-entry-modules.ts": 164,
+    "packages/bundler/src/service-worker-validation.ts": 74,
+    "packages/cli/src/commands/governance.ts": 686,
+    "packages/cli/src/commands/governance-io.ts": 160
+  },
+  "decompositions": [
+    {
+      "facade": "packages/runtime/src/server-platform/render.ts",
+      "module": "render-markup.ts",
+      "responsibility": "SSR markup, attributes, islands and collection rendering"
+    },
+    {
+      "facade": "packages/bundler/src/service-workers.ts",
+      "module": "service-worker-client.ts",
+      "responsibility": "browser service-worker registration/update client source"
+    },
+    {
+      "facade": "packages/bundler/src/plugin.ts",
+      "module": "plugin-entry-modules.ts",
+      "responsibility": "generated browser/edge/node application entry modules"
+    },
+    {
+      "facade": "packages/bundler/src/service-workers.ts",
+      "module": "service-worker-validation.ts",
+      "responsibility": "service-worker descriptor validation shared without facade cycles"
+    },
+    {
+      "facade": "packages/cli/src/commands/governance.ts",
+      "module": "governance-io.ts",
+      "responsibility": "bounded governance file IO, release metadata validation and secure writes"
+    }
+  ],
+  "remainingHotspots": [],
+  "gate": "scripts/verify-architectural-hotspots.mjs",
+  "validation": {
+    "architecturalGate": "passed",
+    "architectureTests": "5/5 passed",
+    "docsPortalRegeneration": "passed: 982 indexed routes, 958 generated routes",
+    "p0g3Regression": "passed",
+    "githubActionsSupplyChainRegression": "passed",
+    "pwaP14Regression": "passed",
+    "pwaP15Regression": "passed",
+    "optionalLibrariesP18Regression": "passed",
+    "optionalLibrariesP19Regression": "passed",
+    "typescriptInstalledBuild": "not-run: source archive has no installed dependency graph"
+  }
+}

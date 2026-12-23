@@ -4,26 +4,48 @@
  */
 import type { ScriptStatement, VisualResolvedNode, VisualResolvedRole, WidgetNode } from '@vx-foundation/types';
 import type { ComponentCodegenContext, ComponentCodegenImport } from '../components/codegen-context.js';
+import type { ReactiveGraph } from '../analyze/graph-builder.js';
+
+/** Both targets initialize dependencies first, then declarations outside the graph. */
+export function setupStatements(statements: readonly ScriptStatement[], graph: ReactiveGraph): ScriptStatement[] {
+  const ordered = new Set<ScriptStatement>();
+  for (const id of graph.order) {
+    const node = graph.nodes.get(id);
+    if (node) ordered.add(node.statement);
+  }
+  for (const statement of statements) ordered.add(statement);
+  return [...ordered];
+}
 
 export interface GeneratedModuleImports {
   code: string;
   componentFactories: Map<string, string>;
   headlessFactories: Map<string, string>;
+  externalModules: Map<string, string>;
 }
 
 /** Builds stable, collision-free ESM imports for resolved VX modules. */
 export function generateModuleImports(context: ComponentCodegenContext | undefined): GeneratedModuleImports {
   const componentFactories = new Map<string, string>();
   const headlessFactories = new Map<string, string>();
+  const externalModules = new Map<string, string>();
   const lines: string[] = [];
   let componentIndex = 0;
   let headlessIndex = 0;
+  let externalIndex = 0;
 
   for (const imported of uniqueModules(context?.imports ?? [])) {
     if (imported.moduleKind === 'component') {
       const identifier = `__vxCreateComponent_${componentIndex++}`;
       componentFactories.set(imported.moduleId, identifier);
       lines.push(`import { createComponent as ${identifier} } from ${JSON.stringify(imported.specifier)};`);
+    } else if (imported.moduleKind === 'interop' && imported.external) {
+      const identifier = `__vxExternalModule_${externalIndex++}`;
+      externalModules.set(imported.moduleId, identifier);
+      lines.push(`import * as ${identifier} from ${JSON.stringify(imported.specifier)};`);
+      for (const binding of context?.imports.filter((candidate) => candidate.moduleId === imported.moduleId) ?? []) {
+        if (binding.imported === 'default') lines.push(`const ${binding.local} = ${identifier};`);
+      }
     } else {
       const identifier = `__vxCreateHeadless_${headlessIndex++}`;
       headlessFactories.set(imported.moduleId, identifier);
@@ -34,7 +56,8 @@ export function generateModuleImports(context: ComponentCodegenContext | undefin
   return {
     code: lines.length ? `${lines.join('\n')}\n` : '',
     componentFactories,
-    headlessFactories
+    headlessFactories,
+    externalModules
   };
 }
 
@@ -70,7 +93,14 @@ export function componentImport(
   context: ComponentCodegenContext | undefined,
   local: string
 ): ComponentCodegenImport | undefined {
-  return context?.imports.find((item) => item.local === local && item.imported === 'default');
+  return context?.imports.find((item) => item.local === local && item.imported === 'default' && item.moduleKind === 'component');
+}
+
+export function externalImport(
+  context: ComponentCodegenContext | undefined,
+  local: string
+): ComponentCodegenImport | undefined {
+  return context?.imports.find((item) => item.local === local && item.imported === 'default' && item.moduleKind === 'interop' && Boolean(item.external));
 }
 
 /** Emits a closed visual-part override object consumed by the child component runtime. */

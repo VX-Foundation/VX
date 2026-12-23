@@ -87,7 +87,14 @@ function transform(value: unknown, mode: 'encode' | 'decode'): unknown {
       }
     }
 
-    if (typeof current === 'bigint' || typeof current === 'undefined') return current;
+    if (
+      typeof current === 'bigint' ||
+      typeof current === 'undefined' ||
+      current instanceof Date ||
+      current instanceof URL ||
+      current instanceof Map ||
+      current instanceof Set
+    ) return current;
     if (typeof current !== 'object') throw new TypeError(`Query hydration payload cannot contain ${typeof current} values.`);
     if (seen.has(current)) throw new TypeError('Query hydration payload cannot contain circular references.');
     seen.add(current);

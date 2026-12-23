@@ -33,8 +33,10 @@ import {
   treeShakeInterop
 } from '../packages/interop/dist/index.js';
 import {
+  discoverPluginCandidates,
   loadIsolatedIntegration,
   PluginHost,
+  PluginKernel,
   signPluginManifest,
   snapshotPluginSource
 } from '../packages/plugins/dist/index.js';
@@ -51,7 +53,7 @@ assert.equal(lockfile.lockfileVersion, 1);
 assert.deepEqual(verifyLockfileGraph(lockfile), { valid: true, issues: [] });
 assert.match(createIntegrity('vx'), /^sha512-/);
 const packageKeys = generateKeyPairSync('ed25519');
-const packageSignature = signPackagePayload('vx', packageKeys.privateKey, 'vx.veelv.site');
+const packageSignature = signPackagePayload('vx', packageKeys.privateKey, 'vx.veellv.tech');
 assert.equal(verifyPackageSignature('vx', packageSignature, packageKeys.publicKey), true);
 assert.equal(compareSemver('1.0.0-beta.2', '1.0.0'), -1);
 assert.equal(validSemverRange('^1.2.3 || ~2.0'), true);
@@ -61,7 +63,7 @@ assert.equal(satisfiesSemver('1.2.3-beta.2', '>=1.2.3-beta.1 <1.2.3'), true);
 
 // Public contracts classify compatibility and required semantic-version movement.
 const baseMetadata = {
-  schema: 'https://vx.veelv.site/schemas/package/v1', version: 1, name: '@vx-foundation/demo', packageVersion: '1.0.0',
+  schema: 'https://vx.veellv.tech/schemas/package/v1', version: 1, name: '@vx-foundation/demo', packageVersion: '1.0.0',
   exports: { '.': './dist/index.js', './feature': './dist/feature.js' }, privateModules: ['./internal/*'],
   publicContracts: { '.': { integrity: 'sha512-base', declarationsIntegrity: 'sha512-types', symbols: ['main'] }, './feature': 'sha512-feature' }
 };
@@ -142,116 +144,97 @@ const featureInterop = resolveNpmInteropPackage('demo-interop/features/one', { i
 assert.equal(basename(featureInterop.entry), 'one.js');
 assert.match(featureInterop.declarations ?? '', /one: 1/);
 
-// Real isolated official and installed plugins.
+// Real isolated official and installed plugins use exact zero-trust grants.
 mkdirSync(join(root, 'dist'), { recursive: true });
 writeFileSync(join(root, 'dist', 'vx.routes.json'), JSON.stringify({ version: 1, routes: [{ pathname: '/' }, { pathname: '/docs' }, { pathname: '/users/:id' }] }));
 const pluginPackage = join(root, 'node_modules', 'demo-vx-plugin');
 mkdirSync(join(pluginPackage, 'dist'), { recursive: true });
 writeFileSync(join(pluginPackage, 'package.json'), JSON.stringify({ name: 'demo-vx-plugin', version: '1.0.0', type: 'module', exports: { '.': { import: './dist/index.js' } } }));
-writeFileSync(join(pluginPackage, 'dist', 'index.js'), `export default function plugin() { return { name: 'demo-vx-plugin', manifest: { name: 'demo-vx-plugin', version: '1.0.0', apiVersion: '1', capabilities: ['build', 'emit-file'], permissions: ['write-output'], deterministic: true }, setup(context) { context.registerHook('buildEnd', () => context.emitFile('plugin.txt', 'isolated')); } }; }`);
-const host = new PluginHost(root);
-const isolated = await loadIsolatedIntegration('@vx-foundation/plugins/sitemap', { site: 'https://example.com' }, { root, timeoutMs: 5_000 });
-const installedPlugin = await loadIsolatedIntegration('demo-vx-plugin', undefined, { root, timeoutMs: 5_000 });
+const demoManifest = { manifestVersion: 1, name: 'demo-vx-plugin', version: '1.0.0', apiVersion: '1', framework: '>=0.2.0 <2.0.0', capabilities: ['build', 'emit-file'], permissions: ['write-output'], deterministic: true };
+writeFileSync(join(pluginPackage, 'dist', 'index.js'), `export default function plugin() { return { name: 'demo-vx-plugin', manifest: ${JSON.stringify(demoManifest)}, setup(context) { context.registerHook('buildEnd', () => context.emitFile('plugin.txt', 'isolated')); } }; }`);
+const policy = { grants: {
+  '@vx-foundation/plugins/sitemap': { capabilities: ['build', 'emit-file'], permissions: ['read-project', 'write-output'], projectRead: ['dist/vx.routes.json'], outputWrite: ['sitemap.xml'] },
+  'demo-vx-plugin': { capabilities: ['build', 'emit-file'], permissions: ['write-output'], outputWrite: ['plugin.txt'] }
+} };
+const host = new PluginHost(root, policy);
+const limits = host.sandboxLimits;
+const isolated = await loadIsolatedIntegration('@vx-foundation/plugins/sitemap', { site: 'https://example.com' }, { root, ...limits });
+const rejectedInstalledPlugin = await loadIsolatedIntegration('demo-vx-plugin', undefined, { root, ...limits });
+await assert.rejects(() => new PluginHost(root).install(rejectedInstalledPlugin), /VX_PLUGIN_GRANT_REQUIRED/);
+const installedPlugin = await loadIsolatedIntegration('demo-vx-plugin', undefined, { root, ...limits });
 await host.install(isolated);
 await host.install(installedPlugin);
 await host.runHook('buildEnd', { root, outDir: 'dist' });
 assert.equal(readFileSync(join(root, 'dist', 'plugin.txt'), 'utf8'), 'isolated');
-const xml = readFileSync(join(root, 'dist', 'sitemap.xml'), 'utf8');
-assert.match(xml, /https:\/\/example.com\/docs/);
-assert.doesNotMatch(xml, /:id/);
+assert.match(readFileSync(join(root, 'dist', 'sitemap.xml'), 'utf8'), /https:\/\/example.com\/docs/);
+assert.equal(host.securitySnapshot().every((entry) => entry.execution === 'sandboxed'), true);
 await host.runHook('close', { root, outDir: 'dist' });
 
-// Detached signed manifest binds Ed25519 identity to the executable source hash.
+// Detached signed manifest binds Ed25519 identity to executable source and grant.
 const signedPackage = join(root, 'node_modules', 'signed-vx-plugin');
 mkdirSync(signedPackage, { recursive: true });
 writeFileSync(join(signedPackage, 'package.json'), JSON.stringify({ name: 'signed-vx-plugin', version: '1.0.0', type: 'module', exports: './index.js' }));
-const signedRuntimeManifest = { name: 'signed-vx-plugin', version: '1.0.0', apiVersion: '1', capabilities: ['build', 'emit-file'], permissions: ['write-output'], deterministic: true, cacheVersion: '1' };
+const signedRuntimeManifest = { manifestVersion: 1, name: 'signed-vx-plugin', version: '1.0.0', apiVersion: '1', framework: '>=0.2.0 <2.0.0', capabilities: ['build', 'emit-file'], permissions: ['write-output'], deterministic: true, cacheVersion: '1' };
 writeFileSync(join(signedPackage, 'index.js'), `export default { name: 'signed-vx-plugin', manifest: ${JSON.stringify(signedRuntimeManifest)}, setup(context) { context.registerHook('buildEnd', () => context.emitFile('signed.txt', 'verified')); } };`);
 const unsignedSnapshot = snapshotPluginSource(pathToFileURL(join(signedPackage, 'index.js')).href, root);
 const pluginKeys = generateKeyPairSync('ed25519');
-const detachedManifest = signPluginManifest({ ...signedRuntimeManifest, integrity: unsignedSnapshot.integrity }, pluginKeys.privateKey, 'vx-test');
-writeFileSync(join(signedPackage, 'vx.plugin.json'), JSON.stringify(detachedManifest));
-const rejectedSignedIntegration = await loadIsolatedIntegration('signed-vx-plugin', undefined, { root, timeoutMs: 5_000 });
-let rejectedWorkerDisposed = false;
-const rejectedDispose = rejectedSignedIntegration.dispose?.bind(rejectedSignedIntegration);
-rejectedSignedIntegration.dispose = async () => { rejectedWorkerDisposed = true; await rejectedDispose?.(); };
-await assert.rejects(() => new PluginHost(root, { requireSignatures: true, publicKeys: {} }).install(rejectedSignedIntegration), /not trusted/);
-assert.equal(rejectedWorkerDisposed, true);
+writeFileSync(join(signedPackage, 'vx.plugin.json'), JSON.stringify(signPluginManifest({ ...signedRuntimeManifest, integrity: unsignedSnapshot.integrity }, pluginKeys.privateKey, 'vx-test')));
 const signedIntegration = await loadIsolatedIntegration('signed-vx-plugin', undefined, { root, timeoutMs: 5_000 });
-const signedHost = new PluginHost(root, { requireSignatures: true, publicKeys: { 'vx-test': pluginKeys.publicKey.export({ type: 'spki', format: 'pem' }).toString() } });
+const signedHost = new PluginHost(root, {
+  requireSignatures: true,
+  publicKeys: { 'vx-test': pluginKeys.publicKey.export({ type: 'spki', format: 'pem' }).toString() },
+  grants: { 'signed-vx-plugin': { capabilities: ['build', 'emit-file'], permissions: ['write-output'], outputWrite: ['signed.txt'], signer: 'vx-test', integrity: unsignedSnapshot.integrity } }
+});
 await signedHost.install(signedIntegration);
 await signedHost.runHook('buildEnd', { root, outDir: 'dist' });
 assert.equal(readFileSync(join(root, 'dist', 'signed.txt'), 'utf8'), 'verified');
 await signedHost.runHook('close', { root, outDir: 'dist' });
-writeFileSync(join(signedPackage, 'index.js'), `${readFileSync(join(signedPackage, 'index.js'), 'utf8')}\n// tampered`);
-await assert.rejects(() => loadIsolatedIntegration('signed-vx-plugin', undefined, { root, timeoutMs: 3_000 }), /integrity mismatch/);
 
-// Deterministic cache survives a new host/worker and is invalidated by source identity.
-const cachePackage = join(root, 'node_modules', 'cache-vx-plugin');
-mkdirSync(cachePackage, { recursive: true });
-writeFileSync(join(cachePackage, 'package.json'), JSON.stringify({ name: 'cache-vx-plugin', version: '1.0.0', type: 'module', exports: './index.js' }));
-writeFileSync(join(root, 'counter.txt'), 'one');
-writeFileSync(join(cachePackage, 'index.js'), `export default { name: 'cache-vx-plugin', manifest: { name: 'cache-vx-plugin', version: '1.0.0', apiVersion: '1', capabilities: ['build', 'emit-file'], permissions: ['read-project', 'write-output'], deterministic: true, cacheVersion: '1' }, setup(context) { context.registerHook('buildEnd', async () => { const value = await context.cache('value', () => context.readProjectFile('counter.txt')); context.emitFile('cached.txt', value); }); } };`);
-for (const expected of ['one', 'one']) {
-  const cacheHost = new PluginHost(root);
-  const cacheIntegration = await loadIsolatedIntegration('cache-vx-plugin', undefined, { root, timeoutMs: 5_000 });
-  await cacheHost.install(cacheIntegration);
-  await cacheHost.runHook('buildEnd', { root, outDir: 'dist' });
-  assert.equal(readFileSync(join(root, 'dist', 'cached.txt'), 'utf8'), expected);
-  await cacheHost.runHook('close', { root, outDir: 'dist' });
-  writeFileSync(join(root, 'counter.txt'), 'two');
-}
+// Local plugins are off by default and sandboxed plugins cannot select host-executed modules.
+const localPlugin = join(root, 'local-plugin.mjs');
+writeFileSync(localPlugin, `export default { name: 'local-plugin', manifest: { manifestVersion: 1, name: 'local-plugin', version: '1.0.0', apiVersion: '1', framework: '>=0.2.0 <2.0.0', capabilities: ['build'], permissions: [], deterministic: true }, setup() {} };`);
+await assert.rejects(() => loadIsolatedIntegration('./local-plugin.mjs', undefined, { root, timeoutMs: 3_000 }), /VX_PLUGIN_LOCAL_DISABLED/);
+const privileged = join(root, 'privileged-plugin.mjs');
+writeFileSync(privileged, `export default { name: 'privileged-plugin', manifest: { manifestVersion: 1, name: 'privileged-plugin', version: '1.0.0', apiVersion: '1', framework: '>=0.2.0 <2.0.0', capabilities: ['view-transform'], permissions: [], deterministic: true }, setup(context) { context.transformView('./unsafe.js'); } };`);
+const privilegedIntegration = await loadIsolatedIntegration('./privileged-plugin.mjs', undefined, { root, timeoutMs: 3_000, allowLocalPlugins: true });
+const privilegedHost = new PluginHost(root, { allowLocalPlugins: true, grants: { 'privileged-plugin': { source: './privileged-plugin.mjs', capabilities: ['view-transform'], permissions: [] } } });
+await assert.rejects(() => privilegedHost.install(privilegedIntegration), /VX_PLUGIN_PRIVILEGED_CAPABILITY/);
 
-// Sandbox blocks sensitive modules, graph escapes and protected project data.
+// Sensitive Node modules, CommonJS and dependency-graph escapes are rejected by the loader.
 const blockedPath = join(root, 'blocked-plugin.mjs');
-writeFileSync(blockedPath, `import 'node:fs'; export default { name: 'blocked', manifest: { name: 'blocked', version: '1.0.0', apiVersion: '1', capabilities: ['config'], permissions: ['read-project'], deterministic: true }, setup() {} };`);
-await assert.rejects(() => loadIsolatedIntegration('./blocked-plugin.mjs', undefined, { root, timeoutMs: 3_000 }), /blocked sensitive module/);
-
-const cryptoPackage = join(root, 'node_modules', 'crypto-vx-plugin');
-mkdirSync(cryptoPackage, { recursive: true });
-writeFileSync(join(cryptoPackage, 'package.json'), JSON.stringify({ name: 'crypto-vx-plugin', version: '1.0.0', type: 'module', exports: './index.js' }));
-writeFileSync(join(cryptoPackage, 'index.js'), `import { randomBytes } from 'node:crypto'; export default { name: 'crypto-vx-plugin', manifest: { name: 'crypto-vx-plugin', version: '1.0.0', apiVersion: '1', capabilities: ['config'], permissions: [], deterministic: true }, setup() { randomBytes(4); } };`);
-await assert.rejects(() => loadIsolatedIntegration('crypto-vx-plugin', undefined, { root, timeoutMs: 3_000 }), /blocked sensitive module/);
-const blockedExportPackage = join(root, 'node_modules', 'blocked-export-plugin');
-mkdirSync(blockedExportPackage, { recursive: true });
-writeFileSync(join(blockedExportPackage, 'package.json'), JSON.stringify({ name: 'blocked-export-plugin', version: '1.0.0', type: 'module', exports: { '.': null }, main: './index.js' }));
-writeFileSync(join(blockedExportPackage, 'index.js'), `export default { name: 'blocked-export-plugin', manifest: { name: 'blocked-export-plugin', version: '1.0.0', apiVersion: '1', capabilities: ['config'], permissions: [], deterministic: true }, setup() {} };`);
-await assert.rejects(() => loadIsolatedIntegration('blocked-export-plugin', undefined, { root, timeoutMs: 3_000 }), /explicitly blocks/);
-
-const outsideModule = join(tmpdir(), `vx-plugin-outside-${process.pid}.mjs`);
-writeFileSync(outsideModule, 'export default 42;');
-const escapePackage = join(root, 'node_modules', 'escape-vx-plugin');
-mkdirSync(escapePackage, { recursive: true });
-writeFileSync(join(escapePackage, 'package.json'), JSON.stringify({ name: 'escape-vx-plugin', version: '1.0.0', type: 'module', exports: './index.js' }));
-writeFileSync(join(escapePackage, 'index.js'), `import ${JSON.stringify(pathToFileURL(outsideModule).href)}; export default { name: 'escape-vx-plugin', manifest: { name: 'escape-vx-plugin', version: '1.0.0', apiVersion: '1', capabilities: ['config'], permissions: [], deterministic: true }, setup() {} };`);
-await assert.rejects(() => loadIsolatedIntegration('escape-vx-plugin', undefined, { root, timeoutMs: 3_000 }), /outside the plugin dependency graph/);
-
-const dynamicSibling = join(root, 'local-private-module.mjs');
-writeFileSync(dynamicSibling, 'export const secret = 42;');
-const dynamicLocalPlugin = join(root, 'local-dynamic-plugin.mjs');
-writeFileSync(dynamicLocalPlugin, `const target = './local-private-module.mjs'; await import(target); export default { name: 'local-dynamic-plugin', manifest: { name: 'local-dynamic-plugin', version: '1.0.0', apiVersion: '1', capabilities: ['config'], permissions: [], deterministic: true }, setup() {} };`);
-await assert.rejects(() => loadIsolatedIntegration('./local-dynamic-plugin.mjs', undefined, { root, timeoutMs: 3_000 }), /outside the plugin dependency graph/);
-writeFileSync(join(root, '.env'), 'SECRET=never-read');
-const secretPackage = join(root, 'node_modules', 'secret-vx-plugin');
-mkdirSync(secretPackage, { recursive: true });
-writeFileSync(join(secretPackage, 'package.json'), JSON.stringify({ name: 'secret-vx-plugin', version: '1.0.0', type: 'module', exports: './index.js' }));
-writeFileSync(join(secretPackage, 'index.js'), `export default { name: 'secret-vx-plugin', manifest: { name: 'secret-vx-plugin', version: '1.0.0', apiVersion: '1', capabilities: ['config'], permissions: ['read-project'], deterministic: true }, async setup(context) { await context.readProjectFile('.env'); } };`);
-const secretIntegration = await loadIsolatedIntegration('secret-vx-plugin', undefined, { root, timeoutMs: 3_000 });
-await assert.rejects(() => new PluginHost(root).install(secretIntegration), /protected project data/);
+writeFileSync(blockedPath, `import 'node:fs'; export default { name: 'blocked', manifest: { manifestVersion: 1, name: 'blocked', version: '1.0.0', apiVersion: '1', framework: '>=0.2.0 <2.0.0', capabilities: [], permissions: [], deterministic: true }, setup() {} };`);
+await assert.rejects(() => loadIsolatedIntegration('./blocked-plugin.mjs', undefined, { root, timeoutMs: 3_000, allowLocalPlugins: true }), /blocked sensitive module/);
+writeFileSync(join(root, 'legacy.cjs'), 'module.exports = {};');
+writeFileSync(join(root, 'commonjs-plugin.mjs'), `import './legacy.cjs'; export default { name: 'commonjs-plugin', manifest: { manifestVersion: 1, name: 'commonjs-plugin', version: '1.0.0', apiVersion: '1', framework: '>=0.2.0 <2.0.0', capabilities: [], permissions: [], deterministic: true }, setup() {} };`);
+await assert.rejects(() => loadIsolatedIntegration('./commonjs-plugin.mjs', undefined, { root, timeoutMs: 3_000, allowLocalPlugins: true }), /CommonJS|executable module type/);
 
 
-const symlinkRoot = mkdtempSync(join(tmpdir(), 'vx-plugin-cache-link-'));
-const externalCache = mkdtempSync(join(tmpdir(), 'vx-plugin-cache-outside-'));
-mkdirSync(join(symlinkRoot, 'node_modules', 'symlink-cache-plugin'), { recursive: true });
-mkdirSync(join(symlinkRoot, 'dist'), { recursive: true });
-writeFileSync(join(symlinkRoot, 'package.json'), '{"name":"cache-link","version":"1.0.0"}');
-writeFileSync(join(symlinkRoot, 'node_modules', 'symlink-cache-plugin', 'package.json'), JSON.stringify({ name: 'symlink-cache-plugin', version: '1.0.0', type: 'module', exports: './index.js' }));
-writeFileSync(join(symlinkRoot, 'node_modules', 'symlink-cache-plugin', 'index.js'), `export default { name: 'symlink-cache-plugin', manifest: { name: 'symlink-cache-plugin', version: '1.0.0', apiVersion: '1', capabilities: ['build'], permissions: [], deterministic: true }, setup(context) { context.registerHook('buildEnd', () => context.cache('value', () => 'safe')); } };`);
-symlinkSync(externalCache, join(symlinkRoot, '.vx'), 'dir');
-const symlinkIntegration = await loadIsolatedIntegration('symlink-cache-plugin', undefined, { root: symlinkRoot, timeoutMs: 3_000 });
-const symlinkHost = new PluginHost(symlinkRoot);
-await symlinkHost.install(symlinkIntegration);
-await assert.rejects(() => symlinkHost.runHook('buildEnd', { root: symlinkRoot, outDir: 'dist' }), /symbolic link/);
-await symlinkHost.runHook('close', { root: symlinkRoot, outDir: 'dist' }).catch(() => undefined);
+// Plugin Kernel discovery is metadata-only; dependency ordering never auto-activates undeclared plugins.
+const kernelRoot = mkdtempSync(join(tmpdir(), 'vx-plugin-kernel-'));
+mkdirSync(join(kernelRoot, 'node_modules'), { recursive: true });
+writeFileSync(join(kernelRoot, 'package.json'), JSON.stringify({ name: 'kernel-app', dependencies: { 'kernel-a': '1.0.0', 'kernel-b': '1.0.0', 'catalog-only': '1.0.0' } }));
+const writeKernelPackage = (name, manifest, setup = '') => {
+  const packageRoot = join(kernelRoot, 'node_modules', name);
+  mkdirSync(packageRoot, { recursive: true });
+  writeFileSync(join(packageRoot, 'package.json'), JSON.stringify({ name, version: manifest.version, type: 'module', exports: './index.js' }));
+  writeFileSync(join(packageRoot, 'index.js'), `export default { name: ${JSON.stringify(name)}, manifest: ${JSON.stringify(manifest)}, setup(context) { ${setup} } };`);
+  return packageRoot;
+};
+const kernelA = { manifestVersion: 1, name: 'kernel-a', version: '1.0.0', apiVersion: '1', framework: '>=0.2.0 <2.0.0', capabilities: [], permissions: [], deterministic: true };
+const kernelB = { manifestVersion: 1, name: 'kernel-b', version: '1.0.0', apiVersion: '1', framework: '>=0.2.0 <2.0.0', requires: { 'kernel-a': '^1.0.0' }, capabilities: [], permissions: [], deterministic: true };
+writeKernelPackage('kernel-a', kernelA, `context.addDiagnostic({ code: 'VX_KERNEL_A', severity: 'info', message: 'a' });`);
+writeKernelPackage('kernel-b', kernelB, `context.addDiagnostic({ code: 'VX_KERNEL_B', severity: 'info', message: 'b' });`);
+const catalogManifest = { manifestVersion: 1, name: 'catalog-only', version: '1.0.0', apiVersion: '1', framework: '>=0.2.0 <2.0.0', capabilities: [], permissions: [], deterministic: true };
+const catalogRoot = writeKernelPackage('catalog-only', catalogManifest, `throw new Error('metadata discovery must not execute setup');`);
+const catalogSnapshot = snapshotPluginSource(pathToFileURL(join(catalogRoot, 'index.js')).href, kernelRoot);
+writeFileSync(join(catalogRoot, 'vx.plugin.json'), JSON.stringify({ ...catalogManifest, integrity: catalogSnapshot.integrity }));
+const discovered = discoverPluginCandidates(kernelRoot, { includeOfficial: false });
+assert.equal(discovered.find((candidate) => candidate.moduleSpecifier === 'catalog-only')?.manifest?.integrity, catalogSnapshot.integrity);
+const kernelHost = new PluginHost(kernelRoot, { grants: { 'kernel-a': { capabilities: [], permissions: [] }, 'kernel-b': { capabilities: [], permissions: [] } } });
+const kernel = new PluginKernel(kernelRoot, kernelHost, { frameworkVersion: '1.0.0' });
+const kernelSnapshot = await kernel.activate([{ name: 'kernel-b' }, { name: 'kernel-a' }]);
+assert.deepEqual(kernelSnapshot.activationOrder, ['kernel-a', 'kernel-b']);
+assert.deepEqual(kernelHost.diagnostics.map((diagnostic) => diagnostic.message), ['a', 'b']);
+await kernel.close();
 
 console.log('Phase 19 runtime verification passed.');

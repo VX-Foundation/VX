@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/router",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "VX file-based router and client navigation engine.",
   "main": "./dist/index.js",
@@ -8,11 +8,17 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     },
     "./server": {
       "types": "./dist/server.d.ts",
-      "import": "./dist/server.js"
+      "import": "./dist/server.js",
+      "default": "./dist/server.js"
+    },
+    "./matcher": {
+      "types": "./dist/runtime/matcher.d.ts",
+      "import": "./dist/runtime/matcher.js"
     }
   },
   "files": [
@@ -25,7 +31,8 @@
     "@vx-foundation/shared": "workspace:*",
     "@vx-foundation/types": "workspace:*",
     "@vx-foundation/runtime": "workspace:*",
-    "@vx-foundation/forms": "workspace:*"
+    "@vx-foundation/forms": "workspace:*",
+    "@vx-foundation/seo": "workspace:*"
   },
   "devDependencies": {
     "@types/jsdom": "^28.0.3",
@@ -55,7 +62,7 @@
     "url": "git+https://github.com/VX-Foundation/vx.git",
     "directory": "packages/router"
   },
-  "homepage": "https://github.com/VX-Foundation/vx/tree/main/packages/router#readme",
+  "homepage": "https://vx.veellv.tech/packages/router",
   "bugs": {
     "url": "https://github.com/VX-Foundation/vx/issues"
   },

@@ -1,0 +1,324 @@
+#meta
+  title: "Monorepo Architecture — VX Documentation"
+  description: "Learn how to architect, structure, and scale multiple fullstack VX applications, shared .vx component libraries, and TypeScript packages in a high-performance monorepo."
+#end meta
+
+#script
+  import Icon from "@vx-foundation/icons"
+
+  state activeTab: String = "layout"
+
+  action selectTab(tab: String) {
+    activeTab = tab
+  }
+#end script
+
+#view
+  View @pageBody {
+    View @breadcrumb {
+      Link("Docs") @breadcrumbLink { href: "/" }
+      Text("/") @breadcrumbSep
+      Link("Getting Started") @breadcrumbLink { href: "/getting-started" }
+      Text("/") @breadcrumbSep
+      Text("Monorepo Architecture") @breadcrumbCurrent
+    }
+
+    View @contentHeader {
+      View @tagBadge {
+        Icon { name: "folder-tree" size: "14px" }
+        Text("Enterprise Monorepo Guide") @tagText
+      }
+      Title("Monorepo Architecture & Workspaces") @pageTitle
+      Text("Learn how to architect, structure, and scale multiple VX web applications, shared .vx component libraries, and TypeScript packages in a high-performance monorepo using pnpm workspaces and Turborepo.") @pageSubtitle
+    }
+
+    View @sectionBlock {
+      View @sectionHeader {
+        Text("WORKSPACE TOPOLOGY") @sectionEyebrow
+        Title("Interactive Monorepo Explorer") @sectionTitle { level: 2 }
+        Text("Inspect how enterprise organizations organize multiple VX web apps, shared UI design systems, and business domain packages within a unified repository:") @sectionDesc
+      }
+
+      View @tabBar {
+        if activeTab == "layout" {
+          Button("Enterprise Workspace") @tabBtnActive
+        }
+        if activeTab != "layout" {
+          Button("Enterprise Workspace") @tabBtnInactive { click => selectTab("layout") }
+        }
+        if activeTab == "shared-ui" {
+          Button("Shared .vx Library") @tabBtnActive
+        }
+        if activeTab != "shared-ui" {
+          Button("Shared .vx Library") @tabBtnInactive { click => selectTab("shared-ui") }
+        }
+        if activeTab == "workspace" {
+          Button("pnpm-workspace.yaml") @tabBtnActive
+        }
+        if activeTab != "workspace" {
+          Button("pnpm-workspace.yaml") @tabBtnInactive { click => selectTab("workspace") }
+        }
+        if activeTab == "turbo" {
+          Button("turbo.json (Pipeline)") @tabBtnActive
+        }
+        if activeTab != "turbo" {
+          Button("turbo.json (Pipeline)") @tabBtnInactive { click => selectTab("turbo") }
+        }
+      }
+
+      View @codeShowcaseFrame {
+        View @terminalHeader {
+          View @terminalDots {
+            View @dotRed {}
+            View @dotYellow {}
+            View @dotGreen {}
+            if activeTab == "layout" {
+              Text("workspace — multi-app enterprise topology") @terminalFileName
+            }
+            if activeTab == "shared-ui" {
+              Text("packages/ui/src/Button.vx — shared component") @terminalFileName
+            }
+            if activeTab == "workspace" {
+              Text("pnpm-workspace.yaml — package definitions") @terminalFileName
+            }
+            if activeTab == "turbo" {
+              Text("turbo.json — task graph execution") @terminalFileName
+            }
+          }
+          Text("Monorepo Setup") @terminalBadge
+        }
+
+        View @terminalBody {
+          if activeTab == "layout" {
+            View @codeLine { Text("my-company/ (Root Workspace)") @tokenSection }
+            View @codeLine { Text("├── apps/") @tokenComment }
+            View @codeLine { Text("│   ├── web/                       # Customer-facing fullstack VX application") @tokenString }
+            View @codeLine { Text("│   ├── admin/                     # Internal backoffice & analytics portal (VX)") @tokenString }
+            View @codeLine { Text("│   └── mobile-pwa/                # Mobile progressive web application (VX PWA)") @tokenString }
+            View @codeLine { Text("├── packages/") @tokenComment }
+            View @codeLine { Text("│   ├── ui/                        # Reusable .vx components (@company/ui)") @tokenKeyword }
+            View @codeLine { Text("│   │   ├── src/components/        # Button.vx, Modal.vx, DataTable.vx") @tokenKeyword }
+            View @codeLine { Text("│   │   └── package.json           # Exports .vx files directly with live types") @tokenKeyword }
+            View @codeLine { Text("│   ├── design-tokens/             # Shared Visual IR tokens, theme & brand palette") @tokenKeyword }
+            View @codeLine { Text("│   ├── api-client/                # End-to-end typed RPC endpoints & SDK") @tokenKeyword }
+            View @codeLine { Text("│   └── tsconfig/                  # Shared TypeScript configuration presets") @tokenKeyword }
+            View @codeLine { Text("├── turbo.json                     # Turborepo task pipeline orchestration") @tokenString }
+            View @codeLine { Text("└── pnpm-workspace.yaml            # Workspace glob definition & catalog pinning") @tokenString }
+          }
+
+          if activeTab == "shared-ui" {
+            View @codeLine { Text("// packages/ui/src/components/Button.vx — Pure reusable .vx component") @tokenComment }
+            View @codeLine { Text("#script") @tokenKeyword }
+            View @codeLine { Text("  prop label: String = \"Click me\"") @tokenString }
+            View @codeLine { Text("  prop variant: String = \"primary\"") @tokenString }
+            View @codeLine { Text("  prop disabled: Bool = false") @tokenString }
+            View @codeLine { Text("#end script") @tokenKeyword }
+            View @codeLine { Text("") }
+            View @codeLine { Text("#view") @tokenKeyword }
+            View @codeLine { Text("  Button(label) @btn {") @tokenString }
+            View @codeLine { Text("    disabled: disabled") @tokenString }
+            View @codeLine { Text("  }") @tokenString }
+            View @codeLine { Text("") }
+            View @codeLine { Text("  @btn {") @tokenKeyword }
+            View @codeLine { Text("    flow: horizontal align: items.center justify: content.center") @tokenSection }
+            View @codeLine { Text("    insetX: md insetY: sm corner: md typography: label.sm weight: 700") @tokenSection }
+            View @codeLine { Text("    surface: sapphire-600 color: cloud-50 cursor: pointer") @tokenSection }
+            View @codeLine { Text("    when hover { surface: sapphire-700 }") @tokenSection }
+            View @codeLine { Text("  }") @tokenKeyword }
+            View @codeLine { Text("#end view") @tokenKeyword }
+          }
+
+          if activeTab == "workspace" {
+            View @codeLine { Text("# pnpm-workspace.yaml — Workspace Package Boundaries") @tokenComment }
+            View @codeLine { Text("packages:") @tokenKeyword }
+            View @codeLine { Text("  - 'apps/*'") @tokenString }
+            View @codeLine { Text("  - 'packages/*'") @tokenString }
+            View @codeLine { Text("") }
+            View @codeLine { Text("# Dependency Resolution Protocol") @tokenComment }
+            View @codeLine { Text("linkWorkspacePackages: true") @tokenKeyword }
+            View @codeLine { Text("preferWorkspacePackages: true") @tokenKeyword }
+            View @codeLine { Text("") }
+            View @codeLine { Text("# Centralized Catalog: ensure identical versions across all applications") @tokenComment }
+            View @codeLine { Text("catalog:") @tokenKeyword }
+            View @codeLine { Text("  typescript: ^5.8.3") @tokenString }
+            View @codeLine { Text("  '@vx-foundation/cli': ^1.0.0") @tokenString }
+            View @codeLine { Text("  '@vx-foundation/core': ^1.0.0") @tokenString }
+            View @codeLine { Text("  '@vx-foundation/runtime': ^1.0.0") @tokenString }
+            View @codeLine { Text("  '@vx-foundation/server': ^1.0.0") @tokenString }
+          }
+
+          if activeTab == "turbo" {
+            View @codeLine { Text("// turbo.json — Distributed Task Graph & Computation Cache") @tokenComment }
+            View @codeLine { Text("{") @tokenKeyword }
+            View @codeLine { Text("  \"$schema\": \"https://turbo.build/schema.json\",") @tokenComment }
+            View @codeLine { Text("  \"tasks\": {") @tokenKeyword }
+            View @codeLine { Text("    \"dev\": {") @tokenSection }
+            View @codeLine { Text("      \"cache\": false,") @tokenString }
+            View @codeLine { Text("      \"persistent\": true") @tokenString }
+            View @codeLine { Text("    },") @tokenSection }
+            View @codeLine { Text("    \"check\": {") @tokenSection }
+            View @codeLine { Text("      \"dependsOn\": [\"^check\"],") @tokenString }
+            View @codeLine { Text("      \"inputs\": [\"src/**\", \"*.vx\"]") @tokenString }
+            View @codeLine { Text("    },") @tokenSection }
+            View @codeLine { Text("    \"build\": {") @tokenSection }
+            View @codeLine { Text("      \"dependsOn\": [\"^build\"],") @tokenString }
+            View @codeLine { Text("      \"inputs\": [\"src/**\", \"public/**\", \"package.json\"],") @tokenString }
+            View @codeLine { Text("      \"outputs\": [\"dist/**\"]") @tokenString }
+            View @codeLine { Text("    }") @tokenSection }
+            View @codeLine { Text("  }") @tokenKeyword }
+            View @codeLine { Text("}") @tokenKeyword }
+          }
+        }
+      }
+    }
+
+    View @sectionBlock {
+      View @sectionHeader {
+        Text("FOUNDATION PILLARS") @sectionEyebrow
+        Title("Key Monorepo Architectural Principles") @sectionTitle { level: 2 }
+        Text("How the VX framework natively integrates with monorepos to eliminate build bottlenecks and duplicate code:") @sectionDesc
+      }
+
+      View @bentoGrid {
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("Shared .vx Component Libraries") @bentoCardTitle
+            Text("ZERO BUILD STEP") @bentoBadge
+          }
+          Text("Package pure .vx components into shared libraries like @company/ui. Consuming applications import them directly with instant hot module replacement (HMR), full TypeScript contracts, and zero pre-bundling overhead.") @bentoCardText
+        }
+
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("Unified Visual IR Design System") @bentoCardTitle
+            Text("COHESIVE BRAND") @bentoBadge
+          }
+          Text("Centralize your design tokens, themes, colors, and typography in a shared package. All applications in your monorepo share a single visual contract without CSS duplication or style drift.") @bentoCardText
+        }
+
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("workspace:* Dependency Protocol") @bentoCardTitle
+            Text("ZERO LATENCY") @bentoBadge
+          }
+          Text("Internal package dependencies resolve directly to local source files on disk. Editing a component in @company/ui reflects instantaneously across your web and admin applications.") @bentoCardText
+        }
+
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("Turborepo Caching Pipeline") @bentoCardTitle
+            Text("INSTANT BUILDS") @bentoBadge
+          }
+          Text("Turborepo caches cryptographic hashes of your VX source files. If an application or library has not changed, vx check and vx build restore instantly from cache in milliseconds.") @bentoCardText
+        }
+      }
+    }
+
+    View @sectionBlock {
+      View @sectionHeader {
+        Text("DEVELOPER WORKFLOW") @sectionEyebrow
+        Title("Essential Monorepo CLI Commands") @sectionTitle { level: 2 }
+        Text("Practical commands for developing, building, and validating multiple VX applications in a monorepo:") @sectionDesc
+      }
+
+      View @codeShowcaseFrame {
+        View @terminalHeader {
+          View @terminalDots {
+            View @dotRed {}
+            View @dotYellow {}
+            View @dotGreen {}
+            Text("terminal — monorepo workflows") @terminalFileName
+          }
+          Text("CLI Workflows") @terminalBadge
+        }
+        View @terminalBody {
+          View @codeLine { Text("# 1. Start the development server for the customer web app") @tokenComment }
+          View @codeLine { Text("pnpm --filter @company/web dev") @tokenKeyword }
+          View @codeLine { Text("") }
+          View @codeLine { Text("# 2. Start the internal admin backoffice on a separate port") @tokenComment }
+          View @codeLine { Text("pnpm --filter @company/admin dev --port 4001") @tokenKeyword }
+          View @codeLine { Text("") }
+          View @codeLine { Text("# 3. Validate syntax, visual IR types, and contracts across all apps concurrently") @tokenComment }
+          View @codeLine { Text("turbo run check") @tokenKeyword }
+          View @codeLine { Text("") }
+          View @codeLine { Text("# 4. Build all production applications with intelligent remote/local cache") @tokenComment }
+          View @codeLine { Text("turbo run build") @tokenKeyword }
+        }
+      }
+    }
+
+    View @navCardsGrid {
+      Link @navCardCol {
+        href: "/getting-started/cli-commands"
+        Text("PREVIOUS") @navCardKicker
+        View @navCardTitleRow {
+          Icon { name: "arrow-left" size: "14px" }
+          Text("CLI Commands Reference") @navCardTitle
+        }
+        Text("Review all vx command-line options, flags, dev, build, and test runners.") @navCardDesc
+      }
+      Link @navCardCol {
+        href: "/getting-started/project-structure"
+        Text("EXPLORE STRUCTURE") @navCardKicker
+        View @navCardTitleRow {
+          Text("Project Structure") @navCardTitle
+          Icon { name: "arrow-right" size: "14px" }
+        }
+        Text("Inspect the anatomy of an individual VX fullstack application workspace.") @navCardDesc
+      }
+    }
+  }
+
+  @pageBody { flow: vertical gap: 2xl width: fill }
+
+  @breadcrumb { flow: horizontal align: items.center gap: xs typography: label.xs color: cloud-400 }
+  @breadcrumbLink { color: cloud-500 decoration: none when hover { color: sapphire-600 } }
+  @breadcrumbSep { color: cloud-300 }
+  @breadcrumbCurrent { color: sapphire-700 weight: 600 }
+
+  @contentHeader { flow: vertical gap: sm borderBottom: subtle paddingBottom: xl }
+  @tagBadge { flow: horizontal align: items.center gap: xs surface: sapphire-50 color: sapphire-700 corner: pill insetX: sm insetY: xs typography: label.xs weight: 700 width: fit }
+  @tagText { weight: 700 }
+  @pageTitle { typography: display.sm color: sapphire-950 weight: 800 letterSpacing: -0.02rem }
+  @pageSubtitle { typography: body.lg color: cloud-600 lineHeight: 1.6 }
+
+  @sectionBlock { flow: vertical gap: lg }
+  @sectionHeader { flow: vertical gap: xs maxWidth: 44rem }
+  @sectionEyebrow { typography: label.xs color: sapphire-600 weight: 700 letterSpacing: 0.08rem textTransform: uppercase }
+  @sectionTitle { typography: heading.xl color: sapphire-950 weight: 800 letterSpacing: -0.02rem }
+  @sectionDesc { typography: body.md color: cloud-600 lineHeight: 1.6 }
+
+  @tabBar { flow: horizontal wrap: wrap gap: xs surface: steel-900 inset: xs corner: lg border: steel-800 }
+  @tabBtnActive { typography: mono.xs surface: steel-800 color: cloud-50 weight: 700 insetX: md insetY: sm corner: md border: steel-700 shadow: xs cursor: pointer }
+  @tabBtnInactive { typography: mono.xs surface: transparent color: cloud-400 weight: 500 insetX: md insetY: sm corner: md border: none cursor: pointer when hover { color: cloud-100 surface: steel-800 } }
+
+  @bentoGrid { display: grid columns: auto minColumn: 18rem gap: lg width: fill }
+  @bentoCard { flow: vertical gap: sm inset: xl surface: raised border: subtle corner: xl elevation: sm when hover { elevation: md border: sapphire-300 } }
+  @bentoCardHeader { flow: horizontal align: items.center justify: content.between width: fill }
+  @bentoBadge { typography: label.xs color: sapphire-700 surface: sapphire-50 insetX: sm insetY: xs corner: pill width: fit weight: 700 letterSpacing: 0.04rem }
+  @bentoCardTitle { typography: heading.sm color: sapphire-900 weight: 700 }
+  @bentoCardText { typography: body.sm color: cloud-600 lineHeight: 1.6 }
+
+  @codeShowcaseFrame { flow: vertical surface: steel-950 border: steel-800 corner: xl elevation: md overflow: hidden width: fill textAlign: left }
+  @terminalHeader { flow: horizontal align: items.center justify: content.between insetX: lg insetY: sm surface: steel-900 borderBottom: steel-800 }
+  @terminalDots { flow: horizontal gap: xs align: items.center }
+  @dotRed { surface: cherry-500 width: 0.65rem height: 0.65rem corner: pill flexShrink: 0 }
+  @dotYellow { surface: sunset-500 width: 0.65rem height: 0.65rem corner: pill flexShrink: 0 }
+  @dotGreen { surface: emerald-500 width: 0.65rem height: 0.65rem corner: pill flexShrink: 0 }
+  @terminalFileName { typography: mono.xs color: cloud-400 weight: 600 letterSpacing: 0.04rem marginLeft: sm }
+  @terminalBadge { typography: mono.xs surface: steel-800 color: cloud-300 corner: md insetX: sm insetY: 2px border: steel-700 }
+
+  @terminalBody { flow: vertical gap: xs inset: lg typography: mono.sm overflow: auto lineHeight: 1.6 color: cloud-100 }
+  @codeLine { flow: horizontal align: items.center whiteSpace: pre }
+  @tokenComment { color: cloud-500 fontStyle: italic }
+  @tokenSection { color: cherry-400 weight: 700 }
+  @tokenKeyword { color: sapphire-400 weight: 600 }
+  @tokenString { color: emerald-400 }
+
+  @navCardsGrid { flow: horizontal gap: md marginY: xl when viewport(max: sm) { flow: vertical } }
+  @navCardCol { flow: vertical gap: xs surface: base border: subtle corner: lg inset: lg flexGrow: 1 decoration: none when hover { border: primary shadow: md } }
+  @navCardKicker { typography: label.xs color: sapphire-600 weight: 700 letterSpacing: 0.05rem textTransform: uppercase }
+  @navCardTitleRow { flow: horizontal align: items.center gap: xs color: cloud-900 }
+  @navCardTitle { typography: title.sm color: cloud-900 weight: 700 decoration: none when hover { color: sapphire-600 } }
+  @navCardDesc { typography: body.xs color: cloud-500 lineHeight: 1.5 }
+#end view

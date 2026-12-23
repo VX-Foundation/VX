@@ -19,8 +19,7 @@ function getNodeFs(): NodeFs | null {
         const fsMod = process.getBuiltinModule('node:fs');
         if (fsMod) return fsMod as unknown as NodeFs;
       }
-      const fn = new Function('m', 'try { return typeof require !== "undefined" ? require(m) : (typeof process !== "undefined" && process.mainModule ? process.mainModule.require(m) : null); } catch { return null; }');
-      return (fn('node:fs') ?? fn('fs')) as NodeFs | null;
+      return null;
     }
     return null;
   } catch {
@@ -35,8 +34,7 @@ function getNodePath(): NodePath | null {
         const pathMod = process.getBuiltinModule('node:path');
         if (pathMod) return pathMod as unknown as NodePath;
       }
-      const fn = new Function('m', 'try { return typeof require !== "undefined" ? require(m) : (typeof process !== "undefined" && process.mainModule ? process.mainModule.require(m) : null); } catch { return null; }');
-      return (fn('node:path') ?? fn('path')) as NodePath | null;
+      return null;
     }
     return null;
   } catch {
@@ -61,9 +59,11 @@ const path = {
   }
 };
 import { parse } from '@vx-foundation/language';
-import type { ProgramNode, ScriptBlockNode, ViewBlockNode, ViewNode } from '@vx-foundation/types';
+import type { MetaBlockNode, ProgramNode, ScriptBlockNode, SEOMetadata, ViewBlockNode, ViewNode } from '@vx-foundation/types';
+import { mergeRouteMetadata } from '../metadata-merge.js';
 import type {
   EndpointRecord,
+  RouteAccessPolicy,
   RouteActionDeclaration,
   RouteFormDeclaration,
   RouteDataDeclaration,
@@ -74,7 +74,13 @@ import type {
 import { parseRoutePath } from './segments.js';
 import type { ScannerFileSystem } from './scanner.js';
 
-export type ModuleData = { queries: RouteDataDeclaration[]; actions: RouteActionDeclaration[]; forms: RouteFormDeclaration[] };
+export type ModuleData = {
+  queries: RouteDataDeclaration[];
+  actions: RouteActionDeclaration[];
+  forms: RouteFormDeclaration[];
+  metadata: SEOMetadata;
+  access?: RouteAccessPolicy | undefined;
+};
 
 export function analyzeVXModule(
   filePath: string,
@@ -88,9 +94,10 @@ export function analyzeVXModule(
     diagnostics.push({ code: diagnostic.code, severity: diagnostic.severity === 'error' ? 'error' : 'warning', message: diagnostic.message, filePath });
   }
   const script = (result.ast as ProgramNode).blocks.find((block): block is ScriptBlockNode => block.kind === 'ScriptBlock');
+  const metadata = staticMetadata(result.ast.blocks.find((block): block is MetaBlockNode => block.kind === 'MetaBlock'));
   if (!script) {
     if (parameters.length > 0 && !layout) validateParameterProps([], parameters, filePath, diagnostics);
-    return emptyData();
+    return { ...emptyData(), metadata };
   }
   const props = script.statements.filter((statement) => statement.kind === 'PropDeclaration');
   if (!layout) validateParameterProps(props.map((prop) => ({ name: prop.name, type: prop.typeAnnotation.text, required: !prop.defaultValue })), parameters, filePath, diagnostics);
@@ -103,7 +110,8 @@ export function analyzeVXModule(
   const forms = script.statements
     .filter((statement) => statement.kind === 'FormDeclaration' && statement.options.some((option) => option.name === 'action'))
     .map((form) => ({ name: form.name!, modulePath: filePath }));
-  return { queries, actions, forms };
+  const access = extractScriptAccess(script, filePath, diagnostics);
+  return { queries, actions, forms, metadata, ...(access ? { access } : {}) };
 }
 
 export function analyzeLayout(
@@ -121,6 +129,7 @@ export function analyzeLayout(
     diagnostics.push({ code: diagnostic.code, severity: diagnostic.severity === 'error' ? 'error' : 'warning', message: diagnostic.message, filePath });
   }
   const script = result.ast.blocks.find((block): block is ScriptBlockNode => block.kind === 'ScriptBlock');
+  const metadata = staticMetadata(result.ast.blocks.find((block): block is MetaBlockNode => block.kind === 'MetaBlock'));
   const view = result.ast.blocks.find((block): block is ViewBlockNode => block.kind === 'ViewBlock');
   const outlet = script?.statements.find((statement) => statement.kind === 'ContentDeclaration' && statement.name === 'route');
   const rendersOutlet = view ? containsContentRegion(view.children, 'route') : false;
@@ -131,11 +140,14 @@ export function analyzeLayout(
       suggestion: "Add 'content route: required' to #script and Content(route) to #view."
     });
   }
-  const data = script ? {
+  const access = extractScriptAccess(script, filePath, diagnostics);
+  const data: ModuleData = script ? {
     queries: script.statements.filter((statement) => statement.kind === 'QueryDeclaration').map((query) => ({ name: query.name, side: query.side, modulePath: filePath })),
     actions: script.statements.filter((statement) => statement.kind === 'ActionDeclaration').map((action) => ({ name: action.name, side: action.side, modulePath: filePath })),
-    forms: script.statements.filter((statement) => statement.kind === 'FormDeclaration' && statement.options.some((option) => option.name === 'action')).map((form) => ({ name: form.name!, modulePath: filePath }))
-  } : emptyData();
+    forms: script.statements.filter((statement) => statement.kind === 'FormDeclaration' && statement.options.some((option) => option.name === 'action')).map((form) => ({ name: form.name!, modulePath: filePath })),
+    metadata,
+    ...(access ? { access } : {})
+  } : { ...emptyData(), metadata };
   cache.set(filePath, data);
   return data;
 }
@@ -168,11 +180,172 @@ function containsContentRegion(nodes: readonly ViewNode[], name: string): boolea
 }
 
 export function mergeModuleData(entries: readonly ModuleData[]): ModuleData {
+  const access = entries.reduce<RouteAccessPolicy | undefined>((current, entry) => {
+    if (!entry.access) return current;
+    if (!current) return entry.access;
+    const auth = entry.access.auth ?? current.auth;
+    const roles = entry.access.roles ?? current.roles;
+    const permissions = entry.access.permissions ?? current.permissions;
+    const redirectTo = entry.access.redirectTo ?? current.redirectTo;
+    const statusCode = entry.access.statusCode ?? current.statusCode;
+    const returnToParam = entry.access.returnToParam ?? current.returnToParam;
+    const merged: RouteAccessPolicy = {
+      ...(auth !== undefined ? { auth } : {}),
+      ...(roles !== undefined ? { roles } : {}),
+      ...(permissions !== undefined ? { permissions } : {}),
+      ...(redirectTo !== undefined ? { redirectTo } : {}),
+      ...(statusCode !== undefined ? { statusCode } : {}),
+      ...(returnToParam !== undefined ? { returnToParam } : {})
+    };
+    return merged;
+  }, undefined);
+
   return {
     queries: entries.flatMap((entry) => entry.queries),
     actions: entries.flatMap((entry) => entry.actions),
-    forms: entries.flatMap((entry) => entry.forms)
+    forms: entries.flatMap((entry) => entry.forms),
+    metadata: entries.reduce<SEOMetadata>((current, entry) => mergeRouteMetadata(current, entry.metadata), {}),
+    ...(access ? { access } : {})
   };
+}
+
+function extractScriptAccess(
+  script: ScriptBlockNode | undefined,
+  filePath: string,
+  diagnostics: RouteDiagnostic[]
+): RouteAccessPolicy | undefined {
+  if (!script) return undefined;
+  let access: RouteAccessPolicy | undefined;
+  for (const statement of script.statements) {
+    if (statement.kind === 'LifecycleDirective' && statement.name === 'auth') {
+      const problems: string[] = [];
+      const parsed = parseAuthDirectiveBody(statement.body, problems);
+      if (!parsed && problems.length === 0) problems.push('the directive declares no access rule');
+      for (const problem of problems) {
+        diagnostics.push({
+          code: 'VX_ROUTE_AUTH_INVALID',
+          severity: 'error',
+          message: `@auth could not be applied: ${problem}.`,
+          filePath,
+          suggestion: 'Use one entry per line with literal values, for example auth: "authenticated", roles: ["admin"], permissions: ["billing:read"], redirectTo: "/login".'
+        });
+      }
+      // Never let an access declaration that was not understood leave the route open.
+      access = { ...access, ...parsed, ...(problems.length > 0 ? { auth: 'authenticated' as const } : {}) };
+    } else if (statement.kind === 'ConstDeclaration') {
+      if (statement.name === 'auth' && statement.initializer) {
+        const val = extractStringLiteral(statement.initializer.text);
+        if (val === 'authenticated' || val === 'public') {
+          access = { ...access, auth: val };
+        }
+      } else if (statement.name === 'roles' && statement.initializer) {
+        const list = extractStringArray(statement.initializer.text);
+        if (list.length) access = { ...access, roles: list };
+      } else if (statement.name === 'permissions' && statement.initializer) {
+        const list = extractStringArray(statement.initializer.text);
+        if (list.length) access = { ...access, permissions: list };
+      } else if (statement.name === 'redirectTo' && statement.initializer) {
+        const val = extractStringLiteral(statement.initializer.text);
+        if (val) access = { ...access, redirectTo: val };
+      }
+    }
+  }
+  return access;
+}
+
+function extractStringLiteral(text: string): string | undefined {
+  let trimmed = text.trim();
+  if (trimmed.endsWith(';')) trimmed = trimmed.slice(0, -1).trim();
+  if (trimmed.endsWith(',')) trimmed = trimmed.slice(0, -1).trim();
+  if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
+    return trimmed.slice(1, -1);
+  }
+  return undefined;
+}
+
+function extractStringArray(text: string): readonly string[] {
+  let trimmed = text.trim();
+  if (trimmed.endsWith(';')) trimmed = trimmed.slice(0, -1).trim();
+  if (trimmed.endsWith(',')) trimmed = trimmed.slice(0, -1).trim();
+  if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+    const inner = trimmed.slice(1, -1).trim();
+    if (!inner) return [];
+    return inner
+      .split(',')
+      .map((item) => extractStringLiteral(item.trim()))
+      .filter((item): item is string => Boolean(item));
+  }
+  return [];
+}
+
+function isStringLiteralArray(text: string): boolean {
+  let trimmed = text.trim();
+  if (trimmed.endsWith(';') || trimmed.endsWith(',')) trimmed = trimmed.slice(0, -1).trim();
+  if (!trimmed.startsWith('[') || !trimmed.endsWith(']')) return false;
+  const items = trimmed.slice(1, -1).split(',').map((item) => item.trim()).filter(Boolean);
+  return items.length > 0 && items.every((item) => extractStringLiteral(item) !== undefined);
+}
+
+function parseAuthDirectiveBody(body: string, problems: string[]): RouteAccessPolicy | undefined {
+  const directLiteral = extractStringLiteral(body);
+  if (directLiteral === 'authenticated' || directLiteral === 'public') {
+    return { auth: directLiteral };
+  }
+
+  let auth: 'public' | 'authenticated' | undefined;
+  let roles: string[] | undefined;
+  let permissions: string[] | undefined;
+  let redirectTo: string | undefined;
+
+  for (const line of body.split('\n')) {
+    let trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('//')) continue;
+    if (trimmed.endsWith(',')) trimmed = trimmed.slice(0, -1).trim();
+    const colonIdx = trimmed.indexOf(':');
+    if (colonIdx <= 0) { problems.push(`'${trimmed}' is not a 'name: value' entry`); continue; }
+    let key = trimmed.slice(0, colonIdx).trim();
+    if ((key.startsWith('"') && key.endsWith('"')) || (key.startsWith("'") && key.endsWith("'"))) {
+      key = key.slice(1, -1).trim();
+    }
+    const valText = trimmed.slice(colonIdx + 1).trim();
+    if (key === 'auth') {
+      const parsed = extractStringLiteral(valText);
+      if (parsed === 'public' || parsed === 'authenticated') auth = parsed;
+      else problems.push(`auth must be "public" or "authenticated", received ${valText}`);
+    } else if (key === 'roles' || key === 'permissions') {
+      const arr = extractStringArray(valText);
+      if (arr.length === 0 || !isStringLiteralArray(valText)) problems.push(`${key} must be a non-empty array of string literals on one line, received ${valText}`);
+      else if (key === 'roles') roles = [...arr];
+      else permissions = [...arr];
+    } else if (key === 'redirectTo') {
+      redirectTo = extractStringLiteral(valText);
+      if (!redirectTo) problems.push(`redirectTo must be a string literal, received ${valText}`);
+    } else {
+      problems.push(`'${key}' is not an access rule`);
+    }
+  }
+
+  if (!auth && !roles?.length && !permissions?.length && !redirectTo) return undefined;
+  return {
+    ...(auth ? { auth } : {}),
+    ...(roles?.length ? { roles: Object.freeze(roles) } : {}),
+    ...(permissions?.length ? { permissions: Object.freeze(permissions) } : {}),
+    ...(redirectTo ? { redirectTo } : {})
+  };
+}
+
+function staticMetadata(block: MetaBlockNode | undefined): SEOMetadata {
+  if (!block) return Object.freeze({});
+  const output: Record<string, unknown> = {};
+  for (const entry of block.entries) {
+    const text = entry.expression.text.trim();
+    try {
+      output[entry.name] = JSON.parse(text);
+    } catch {
+      // Dynamic expressions are resolved by the compiled page/layout module.
+    }
+  }
+  return Object.freeze(output) as SEOMetadata;
 }
 
 function validateParameterProps(
@@ -249,11 +422,25 @@ export function validateServerPolicies(routes: readonly RouteRecord[], diagnosti
         suggestion: "Use generation.mode 'dynamic' for streamed responses."
       });
     }
+    if (streaming === 'stream' && route.policy.cache && route.policy.cache.strategy !== 'none') {
+      diagnostics.push({
+        code: 'VX_ROUTE_STREAMING_CACHE_BOUNDARY_REQUIRED', severity: 'error', filePath,
+        message: `Streaming route '${route.path}' cannot cache the complete route response.`,
+        suggestion: "Set route cache strategy to 'none'. Fragment-level streamed cache boundaries will be handled by the Render Graph."
+      });
+    }
     if ((route.forms?.length ?? 0) > 0 && generation.mode !== 'dynamic') {
       diagnostics.push({
         code: 'VX_ROUTE_FORM_DYNAMIC_REQUIRED', severity: 'error', filePath,
         message: `Route '${route.path}' contains a server form and must use dynamic generation so each browser receives a bound CSRF token.`,
         suggestion: "Set generation.mode to 'dynamic', or move the form to a dynamic child route."
+      });
+    }
+    if ((route.forms?.length ?? 0) > 0 && route.policy.cache && route.policy.cache.strategy !== 'none') {
+      diagnostics.push({
+        code: 'VX_ROUTE_FORM_CACHE_UNSAFE', severity: 'error', filePath,
+        message: `Route '${route.path}' contains a server form and cannot cache the complete route response.`,
+        suggestion: "Set route cache strategy to 'none', or move cacheable content into a separate fragment boundary."
       });
     }
     if (generation.mode === 'dynamic') continue;
@@ -474,5 +661,5 @@ export function isRouteGroup(name: string): boolean {
   return /^\([^)]+\)$/.test(name);
 }
 
-export function emptyData(): ModuleData { return { queries: [], actions: [], forms: [] }; }
+export function emptyData(): ModuleData { return { queries: [], actions: [], forms: [], metadata: Object.freeze({}) }; }
 export function message(cause: unknown): string { return cause instanceof Error ? cause.message : String(cause); }

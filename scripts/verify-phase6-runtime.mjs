@@ -30,7 +30,7 @@ assert.throws(() => parseRoutePath(['[id]', '[id]']), /more than once/);
 let pageDisposed = 0;
 const page = {
   createComponent() {
-    return { node: { kind: 'page' }, ctx: { save: () => 'saved' }, dispose() { pageDisposed += 1; } };
+    return { node: { kind: 'page', childNodes: [] }, ctx: { save: () => 'saved' }, dispose() { pageDisposed += 1; } };
   }
 };
 const layout = {
@@ -68,7 +68,7 @@ assert.equal(pageDisposed, 1);
 let failedBranchDisposed = 0;
 const failingPage = {
   createComponent() {
-    return { node: { kind: 'failing-page' }, ctx: {}, dispose() { failedBranchDisposed += 1; } };
+    return { node: { kind: 'failing-page', childNodes: [] }, ctx: {}, dispose() { failedBranchDisposed += 1; } };
   }
 };
 const failingLayout = { createComponent() { throw new Error('layout failed'); } };

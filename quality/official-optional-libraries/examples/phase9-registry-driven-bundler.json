@@ -1,0 +1,15 @@
+{
+  "applicationState": "external-framework",
+  "activeAdapterId": "@example/official-adapter",
+  "reachableExternalComponents": 2,
+  "bundler": {
+    "clientEntrypoint": "@example/official-adapter/client",
+    "clientFactory": "createExternalIsland",
+    "viteEntrypoint": "@example/official-adapter/vite",
+    "viteFactory": "createExternalFrameworkVitePlugin"
+  },
+  "pureVX": {
+    "externalFrameworkPlugins": 0
+  },
+  "invariant": "The bundler never maps a source suffix or concrete framework name to a toolchain."
+}

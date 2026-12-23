@@ -2,7 +2,7 @@
 
 Toast is a feedback widget lowered to `<div>` in client and SSR output.
 
-## Canonical contract
+## Canonical public contract
 
 ```vx
 #script
@@ -10,6 +10,9 @@ Toast is a feedback widget lowered to `<div>` in client and SSR output.
   prop message: String = ""
   prop variant: String = "info"
   prop visible: Bool = true
+  prop duration: Optional<Number> = 5000
+  prop dismissible: Bool = true
+  prop ariaLive: String = "polite"
   prop class: String = ""
   output onDismiss: Void
 #end script
@@ -33,6 +36,9 @@ Toast is a feedback widget lowered to `<div>` in client and SSR output.
 | `message` | `String` | `""` | no |
 | `variant` | `String` | `"info"` | no |
 | `visible` | `Bool` | `true` | no |
+| `duration` | `Optional<Number>` | `5000` | no |
+| `dismissible` | `Bool` | `true` | no |
+| `ariaLive` | `String` | `"polite"` | no |
 | `class` | `String` | `""` | no |
 
 ## Events and outputs
@@ -54,6 +60,12 @@ Toast is a feedback widget lowered to `<div>` in client and SSR output.
   Toast
 #end view
 ```
+
+## Current framework boundary
+
+- Direct canonical lowering uses the generated native-element contract; internal prototype `#view` code in a primitive source is not automatically mounted as a component implementation.
+- Registry types/defaults/required flags are public contract metadata; current native-widget analysis strongly validates names/scope but not every type/required rule with custom-component structural assignability.
+- Event names are public contracts, but only the runtime-normalized/native event paths actually fire automatically; higher-level semantic outputs require an implementation that dispatches them.
 
 ## Production guidance
 

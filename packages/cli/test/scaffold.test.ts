@@ -1,8 +1,10 @@
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { initializeProject, scaffoldProject } from '../src/scaffold/project.js';
+import { detectPackageManager } from '../src/scaffold/prompt.js';
 import { PROJECT_TEMPLATES, resolveTemplate } from '../src/scaffold/templates.js';
 
 const temporary: string[] = [];
@@ -22,29 +24,90 @@ describe('VX project scaffolding', () => {
       expect(result.template).toBe(template);
       const manifest = JSON.parse(readFileSync(join(result.root, 'package.json'), 'utf8')) as Record<string, unknown>;
       expect(manifest['name']).toBe(`example-${template}`);
-      expect(manifest['packageManager']).toBe('pnpm@11.19.0');
-      expect((manifest['engines'] as Record<string, unknown>)['pnpm']).toBe('>=11.19.0 <12');
+      expect(manifest['packageManager']).toBe('npm@10.8.0');
+      expect((manifest['engines'] as Record<string, unknown>)['npm']).toBe('>=10.0.0');
+      expect((manifest['engines'] as Record<string, unknown>)['pnpm']).toBeUndefined();
+      const dependencies = manifest['dependencies'] as Record<string, unknown> | undefined;
+      const peers = manifest['peerDependencies'] as Record<string, unknown> | undefined;
+      if (template !== 'api') expect((dependencies ?? peers)?.['@vx-foundation/widgets']).toBe('^0.1.0');
+      if (template !== 'library' && template !== 'api') expect(dependencies?.['@vx-foundation/seo']).toBe('^0.1.0');
+      if (template === 'api' || template === 'fullstack') expect(dependencies?.['@vx-foundation/server']).toBe('^0.1.0');
       expect(result.createdFiles).toEqual(expect.arrayContaining([...resolveTemplate(template).requiredFiles]));
     });
   }
 
-  it('scaffolds projects with custom package managers (npm, yarn, bun)', () => {
+  it('detects the invoking package manager and uses npm as the neutral fallback', () => {
+    const previous = process.env['npm_config_user_agent'];
+    try {
+      for (const manager of ['npm', 'pnpm', 'yarn', 'bun'] as const) {
+        process.env['npm_config_user_agent'] = `${manager}/1.0.0 node/v22.16.0`;
+        expect(detectPackageManager()).toBe(manager);
+      }
+      delete process.env['npm_config_user_agent'];
+      expect(detectPackageManager()).toBe('npm');
+    } finally {
+      if (previous === undefined) delete process.env['npm_config_user_agent'];
+      else process.env['npm_config_user_agent'] = previous;
+    }
+  });
+
+  it('personalizes application SEO defaults from the generated project name', () => {
+    const cwd = workspace();
+    const result = scaffoldProject({ cwd, name: 'my-elegant-vx-app', template: 'starter', frameworkVersion: '1.0.0', packageManager: 'npm' });
+    const config = readFileSync(join(result.root, 'vx.config.ts'), 'utf8');
+    expect(config).toContain('title: "My Elegant VX App"');
+    expect(config).toContain('titleTemplate: "{title} · My Elegant VX App"');
+    expect(config).toContain('description: "My Elegant VX App is built with VX."');
+    expect(config).not.toContain('__VX_PROJECT_');
+  });
+
+  it('keeps raw templates package-manager neutral', () => {
+    const templateRoot = join(dirname(fileURLToPath(import.meta.url)), '..', 'templates');
+    for (const template of PROJECT_TEMPLATES) {
+      const manifest = JSON.parse(readFileSync(join(templateRoot, template, 'package.json'), 'utf8')) as Record<string, unknown>;
+      expect(manifest['packageManager']).toBeUndefined();
+      const engines = manifest['engines'] as Record<string, unknown>;
+      expect(engines['node']).toBe('>=22.11.0 <23 || >=24.11.0 <25');
+      for (const manager of ['npm', 'pnpm', 'yarn', 'bun']) expect(engines[manager]).toBeUndefined();
+      const readme = readFileSync(join(templateRoot, template, 'README.md'), 'utf8');
+      expect(readme).toContain('package-manager neutral');
+      expect(readme).not.toContain('Run `pnpm install`');
+    }
+  });
+
+  it('scaffolds projects with explicit package managers (npm, pnpm, yarn, bun)', () => {
     const cwd = workspace();
     const npmResult = scaffoldProject({ cwd, name: 'npm-app', template: 'basic', frameworkVersion: '0.1.0', packageManager: 'npm' });
     const npmManifest = JSON.parse(readFileSync(join(npmResult.root, 'package.json'), 'utf8')) as Record<string, unknown>;
     expect(npmManifest['packageManager']).toBe('npm@10.8.0');
     expect((npmManifest['engines'] as Record<string, unknown>)['npm']).toBe('>=10.0.0');
     expect((npmManifest['engines'] as Record<string, unknown>)['pnpm']).toBeUndefined();
+    expect(readFileSync(join(npmResult.root, 'README.md'), 'utf8')).toContain('npm install`, then `npm run verify');
+
+    const pnpmResult = scaffoldProject({ cwd, name: 'pnpm-app', template: 'basic', frameworkVersion: '0.1.0', packageManager: 'pnpm' });
+    const pnpmManifest = JSON.parse(readFileSync(join(pnpmResult.root, 'package.json'), 'utf8')) as Record<string, unknown>;
+    expect(pnpmManifest['packageManager']).toBe('pnpm@11.19.0');
+    expect((pnpmManifest['engines'] as Record<string, unknown>)['pnpm']).toBe('>=11.19.0 <12');
+    expect((pnpmManifest['engines'] as Record<string, unknown>)['npm']).toBeUndefined();
+    expect(readFileSync(join(pnpmResult.root, 'README.md'), 'utf8')).toContain('pnpm install`, then `pnpm verify');
 
     const yarnResult = scaffoldProject({ cwd, name: 'yarn-app', template: 'basic', frameworkVersion: '0.1.0', packageManager: 'yarn' });
     const yarnManifest = JSON.parse(readFileSync(join(yarnResult.root, 'package.json'), 'utf8')) as Record<string, unknown>;
     expect(yarnManifest['packageManager']).toBe('yarn@1.22.22');
     expect((yarnManifest['engines'] as Record<string, unknown>)['yarn']).toBe('>=1.22.0');
+    expect(readFileSync(join(yarnResult.root, 'README.md'), 'utf8')).toContain('yarn install`, then `yarn verify');
 
     const bunResult = scaffoldProject({ cwd, name: 'bun-app', template: 'basic', frameworkVersion: '0.1.0', packageManager: 'bun' });
     const bunManifest = JSON.parse(readFileSync(join(bunResult.root, 'package.json'), 'utf8')) as Record<string, unknown>;
     expect(bunManifest['packageManager']).toBe('bun@1.1.0');
     expect((bunManifest['engines'] as Record<string, unknown>)['bun']).toBe('>=1.1.0');
+    expect(readFileSync(join(bunResult.root, 'README.md'), 'utf8')).toContain('bun install`, then `bun run verify');
+  });
+
+  it('rejects unsupported package managers instead of silently falling back', () => {
+    const cwd = workspace();
+    expect(() => scaffoldProject({ cwd, name: 'invalid-pm', template: 'basic', frameworkVersion: '0.1.0', packageManager: 'other' }))
+      .toThrow(/Unsupported package manager/);
   });
 
   it('rejects traversal and absolute project paths', () => {
@@ -64,6 +127,19 @@ describe('VX project scaffolding', () => {
     const cwd = workspace();
     expect(() => scaffoldProject({ cwd, name: 'broken', template: 'missing', frameworkVersion: '0.1.0' })).toThrow(/Unknown VX template/);
     expect(() => readFileSync(join(cwd, 'broken', 'package.json'), 'utf8')).toThrow();
+  });
+
+  it('requires explicit overwrite and replaces an existing project transactionally', () => {
+    const cwd = workspace();
+    const target = join(cwd, 'replace-me');
+    mkdirSync(target, { recursive: true });
+    writeFileSync(join(target, 'sentinel.txt'), 'keep-until-confirmed');
+    expect(() => scaffoldProject({ cwd, name: 'replace-me', template: 'basic', frameworkVersion: '0.1.0' })).toThrow(/--overwrite/);
+    expect(readFileSync(join(target, 'sentinel.txt'), 'utf8')).toBe('keep-until-confirmed');
+
+    const result = scaffoldProject({ cwd, name: 'replace-me', template: 'basic', frameworkVersion: '0.1.0', overwrite: true });
+    expect(readFileSync(join(result.root, 'package.json'), 'utf8')).toContain('replace-me');
+    expect(() => readFileSync(join(result.root, 'sentinel.txt'), 'utf8')).toThrow();
   });
 
   it('rejects an ancestor file that blocks a template directory', () => {

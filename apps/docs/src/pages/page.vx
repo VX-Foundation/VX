@@ -1,0 +1,322 @@
+#meta
+  title: "VX - The Reactive, Compiler-Owned Web Framework"
+  description: "Write ultra-fast fullstack web applications with zero VDOM overhead, compiler-enforced Visual IR styling, segment-level routing, server actions, and accessible headless UI."
+#end meta
+
+#script
+  import Icon from "@vx-foundation/icons"
+#end script
+
+#view
+  View @page {
+    View @heroSection {
+      View @heroBadge {
+        Text("VX 1.0 Enterprise | Full-Stack Compiler Platform") @badgeText
+      }
+      Title("The Reactive, Compiler-Owned Web Framework") @heroTitle
+      Text("Built from the ground up for speed, ergonomics, and architectural cohesion. A unified platform combining an ultra-fast compiled language (.vx), built-in Visual IR styling, segment-level routing, server actions, encrypted sessions, and accessible headless UI.") @heroSubtitle
+      
+      View @heroActions {
+        Link("Get Started") @heroPrimaryBtn { href: "/getting-started" }
+        Link("Explore Architecture") @heroSecondaryBtn { href: "#architecture" }
+        Link("Component Contract") @heroSecondaryBtn { href: "#code" }
+      }
+
+      View @terminalWindow {
+        View @terminalHeader {
+          View @terminalDots {
+            View @dotRed {}
+            View @dotYellow {}
+            View @dotGreen {}
+            Text("terminal") @terminalFileName
+          }
+          Button("Copy") @terminalCopyBtn
+        }
+        View @terminalBody {
+          View @codeLine {
+            Text("# 1. Create a modern fullstack project with official templates") @tokenComment
+          }
+          View @codeLine {
+            Text("vx") @tokenKeyword
+            Text(" create my-app")
+          }
+          View @codeLine {
+            Text("cd") @tokenKeyword
+            Text(" my-app")
+          }
+          View @codeLine {
+            Text("# 2. Start the instant HMR development server") @tokenComment
+          }
+          View @codeLine {
+            Text("vx") @tokenKeyword
+            Text(" dev") @tokenKeyword
+          }
+          View @codeLine {
+            Text("# 3. Compile, verify Visual IR types, and run zero-flake tests") @tokenComment
+          }
+          View @codeLine {
+            Text("vx") @tokenKeyword
+            Text(" check src && vx test")
+          }
+        }
+      }
+    }
+
+    View @sectionBlock {
+      View @sectionHeader {
+        Text("CORE ARCHITECTURE") @sectionEyebrow
+        Title("Architectural Innovations & Core Advantages") @sectionTitle { level: 2 }
+        Text("Engineered from the ground up to eliminate the runtime tax, memory bloat, and fragmentation of traditional web development.") @sectionDesc
+      }
+
+      View @bentoGrid {
+        View @bentoCard {
+          View @bentoCardHeader {
+            Icon { name: "bolt" size: "20px" }
+            Text("ZERO RUNTIME TAX") @bentoBadge
+          }
+          Title("Zero Virtual DOM Overhead") @bentoCardTitle { level: 3 }
+          Text("Eliminates runtime reconciliation trees, diffing overhead, and hydration mismatches. Components compile down directly to fine-grained reactive DOM signals and atomic mutations.") @bentoCardText
+        }
+        View @bentoCard {
+          View @bentoCardHeader {
+            Icon { name: "route" size: "20px" }
+            Text("CLIENT ROUTING") @bentoBadge
+          }
+          Title("Hierarchical State Retention") @bentoCardTitle { level: 3 }
+          Text("Segment-level route diffing preserves ancestor layout instances, form inputs, and scroll positions across child transitions. Includes network-aware prefetching and View Transitions API.") @bentoCardText
+        }
+        View @bentoCard {
+          View @bentoCardHeader {
+            Icon { name: "palette" size: "20px" }
+            Text("INTEGRATED STYLING") @bentoBadge
+          }
+          Title("Native Visual IR Tokens") @bentoCardTitle { level: 3 }
+          Text("179 compiler-checked visual properties and 52 semantic roles emit pure, deduplicated atomic CSS. No CSS-in-JS parsing, no class name collisions, and 100% type safety.") @bentoCardText
+        }
+        View @bentoCard {
+          View @bentoCardHeader {
+            Icon { name: "shield-halved" size: "20px" }
+            Text("SECURITY & SESSIONS") @bentoBadge
+          }
+          Title("First-Party Encrypted Auth") @bentoCardTitle { level: 3 }
+          Text("AES-256-GCM encrypted sessions in stateless cookies or stateful stores. Declarative route guards (.route.json) and action authorization evaluate before data loaders execute.") @bentoCardText
+        }
+        View @bentoCard {
+          View @bentoCardHeader {
+            Icon { name: "satellite-dish" size: "20px" }
+            Text("STREAMING & JOBS") @bentoBadge
+          }
+          Title("Typed SSE & Background Queues") @bentoCardTitle { level: 3 }
+          Text("Native Server-Sent Events streaming chunks directly to reactive client state with automatic reconnection. Resilient in-process job queues and cron scheduling with exponential backoff.") @bentoCardText
+        }
+        View @bentoCard {
+          View @bentoCardHeader {
+            Icon { name: "cube" size: "20px" }
+            Text("ACCESSIBLE UI") @bentoBadge
+          }
+          Title("45 Headless WAI-ARIA Primitives") @bentoCardTitle { level: 3 }
+          Text("Built-in pure .vx primitives including Dialog, Popover, Combobox, Tabs, Toast, and DataTable with complete keyboard navigation, focus restoration, and ARIA live regions.") @bentoCardText
+        }
+      }
+    }
+
+    View @sectionBlock {
+      View @sectionHeader {
+        Text("UNIFIED SYNTAX") @sectionEyebrow
+        Title("The Pure .vx Component Contract") @sectionTitle { level: 2 }
+        Text("One cohesive language replaces disparate packages. Metadata, reactive state, server actions, UI widgets, and Visual IR styles live in seamless harmony.") @sectionDesc
+      }
+
+      View @codeShowcaseFrame {
+        View @terminalHeader {
+          View @terminalDots {
+            View @dotRed {}
+            View @dotYellow {}
+            View @dotGreen {}
+            Text("DashboardWidget.vx") @terminalFileName
+          }
+          Button("Copy Component") @terminalCopyBtn
+        }
+        View @terminalBody {
+          View @codeLine {
+            Text("#meta") @tokenSection
+          }
+          View @codeLine {
+            Text("  title: \"Live Metrics Overview\"") @tokenString
+          }
+          View @codeLine {
+            Text("#end meta") @tokenSection
+          }
+          View @codeLine { Text("") }
+          View @codeLine {
+            Text("#script") @tokenSection
+          }
+          View @codeLine {
+            Text("  state count = 0") @tokenKeyword
+          }
+          View @codeLine {
+            Text("  action increment() { count = count + 1 }") @tokenKeyword
+          }
+          View @codeLine {
+            Text("  query metrics = fetchMetrics()") @tokenKeyword
+          }
+          View @codeLine {
+            Text("#end script") @tokenSection
+          }
+          View @codeLine { Text("") }
+          View @codeLine {
+            Text("#view") @tokenSection
+          }
+          View @codeLine {
+            Text("  View @card {")
+          }
+          View @codeLine {
+            Text("    Title(\"Active Sessions\") @title")
+          }
+          View @codeLine {
+            Text("    Text(\"Total interactions: {count}\") @counter")
+          }
+          View @codeLine {
+            Text("    Button(\"Increment\", onClick: increment) @btn")
+          }
+          View @codeLine {
+            Text("  }")
+          }
+          View @codeLine { Text("") }
+          View @codeLine {
+            Text("  @card { flow: vertical gap: md inset: xl surface: raised corner: xl elevation: sm }") @tokenComment
+          }
+          View @codeLine {
+            Text("  @title { typography: heading.md color: sapphire-900 }") @tokenComment
+          }
+          View @codeLine {
+            Text("  @counter { typography: mono.sm color: cloud-600 }") @tokenComment
+          }
+          View @codeLine {
+            Text("  @btn { surface: sapphire-600 color: cloud-50 corner: md insetX: lg insetY: sm when hover { surface: sapphire-700 } }") @tokenComment
+          }
+          View @codeLine {
+            Text("#end view") @tokenSection
+          }
+        }
+      }
+    }
+
+    View @sectionBlock {
+      View @sectionHeader {
+        Text("ENTERPRISE SCALE") @sectionEyebrow
+        Title("Platform Scale & Production Readiness") @sectionTitle { level: 2 }
+        Text("A battle-tested foundation delivering deterministic compilation, zero-flake test policies, and production reliability.") @sectionDesc
+      }
+
+      View @statGrid {
+        View @statCard {
+          Text("45+") @statNumber
+          Text("Native Widgets") @statLabel
+          Text("WAI-ARIA headless primitives built directly into the framework.") @statDesc
+        }
+        View @statCard {
+          Text("179") @statNumber
+          Text("Visual Properties") @statLabel
+          Text("Compiler-enforced layout tokens compiled to atomic CSS.") @statDesc
+        }
+        View @statCard {
+          Text("52") @statNumber
+          Text("Built-in Roles") @statLabel
+          Text("Structural and semantic design tokens with responsive states.") @statDesc
+        }
+        View @statCard {
+          Text("100%") @statNumber
+          Text("Type Safety") @statLabel
+          Text("End-to-end compiler verification across state, actions, and views.") @statDesc
+        }
+      }
+    }
+
+    View @siteFooter {
+      View @footerInner {
+        View @footerBrand {
+          Text("VX Framework") @footerBrandTitle
+          Text("The compiler-owned, reactive fullstack web platform. Zero virtual DOM overhead, native Visual IR styling, and end-to-end type safety.") @footerBrandDesc
+        }
+        View @footerNav {
+          View @footerCol {
+            Text("ARCHITECTURE") @footerColHeading
+            Link("Compiler & IR") @footerLink { href: "#features" }
+            Link("Layout Retention") @footerLink { href: "#features" }
+            Link("Encrypted Sessions") @footerLink { href: "#features" }
+          }
+          View @footerCol {
+            Text("ECOSYSTEM") @footerColHeading
+            Link("Getting Started") @footerLink { href: "/getting-started" }
+            Link("45 Headless Widgets") @footerLink { href: "/#metrics" }
+            Link("179 Visual Properties") @footerLink { href: "/#metrics" }
+            Link("GitHub Repository") @footerLink { href: "https://github.com/VX-Foundation/vx" target: "_blank" }
+          }
+        }
+      }
+      View @footerBottom {
+        Text("© 2026 VX Foundation. 100% Pure .vx — Built for Next-Generation Web Applications.") @copyrightText
+      }
+    }
+  }
+
+  @page { flow: vertical gap: 4xl insetX: xl insetY: 2xl maxWidth: 76rem marginX: auto width: fill }
+  @heroSection { flow: vertical align: items.center gap: lg paddingTop: xl paddingBottom: 2xl textAlign: center }
+  @heroBadge { flow: horizontal align: items.center gap: xs surface: sapphire-50 border: sapphire-200 corner: pill insetX: md insetY: xs }
+  @badgeText { typography: label.xs color: sapphire-800 weight: 700 letterSpacing: 0.04rem }
+  @heroTitle { typography: display.lg color: sapphire-950 weight: 800 lineHeight: 1.15 maxWidth: 50rem letterSpacing: -0.03rem }
+  @heroSubtitle { typography: body.xl color: cloud-600 maxWidth: 44rem lineHeight: 1.6 }
+  @heroActions { flow: horizontal align: items.center justify: content.center gap: md wrap: true marginTop: sm }
+  @heroPrimaryBtn { flow: horizontal align: items.center gap: sm insetX: xl insetY: md surface: sapphire-600 color: cloud-50 corner: lg typography: label.md weight: 600 decoration: none when hover { surface: sapphire-700 } }
+  @heroSecondaryBtn { flow: horizontal align: items.center gap: sm insetX: xl insetY: md surface: raised color: sapphire-700 border: subtle corner: lg typography: label.md weight: 600 decoration: none when hover { surface: sapphire-50 } }
+
+  @terminalWindow { flow: vertical surface: steel-950 border: steel-800 corner: xl elevation: md overflow: hidden width: fill maxWidth: 48rem marginTop: xl textAlign: left }
+  @terminalHeader { flow: horizontal align: items.center justify: content.between insetX: lg insetY: sm surface: steel-900 borderBottom: steel-800 }
+  @terminalDots { flow: horizontal gap: xs align: items.center }
+  @dotRed { surface: cherry-500 width: 0.65rem height: 0.65rem corner: pill flexShrink: 0 }
+  @dotYellow { surface: sunset-500 width: 0.65rem height: 0.65rem corner: pill flexShrink: 0 }
+  @dotGreen { surface: emerald-500 width: 0.65rem height: 0.65rem corner: pill flexShrink: 0 }
+  @terminalFileName { typography: mono.xs color: cloud-400 weight: 600 letterSpacing: 0.04rem marginLeft: sm }
+  @terminalCopyBtn { typography: mono.xs surface: steel-800 color: cloud-200 corner: md insetX: md insetY: xs weight: 600 border: steel-700 when hover { surface: steel-700 color: cloud-50 } }
+  @terminalBody { flow: vertical gap: xs inset: lg typography: mono.sm overflow: auto lineHeight: 1.6 color: cloud-100 }
+
+  @sectionBlock { flow: vertical gap: 2xl paddingTop: 2xl }
+  @sectionHeader { flow: vertical gap: xs align: items.center textAlign: center maxWidth: 44rem marginX: auto }
+  @sectionEyebrow { typography: label.xs color: sapphire-600 weight: 700 letterSpacing: 0.08rem textTransform: uppercase }
+  @sectionTitle { typography: heading.xl color: sapphire-950 weight: 800 letterSpacing: -0.02rem }
+  @sectionDesc { typography: body.md color: cloud-600 lineHeight: 1.6 }
+
+  @bentoGrid { display: grid columns: auto minColumn: 20rem gap: lg width: fill }
+  @bentoCard { flow: vertical gap: sm inset: xl surface: raised border: subtle corner: xl elevation: sm when hover { elevation: md border: sapphire-300 } }
+  @bentoCardHeader { flow: horizontal align: items.center justify: content.between width: fill }
+  @bentoBadge { typography: label.xs color: sapphire-700 surface: sapphire-50 insetX: sm insetY: xs corner: pill width: fit weight: 700 letterSpacing: 0.04rem }
+  @bentoCardTitle { typography: heading.sm color: sapphire-900 weight: 700 }
+  @bentoCardText { typography: body.sm color: cloud-600 lineHeight: 1.6 }
+
+  @codeShowcaseFrame { flow: vertical surface: steel-950 border: steel-800 corner: xl elevation: md overflow: hidden width: fill maxWidth: 54rem marginX: auto textAlign: left }
+  @codeLine { flow: horizontal align: items.center whiteSpace: pre }
+  @tokenComment { color: cloud-500 fontStyle: italic }
+  @tokenSection { color: cherry-400 weight: 700 }
+  @tokenKeyword { color: sapphire-400 weight: 600 }
+  @tokenString { color: emerald-400 }
+
+  @statGrid { display: grid columns: auto minColumn: 14rem gap: lg width: fill }
+  @statCard { flow: vertical align: items.center gap: xs inset: xl surface: raised border: subtle corner: xl elevation: sm textAlign: center when hover { elevation: md border: sapphire-300 } }
+  @statNumber { typography: display.md color: sapphire-600 weight: 800 }
+  @statLabel { typography: heading.xs color: sapphire-950 weight: 700 }
+  @statDesc { typography: body.xs color: cloud-500 lineHeight: 1.5 }
+
+  @siteFooter { flow: vertical align: items.center surface: raised borderTop: subtle marginTop: 4xl insetX: xl insetY: 2xl }
+  @footerInner { flow: horizontal align: items.start justify: content.between gap: 2xl width: fill maxWidth: 76rem wrap: true }
+  @footerBrand { flow: vertical gap: xs maxWidth: 24rem }
+  @footerBrandTitle { typography: heading.sm color: sapphire-900 weight: 700 }
+  @footerBrandDesc { typography: body.sm color: cloud-500 lineHeight: 1.5 }
+  @footerNav { flow: horizontal gap: 2xl wrap: true }
+  @footerCol { flow: vertical gap: sm minWidth: 9rem }
+  @footerColHeading { typography: label.xs color: cloud-400 textTransform: uppercase letterSpacing: 0.05rem weight: 700 marginBottom: xs }
+  @footerLink { typography: body.sm color: cloud-600 decoration: none when hover { color: sapphire-600 } }
+  @footerBottom { flow: horizontal align: items.center justify: content.center width: fill maxWidth: 76rem borderTop: subtle paddingTop: lg marginTop: xl }
+  @copyrightText { typography: body.xs color: cloud-400 }
+#end view

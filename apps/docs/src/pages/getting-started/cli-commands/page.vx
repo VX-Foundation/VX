@@ -1,0 +1,525 @@
+#meta
+  title: "CLI Commands Reference — VX Documentation"
+  description: "Comprehensive command-line interface reference for the VX platform: dev, build, preview, check, test, lint, and enterprise governance."
+#end meta
+
+#script
+  import Icon from "@vx-foundation/icons"
+
+  state activeCategory: String = "core"
+  state selectedPkg: String = "pnpm"
+
+  action selectCategory(cat: String) {
+    activeCategory = cat
+  }
+
+  action selectPkg(pkg: String) {
+    selectedPkg = pkg
+  }
+#end script
+
+#view
+  View @pageBody {
+    View @breadcrumb {
+      Link("Docs") @breadcrumbLink { href: "/" }
+      Text("/") @breadcrumbSep
+      Link("Getting Started") @breadcrumbLink { href: "/getting-started" }
+      Text("/") @breadcrumbSep
+      Text("CLI Commands") @breadcrumbCurrent
+    }
+
+    View @contentHeader {
+      View @tagBadge {
+        Icon { name: "terminal" size: "14px" }
+        Text("Command-Line Interface") @tagText
+      }
+      Title("CLI Commands Reference") @pageTitle
+      Text("The official vx command-line tool provides a unified, compiler-aware toolchain for local development, production builds, static analysis, and multi-layer testing.") @pageSubtitle
+    }
+
+    View @categoryNav {
+      if activeCategory == "core" {
+        Button("Core Lifecycle (dev / build / preview)") @categoryBtnActive
+      }
+      if activeCategory != "core" {
+        Button("Core Lifecycle (dev / build / preview)") @categoryBtnInactive { click => selectCategory("core") }
+      }
+      if activeCategory == "quality" {
+        Button("Quality & Verification (check / test / doctor)") @categoryBtnActive
+      }
+      if activeCategory != "quality" {
+        Button("Quality & Verification (check / test / doctor)") @categoryBtnInactive { click => selectCategory("quality") }
+      }
+      if activeCategory == "management" {
+        Button("Project & Dependencies (new / init / add)") @categoryBtnActive
+      }
+      if activeCategory != "management" {
+        Button("Project & Dependencies (new / init / add)") @categoryBtnInactive { click => selectCategory("management") }
+      }
+    }
+
+    if activeCategory == "core" {
+      View @sectionBlock {
+        View @sectionHeader {
+          Text("COMMAND") @sectionEyebrow
+          Title("vx dev") @sectionTitle { level: 2 }
+          Text("Starts the high-speed local dev server with instant memory caching, hot module replacement with DOM preservation, and automatic SSR synchronization:") @sectionDesc
+        }
+
+        View @codeShowcaseFrame {
+          View @terminalHeader {
+            View @terminalDots {
+              View @dotRed {}
+              View @dotYellow {}
+              View @dotGreen {}
+              Text("terminal — vx dev") @terminalFileName
+            }
+            View @packageTabs {
+              if selectedPkg == "pnpm" {
+                Button("pnpm") @tabActive
+              }
+              if selectedPkg != "pnpm" {
+                Button("pnpm") @tabInactive { click => selectPkg("pnpm") }
+              }
+              if selectedPkg == "npm" {
+                Button("npm") @tabActive
+              }
+              if selectedPkg != "npm" {
+                Button("npm") @tabInactive { click => selectPkg("npm") }
+              }
+              if selectedPkg == "yarn" {
+                Button("yarn") @tabActive
+              }
+              if selectedPkg != "yarn" {
+                Button("yarn") @tabInactive { click => selectPkg("yarn") }
+              }
+              if selectedPkg == "bun" {
+                Button("bun") @tabActive
+              }
+              if selectedPkg != "bun" {
+                Button("bun") @tabInactive { click => selectPkg("bun") }
+              }
+            }
+          }
+          View @terminalBody {
+            if selectedPkg == "pnpm" {
+              View @codeLine { Text("pnpm vx dev [root] --port 4000 --host 127.0.0.1") @tokenKeyword }
+            }
+            if selectedPkg == "npm" {
+              View @codeLine { Text("npx vx dev [root] --port 4000 --host 127.0.0.1") @tokenKeyword }
+            }
+            if selectedPkg == "yarn" {
+              View @codeLine { Text("yarn vx dev [root] --port 4000 --host 127.0.0.1") @tokenKeyword }
+            }
+            if selectedPkg == "bun" {
+              View @codeLine { Text("bun vx dev [root] --port 4000 --host 127.0.0.1") @tokenKeyword }
+            }
+            View @codeLine { Text("") }
+            View @codeLine { Text("  VX v1.0.0 dev server started") @tokenComment }
+            View @codeLine { Text("  Ready in ~32ms (pre-warmed route cache)") @tokenString }
+            View @codeLine { Text("  Local: http://localhost:4000/") @tokenString }
+          }
+        }
+
+        View @optionsTable {
+          View @optionsTableHeader {
+            Text("FLAG") @colHeaderFlag
+            Text("TYPE") @colHeaderType
+            Text("DEFAULT") @colHeaderDef
+            Text("DESCRIPTION") @colHeaderDesc
+          }
+          View @optionsTableRow {
+            Text("--port <number>") @flagText
+            Text("number") @typeText
+            Text("4000") @defText
+            Text("Port on which the HTTP development server will listen.") @descText
+          }
+          View @optionsTableRow {
+            Text("--host <ip>") @flagText
+            Text("string") @typeText
+            Text("127.0.0.1") @defText
+            Text("Host interface IP to bind (e.g. 0.0.0.0 for container/LAN access).") @descText
+          }
+          View @optionsTableRow {
+            Text("--strict-port") @flagText
+            Text("boolean") @typeText
+            Text("false") @defText
+            Text("Exit if the specified port is already occupied instead of trying the next port.") @descText
+          }
+        }
+      }
+
+      View @sectionBlock {
+        View @sectionHeader {
+          Text("COMMAND") @sectionEyebrow
+          Title("vx build") @sectionTitle { level: 2 }
+          Text("Compiles fullstack multi-target artifacts with type checking, dead-code elimination, route pre-rendering, and CSS token optimization:") @sectionDesc
+        }
+
+        View @codeShowcaseFrame {
+          View @terminalHeader {
+            View @terminalDots {
+              View @dotRed {}
+              View @dotYellow {}
+              View @dotGreen {}
+              Text("terminal — vx build") @terminalFileName
+            }
+            Text("Production Build") @terminalBadge
+          }
+          View @terminalBody {
+            View @codeLine { Text("pnpm vx build --mode production --target static,browser,server") @tokenKeyword }
+            View @codeLine { Text("") }
+            View @codeLine { Text("  ✓ Transformed 197 modules") @tokenComment }
+            View @codeLine { Text("  ✓ Compiled 14 routes in 142ms") @tokenString }
+            View @codeLine { Text("  ✓ Emitted dist/client (42.1 kB gzip)") @tokenString }
+            View @codeLine { Text("  ✓ Emitted dist/server (88.4 kB)") @tokenString }
+          }
+        }
+
+        View @optionsTable {
+          View @optionsTableHeader {
+            Text("FLAG") @colHeaderFlag
+            Text("TYPE") @colHeaderType
+            Text("DEFAULT") @colHeaderDef
+            Text("DESCRIPTION") @colHeaderDesc
+          }
+          View @optionsTableRow {
+            Text("--mode <mode>") @flagText
+            Text("string") @typeText
+            Text("production") @defText
+            Text("Build mode: production (minified, optimized) or development.") @descText
+          }
+          View @optionsTableRow {
+            Text("--target <targets>") @flagText
+            Text("string") @typeText
+            Text("all") @defText
+            Text("Comma-separated target list: browser, server, edge, static, library.") @descText
+          }
+          View @optionsTableRow {
+            Text("--adapter <name>") @flagText
+            Text("string") @typeText
+            Text("static") @defText
+            Text("Target runtime deployment adapter: static, node, cloudflare, vercel.") @descText
+          }
+          View @optionsTableRow {
+            Text("--sourcemap <policy>") @flagText
+            Text("string") @typeText
+            Text("none") @defText
+            Text("Sourcemap policy: none, linked, hidden, inline.") @descText
+          }
+        }
+      }
+
+      View @sectionBlock {
+        View @sectionHeader {
+          Text("COMMAND") @sectionEyebrow
+          Title("vx preview") @sectionTitle { level: 2 }
+          Text("Simulates the compiled production build locally to verify static assets, edge middleware, and server endpoints before deployment:") @sectionDesc
+        }
+
+        View @codeShowcaseFrame {
+          View @terminalHeader {
+            View @terminalDots {
+              View @dotRed {}
+              View @dotYellow {}
+              View @dotGreen {}
+              Text("terminal — vx preview") @terminalFileName
+            }
+            Text("Preview Server") @terminalBadge
+          }
+          View @terminalBody {
+            View @codeLine { Text("pnpm vx preview --port 4173") @tokenKeyword }
+            View @codeLine { Text("") }
+            View @codeLine { Text("  VX preview listening on http://127.0.0.1:4173/") @tokenString }
+          }
+        }
+      }
+    }
+
+    if activeCategory == "quality" {
+      View @sectionBlock {
+        View @sectionHeader {
+          Text("QUALITY GATE") @sectionEyebrow
+          Title("vx check") @sectionTitle { level: 2 }
+          Text("Runs zero-config compiler-backed typechecking, Visual IR vocabulary verification, and file-based route graph validation across all .vx files:") @sectionDesc
+        }
+
+        View @codeShowcaseFrame {
+          View @terminalHeader {
+            View @terminalDots {
+              View @dotRed {}
+              View @dotYellow {}
+              View @dotGreen {}
+              Text("terminal — vx check") @terminalFileName
+            }
+            Text("Type & Semantic Check") @terminalBadge
+          }
+          View @terminalBody {
+            View @codeLine { Text("pnpm vx check src") @tokenKeyword }
+            View @codeLine { Text("") }
+            View @codeLine { Text("  VX check: 7 files, 0 errors, 0 warnings.") @tokenString }
+            View @codeLine { Text("  ✓ Type check clean.") @tokenComment }
+          }
+        }
+      }
+
+      View @sectionBlock {
+        View @sectionHeader {
+          Text("TESTING") @sectionEyebrow
+          Title("vx test") @sectionTitle { level: 2 }
+          Text("Runs official VX test suites with support for component isolation, DOM reactivity, SSR hydration, and route execution layers:") @sectionDesc
+        }
+
+        View @codeShowcaseFrame {
+          View @terminalHeader {
+            View @terminalDots {
+              View @dotRed {}
+              View @dotYellow {}
+              View @dotGreen {}
+              Text("terminal — vx test") @terminalFileName
+            }
+            Text("Test Runner") @terminalBadge
+          }
+          View @terminalBody {
+            View @codeLine { Text("pnpm vx test --kind component,dom,ssr --coverage") @tokenKeyword }
+            View @codeLine { Text("") }
+            View @codeLine { Text("  ✓ 87 tests passed across 14 suites") @tokenString }
+            View @codeLine { Text("  Coverage: 98.4% statements, 95.2% branches") @tokenComment }
+          }
+        }
+
+        View @optionsTable {
+          View @optionsTableHeader {
+            Text("FLAG") @colHeaderFlag
+            Text("TYPE") @colHeaderType
+            Text("DEFAULT") @colHeaderDef
+            Text("DESCRIPTION") @colHeaderDesc
+          }
+          View @optionsTableRow {
+            Text("--kind <layers>") @flagText
+            Text("string") @typeText
+            Text("unit") @defText
+            Text("Target layers: unit, component, dom, ssr, hydration, route, security.") @descText
+          }
+          View @optionsTableRow {
+            Text("--watch") @flagText
+            Text("boolean") @typeText
+            Text("false") @defText
+            Text("Watch source files for changes and re-run matching tests.") @descText
+          }
+          View @optionsTableRow {
+            Text("--coverage") @flagText
+            Text("boolean") @typeText
+            Text("false") @defText
+            Text("Collect code coverage metrics and generate summary reports.") @descText
+          }
+        }
+      }
+
+      View @sectionBlock {
+        View @sectionHeader {
+          Text("DIAGNOSTICS") @sectionEyebrow
+          Title("vx doctor") @sectionTitle { level: 2 }
+          Text("Verifies Node.js engine compatibility, package manager lockfile consistency, peer dependencies, and workspace architecture integrity:") @sectionDesc
+        }
+
+        View @codeShowcaseFrame {
+          View @terminalHeader {
+            View @terminalDots {
+              View @dotRed {}
+              View @dotYellow {}
+              View @dotGreen {}
+              Text("terminal — vx doctor") @terminalFileName
+            }
+            Text("Workspace Diagnostics") @terminalBadge
+          }
+          View @terminalBody {
+            View @codeLine { Text("pnpm vx doctor") @tokenKeyword }
+            View @codeLine { Text("") }
+            View @codeLine { Text("  ✓ Node.js v22.14.0 (LTS Jod)") @tokenString }
+            View @codeLine { Text("  ✓ pnpm v9.15.4") @tokenString }
+            View @codeLine { Text("  ✓ All package dependencies synchronized with vx.lock") @tokenComment }
+          }
+        }
+      }
+    }
+
+    if activeCategory == "management" {
+      View @sectionBlock {
+        View @sectionHeader {
+          Text("SCAFFOLDING") @sectionEyebrow
+          Title("vx new / vx create") @sectionTitle { level: 2 }
+          Text("Scaffold a new production-ready VX application or reusable component library with interactive prompts and template presets:") @sectionDesc
+        }
+
+        View @codeShowcaseFrame {
+          View @terminalHeader {
+            View @terminalDots {
+              View @dotRed {}
+              View @dotYellow {}
+              View @dotGreen {}
+              Text("terminal — scaffold") @terminalFileName
+            }
+            Text("Project Generator") @terminalBadge
+          }
+          View @terminalBody {
+            View @codeLine { Text("pnpm create @vx-foundation/app my-app --template fullstack") @tokenKeyword }
+            View @codeLine { Text("") }
+            View @codeLine { Text("  ✓ Created project scaffolding in ./my-app") @tokenString }
+            View @codeLine { Text("  ✓ Configured strict TypeScript and Visual IR") @tokenComment }
+          }
+        }
+      }
+
+      View @sectionBlock {
+        View @sectionHeader {
+          Text("DEPENDENCIES") @sectionEyebrow
+          Title("vx add / vx remove") @sectionTitle { level: 2 }
+          Text("Deterministic dependency synchronization that updates package.json and the cryptographically sealed vx.lock simultaneously:") @sectionDesc
+        }
+
+        View @codeShowcaseFrame {
+          View @terminalHeader {
+            View @terminalDots {
+              View @dotRed {}
+              View @dotYellow {}
+              View @dotGreen {}
+              Text("terminal — vx add") @terminalFileName
+            }
+            Text("Package Sync") @terminalBadge
+          }
+          View @terminalBody {
+            View @codeLine { Text("pnpm vx add @vx-foundation/icons") @tokenKeyword }
+            View @codeLine { Text("") }
+            View @codeLine { Text("  ✓ Added @vx-foundation/icons to dependencies") @tokenString }
+            View @codeLine { Text("  ✓ Updated vx.lock with SHA-512 integrity hashes") @tokenComment }
+          }
+        }
+      }
+    }
+
+    View @sectionBlock {
+      View @sectionHeader {
+        Text("ENVIRONMENT") @sectionEyebrow
+        Title("Standard Environment Variables") @sectionTitle { level: 2 }
+        Text("The VX runtime reads standard environment variables to control server ports, network interfaces, and deployment tiers:") @sectionDesc
+      }
+
+      View @optionsTable {
+        View @optionsTableHeader {
+          Text("VARIABLE") @colHeaderFlag
+          Text("DEFAULT") @colHeaderType
+          Text("EXAMPLE") @colHeaderDef
+          Text("PURPOSE") @colHeaderDesc
+        }
+        View @optionsTableRow {
+          Text("PORT") @flagText
+          Text("4000") @typeText
+          Text("PORT=8080") @defText
+          Text("HTTP listening port for dev and server runtimes.") @descText
+        }
+        View @optionsTableRow {
+          Text("HOST") @flagText
+          Text("127.0.0.1") @typeText
+          Text("HOST=0.0.0.0") @defText
+          Text("Network address to bind for incoming connections.") @descText
+        }
+        View @optionsTableRow {
+          Text("NODE_ENV") @flagText
+          Text("development") @typeText
+          Text("NODE_ENV=production") @defText
+          Text("Activates minification, dead-code elimination, and caching.") @descText
+        }
+        View @optionsTableRow {
+          Text("VX_ENV") @flagText
+          Text("local") @typeText
+          Text("VX_ENV=staging") @defText
+          Text("Application deployment tier identifier.") @descText
+        }
+      }
+    }
+
+    View @navCardsGrid {
+      Link @navCardCol {
+        href: "/getting-started/project-structure"
+        Text("PREVIOUS") @navCardKicker
+        View @navCardTitleRow {
+          Icon { name: "arrow-left" size: "14px" }
+          Text("Project Structure") @navCardTitle
+        }
+        Text("Understand the anatomical layout of VX directories, routes, and config.") @navCardDesc
+      }
+      Link @navCardCol {
+        href: "/getting-started/monorepo-architecture"
+        Text("NEXT") @navCardKicker
+        View @navCardTitleRow {
+          Text("Monorepo Architecture") @navCardTitle
+          Icon { name: "arrow-right" size: "14px" }
+        }
+        Text("Learn how pnpm workspaces and Turborepo orchestrate 38 modular packages.") @navCardDesc
+      }
+    }
+  }
+
+  @pageBody { flow: vertical gap: 2xl width: fill }
+
+  @breadcrumb { flow: horizontal align: items.center gap: xs typography: label.xs color: cloud-400 }
+  @breadcrumbLink { color: cloud-500 decoration: none when hover { color: sapphire-600 } }
+  @breadcrumbSep { color: cloud-300 }
+  @breadcrumbCurrent { color: sapphire-700 weight: 600 }
+
+  @contentHeader { flow: vertical gap: sm borderBottom: subtle paddingBottom: xl }
+  @tagBadge { flow: horizontal align: items.center gap: xs surface: sapphire-50 color: sapphire-700 corner: pill insetX: sm insetY: xs typography: label.xs weight: 700 width: fit }
+  @tagText { weight: 700 }
+  @pageTitle { typography: display.sm color: sapphire-950 weight: 800 letterSpacing: -0.02rem }
+  @pageSubtitle { typography: body.lg color: cloud-600 lineHeight: 1.6 }
+
+  @categoryNav { flow: horizontal wrap: wrap gap: xs surface: steel-900 inset: xs corner: lg border: steel-800 }
+  @categoryBtnActive { typography: mono.xs surface: steel-800 color: cloud-50 weight: 700 insetX: md insetY: sm corner: md border: steel-700 shadow: xs cursor: pointer }
+  @categoryBtnInactive { typography: mono.xs surface: transparent color: cloud-400 weight: 500 insetX: md insetY: sm corner: md border: none cursor: pointer when hover { color: cloud-100 surface: steel-800 } }
+
+  @sectionBlock { flow: vertical gap: lg }
+  @sectionHeader { flow: vertical gap: xs maxWidth: 44rem }
+  @sectionEyebrow { typography: label.xs color: sapphire-600 weight: 700 letterSpacing: 0.08rem textTransform: uppercase }
+  @sectionTitle { typography: heading.xl color: sapphire-950 weight: 800 letterSpacing: -0.02rem }
+  @sectionDesc { typography: body.md color: cloud-600 lineHeight: 1.6 }
+
+  @codeShowcaseFrame { flow: vertical surface: steel-950 border: steel-800 corner: xl elevation: md overflow: hidden width: fill textAlign: left }
+  @terminalHeader { flow: horizontal align: items.center justify: content.between insetX: lg insetY: sm surface: steel-900 borderBottom: steel-800 }
+  @terminalDots { flow: horizontal gap: xs align: items.center }
+  @dotRed { surface: cherry-500 width: 0.65rem height: 0.65rem corner: pill flexShrink: 0 }
+  @dotYellow { surface: sunset-500 width: 0.65rem height: 0.65rem corner: pill flexShrink: 0 }
+  @dotGreen { surface: emerald-500 width: 0.65rem height: 0.65rem corner: pill flexShrink: 0 }
+  @terminalFileName { typography: mono.xs color: cloud-400 weight: 600 letterSpacing: 0.04rem marginLeft: sm }
+  @terminalBadge { typography: mono.xs surface: steel-800 color: cloud-300 corner: md insetX: sm insetY: 2px border: steel-700 }
+
+  @packageTabs { flow: horizontal gap: xs }
+  @tabActive { typography: mono.xs surface: steel-800 color: cloud-50 weight: 700 insetX: md insetY: xs corner: md border: steel-700 cursor: pointer }
+  @tabInactive { typography: mono.xs surface: transparent color: cloud-400 weight: 500 insetX: md insetY: xs corner: md border: none cursor: pointer when hover { color: cloud-100 surface: steel-800 } }
+
+  @terminalBody { flow: vertical gap: xs inset: lg typography: mono.sm overflow: auto lineHeight: 1.6 color: cloud-100 }
+  @codeLine { flow: horizontal align: items.center whiteSpace: pre }
+  @tokenComment { color: cloud-500 fontStyle: italic }
+  @tokenKeyword { color: sapphire-400 weight: 600 }
+  @tokenString { color: emerald-400 }
+
+  @optionsTable { flow: vertical surface: base border: subtle corner: xl overflow: hidden elevation: sm }
+  @optionsTableHeader { flow: horizontal surface: cloud-50 insetX: lg insetY: sm borderBottom: subtle }
+  @optionsTableRow { flow: horizontal align: items.center insetX: lg insetY: sm borderBottom: subtle when hover { surface: cloud-50 } }
+  @colHeaderFlag { typography: label.xs weight: 700 color: cloud-500 width: 14rem flexShrink: 0 }
+  @colHeaderType { typography: label.xs weight: 700 color: cloud-500 width: 6rem flexShrink: 0 }
+  @colHeaderDef { typography: label.xs weight: 700 color: cloud-500 width: 8rem flexShrink: 0 }
+  @colHeaderDesc { typography: label.xs weight: 700 color: cloud-500 flexGrow: 1 }
+
+  @flagText { typography: mono.xs weight: 700 color: sapphire-700 width: 14rem flexShrink: 0 }
+  @typeText { typography: mono.xs color: cloud-500 width: 6rem flexShrink: 0 }
+  @defText { typography: mono.xs color: cloud-600 width: 8rem flexShrink: 0 }
+  @descText { typography: body.xs color: cloud-700 flexGrow: 1 lineHeight: 1.4 }
+
+  @navCardsGrid { flow: horizontal gap: md marginY: xl when viewport(max: sm) { flow: vertical } }
+  @navCardCol { flow: vertical gap: xs surface: base border: subtle corner: lg inset: lg flexGrow: 1 decoration: none when hover { border: primary shadow: md } }
+  @navCardKicker { typography: label.xs color: sapphire-600 weight: 700 letterSpacing: 0.05rem textTransform: uppercase }
+  @navCardTitleRow { flow: horizontal align: items.center gap: xs color: cloud-900 }
+  @navCardTitle { typography: title.sm color: cloud-900 weight: 700 decoration: none when hover { color: sapphire-600 } }
+  @navCardDesc { typography: body.xs color: cloud-500 lineHeight: 1.5 }
+#end view

@@ -1,0 +1,22 @@
+{
+  "schema": "vx.product-proof-pp6",
+  "version": 1,
+  "id": "PP-6",
+  "status": "implemented-blocked-until-material-product-proof",
+  "authority": "pnpm validate:framework",
+  "statusCommand": "pnpm product-proof:status",
+  "reportCommand": "pnpm product-proof:report",
+  "successfulArtifact": "artifacts/product-proof/framework-validation.json",
+  "materialRequirements": {
+    "PP-3": "4/4 real create-vx profiles",
+    "PP-5": "4/4 current-tarball npm consumers and 12/12 production browser cells"
+  },
+  "validation": {
+    "structuralGates": "PP-3, PP-5 and PP-6 contracts",
+    "statusCommand": "reports missing material evidence without claiming success",
+    "unifiedNegativeTest": "missing PP-3 evidence is rejected; no unified report is emitted",
+    "realMaterialProof": "pending a full `pnpm validate:framework` run"
+  },
+  "ci": "Final 'Unified VX Product Proof' job aggregates evidence from browsers + clean-room and uploads framework-validation.json only after all gates pass.",
+  "completionRule": "Do not call the VX framework product-proven until framework-validation.json exists for the current revision/run and verifies successfully."
+}

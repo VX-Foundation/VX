@@ -2,7 +2,7 @@
 
 Select is a control widget lowered to `<select>` in client and SSR output.
 
-## Canonical contract
+## Canonical public contract
 
 ```vx
 #script
@@ -15,6 +15,8 @@ Select is a control widget lowered to `<select>` in client and SSR output.
   prop multiple: Optional<Bool> = false
   prop name: Optional<String>
   prop size: Optional<String> = "medium"
+  prop ariaLabel: Optional<String>
+  prop ariaLabelledBy: Optional<String>
   prop error: Optional<String>
   prop helperText: Optional<String>
   prop change: Optional<Event<String>>
@@ -46,6 +48,8 @@ Select is a control widget lowered to `<select>` in client and SSR output.
 | `multiple` | `Optional<Bool>` | `false` | no |
 | `name` | `Optional<String>` | — | no |
 | `size` | `Optional<String>` | `"medium"` | no |
+| `ariaLabel` | `Optional<String>` | — | no |
+| `ariaLabelledBy` | `Optional<String>` | — | no |
 | `error` | `Optional<String>` | — | no |
 | `helperText` | `Optional<String>` | — | no |
 
@@ -72,6 +76,12 @@ Select is a control widget lowered to `<select>` in client and SSR output.
   }
 #end view
 ```
+
+## Current framework boundary
+
+- Direct canonical lowering uses the generated native-element contract; internal prototype `#view` code in a primitive source is not automatically mounted as a component implementation.
+- Registry types/defaults/required flags are public contract metadata; current native-widget analysis strongly validates names/scope but not every type/required rule with custom-component structural assignability.
+- Event names are public contracts, but only the runtime-normalized/native event paths actually fire automatically; higher-level semantic outputs require an implementation that dispatches them.
 
 ## Production guidance
 

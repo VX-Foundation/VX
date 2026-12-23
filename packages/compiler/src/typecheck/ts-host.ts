@@ -10,18 +10,31 @@ export interface VirtualFileStore {
   hasFile(path: string): boolean;
 }
 
+const sharedLibSourceFiles = new Map<string, ts.SourceFile>();
+
 /**
  * Creates a hybrid TypeScript CompilerHost that serves virtual .vx.ts files
  * from memory while delegating real files (node_modules, tsconfig, libs) to ts.sys.
  */
 export function createVirtualCompilerHost(
   options: ts.CompilerOptions,
-  virtualFiles: Map<string, string>
+  virtualFiles: Map<string, string>,
+  imports?: { importer: string; declarations: ReadonlyMap<string, string> }
 ): ts.CompilerHost {
   const defaultHost = ts.createCompilerHost(options);
 
   return {
     ...defaultHost,
+    resolveModuleNameLiterals(literals, containingFile, redirectedReference, compilerOptions, sourceFile) {
+      return literals.map((literal) => {
+        const resolvedFileName = imports?.importer === normalizePath(containingFile)
+          ? imports.declarations.get(literal.text)
+          : undefined;
+        if (resolvedFileName) return { resolvedModule: { resolvedFileName, extension: ts.Extension.Dts } };
+        return ts.resolveModuleName(literal.text, containingFile, compilerOptions, defaultHost, undefined, redirectedReference,
+          ts.getModeForUsageLocation(sourceFile, literal, compilerOptions));
+      });
+    },
     getSourceFile(fileName, languageVersionOrOptions, onError, shouldCreateNewSourceFile) {
       const normalizedPath = normalizePath(fileName);
       if (virtualFiles.has(normalizedPath)) {
@@ -32,6 +45,13 @@ export function createVirtualCompilerHost(
           true,
           ts.ScriptKind.TS
         );
+      }
+      if (!shouldCreateNewSourceFile && /\/typescript\/lib\/lib(?:\.[^/]+)?\.d\.ts$/u.test(normalizedPath)) {
+        const cached = sharedLibSourceFiles.get(normalizedPath);
+        if (cached) return cached;
+        const sf = defaultHost.getSourceFile(fileName, languageVersionOrOptions, onError, shouldCreateNewSourceFile);
+        if (sf) sharedLibSourceFiles.set(normalizedPath, sf);
+        return sf;
       }
       return defaultHost.getSourceFile(fileName, languageVersionOrOptions, onError, shouldCreateNewSourceFile);
     },

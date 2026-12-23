@@ -1,191 +1,166 @@
 #script
   state count: Int = 0
-  derive doubled: Int = count * 2
 
   action increment() {
     count++
   }
 #end script
 
+#meta
+  title: "Home — VX Starter"
+  description: "VX starter application with multi-route navigation and shared layout."
+#end meta
+
 #view
-  View @page {
-    View @hero {
-      View @badge {
-        Text("Multi-Route App Shell") @badgeText
-      }
-      Text("Welcome to VX Starter") @heading
-      Text("Full-stack web application structure featuring typed layouts, server endpoints, and fine-grained reactive signals.") @subheading
+  View @heroCard {
+    Image @heroLogo {
+      src: "/vx.svg"
+      alt: "VX Logo"
     }
 
-    View @demoCard {
-      View @demoCardHeader {
-        Text("Interactive Signal Demo") @demoTitle
-        Text("Live Component State") @demoStatus
-      }
+    Title("Start Building with VX") @title
+    Text("Multi-route application scaffold with global layout, typed routing, and direct DOM reactivity.") @subtitle
 
-      View @counterDisplay {
-        Text("{{ count }}") @countValue
-        Text("derived memo (2x): {{ doubled }}") @countMeta
+    View @interactiveCard {
+      View @badge {
+        Text("Interactive State Demo") @badgeText
       }
-
-      Button("Increment Signal (+1)") @btn {
+      Button("Count is {{ count }}") @counterButton {
         click => increment()
       }
+      Text("Click to verify instant client-side fine-grained DOM reactivity.") @hint
     }
 
-    View @featuresGrid {
-      View @featureCard {
-        Text("Fine-Grained DOM") @featureTitle
-        Text("Direct DOM update targets without Virtual DOM reconciliation passes.") @featureBody
+    View @navCards {
+      View @navCard {
+        Link("About Page") @cardLink {
+          href: "/about"
+        }
+        Text("Explore nested filesystem routing and shared layouts.") @cardDesc
       }
-      View @featureCard {
-        Text("Layout Routing") @featureTitle
-        Text("Hierarchical layout cascading with typed parameters and navigation hooks.") @featureBody
-      }
-      View @featureCard {
-        Text("Type Safety") @featureTitle
-        Text("End-to-end data contracts compiled directly from .vx source files.") @featureBody
+      View @navCard {
+        Link("Documentation") @cardLink {
+          href: "https://vx.veellv.tech"
+        }
+        Text("Read full documentation on components, routing, and fine-grained reactivity.") @cardDesc
       }
     }
   }
 
-  @page {
+  @heroCard {
     flow: vertical
-    gap: 2xl
-    items: center
-  }
-
-  @hero {
-    flow: vertical
-    items: center
-    gap: md
-    insetY: lg
+    align: items.center
+    justify: content.center
+    gap: xl
+    inset: 2xl
+    surface: raised
+    border: subtle
+    corner: 2xl
+    elevation: md
+    maxWidth: 38rem
+    width: fill
     textAlign: center
   }
 
-  @badge {
-    surface: highlighted
+  @heroLogo {
+    width: 6.5rem
+    height: 6.5rem
+  }
+
+  @title {
+    typography: display.md
+    color: cloud-900
+    weight: 800
+  }
+
+  @subtitle {
+    typography: body.md
+    color: cloud-600
+    maxWidth: prose
+    lineHeight: 1.6
+  }
+
+  @interactiveCard {
+    flow: vertical
+    align: items.center
+    gap: md
+    inset: xl
+    surface: sapphire-50
+    border: sapphire-200
     corner: xl
-    inset: control.sm
-    border: subtle
+    width: fill
+  }
+
+  @badge {
+    insetX: md
+    insetY: xs
+    surface: sapphire-100
+    border: sapphire-300
+    corner: pill
   }
 
   @badgeText {
     typography: label.xs
-    tone: strong
-    letterSpacing: 0.04em
-    textTransform: uppercase
+    color: sapphire-800
+    weight: 700
   }
 
-  @heading {
-    typography: display.lg
-    tone: strong
-    letterSpacing: -0.03em
-  }
-
-  @subheading {
-    typography: body.md
-    tone: muted
-    maxWidth: prose
-    textAlign: center
-  }
-
-  @demoCard {
-    flow: vertical
-    items: center
-    gap: lg
-    surface: raised
-    corner: 2xl
-    elevation: md
-    border: subtle
-    inset: 2xl
-    minWidth: 320
-    maxWidth: 520
-  }
-
-  @demoCardHeader {
-    flow: horizontal
-    content: between
-    items: center
-    width: fill
-    border: subtle
-    borderBottom: subtle
-  }
-
-  @demoTitle {
-    typography: heading.xs
-    tone: strong
-  }
-
-  @demoStatus {
-    typography: label.xs
-    tone: muted
-  }
-
-  @counterDisplay {
-    flow: vertical
-    items: center
-    gap: xs
-  }
-
-  @countValue {
-    typography: display.xl
-    tone: strong
-  }
-
-  @countMeta {
+  @counterButton {
+    surface: sapphire-600
+    color: cloud-50
     typography: label.md
-    tone: muted
-  }
-
-  @btn {
-    surface: primary
-    tone: onPrimary
+    weight: 700
     corner: lg
-    inset: control.md
-    typography: label.md
-    border: none
-    cursor: pointer
-    transition: fast
-
+    insetX: 2xl
+    insetY: md
+    elevation: sm
     when hover {
-      surface: primaryHover
-      transform: lift
-    }
-
-    when pressed {
-      transform: press
+      surface: sapphire-700
+      elevation: md
     }
   }
 
-  @featuresGrid {
+  @hint {
+    typography: body.xs
+    color: sapphire-800
+  }
+
+  @navCards {
     flow: grid
-    columns: 3
-    gap: lg
+    columns: 2
+    gap: md
     width: fill
   }
 
-  @featureCard {
+  @navCard {
     flow: vertical
-    gap: sm
-    surface: raised
-    corner: xl
-    border: subtle
+    gap: xs
     inset: lg
-    elevation: sm
+    surface: base
+    border: subtle
+    corner: xl
+    textAlign: left
+    when hover {
+      surface: sapphire-50
+      border: sapphire-300
+      elevation: sm
+    }
   }
 
-  @featureIcon {
-    typography: display.sm
+  @cardLink {
+    typography: label.sm
+    color: sapphire-700
+    weight: 700
+    decoration: none
+    when hover {
+      color: sapphire-900
+      decoration: underline
+    }
   }
 
-  @featureTitle {
-    typography: heading.xs
-    tone: strong
-  }
-
-  @featureBody {
+  @cardDesc {
     typography: body.xs
-    tone: muted
+    color: cloud-500
+    lineHeight: 1.4
   }
 #end view

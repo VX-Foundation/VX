@@ -39,11 +39,11 @@ const checks = [
   'scripts/verify-phase17-runtime.mjs',
   'scripts/verify-phase18.mjs',
   'scripts/verify-phase18-runtime.mjs',
+  'scripts/verify-devtools.mjs',
   'scripts/verify-phase19.mjs',
   'scripts/verify-phase19-runtime.mjs',
   'scripts/verify-phase20.mjs',
   'scripts/verify-phase20-runtime.mjs',
-  'apps/browser-devtools/scripts/verify.mjs',
   'scripts/benchmark/verify-public-benchmark.mjs'
 ];
 

@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/tooling",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Compiler-backed formatter, language intelligence, inspection, HMR, testing, and migration tools for VX.",
   "type": "module",
   "main": "./dist/index.js",
@@ -52,7 +52,7 @@
     "url": "git+https://github.com/VX-Foundation/vx.git",
     "directory": "packages/tooling"
   },
-  "homepage": "https://github.com/VX-Foundation/vx/tree/main/packages/tooling#readme",
+  "homepage": "https://vx.veellv.tech/packages/tooling",
   "bugs": {
     "url": "https://github.com/VX-Foundation/vx/issues"
   },

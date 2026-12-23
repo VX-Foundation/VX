@@ -76,6 +76,71 @@
       ],
       "outputs": []
     },
+    "@vx-foundation/reference-vue#typecheck": {
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "src/**",
+        "test/**",
+        "package.json",
+        "tsconfig*.json"
+      ],
+      "outputs": []
+    },
+    "@vx-foundation/reference-react#typecheck": {
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "src/**",
+        "test/**",
+        "package.json",
+        "tsconfig*.json"
+      ],
+      "outputs": []
+    },
+    "@vx-foundation/reference-svelte#typecheck": {
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "src/**",
+        "test/**",
+        "package.json",
+        "tsconfig*.json"
+      ],
+      "outputs": []
+    },
+    "@vx-foundation/reference-pure-vx#typecheck": {
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "src/**",
+        "test/**",
+        "package.json",
+        "tsconfig*.json"
+      ],
+      "outputs": []
+    },
+    "@vx-foundation/docs#typecheck": {
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "src/**",
+        "test/**",
+        "package.json",
+        "tsconfig*.json"
+      ],
+      "outputs": []
+    },
     "bench": {
       "dependsOn": [
         "^build"
@@ -91,20 +156,6 @@
       "outputs": [
         ".bench/**"
       ]
-    },
-    "@vx-foundation/browser-devtools#build": {
-      "dependsOn": [
-        "^build"
-      ],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "manifest.json",
-        "devtools.*",
-        "panel.*",
-        "scripts/**",
-        "package.json"
-      ],
-      "outputs": []
     }
   }
 }

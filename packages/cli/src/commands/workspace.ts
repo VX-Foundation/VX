@@ -27,12 +27,14 @@ export function checkCommand(target = process.cwd()): void {
 export function lintCommand(target = process.cwd(), options: LintCommandOptions = {}): void {
   const files = collectVXFiles(resolve(target));
   let issues = 0;
+  let unfixable = 0;
   for (const file of files) {
     const source = readFileSync(file, 'utf8');
     const inspection = inspectVX(source, file, false);
     for (const diagnostic of inspection.diagnostics) {
       if (diagnostic.severity === 'error' || diagnostic.severity === 'warning') {
         issues += 1;
+        unfixable += 1;
         console.error(`${diagnostic.severity === 'error' ? pc.red('error') : pc.yellow('warning')} [${diagnostic.code}] ${file}:${diagnostic.span.start.line} ${diagnostic.message}`);
       }
     }
@@ -46,7 +48,8 @@ export function lintCommand(target = process.cwd(), options: LintCommandOptions 
     }
   }
   console.log(pc.cyan(`VX lint: ${files.length} files, ${issues} issue${issues === 1 ? '' : 's'}.`));
-  if (issues > 0 && !options.fix) throw new Error('VX lint failed.');
+  // `--fix` only rewrites formatting: whatever the compiler reported is still there and must fail the run.
+  if (options.fix ? unfixable > 0 : issues > 0) throw new Error('VX lint failed.');
 }
 
 export function testCommand(root = process.cwd(), options: TestCommandOptions = {}): void {
@@ -83,7 +86,19 @@ export async function doctorCommand(root = process.cwd()): Promise<void> {
   } catch (cause) { checks.push({ name: 'VX configuration', ok: false, detail: cause instanceof Error ? cause.message : String(cause) }); }
   try {
     const files = collectVXFiles(workspace);
-    checks.push({ name: 'VX sources', ok: files.length > 0, detail: `${files.length} file${files.length === 1 ? '' : 's'}` });
+    const hasServerEntry = [
+      'src/server/app.module.ts',
+      'src/app.module.ts',
+      'src/server.ts',
+      'src/server/index.ts'
+    ].some((candidate) => existsSync(resolve(workspace, candidate)));
+    const ok = files.length > 0 || hasServerEntry;
+    const detail = files.length > 0
+      ? `${files.length} file${files.length === 1 ? '' : 's'}${hasServerEntry ? ' + server module' : ''}`
+      : hasServerEntry
+        ? 'server module entrypoint'
+        : '0 files';
+    checks.push({ name: 'VX sources', ok, detail });
   } catch (cause) { checks.push({ name: 'VX sources', ok: false, detail: cause instanceof Error ? cause.message : String(cause) }); }
   const lockPath = resolve(workspace, 'vx.lock');
   if (existsSync(lockPath)) {
@@ -113,6 +128,19 @@ export function collectVXFiles(target: string): string[] {
 }
 
 export function detectPackageManager(root: string): 'pnpm' | 'npm' | 'yarn' | 'bun' {
+  const manifestPath = resolve(root, 'package.json');
+  if (existsSync(manifestPath)) {
+    try {
+      const manifest: unknown = JSON.parse(readFileSync(manifestPath, 'utf8'));
+      const declared = manifest && typeof manifest === 'object' && !Array.isArray(manifest)
+        ? (manifest as Record<string, unknown>)['packageManager']
+        : undefined;
+      if (typeof declared === 'string') {
+        const manager = declared.split('@', 1)[0];
+        if (manager === 'pnpm' || manager === 'npm' || manager === 'yarn' || manager === 'bun') return manager;
+      }
+    } catch { /* Invalid manifests are reported by the command that consumes them. */ }
+  }
   if (existsSync(resolve(root, 'pnpm-lock.yaml'))) return 'pnpm';
   if (existsSync(resolve(root, 'bun.lock')) || existsSync(resolve(root, 'bun.lockb'))) return 'bun';
   if (existsSync(resolve(root, 'yarn.lock'))) return 'yarn';
@@ -120,11 +148,29 @@ export function detectPackageManager(root: string): 'pnpm' | 'npm' | 'yarn' | 'b
 }
 function commandAvailable(command: string): boolean {
   const executable = process.platform === 'win32' && !command.endsWith('.cmd') && !command.endsWith('.exe') ? `${command}.cmd` : command;
-  return spawnSync(executable, ['--version'], { stdio: 'ignore', shell: true }).status === 0;
+  return spawnSync(executable, ['--version'], { stdio: 'ignore', shell: process.platform === 'win32' }).status === 0;
 }
-function run(command: string, args: string[], cwd: string): void {
+
+/**
+ * Windows can only start `.cmd` shims through cmd.exe, which re-parses the command line.
+ * Arguments are therefore quoted when they contain spaces and refused when they contain
+ * characters cmd.exe would interpret, so a value such as `--filter "a & b"` can neither be
+ * split nor run a second command. Other platforms spawn without a shell.
+ */
+export function shellSafeArguments(args: readonly string[], platform: NodeJS.Platform = process.platform): string[] {
+  if (platform !== 'win32') return [...args];
+  return args.map((argument) => {
+    if (/[&|<>^%!"\r\n]/.test(argument)) {
+      throw new Error(`Argument '${argument}' contains characters that cannot be passed safely to a Windows command.`);
+    }
+    return /\s/.test(argument) || argument === '' ? `"${argument}"` : argument;
+  });
+}
+
+/** Runs a package-manager command; on Windows these are `.cmd` shims that only start through the shell. */
+export function run(command: string, args: string[], cwd: string): void {
   const executable = process.platform === 'win32' && !command.endsWith('.cmd') && !command.endsWith('.exe') ? `${command}.cmd` : command;
-  const result = spawnSync(executable, args, { cwd, stdio: 'inherit', shell: true });
+  const result = spawnSync(executable, shellSafeArguments(args), { cwd, stdio: 'inherit', shell: process.platform === 'win32' });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`${command} ${args.join(' ')} exited with code ${result.status ?? 1}.`);
 }

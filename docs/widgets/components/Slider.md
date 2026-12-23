@@ -2,7 +2,7 @@
 
 Slider is a control widget lowered to `<input>` in client and SSR output.
 
-## Canonical contract
+## Canonical public contract
 
 ```vx
 #script
@@ -16,6 +16,8 @@ Slider is a control widget lowered to `<input>` in client and SSR output.
   prop marks: Optional<Bool> = false
   prop color: Optional<String> = "primary"
   prop name: Optional<String>
+  prop ariaLabel: Optional<String>
+  prop ariaLabelledBy: Optional<String>
   prop change: Optional<Event<Float>>
   prop dragStart: Optional<Event<Void>>
   prop dragEnd: Optional<Event<Float>>
@@ -46,6 +48,8 @@ Slider is a control widget lowered to `<input>` in client and SSR output.
 | `marks` | `Optional<Bool>` | `false` | no |
 | `color` | `Optional<String>` | `"primary"` | no |
 | `name` | `Optional<String>` | — | no |
+| `ariaLabel` | `Optional<String>` | — | no |
+| `ariaLabelledBy` | `Optional<String>` | — | no |
 
 ## Events and outputs
 
@@ -68,6 +72,12 @@ Slider is a control widget lowered to `<input>` in client and SSR output.
   Slider
 #end view
 ```
+
+## Current framework boundary
+
+- Direct canonical lowering uses the generated native-element contract; internal prototype `#view` code in a primitive source is not automatically mounted as a component implementation.
+- Registry types/defaults/required flags are public contract metadata; current native-widget analysis strongly validates names/scope but not every type/required rule with custom-component structural assignability.
+- Event names are public contracts, but only the runtime-normalized/native event paths actually fire automatically; higher-level semantic outputs require an implementation that dispatches them.
 
 ## Production guidance
 

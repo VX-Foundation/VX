@@ -4,6 +4,11 @@ export type RoutePreloadPolicy = 'none' | 'intent' | 'visible' | 'eager';
 export type RouteHydrationPolicy = 'full' | 'islands' | 'none';
 export type RouteStreamingPolicy = 'blocking' | 'stream';
 export type RouteGenerationMode = 'dynamic' | 'static' | 'incremental';
+export type RouteCacheStrategy = 'none' | 'immutable' | 'ttl' | 'swr';
+export type RouteCacheScope = 'public' | 'private' | 'partitioned';
+export type RouteExecutionTarget = 'client' | 'server';
+export type RouteMaterializationMode = 'request' | 'build' | 'on-demand';
+export type RouteDeliveryMode = 'blocking' | 'stream';
 export type RouteModuleKind = 'page' | 'layout' | 'loading' | 'error' | 'not-found' | 'endpoint' | 'loader' | 'middleware';
 export type RouteTrailingSlashPolicy = 'preserve' | 'always' | 'never';
 export type RouteNavigationKind = 'push' | 'replace' | 'pop' | 'reload';
@@ -30,44 +35,13 @@ export interface RouteSearchParameter {
   defaultValue?: string | number | boolean;
 }
 
-export interface RouteAlternateLanguage {
-  language: string;
-  href: string;
-}
+export type RouteAlternateLanguage = SEOAlternateLanguage;
 
-export interface RouteOpenGraphMetadata {
-  title?: string;
-  description?: string;
-  type?: string;
-  url?: string;
-  siteName?: string;
-  locale?: string;
-  images?: readonly string[];
-}
+export type RouteOpenGraphMetadata = SEOOpenGraphMetadata;
 
-export interface RouteTwitterMetadata {
-  card?: 'summary' | 'summary_large_image' | 'app' | 'player';
-  site?: string;
-  creator?: string;
-  title?: string;
-  description?: string;
-  images?: readonly string[];
-}
+export type RouteTwitterMetadata = SEOTwitterMetadata;
 
-export interface RouteMetadata {
-  title?: string;
-  titleTemplate?: string;
-  description?: string;
-  language?: string;
-  robots?: string;
-  canonical?: string;
-  image?: string;
-  alternates?: readonly RouteAlternateLanguage[];
-  openGraph?: RouteOpenGraphMetadata;
-  twitter?: RouteTwitterMetadata;
-  structuredData?: Readonly<Record<string, unknown>> | readonly Readonly<Record<string, unknown>>[];
-  custom?: Readonly<Record<string, string>>;
-}
+export type RouteMetadata = SEOMetadata;
 
 export interface RouteRedirect {
   to: string;
@@ -90,8 +64,33 @@ export interface RouteNavigationPolicy {
 
 export interface RouteGenerationPolicy {
   mode: RouteGenerationMode;
+  /** @deprecated Cache freshness belongs to RouteCachePolicy. Retained for 0.x compatibility. */
   revalidateSeconds?: number;
   entries: readonly Readonly<Record<string, string | number | boolean>>[];
+}
+
+/**
+ * Route-level Render Fabric cache policy. Generation decides when an artifact is
+ * materialized; cache decides if and how a rendered artifact can be reused.
+ */
+export interface RouteCachePolicy {
+  strategy: RouteCacheStrategy;
+  scope: RouteCacheScope;
+  freshSeconds?: number;
+  staleSeconds?: number;
+  staleIfErrorSeconds?: number;
+  tags: readonly string[];
+  /** Explicit low-cardinality cache partitions such as locale, currency, or tenant. */
+  vary: readonly string[];
+}
+
+export interface RouteAccessPolicy {
+  readonly auth?: 'public' | 'authenticated' | undefined;
+  readonly roles?: readonly string[] | undefined;
+  readonly permissions?: readonly string[] | undefined;
+  readonly redirectTo?: string | undefined;
+  readonly statusCode?: 302 | 303 | 307 | 308 | 401 | 403 | undefined;
+  readonly returnToParam?: string | undefined;
 }
 
 export interface RoutePolicy {
@@ -100,11 +99,32 @@ export interface RoutePolicy {
   hydration: RouteHydrationPolicy;
   streaming: RouteStreamingPolicy;
   generation: RouteGenerationPolicy;
+  /** Optional during the compatibility window; runtime derives it from generation when absent. */
+  cache?: RouteCachePolicy;
   metadata: RouteMetadata;
   preserve: RoutePreservationPolicy;
   navigation?: RouteNavigationPolicy;
   search?: readonly RouteSearchParameter[];
   redirect?: RouteRedirect;
+  access?: RouteAccessPolicy | undefined;
+}
+
+/** Normalized Render Policy V2 used by the Render Fabric and deployment analysis. */
+export interface RoutePolicyV2 {
+  version: 2;
+  execution: RouteExecutionTarget;
+  materialization: RouteMaterializationMode;
+  delivery: RouteDeliveryMode;
+  hydration: RouteHydrationPolicy;
+  preload: RoutePreloadPolicy;
+  cache: RouteCachePolicy;
+  entries: readonly Readonly<Record<string, string | number | boolean>>[];
+  metadata: RouteMetadata;
+  preserve: RoutePreservationPolicy;
+  navigation?: RouteNavigationPolicy;
+  search?: readonly RouteSearchParameter[];
+  redirect?: RouteRedirect;
+  access?: RouteAccessPolicy | undefined;
 }
 
 export interface RouteDataDeclaration {
@@ -140,6 +160,35 @@ export interface RouteBoundaryPaths {
   notFound?: string;
 }
 
+export type RouteInterceptionConvention = '(.)' | '(..)' | '(..)(..)' | '(...)';
+
+export interface RouteSlotRecord {
+  name: string;
+  layoutIndex: number;
+  path: string;
+  segments: RouteSegment[];
+  parameters: RouteParameter[];
+  pagePath?: string;
+  defaultPath?: string;
+  queries: RouteDataDeclaration[];
+  actions: RouteActionDeclaration[];
+}
+
+export interface RouteInterceptionRecord {
+  id: string;
+  convention: RouteInterceptionConvention;
+  sourcePath: string;
+  targetPath: string;
+  segments: RouteSegment[];
+  parameters: RouteParameter[];
+  pagePath: string;
+  slotName?: string;
+  layoutIndex?: number;
+  queries: RouteDataDeclaration[];
+  actions: RouteActionDeclaration[];
+  score: number;
+}
+
 export interface RouteRecord {
   id: string;
   name?: string;
@@ -155,6 +204,8 @@ export interface RouteRecord {
   queries: RouteDataDeclaration[];
   actions: RouteActionDeclaration[];
   forms?: RouteFormDeclaration[];
+  slots?: RouteSlotRecord[];
+  interceptions?: RouteInterceptionRecord[];
   score: number;
 }
 
@@ -167,6 +218,8 @@ export interface EndpointRecord {
   parameters: RouteParameter[];
   modulePath: string;
   middlewarePaths?: RouteMiddlewareDeclaration[];
+  /** Access rule of the folder the endpoint lives in (its route configuration and layouts), enforced before the handler runs. */
+  access?: RouteAccessPolicy;
   methods: EndpointMethod[];
   score: number;
 }
@@ -209,6 +262,7 @@ export interface VXRouteComponentModule {
     runtime?: Readonly<Record<string, unknown>>,
     outputs?: Readonly<Record<string, unknown>>
   ) => Record<string, unknown>;
+  resolveMetadata?: (context?: Readonly<Record<string, unknown>>) => SEOMetadata;
 }
 
 export interface RouteLoaderContext {
@@ -241,6 +295,15 @@ export interface RouteRedirectResult { redirect: string; status?: 301 | 302 | 30
 export type RouteMiddleware = (context: RouteMiddlewareContext, next: () => Promise<RouteMiddlewareResult>) => RouteMiddlewareResult | Promise<RouteMiddlewareResult>;
 export interface RouteMiddlewareModule { middleware?: RouteMiddleware; default?: RouteMiddleware; }
 
+export interface RuntimeRouteSlotRecord extends RouteSlotRecord {
+  loadPage?: () => Promise<VXRouteComponentModule>;
+  loadDefault?: () => Promise<VXRouteComponentModule>;
+}
+
+export interface RuntimeRouteInterceptionRecord extends RouteInterceptionRecord {
+  loadPage: () => Promise<VXRouteComponentModule>;
+}
+
 export interface RuntimeRouteRecord extends RouteRecord {
   loadPage?: () => Promise<VXRouteComponentModule>;
   loadLayouts: Array<() => Promise<VXRouteComponentModule>>;
@@ -249,6 +312,8 @@ export interface RuntimeRouteRecord extends RouteRecord {
   loadLoading?: () => Promise<VXRouteComponentModule>;
   loadError?: () => Promise<VXRouteComponentModule>;
   loadNotFound?: () => Promise<VXRouteComponentModule>;
+  loadSlots?: RuntimeRouteSlotRecord[];
+  loadInterceptions?: RuntimeRouteInterceptionRecord[];
 }
 
 export interface RuntimeEndpointRecord extends EndpointRecord {
@@ -263,6 +328,20 @@ export interface VXServerRouteComponentModule {
     context: unknown,
     content?: Readonly<Record<string, unknown>>
   ) => string | Promise<string>;
+  resolveMetadata?: (
+    props?: Readonly<Record<string, unknown>>,
+    context?: unknown,
+    parentScope?: unknown
+  ) => SEOMetadata | Promise<SEOMetadata>;
+}
+
+export interface RuntimeServerRouteSlotRecord extends RouteSlotRecord {
+  loadPage?: () => Promise<VXServerRouteComponentModule>;
+  loadDefault?: () => Promise<VXServerRouteComponentModule>;
+}
+
+export interface RuntimeServerRouteInterceptionRecord extends RouteInterceptionRecord {
+  loadPage: () => Promise<VXServerRouteComponentModule>;
 }
 
 export interface RuntimeServerRouteRecord extends RouteRecord {
@@ -273,6 +352,8 @@ export interface RuntimeServerRouteRecord extends RouteRecord {
   loadLoading?: () => Promise<VXServerRouteComponentModule>;
   loadError?: () => Promise<VXServerRouteComponentModule>;
   loadNotFound?: () => Promise<VXServerRouteComponentModule>;
+  loadSlots?: RuntimeServerRouteSlotRecord[];
+  loadInterceptions?: RuntimeServerRouteInterceptionRecord[];
 }
 
 export interface RuntimeServerEndpointRecord extends EndpointRecord {
@@ -318,3 +399,9 @@ export interface RouteCatalog {
   readonly byName: Readonly<Record<string, RouteReference>>;
   get(idOrName: string): RouteReference;
 }
+import type {
+  SEOAlternateLanguage,
+  SEOMetadata,
+  SEOOpenGraphMetadata,
+  SEOTwitterMetadata
+} from '@vx-foundation/types';

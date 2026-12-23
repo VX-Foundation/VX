@@ -1,4 +1,4 @@
-import { readdir } from 'node:fs/promises';
+import fsPromises from 'node:fs/promises';
 import path from 'node:path';
 
 export interface WalkFilesOptions {
@@ -11,7 +11,7 @@ function normalizeExtension(extension: string): string {
 }
 
 export function hasFileExtension(filePath: string, extension: string): boolean {
-  return path.extname(filePath) === normalizeExtension(extension);
+  return path?.extname ? path.extname(filePath) === normalizeExtension(extension) : false;
 }
 
 export async function walkFiles(root: string, options: WalkFilesOptions = {}): Promise<string[]> {
@@ -20,7 +20,9 @@ export async function walkFiles(root: string, options: WalkFilesOptions = {}): P
   const normalizedExtensions = options.extensions?.map(normalizeExtension);
 
   async function visit(directory: string): Promise<void> {
-    const entries = await readdir(directory, { withFileTypes: true });
+    const readdirFn = fsPromises?.readdir;
+    if (!readdirFn) return;
+    const entries = await readdirFn(directory, { withFileTypes: true });
 
     for (const entry of entries.sort((left, right) => left.name.localeCompare(right.name))) {
       if (ignoredEntries.has(entry.name)) {

@@ -2,18 +2,29 @@
   prop name: String = "User"
   prop src: String = ""
   prop size: String = "md"
-  prop class: String = ""
+
+  derive dimension: String = size == "sm" ? "24px" : size == "lg" ? "56px" : size == "xl" ? "72px" : "40px"
+
+  part root: container
+  forward attributes
+  forward class
 #end script
 
 #view
-  View @avatarWrapper {
+  View @forward @part(name: root) @avatarWrapper {
+    width: dimension
+    height: dimension
+    dataSize: size
+
     if src != "" {
       Image @avatarImage {
         src: src
         alt: name
       }
     } else {
-      Text(name) @avatarInitials
+      Text(name.slice(0, 2).toUpperCase()) @avatarInitials {
+        ariaLabel: name
+      }
     }
   }
 

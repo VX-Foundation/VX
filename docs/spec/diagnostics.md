@@ -1,15 +1,7 @@
 # Diagnostics
 
-Every diagnostic has a stable code, severity, message, source span when available, and a suggested correction when one can be stated safely.
+Every VX diagnostic has a code, message, severity, and source span, with optional suggestion/notes.
 
-## Requirements
+Parser codes are stable numeric families (`VX1001`–`VX1224`). Compiler semantic diagnostics use descriptive families such as `VX_COMPONENT_*`, `VX_QUERY_*`, `VX_VISUAL_*`, `VX_A11Y_*`, `VX_FORM_*`, and partition/security codes. TypeScript diagnostics mapped from the virtual program use `TS<code>`.
 
-- Parse errors MUST recover sufficiently to report independent nearby errors.
-- Type errors MUST identify expected and actual types.
-- Boundary errors MUST identify the client, server, worker, package, or plugin edge.
-- Hydration mismatches MUST classify the mismatched node or value.
-- Accessibility diagnostics SHOULD include a concrete correction.
-- Security diagnostics MUST avoid printing secret values.
-- Tooling MUST support cancellation and incremental replacement of stale diagnostics.
-
-Diagnostic codes are compatibility surface. Renaming or reinterpreting a public code requires migration metadata.
+Parser recovery attempts to continue after local syntax errors. Compiler/project compilation collects source diagnostics and omits artifacts for invalid modules rather than silently lowering invalid semantics.

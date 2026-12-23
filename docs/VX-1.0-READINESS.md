@@ -13,6 +13,11 @@ VX 1.0 is promoted only by evidence. A maintainer statement, successful local bu
 - official dashboard, commerce, and collaboration conformance applications;
 - CI definitions for Windows, Linux, macOS, Node 22/24, Chromium, Firefox, and WebKit;
 - clean-room package and project creation gates;
+- generated-project portability checks for npm, pnpm, Yarn, and Bun;
+- per-package coverage regression floors with explicit VX 1.0 targets;
+- a single static-CSS contract wired through configuration, bundling, SSR assets, and design-system tokens;
+- executable, capability-gated view-transform and route-middleware plugin operations;
+- optional React, Vue, and Svelte island adapters with explicit lifecycle ownership;
 - SemVer compatibility, provenance, security, fuzzing, adapters, and benchmark protocols.
 
 ## Remaining stable blockers

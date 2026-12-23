@@ -1,3 +1,5 @@
+import type { OfflineMutation } from './offline.js';
+import { webStorageMutationQueue } from './web-storage-queue.js';
 import {
   dehydrateQueryClient,
   hydrateQueryClient,
@@ -11,6 +13,13 @@ export interface DataPersistenceAdapter {
   read(key: string): Promise<unknown>;
   write(key: string, value: unknown): Promise<void>;
   remove(key: string): Promise<void>;
+  /** Optional record-level persistence for queues shared by multiple writers. */
+  mutationQueue?: {
+    read(key: string, onError?: (error: unknown) => void): Promise<unknown>;
+    /** Check this exact persisted mutation, including any adapter-assigned alias, before replay. */
+    contains?(key: string, mutation: OfflineMutation): boolean | Promise<boolean>;
+    write(key: string, change: 'insert' | 'update' | 'remove', mutation: OfflineMutation): Promise<void>;
+  };
 }
 
 export interface QueryPersistenceOptions {
@@ -61,9 +70,17 @@ export function persistQueryClient(
 
   return {
     async restore() {
-      const raw = await adapter.read(key);
-      if (!raw) return false;
-      const state = assertState(raw);
+      let state: DehydratedQueryState;
+      try {
+        const raw = await adapter.read(key);
+        if (!raw) return false;
+        state = assertState(raw);
+      } catch (error) {
+        // Unreadable or foreign data would otherwise fail every future restore.
+        reportError(error);
+        await adapter.remove(key).catch(reportError);
+        return false;
+      }
       if (options.buster && state.buster !== options.buster) {
         await adapter.remove(key);
         return false;
@@ -105,13 +122,22 @@ export function createMemoryPersistenceAdapter(): DataPersistenceAdapter {
 }
 
 export function createWebStoragePersistenceAdapter(storage: Storage): DataPersistenceAdapter {
+  const mutationQueue = webStorageMutationQueue(storage);
   return {
     async read(key) {
+      if (mutationQueue.has(key)) return mutationQueue.read(key);
       const value = storage.getItem(key);
       return value === null ? undefined : JSON.parse(value) as unknown;
     },
-    async write(key, value) { storage.setItem(key, JSON.stringify(value)); },
-    async remove(key) { storage.removeItem(key); }
+    async write(key, value) {
+      storage.setItem(key, JSON.stringify(value));
+      if (mutationQueue.has(key)) mutationQueue.clear(key);
+    },
+    mutationQueue,
+    async remove(key) {
+      storage.removeItem(key);
+      if (mutationQueue.has(key)) mutationQueue.clear(key);
+    }
   };
 }
 

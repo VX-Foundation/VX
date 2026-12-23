@@ -13,7 +13,7 @@ export const definition = Object.freeze({
     ],
     "callProperty": null,
     "defaults": {},
-    "contractSource": "#script\n  prop title: String = \"\"\n  prop message: String = \"\"\n  prop variant: String = \"info\"\n  prop visible: Bool = true\n  prop class: String = \"\"\n  output onDismiss: Void\n#end script\n",
+    "contractSource": "#script\n  prop title: String = \"\"\n  prop message: String = \"\"\n  prop variant: String = \"info\"\n  prop visible: Bool = true\n  prop duration: Optional<Number> = 5000\n  prop dismissible: Bool = true\n  prop ariaLive: String = \"polite\"\n  output onDismiss: Void\n  prop class: Optional<String>\n#end script\n",
     "properties": [
       {
         "name": "title",
@@ -40,7 +40,19 @@ export const definition = Object.freeze({
         "event": false
       },
       {
-        "name": "class",
+        "name": "duration",
+        "type": "Optional<Number>",
+        "required": false,
+        "event": false
+      },
+      {
+        "name": "dismissible",
+        "type": "Bool",
+        "required": false,
+        "event": false
+      },
+      {
+        "name": "ariaLive",
         "type": "String",
         "required": false,
         "event": false
@@ -50,6 +62,12 @@ export const definition = Object.freeze({
         "type": "Optional<Event<Void>>",
         "required": false,
         "event": true
+      },
+      {
+        "name": "class",
+        "type": "Optional<String>",
+        "required": false,
+        "event": false
       }
     ],
     "events": [

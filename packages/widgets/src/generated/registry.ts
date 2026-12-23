@@ -11,17 +11,18 @@ import { definition as BreadcrumbDefinition } from './definitions/Breadcrumb.js'
 import { definition as ButtonDefinition } from './definitions/Button.js';
 import { definition as CanvasDefinition } from './definitions/Canvas.js';
 import { definition as CheckboxDefinition } from './definitions/Checkbox.js';
+import { definition as ComboboxDefinition } from './definitions/Combobox.js';
 import { definition as DataTableDefinition } from './definitions/DataTable.js';
 import { definition as DatePickerDefinition } from './definitions/DatePicker.js';
 import { definition as DividerDefinition } from './definitions/Divider.js';
 import { definition as DrawerDefinition } from './definitions/Drawer.js';
 import { definition as ErrorSummaryDefinition } from './definitions/ErrorSummary.js';
+import { definition as ExternalDefinition } from './definitions/External.js';
 import { definition as FieldErrorDefinition } from './definitions/FieldError.js';
 import { definition as FieldGroupDefinition } from './definitions/FieldGroup.js';
 import { definition as FileUploadDefinition } from './definitions/FileUpload.js';
 import { definition as FormDefinition } from './definitions/Form.js';
 import { definition as FormErrorDefinition } from './definitions/FormError.js';
-import { definition as IconDefinition } from './definitions/Icon.js';
 import { definition as IFrameDefinition } from './definitions/IFrame.js';
 import { definition as ImageDefinition } from './definitions/Image.js';
 import { definition as InputDefinition } from './definitions/Input.js';
@@ -56,17 +57,18 @@ export const PRIMITIVE_NAMES = [
     "Button",
     "Canvas",
     "Checkbox",
+    "Combobox",
     "DataTable",
     "DatePicker",
     "Divider",
     "Drawer",
     "ErrorSummary",
+    "External",
     "FieldError",
     "FieldGroup",
     "FileUpload",
     "Form",
     "FormError",
-    "Icon",
     "IFrame",
     "Image",
     "Input",
@@ -102,17 +104,18 @@ export const WIDGET_REGISTRY: Readonly<Record<PrimitiveName, WidgetDefinition>> 
   Button: ButtonDefinition,
   Canvas: CanvasDefinition,
   Checkbox: CheckboxDefinition,
+  Combobox: ComboboxDefinition,
   DataTable: DataTableDefinition,
   DatePicker: DatePickerDefinition,
   Divider: DividerDefinition,
   Drawer: DrawerDefinition,
   ErrorSummary: ErrorSummaryDefinition,
+  External: ExternalDefinition,
   FieldError: FieldErrorDefinition,
   FieldGroup: FieldGroupDefinition,
   FileUpload: FileUploadDefinition,
   Form: FormDefinition,
   FormError: FormErrorDefinition,
-  Icon: IconDefinition,
   IFrame: IFrameDefinition,
   Image: ImageDefinition,
   Input: InputDefinition,

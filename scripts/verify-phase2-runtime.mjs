@@ -31,6 +31,7 @@ async function main() {
   const analysis = analyze(parsed.ast);
   assert.deepEqual(analysis.diagnostics, []);
   const output = lower(parsed.ast, analysis.graph, analysis.visual);
+  assert.match(analysis.visual?.cssText ?? '', /@media/);
 
   const directory = await mkdtemp(join(tmpdir(), 'vx-phase2-'));
   try {
@@ -55,8 +56,7 @@ async function main() {
     assert.equal(heading.textContent, 'Dashboard');
     assert(button instanceof FakeElement && button.tagName === 'BUTTON');
     assert.equal(button.textContent, 'Compact');
-    assert.equal(document.head.childNodes.length, 1);
-    assert.match(document.head.childNodes[0].textContent, /prefers-reduced-motion|VX Visual IR|@media/);
+    assert.equal(document.head.childNodes.length, 0);
 
     button.dispatch('click');
     await Promise.resolve();
@@ -72,7 +72,7 @@ async function main() {
     await rm(directory, { recursive: true, force: true });
   }
 
-  console.log('VX Phase 2 runtime verification passed (scoped CSS, semantics, reactive visual bindings, cleanup).');
+  console.log('VX Phase 2 runtime verification passed (static CSS, semantics, reactive visual bindings, cleanup).');
 }
 
 class FakeNode {

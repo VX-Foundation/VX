@@ -43,8 +43,9 @@ assert.deepEqual(roleOnly.diagnostics, []);
 const roleOnlyAnalysis = analyze(roleOnly.ast);
 assert.deepEqual(roleOnlyAnalysis.diagnostics, []);
 const roleOnlyOutput = lower(roleOnly.ast, roleOnlyAnalysis.graph, roleOnlyAnalysis.visual);
-assert.match(roleOnlyOutput.clientCode, /installStyles/);
+assert.doesNotMatch(roleOnlyOutput.clientCode, /installStyles/);
 assert.match(roleOnlyOutput.clientCode, /attachVisualIntent/);
+assert.match(roleOnlyAnalysis.visual?.cssText ?? '', /grid-template-columns/);
 
 const componentOnly = parse(
   '#view\nProductCard()\n#end view',
@@ -144,7 +145,7 @@ function assertAnalyzeDiagnostic(source, code) {
 async function collectVxFiles(directory) {
   const files = [];
   for (const entry of await readdir(directory)) {
-    if (['archive', 'dist', 'node_modules', '.turbo'].includes(entry)) continue;
+    if (['archive', 'artifacts', 'temp', 'dist', 'node_modules', '.turbo'].includes(entry)) continue;
     const path = join(directory, entry);
     const metadata = await stat(path);
     if (metadata.isDirectory()) files.push(...await collectVxFiles(path));

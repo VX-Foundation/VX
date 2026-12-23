@@ -14,7 +14,7 @@ export const definition = Object.freeze({
     ],
     "callProperty": "title",
     "defaults": {},
-    "contractSource": "#script\n  prop title: String = \"\"\n  prop expanded: Bool = false\n  prop class: String = \"\"\n  output onToggle: Void\n  content default: optional\n#end script\n",
+    "contractSource": "#script\n  prop title: String = \"\"\n  prop expanded: Bool = false\n  output onToggle: Void\n  content default: optional\n  prop class: Optional<String>\n#end script\n",
     "properties": [
       {
         "name": "title",
@@ -29,16 +29,16 @@ export const definition = Object.freeze({
         "event": false
       },
       {
-        "name": "class",
-        "type": "String",
-        "required": false,
-        "event": false
-      },
-      {
         "name": "onToggle",
         "type": "Optional<Event<Void>>",
         "required": false,
         "event": true
+      },
+      {
+        "name": "class",
+        "type": "Optional<String>",
+        "required": false,
+        "event": false
       }
     ],
     "events": [

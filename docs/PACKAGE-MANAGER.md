@@ -1,5 +1,13 @@
 # Package manager policy
 
+## Framework consumers
+
+VX applications and libraries may use npm, pnpm, Yarn, or Bun. `create-vx` detects the invoking manager, also accepts `--package-manager npm|pnpm|yarn|bun`, and generates matching `packageManager`, engine metadata, README, and next-step commands. Runtime, compiler, CLI, and deployment adapters must not require pnpm in consumer projects.
+
+The policy below applies only to contributors working inside the Foundation VX monorepo. It is not a requirement imposed on applications built with the framework.
+
+Official applications under `apps/*` are also portable fixtures. Their manifests use normal registry semver for `@vx-foundation/*` packages, never `workspace:` or `catalog:` protocols, never pin `packageManager`, and never invoke npm/pnpm/Yarn/Bun from their own scripts. The Foundation monorepo links those semver dependencies back to local workspaces through pnpm workspace policy during framework development. Copying an official app out of the repository must therefore require no manifest rewrite before installing it with a supported package manager.
+
 VX development uses pnpm 11 and keeps one exact toolchain version in the root manifest:
 
 ```json

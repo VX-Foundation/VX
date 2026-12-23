@@ -87,7 +87,33 @@ describe('Phase 17 asset pipeline', () => {
     expect(second.hints.entry.some((hint) => hint.href === '/assets/vx-client-deadbeef.js')).toBe(true);
     expect(second.hints.entry.some((hint) => hint.href === '/assets/theme.css')).toBe(true);
     expect(second.hints.entry.some((hint) => hint.href === '/assets/route.css')).toBe(false);
-    expect(readDeploymentBootstrap(clientDir, '/assets/vx-client-deadbeef.js').styleAssets).toEqual([expect.objectContaining({ href: '/assets/theme.css' })]);
+    expect(readDeploymentBootstrap(clientDir, '/assets/vx-client-deadbeef.js').styleAssets).toEqual([
+      expect.objectContaining({ href: '/assets/route.css' }),
+      expect.objectContaining({ href: '/assets/theme.css' })
+    ]);
+  });
+
+  it('refuses an unhashed public file in the folder served as immutable', async () => {
+    const root = temporaryDirectory();
+    const publicDir = path.join(root, 'public');
+    const clientDir = path.join(root, 'dist', 'client');
+    fs.mkdirSync(path.join(publicDir, 'assets'), { recursive: true });
+    fs.writeFileSync(path.join(publicDir, 'assets', 'logo.svg'), '<svg viewBox="0 0 24 24"><path d="M0 0"/></svg>');
+    const run = (publicAssetMode: 'both' | 'hashed') => runAssetPipeline({
+      root, clientDir, publicDir, publicAssetMode, integrity: 'sha384', optimize: false,
+      preload: false, prefetch: false, criticalAssets: [], responsiveImages: []
+    });
+    await expect(run('both')).rejects.toThrow(/reserved for content-hashed build output/);
+    const hashed = await run('hashed');
+    expect(hashed.manifest.assets.every((asset) => asset.outputPath !== 'assets/logo.svg' && asset.immutable)).toBe(true);
+  });
+
+  it('refuses an output directory that would delete the application source', () => {
+    const root = temporaryDirectory();
+    for (const outDir of ['src', 'src/dist', 'node_modules/out']) {
+      expect(() => normalizeBuildOptions({ root, outDir }), outDir).toThrow(/outDir/);
+    }
+    expect(() => normalizeBuildOptions({ root, outDir: 'build' })).not.toThrow();
   });
 
   it('refuses sensitive public files before copying output', async () => {

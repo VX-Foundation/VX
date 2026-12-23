@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "phase": "P8",
+  "contract": "RegistryDrivenCompilerSourceOwnership",
+  "hostPackage": "@vx-foundation/compiler",
+  "metadataSchemaVersion": 1,
+  "adapterAbiVersion": 1,
+  "rules": {
+    "compilerContainsNoConcreteFrameworkIdentity": true,
+    "compilerContainsNoConcreteExternalSourceExtensionCatalog": true,
+    "sourceOwnershipComesFromOfficialOptionalLibraryMetadata": true,
+    "sourceOwnershipDiscoveryDoesNotExecuteAdapterCode": true,
+    "pureVXHasNoExternalSourceOwner": true,
+    "unownedExternalSourceFailsClosed": true,
+    "activeAdapterOwnsOnlyDeclaredExtensions": true,
+    "externalFrameworkConflictPropagatesFromPhase3": true,
+    "bundlerUsageSelectorsRemainUntilP9": true,
+    "vxSourceExtensionCannotBeClaimedByAdapter": true
+  },
+  "diagnostics": [
+    "VX_EXTERNAL_FRAMEWORK_NOT_ENABLED",
+    "VX_EXTERNAL_ADAPTER_SOURCE_OWNERSHIP_MISSING",
+    "VX_EXTERNAL_FRAMEWORK_CONFLICT",
+    "VX_EXTERNAL_FRAMEWORK_REGISTRY_INVALID",
+    "VX_OPTIONAL_LIBRARY_ADAPTER_EXTENSIONS_INVALID",
+    "VX_COMPILER_EXTERNAL_AUTODETECTION_REMAINS",
+    "VX_COMPILER_SOURCE_OWNERSHIP_BROKEN",
+    "VX_COMPILER_PHASE_BOUNDARY_BROKEN",
+    "VX_COMPILER_RELEASE_CONTRACT_MISSING",
+    "VX_COMPILER_PHASE8_TEST_FAILURE"
+  ],
+  "ownershipMetadata": "vx.optionalLibrary.adapter.extensions"
+}

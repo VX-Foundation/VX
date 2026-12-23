@@ -39,7 +39,7 @@ describe('VX package system', () => {
   });
 
   it('detects breaking public-contract changes', () => {
-    const metadata = { schema: 'https://vx.veelv.site/schemas/package/v1' as const, version: 1 as const, name: '@vx-foundation/demo', packageVersion: '1.0.0', exports: { '.': './dist/index.js', './old': './dist/old.js' }, privateModules: [], publicContracts: { '.': 'sha512-main', './old': 'sha512-old' } };
+    const metadata = { schema: 'https://vx.veellv.tech/schemas/package/v1' as const, version: 1 as const, name: '@vx-foundation/demo', packageVersion: '1.0.0', exports: { '.': './dist/index.js', './old': './dist/old.js' }, privateModules: [], publicContracts: { '.': 'sha512-main', './old': 'sha512-old' } };
     const previous = createPublicContractSnapshot(metadata);
     const next = createPublicContractSnapshot({ ...metadata, packageVersion: '2.0.0', publicContracts: { '.': 'sha512-main' } });
     expect(comparePublicContracts(previous, next).recommendedBump).toBe('major');
@@ -71,7 +71,50 @@ describe('VX package system', () => {
     const payload = 'package';
     expect(createIntegrity(payload)).toMatch(/^sha512-/);
     const keys = generateKeyPairSync('ed25519');
-    const signature = signPackagePayload(payload, keys.privateKey, 'vx.veelv.site');
+    const signature = signPackagePayload(payload, keys.privateKey, 'vx.veellv.tech');
     expect(verifyPackageSignature(payload, signature, keys.publicKey)).toBe(true);
+  });
+});
+
+describe('manifest mutations and ranges', () => {
+  it('keeps the order of every key it does not own', () => {
+    const root = mkdtempSync(join(tmpdir(), 'vx-manifest-order-'));
+    writeFileSync(join(root, 'package.json'), JSON.stringify({
+      name: 'ordered', version: '1.0.0',
+      exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js', default: './dist/index.cjs' } },
+      dependencies: { zeta: '1.0.0' }
+    }, null, 2));
+    addPackage(root, 'alpha@2.0.0');
+    const text = readFileSync(join(root, 'package.json'), 'utf8');
+    const manifest = JSON.parse(text) as { exports: Record<string, Record<string, string>>; dependencies: Record<string, string> };
+    expect(Object.keys(manifest)).toEqual(['name', 'version', 'exports', 'dependencies']);
+    expect(Object.keys(manifest.exports['.']!)).toEqual(['types', 'import', 'default']);
+    expect(Object.keys(manifest.dependencies)).toEqual(['alpha', 'zeta']);
+  });
+
+  it('bounds a partial version written with an equals sign and accepts a space after a comparator', () => {
+    expect(satisfiesSemver('1.2.9', '=1.2')).toBe(true);
+    expect(satisfiesSemver('9.0.0', '=1.2')).toBe(false);
+    expect(satisfiesSemver('1.3.0', '>= 1.2.3')).toBe(true);
+    expect(satisfiesSemver('1.2.0', '>= 1.2.3')).toBe(false);
+  });
+});
+
+describe('pnpm workspace file', () => {
+  it('reads only the packages list and ignores comments', async () => {
+    const { parsePnpmWorkspacePackages } = await import('../src/index.js');
+    const source = [
+      'packages:',
+      "  - 'apps/*' # applications",
+      '  - packages/*',
+      '',
+      'onlyBuiltDependencies:',
+      '  - esbuild',
+      'minimumReleaseAgeExclude:',
+      "  - '@scope/tool@1.0.0'",
+      ''
+    ].join('\n');
+    expect(parsePnpmWorkspacePackages(source)).toEqual(['apps/*', 'packages/*']);
+    expect(parsePnpmWorkspacePackages('packages: ["a/*", b]\n')).toEqual(['a/*', 'b']);
   });
 });

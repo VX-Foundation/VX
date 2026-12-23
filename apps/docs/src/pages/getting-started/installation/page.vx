@@ -1,0 +1,344 @@
+#meta
+  title: "Installation — VX Documentation"
+  description: "Enterprise environment configuration, package managers, system prerequisites, and tooling integration for the VX Framework."
+#end meta
+
+#script
+  import Icon from "@vx-foundation/icons"
+
+  state selectedPkg: String = "pnpm"
+
+  action selectPkg(pkg: String) {
+    selectedPkg = pkg
+  }
+#end script
+
+#view
+  View @pageBody {
+    View @breadcrumb {
+      Link("Docs") @breadcrumbLink { href: "/" }
+      Text("/") @breadcrumbSep
+      Link("Getting Started") @breadcrumbLink { href: "/getting-started" }
+      Text("/") @breadcrumbSep
+      Text("Installation") @breadcrumbCurrent
+    }
+
+    View @contentHeader {
+      View @tagBadge {
+        Icon { name: "shield-halved" size: "14px" }
+        Text("Setup & Tooling") @tagText
+      }
+      Title("Installation & Environment Setup") @pageTitle
+      Text("Comprehensive guide to setting up the VX toolchain across corporate workstations, Docker containers, and enterprise CI/CD runners.") @pageSubtitle
+    }
+
+    View @sectionBlock {
+      View @sectionHeader {
+        Text("REQUIREMENTS") @sectionEyebrow
+        Title("Runtime Prerequisites") @sectionTitle { level: 2 }
+        Text("VX leverages modern ECMAScript standards (ES2022+), Web Streams API, and high-performance native toolchains:") @sectionDesc
+      }
+
+      View @bentoGrid {
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("Node.js LTS") @bentoCardTitle
+            Text(">= 22.11.0 LTS") @bentoBadge
+          }
+          Text("Official active LTS releases (v22.11+ Jod or v24+). Built-in WebSocket server, WHATWG Web Streams, and native cryptographic APIs.") @bentoCardText
+        }
+
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("Package Manager") @bentoCardTitle
+            Text("pnpm / npm / yarn / bun") @bentoBadge
+          }
+          Text("Fully compatible with all major modern package managers. pnpm v9+ is recommended for optimal monorepo caching and isolated node_modules.") @bentoCardText
+        }
+
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("Modern Browser") @bentoCardTitle
+            Text("ES2022+ Baseline") @bentoBadge
+          }
+          Text("Chrome 109+, Firefox 115+, Safari 16.4+, and Edge. Fully supports WAI-ARIA 1.2, CSS container queries, and subgrid.") @bentoCardText
+        }
+      }
+    }
+
+    View @sectionBlock {
+      View @sectionHeader {
+        Text("CLI TOOLCHAIN") @sectionEyebrow
+        Title("Installing the VX CLI") @sectionTitle { level: 2 }
+        Text("Install the command-line interface globally for convenient shell access or execute it on-demand via your package manager's runner:") @sectionDesc
+      }
+
+      View @codeShowcaseFrame {
+        View @terminalHeader {
+          View @terminalDots {
+            View @dotRed {}
+            View @dotYellow {}
+            View @dotGreen {}
+            Text("terminal — install") @terminalFileName
+          }
+          View @packageTabs {
+            if selectedPkg == "pnpm" {
+              Button("pnpm") @tabActive
+            }
+            if selectedPkg != "pnpm" {
+              Button("pnpm") @tabInactive { click => selectPkg("pnpm") }
+            }
+            if selectedPkg == "npm" {
+              Button("npm") @tabActive
+            }
+            if selectedPkg != "npm" {
+              Button("npm") @tabInactive { click => selectPkg("npm") }
+            }
+            if selectedPkg == "yarn" {
+              Button("yarn") @tabActive
+            }
+            if selectedPkg != "yarn" {
+              Button("yarn") @tabInactive { click => selectPkg("yarn") }
+            }
+            if selectedPkg == "bun" {
+              Button("bun") @tabActive
+            }
+            if selectedPkg != "bun" {
+              Button("bun") @tabInactive { click => selectPkg("bun") }
+            }
+          }
+        }
+        View @terminalBody {
+          if selectedPkg == "pnpm" {
+            View @codeLine { Text("# Method 1: Install CLI globally for system-wide access") @tokenComment }
+            View @codeLine { Text("pnpm add -g @vx-foundation/cli") @tokenKeyword }
+            View @codeLine { Text("") }
+            View @codeLine { Text("# Method 2: Execute on-demand without global installation") @tokenComment }
+            View @codeLine { Text("pnpm dlx @vx-foundation/cli create my-app") @tokenKeyword }
+          }
+          if selectedPkg == "npm" {
+            View @codeLine { Text("# Method 1: Install CLI globally for system-wide access") @tokenComment }
+            View @codeLine { Text("npm install -g @vx-foundation/cli") @tokenKeyword }
+            View @codeLine { Text("") }
+            View @codeLine { Text("# Method 2: Execute on-demand without global installation") @tokenComment }
+            View @codeLine { Text("npx @vx-foundation/cli create my-app") @tokenKeyword }
+          }
+          if selectedPkg == "yarn" {
+            View @codeLine { Text("# Method 1: Install CLI globally for system-wide access") @tokenComment }
+            View @codeLine { Text("yarn global add @vx-foundation/cli") @tokenKeyword }
+            View @codeLine { Text("") }
+            View @codeLine { Text("# Method 2: Execute on-demand without global installation") @tokenComment }
+            View @codeLine { Text("yarn dlx @vx-foundation/cli create my-app") @tokenKeyword }
+          }
+          if selectedPkg == "bun" {
+            View @codeLine { Text("# Method 1: Install CLI globally for system-wide access") @tokenComment }
+            View @codeLine { Text("bun add -g @vx-foundation/cli") @tokenKeyword }
+            View @codeLine { Text("") }
+            View @codeLine { Text("# Method 2: Execute on-demand without global installation") @tokenComment }
+            View @codeLine { Text("bunx @vx-foundation/cli create my-app") @tokenKeyword }
+          }
+        }
+      }
+    }
+
+    View @sectionBlock {
+      View @sectionHeader {
+        Text("DEVELOPER ENVIRONMENT") @sectionEyebrow
+        Title("Editor & IDE Setup") @sectionTitle { level: 2 }
+        Text("Get real-time Visual IR autocomplete, syntax highlighting, and TypeScript diagnostics in your preferred editor:") @sectionDesc
+      }
+
+      View @bentoGrid {
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("VS Code & Cursor") @bentoCardTitle
+            Text("RECOMMENDED") @bentoBadge
+          }
+          Text("Install the official 'VX Tools' extension from the marketplace for immediate syntax highlighting across #meta, #script, and #view sections, as well as Visual IR role auto-completion.") @bentoCardText
+        }
+
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("Neovim / Treesitter") @bentoCardTitle
+            Text("COMMUNITY") @bentoBadge
+          }
+          Text("Use tree-sitter-vx grammar with nvim-treesitter for semantic code highlighting and wire up the vx-lsp language server binary via vim.lsp.") @bentoCardText
+        }
+
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("TypeScript (LSP)") @bentoCardTitle
+            Text("ZERO CONFIG") @bentoBadge
+          }
+          Text("The VX compiler automatically generates .d.ts contract files in .vx/types. Your IDE picks them up instantly without requiring external plugins.") @bentoCardText
+        }
+      }
+    }
+
+    View @sectionBlock {
+      View @sectionHeader {
+        Text("ENTERPRISE INFRASTRUCTURE") @sectionEyebrow
+        Title("Corporate Proxy & Private Registries") @sectionTitle { level: 2 }
+        Text("For enterprise corporate firewalls and Artifactory/Nexus private registries, configure .npmrc:") @sectionDesc
+      }
+
+      View @codeShowcaseFrame {
+        View @terminalHeader {
+          View @terminalDots {
+            View @dotRed {}
+            View @dotYellow {}
+            View @dotGreen {}
+            Text(".npmrc — configuration") @terminalFileName
+          }
+          Text("Enterprise Config") @terminalBadge
+        }
+        View @terminalBody {
+          View @codeLine { Text("# Point @vx-foundation packages to your corporate registry") @tokenComment }
+          View @codeLine { Text("@vx-foundation:registry=https://npm.corp.internal/artifactory/api/npm/") @tokenString }
+          View @codeLine { Text("") }
+          View @codeLine { Text("# Enforce strict peer dependency validation") @tokenComment }
+          View @codeLine { Text("strict-peer-dependencies=true") @tokenKeyword }
+          View @codeLine { Text("auto-install-peers=true") @tokenKeyword }
+        }
+      }
+    }
+
+    View @sectionBlock {
+      View @sectionHeader {
+        Text("VERIFICATION & DIAGNOSTICS") @sectionEyebrow
+        Title("Environment Health Check") @sectionTitle { level: 2 }
+        Text("Verify that your workstation, compilers, and toolchains are properly configured with the built-in diagnostic runner:") @sectionDesc
+      }
+
+      View @codeShowcaseFrame {
+        View @terminalHeader {
+          View @terminalDots {
+            View @dotRed {}
+            View @dotYellow {}
+            View @dotGreen {}
+            Text("terminal — doctor") @terminalFileName
+          }
+          Text("Health Check") @terminalBadge
+        }
+        View @terminalBody {
+          View @codeLine { Text("vx doctor") @tokenKeyword }
+          View @codeLine { Text("") }
+          View @codeLine { Text("  [OK] Node.js v22.11.0 LTS detected") @tokenString }
+          View @codeLine { Text("  [OK] pnpm v9.14.0 package manager ready") @tokenString }
+          View @codeLine { Text("  [OK] Compiler AST cache directory writable (.vx/cache)") @tokenString }
+          View @codeLine { Text("  [OK] TypeScript 5.6+ contract generation supported") @tokenString }
+          View @codeLine { Text("  [OK] Visual IR CSS resolution engine operational") @tokenString }
+          View @codeLine { Text("") }
+          View @codeLine { Text("  Summary: All systems optimal. Ready for industrial development.") @tokenComment }
+        }
+      }
+    }
+
+    View @sectionBlock {
+      View @sectionHeader {
+        Text("PLATFORM MATRIX") @sectionEyebrow
+        Title("Supported Operating Systems") @sectionTitle { level: 2 }
+        Text("VX is tested and validated continuously across all tier-1 developer operating systems:") @sectionDesc
+      }
+
+      View @bentoGrid {
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("Windows 11 / 10") @bentoCardTitle
+            Text("NATIVE & WSL2") @bentoBadge
+          }
+          Text("Full native support in PowerShell and cmd.exe. Also fully compatible with WSL2 (Ubuntu/Debian) for unified Linux container workflows.") @bentoCardText
+        }
+
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("macOS (Apple Silicon / Intel)") @bentoCardTitle
+            Text("POSIX NATIVE") @bentoBadge
+          }
+          Text("Optimized for M1/M2/M3/M4 chips with instant pre-warmed compilation and zero-overhead memory consumption.") @bentoCardText
+        }
+
+        View @bentoCard {
+          View @bentoCardHeader {
+            Text("Linux (Ubuntu, Alpine, RHEL)") @bentoCardTitle
+            Text("CI/CD READY") @bentoBadge
+          }
+          Text("Official minimal Docker base images, glibc and musl support, and sub-second cold starts for enterprise Kubernetes pods.") @bentoCardText
+        }
+      }
+    }
+
+    View @navCardsGrid {
+      Link @navCardCol {
+        href: "/getting-started"
+        Text("PREVIOUS") @navCardKicker
+        View @navCardTitleRow {
+          Icon { name: "arrow-left" size: "14px" }
+          Text("Quickstart Guide") @navCardTitle
+        }
+        Text("Return to the 2-minute quickstart guide and test the reactive counter demo.") @navCardDesc
+      }
+      Link @navCardCol {
+        href: "/getting-started/project-structure"
+        Text("NEXT STEP") @navCardKicker
+        View @navCardTitleRow {
+          Text("Project Structure") @navCardTitle
+          Icon { name: "arrow-right" size: "14px" }
+        }
+        Text("Explore file-based routes, visual components, headless modules, and server boundaries.") @navCardDesc
+      }
+    }
+  }
+
+  @pageBody { flow: vertical gap: 2xl width: fill }
+
+  @breadcrumb { flow: horizontal align: items.center gap: xs typography: label.xs color: cloud-400 }
+  @breadcrumbLink { color: cloud-500 decoration: none when hover { color: sapphire-600 } }
+  @breadcrumbSep { color: cloud-300 }
+  @breadcrumbCurrent { color: sapphire-700 weight: 600 }
+
+  @contentHeader { flow: vertical gap: sm borderBottom: subtle paddingBottom: xl }
+  @tagBadge { flow: horizontal align: items.center gap: xs surface: sapphire-50 color: sapphire-700 corner: pill insetX: sm insetY: xs typography: label.xs weight: 700 width: fit }
+  @tagText { weight: 700 }
+  @pageTitle { typography: display.sm color: sapphire-950 weight: 800 letterSpacing: -0.02rem }
+  @pageSubtitle { typography: body.lg color: cloud-600 lineHeight: 1.6 }
+
+  @sectionBlock { flow: vertical gap: lg }
+  @sectionHeader { flow: vertical gap: xs maxWidth: 44rem }
+  @sectionEyebrow { typography: label.xs color: sapphire-600 weight: 700 letterSpacing: 0.08rem textTransform: uppercase }
+  @sectionTitle { typography: heading.xl color: sapphire-950 weight: 800 letterSpacing: -0.02rem }
+  @sectionDesc { typography: body.md color: cloud-600 lineHeight: 1.6 }
+
+  @bentoGrid { display: grid columns: auto minColumn: 18rem gap: lg width: fill }
+  @bentoCard { flow: vertical gap: sm inset: xl surface: raised border: subtle corner: xl elevation: sm when hover { elevation: md border: sapphire-300 } }
+  @bentoCardHeader { flow: horizontal align: items.center justify: content.between width: fill }
+  @bentoBadge { typography: label.xs color: sapphire-700 surface: sapphire-50 insetX: sm insetY: xs corner: pill width: fit weight: 700 letterSpacing: 0.04rem }
+  @bentoCardTitle { typography: heading.sm color: sapphire-900 weight: 700 }
+  @bentoCardText { typography: body.sm color: cloud-600 lineHeight: 1.6 }
+
+  @codeShowcaseFrame { flow: vertical surface: steel-950 border: steel-800 corner: xl elevation: md overflow: hidden width: fill textAlign: left }
+  @terminalHeader { flow: horizontal align: items.center justify: content.between insetX: lg insetY: sm surface: steel-900 borderBottom: steel-800 }
+  @terminalDots { flow: horizontal gap: xs align: items.center }
+  @dotRed { surface: cherry-500 width: 0.65rem height: 0.65rem corner: pill flexShrink: 0 }
+  @dotYellow { surface: sunset-500 width: 0.65rem height: 0.65rem corner: pill flexShrink: 0 }
+  @dotGreen { surface: emerald-500 width: 0.65rem height: 0.65rem corner: pill flexShrink: 0 }
+  @terminalFileName { typography: mono.xs color: cloud-400 weight: 600 letterSpacing: 0.04rem marginLeft: sm }
+  @terminalBadge { typography: mono.xs surface: steel-800 color: cloud-300 corner: md insetX: sm insetY: 2px border: steel-700 }
+  
+  @packageTabs { flow: horizontal gap: xs }
+  @tabActive { typography: mono.xs surface: steel-800 color: cloud-50 weight: 700 insetX: md insetY: xs corner: md border: steel-700 cursor: pointer }
+  @tabInactive { typography: mono.xs surface: transparent color: cloud-400 weight: 500 insetX: md insetY: xs corner: md border: none cursor: pointer when hover { color: cloud-100 surface: steel-800 } }
+
+  @terminalBody { flow: vertical gap: xs inset: lg typography: mono.sm overflow: auto lineHeight: 1.6 color: cloud-100 }
+  @codeLine { flow: horizontal align: items.center whiteSpace: pre }
+  @tokenComment { color: cloud-500 fontStyle: italic }
+  @tokenKeyword { color: sapphire-400 weight: 600 }
+  @tokenString { color: emerald-400 }
+
+  @navCardsGrid { flow: horizontal gap: md marginY: xl when viewport(max: sm) { flow: vertical } }
+  @navCardCol { flow: vertical gap: xs surface: base border: subtle corner: lg inset: lg flexGrow: 1 decoration: none when hover { border: primary shadow: md } }
+  @navCardKicker { typography: label.xs color: sapphire-600 weight: 700 letterSpacing: 0.05rem textTransform: uppercase }
+  @navCardTitleRow { flow: horizontal align: items.center gap: xs color: cloud-900 }
+  @navCardTitle { typography: title.sm color: cloud-900 weight: 700 decoration: none when hover { color: sapphire-600 } }
+  @navCardDesc { typography: body.xs color: cloud-500 lineHeight: 1.5 }
+#end view

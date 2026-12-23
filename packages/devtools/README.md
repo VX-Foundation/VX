@@ -1,16 +1,34 @@
 # @vx-foundation/devtools
 
-Browser DevTools protocol, inspector store, performance timeline, and runtime bridge for VX.
+> Framework manual: [`docs/devtools/README.md`](../../docs/devtools/README.md). Normal applications receive the integrated DevTools automatically from `vx dev`; this package README describes package ownership and public tooling boundaries.
 
-> VX 0.1 is an unstable release line. Use the `next` dist-tag for evaluated release candidates and review migration notes before upgrading.
+Development-only visual inspection protocol and browser DevTools for VX.
+
+> VX 0.2 is an unstable release line. Use the `next` dist-tag for evaluated release candidates and review migration notes before upgrading.
+
+## Runtime role
+
+`vx dev` dynamically loads this package through the generated browser entry and mounts the VX floating status indicator plus the integrated Shadow DOM inspector. Applications do not import or mount the overlay themselves.
+
+The package provides the observational bridge/store used by runtime reactivity, managed data, Router/HMR diagnostics, Render Fabric, performance measurements, and the visual inspector.
+
+The integrated panel covers mounted `.vx` components, reactive dependencies, queries/actions/cache/tags, current route/layouts, resolved SEO, hydration/islands, Visual tokens and matched CSS, accessibility quick auditing, `.vx` source mapping, build participation, PWA Service Worker/manifest/cache/storage inspection, per-resource `Why cached?` provenance, a neutral External Framework inspector with integration/island/hydration diagnostics, HMR, and problems.
+
+Production builds do not install the overlay or development bridge.
 
 ## Installation
+
+The framework owns this dependency for normal applications. Tool authors that need the public protocol may install it directly:
 
 ```bash
 pnpm add @vx-foundation/devtools
 ```
 
-Import only the documented public entrypoints declared by this package. Internal source paths are not part of the compatibility contract.
+Import only documented public entrypoints declared by this package. Internal source paths are not part of the compatibility contract.
+
+## PWA tooling
+
+`@vx-foundation/devtools/pwa` exports the read-only `connectPWAInspector()` and `collectPWAInspectorSnapshot()` surfaces. They observe existing VX PWA metadata and the framework-owned Service Worker without registering/updating a worker, requesting permissions, changing Push subscriptions, or mutating Cache Storage.
 
 ## Compatibility
 
@@ -20,7 +38,7 @@ Import only the documented public entrypoints declared by this package. Internal
 
 ## Security
 
-Report vulnerabilities through the private security advisory channel on the canonical repository. Do not disclose exploit details in public issues.
+DevTools payloads are bounded and sanitized, secret-like keys are redacted, development endpoints are same-origin, and the tooling bridge is observational. Report vulnerabilities through the private security advisory channel on the canonical repository.
 
 ## License
 

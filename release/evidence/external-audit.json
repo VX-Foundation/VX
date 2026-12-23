@@ -1,0 +1,20 @@
+{
+  "schema": "vx.external-audit-evidence",
+  "version": 1,
+  "status": "pending",
+  "sourceRevision": "unbound",
+  "sourceRepository": "unbound",
+  "auditor": {
+    "organization": null,
+    "lead": null,
+    "independent": null
+  },
+  "completedAt": null,
+  "scope": [],
+  "report": {
+    "path": "release/evidence/external-audit-report.pdf",
+    "sha256": null
+  },
+  "findings": [],
+  "integrity": null
+}

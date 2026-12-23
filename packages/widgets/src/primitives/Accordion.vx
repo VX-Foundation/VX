@@ -1,10 +1,12 @@
 #script
   prop title: String = ""
   prop expanded: Bool = false
-  prop class: String = ""
 
   output onToggle: Void
   content default: optional
+  part root: container
+  forward attributes
+  forward class
 
   action toggle() {
     emit("onToggle")
@@ -12,15 +14,19 @@
 #end script
 
 #view
-  View @accordionCard {
-    View @accordionHeader {
-      Text(title) @accordionTitle
-      Button("▼") @accordionIcon {
-        click => toggle()
-      }
+  View @forward @part(name: root) @accordionCard {
+    dataExpanded: expanded
+
+    Button(title) @accordionHeader {
+      ariaExpanded: expanded
+      click => toggle()
     }
+
     if expanded {
       View @accordionBody {
+        role: "region"
+        ariaLabel: title
+
         Content(default)
       }
     }
@@ -38,15 +44,9 @@
     flow: horizontal
     content: space-between
     items: center
-  }
-
-  @accordionTitle {
-    tone: cloud-50
-  }
-
-  @accordionIcon {
+    width: fill
     surface: transparent
-    tone: cloud-400
+    tone: cloud-50
   }
 
   @accordionBody {

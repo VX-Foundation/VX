@@ -1,29 +1,41 @@
+import { readFileSync } from 'node:fs';
 import { PluginHost } from '@vx-foundation/plugins/host';
-import { loadIsolatedIntegration } from '@vx-foundation/plugins/sandbox';
+import type { PluginCacheMode } from '@vx-foundation/plugins';
+import { PluginKernel, type PluginKernelSnapshot } from '@vx-foundation/plugins/kernel';
 import type { PluginPolicyConfig, VXConfig } from '@vx-foundation/types';
 
+export interface RunIntegrationsOptions { pluginCacheMode?: PluginCacheMode; }
+
 export class Context extends PluginHost {
-  constructor(root: string, policy: PluginPolicyConfig = {}) { super(root, policy); }
+  #kernelSnapshot: PluginKernelSnapshot;
+
+  constructor(root: string, policy: PluginPolicyConfig = {}, options: RunIntegrationsOptions = {}) {
+    super(root, policy, options.pluginCacheMode ? { cacheMode: options.pluginCacheMode } : {});
+    this.#kernelSnapshot = Object.freeze({ frameworkVersion: frameworkVersion(), records: Object.freeze([]), activationOrder: Object.freeze([]) });
+  }
+
+  pluginSnapshot(): PluginKernelSnapshot { return this.#kernelSnapshot; }
+  setPluginSnapshot(snapshot: PluginKernelSnapshot): void { this.#kernelSnapshot = snapshot; }
 }
 
-export async function runIntegrations(config: VXConfig): Promise<Context> {
-  const context = new Context(config.root, config.plugins);
+export async function runIntegrations(config: VXConfig, options: RunIntegrationsOptions = {}): Promise<Context> {
+  const context = new Context(config.root, config.plugins, options);
+  const kernel = new PluginKernel(config.root, context, { frameworkVersion: frameworkVersion() });
   try {
-    for (const reference of config.integrations) {
-      const plugin = await loadIsolatedIntegration(reference.name, reference.options, {
-        root: config.root,
-        ...(config.plugins?.defaultTimeoutMs !== undefined ? { timeoutMs: config.plugins.defaultTimeoutMs } : {})
-      });
-      try { await context.install(plugin); }
-      catch (cause) { await Promise.resolve(plugin.dispose?.()).catch(() => undefined); throw cause; }
-    }
+    context.setPluginSnapshot(await kernel.activate(config.integrations));
     const errors = context.diagnostics.filter((diagnostic) => diagnostic.severity === 'error');
     if (errors.length > 0) {
       throw new Error(errors.map((diagnostic) => `[${diagnostic.code}] ${diagnostic.plugin}: ${diagnostic.message}`).join('\n'));
     }
     return context;
   } catch (cause) {
-    await context.runHook('close', { root: config.root }).catch(() => undefined);
+    await kernel.close().catch(() => undefined);
     throw cause;
   }
+}
+
+function frameworkVersion(): string {
+  const value: unknown = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  if (!value || typeof value !== 'object' || Array.isArray(value) || typeof (value as Record<string, unknown>)['version'] !== 'string') throw new Error('VX core package version is invalid.');
+  return (value as Record<string, string>)['version']!;
 }

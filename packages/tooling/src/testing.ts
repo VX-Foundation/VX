@@ -1,5 +1,6 @@
 import { analyze, lower } from '@vx-foundation/compiler/core';
 import { parse } from '@vx-foundation/language';
+import { compileComponentProject } from '@vx-foundation/compiler/project';
 import type { Diagnostic, ViewSourceMapEntry } from '@vx-foundation/types';
 
 export interface ComponentHarness {
@@ -12,20 +13,39 @@ export interface ComponentHarness {
   findGeneratedForLine(line: number): ViewSourceMapEntry[];
 }
 
-/** Compiles an in-memory component with the production parser/analyzer/lowerer. */
-export function createComponentHarness(source: string, filePath = '/virtual/Component.vx'): ComponentHarness {
-  const parsed = parse(source, filePath);
-  const analysis = analyze(parsed.ast);
-  const diagnostics = [...parsed.diagnostics, ...analysis.diagnostics];
+export interface ComponentHarnessOptions {
+  /** Project root used to resolve local modules and external-framework ownership. */
+  projectRoot?: string;
+}
+
+/** Compiles an in-memory component or, when projectRoot is supplied, a project component graph. */
+export function createComponentHarness(source: string, filePath = '/virtual/Component.vx', options: ComponentHarnessOptions = {}): ComponentHarness {
+  let diagnostics: Diagnostic[];
   let clientCode: string | undefined;
   let serverCode: string | undefined;
   let sourceMap: ViewSourceMapEntry[] = [];
-  if (!diagnostics.some((diagnostic) => diagnostic.severity === 'error')) {
-    const generated = lower(parsed.ast, analysis.graph, analysis.visual, analysis.data);
-    clientCode = generated.clientCode;
-    serverCode = generated.serverCode;
-    sourceMap = generated.viewSourceMap;
+
+  if (options.projectRoot) {
+    const project = compileComponentProject(filePath, { rootDir: options.projectRoot, failFast: true });
+    diagnostics = [...project.diagnostics];
+    const artifact = project.artifacts.get(project.entryId);
+    if (artifact && !diagnostics.some((diagnostic) => diagnostic.severity === 'error')) {
+      clientCode = artifact.clientCode;
+      serverCode = artifact.serverCode;
+      sourceMap = artifact.viewSourceMap;
+    }
+  } else {
+    const parsed = parse(source, filePath);
+    const analysis = analyze(parsed.ast);
+    diagnostics = [...parsed.diagnostics, ...analysis.diagnostics];
+    if (!diagnostics.some((diagnostic) => diagnostic.severity === 'error')) {
+      const generated = lower(parsed.ast, analysis.graph, analysis.visual, analysis.data);
+      clientCode = generated.clientCode;
+      serverCode = generated.serverCode;
+      sourceMap = generated.viewSourceMap;
+    }
   }
+
   return {
     filePath, diagnostics,
     ...(clientCode !== undefined ? { clientCode } : {}),

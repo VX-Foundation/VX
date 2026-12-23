@@ -1,3 +1,4 @@
+import type { VisualDesignAsset } from '@vx-foundation/types';
 export type AssetKind =
   | 'image'
   | 'font'
@@ -46,8 +47,19 @@ export interface ResponsiveImageVariant {
   integrity?: string;
 }
 
+export interface ResponsiveImagePlaceholder {
+  format: 'webp';
+  dataUri: string;
+  width: number;
+  height?: number;
+  bytes: number;
+}
+
 export interface ResponsiveImageManifestEntry {
   sourcePath: string;
+  sourcePublicPath?: string;
+  metadata?: AssetMetadata;
+  placeholder?: ResponsiveImagePlaceholder;
   variants: readonly ResponsiveImageVariant[];
 }
 
@@ -70,6 +82,7 @@ export interface AssetPipelineOptions {
   prefetch: boolean;
   criticalAssets: readonly string[];
   responsiveImages: readonly ResponsiveImageRequest[];
+  designSystemAssets?: readonly VisualDesignAsset[];
 }
 
 export interface ResourceHint {
@@ -92,6 +105,7 @@ export interface ResponsiveImageRequest {
   widths: readonly number[];
   formats?: readonly string[];
   quality?: number;
+  placeholder?: 'blur';
 }
 
 export interface ImageTransformRequest {

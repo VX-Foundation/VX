@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import { classifyAsset } from './classify.js';
 import { contentHash, integrityHash, stableId } from './hash.js';
@@ -7,18 +8,20 @@ import { inspectAssetMetadata } from './metadata.js';
 import { createSharpImageTransformer } from './image-transformer.js';
 import { generateResponsiveImageVariants } from './responsive.js';
 import { optimizeAsset } from './optimize.js';
-import type { AssetManifest, AssetPipelineOptions, AssetRecord, ResourceHintManifest, ResponsiveImageManifestEntry } from './types.js';
+import type { AssetManifest, AssetPipelineOptions, AssetRecord, ImageTransformer, ResourceHintManifest, ResponsiveImageManifestEntry, ResponsiveImagePlaceholder } from './types.js';
 
 export interface AssetPipelineResult {
   manifestPath: string;
   hintsPath: string;
   manifest: AssetManifest;
   hints: ResourceHintManifest;
+  outputFiles: readonly string[];
 }
 
 export async function runAssetPipeline(options: AssetPipelineOptions): Promise<AssetPipelineResult> {
   fs.mkdirSync(options.clientDir, { recursive: true });
   copyPublicAssets(options);
+  copyDesignSystemAssets(options);
   const responsiveImages = await buildResponsiveImages(options);
   const records = collectOutputAssets(options);
   const bySourceEntries: Array<[string, string]> = [];
@@ -41,9 +44,37 @@ export async function runAssetPipeline(options: AssetPipelineOptions): Promise<A
   const hintsPath = path.join(options.clientDir, 'vx.hints.json');
   fs.writeFileSync(manifestPath, stableJson(manifest));
   fs.writeFileSync(hintsPath, stableJson(hints));
-  return { manifestPath, hintsPath, manifest, hints };
+  const outputFiles = walkFiles(options.clientDir).map(p => path.relative(options.clientDir, p).split(path.sep).join('/'));
+  return { manifestPath, hintsPath, manifest, hints, outputFiles };
 }
 
+
+
+function copyDesignSystemAssets(options: AssetPipelineOptions): void {
+  for (const asset of [...(options.designSystemAssets ?? [])].sort((a, b) => a.publicPath.localeCompare(b.publicPath))) {
+    if (!asset.publicPath.startsWith('/assets/vx-design/')) throw new Error(`VX design-system asset public path is invalid: '${asset.publicPath}'.`);
+    const sourcePath = path.resolve(asset.sourcePath);
+    const stats = fs.lstatSync(sourcePath);
+    if (stats.isSymbolicLink() || !stats.isFile()) throw new Error(`VX design-system asset source is not a regular file: '${sourcePath}'.`);
+    const bytes = fs.readFileSync(sourcePath);
+    verifyAssetSri(bytes, asset.integrity, asset.publicPath);
+    const target = path.join(options.clientDir, asset.publicPath.replace(/^\/+/, ''));
+    if (fs.existsSync(target)) {
+      const existing = fs.readFileSync(target);
+      if (!existing.equals(bytes)) throw new Error(`VX design-system asset output collision at '${asset.publicPath}'.`);
+      continue;
+    }
+    writeFile(target, bytes);
+  }
+}
+
+function verifyAssetSri(bytes: Uint8Array, integrity: string, label: string): void {
+  const match = /^(sha256|sha384|sha512)-([A-Za-z0-9+/]+={0,2})$/u.exec(integrity);
+  if (!match) throw new Error(`VX design-system asset '${label}' has invalid integrity metadata.`);
+  const expected = Buffer.from(match[2]!, 'base64');
+  const actual = createHash(match[1]!).update(bytes).digest();
+  if (expected.byteLength !== actual.byteLength || !timingSafeEqual(expected, actual)) throw new Error(`VX design-system asset '${label}' failed integrity verification during bundling.`);
+}
 
 async function buildResponsiveImages(options: AssetPipelineOptions): Promise<ResponsiveImageManifestEntry[]> {
   if (options.responsiveImages.length === 0) return [];
@@ -56,10 +87,45 @@ async function buildResponsiveImages(options: AssetPipelineOptions): Promise<Res
     if (sourcePath !== root && !sourcePath.startsWith(`${root}${path.sep}`)) throw new Error(`Responsive image source escapes the project root: '${request.sourcePath}'.`);
     if (!fs.existsSync(sourcePath) || !fs.statSync(sourcePath).isFile()) throw new Error(`Responsive image source was not found: '${request.sourcePath}'.`);
     const source = fs.readFileSync(sourcePath);
+    const metadata = inspectAssetMetadata(sourcePath, source);
     const variants = await generateResponsiveImageVariants(request, source, outputDirectory, '/assets/images', transformer, options.integrity);
-    entries.push(Object.freeze({ sourcePath: path.relative(options.root, sourcePath).split(path.sep).join('/'), variants }));
+    const placeholder = request.placeholder === 'blur'
+      ? await generateBlurPlaceholder(source, request.sourcePath, metadata, transformer)
+      : undefined;
+    const relativeSource = path.relative(options.root, sourcePath).split(path.sep).join('/');
+    const publicRoot = path.resolve(options.publicDir);
+    const publicRelative = sourcePath === publicRoot || sourcePath.startsWith(`${publicRoot}${path.sep}`)
+      ? path.relative(publicRoot, sourcePath).split(path.sep).join('/')
+      : undefined;
+    entries.push(Object.freeze({
+      sourcePath: relativeSource,
+      ...(publicRelative ? { sourcePublicPath: `/${publicRelative}` } : {}),
+      ...(metadata ? { metadata } : {}),
+      ...(placeholder ? { placeholder } : {}),
+      variants
+    }));
   }
   return entries;
+}
+
+async function generateBlurPlaceholder(
+  source: Uint8Array,
+  sourcePath: string,
+  metadata: { width?: number; height?: number } | undefined,
+  transformer: ImageTransformer
+): Promise<ResponsiveImagePlaceholder> {
+  const width = Math.max(1, Math.min(32, metadata?.width ?? 32));
+  const transformed = await transformer({ source, sourcePath, width, format: 'webp', quality: 35 });
+  const height = metadata?.width && metadata.height
+    ? Math.max(1, Math.round((metadata.height / metadata.width) * width))
+    : undefined;
+  return Object.freeze({
+    format: 'webp',
+    dataUri: `data:image/webp;base64,${Buffer.from(transformed).toString('base64')}`,
+    width,
+    ...(height ? { height } : {}),
+    bytes: transformed.byteLength
+  });
 }
 
 function copyPublicAssets(options: AssetPipelineOptions): void {
@@ -67,6 +133,11 @@ function copyPublicAssets(options: AssetPipelineOptions): void {
   for (const sourcePath of walkFiles(options.publicDir)) {
     const relative = safeRelative(options.publicDir, sourcePath);
     assertPublishableAsset(relative);
+    // Every deployment target serves `/assets/*` as immutable for one year, which is only correct for
+    // names that change with their content. A file kept under its own name there could never be updated.
+    if (relative.startsWith('assets/') && options.publicAssetMode !== 'hashed') {
+      throw new Error(`Public file '${relative}' would be served from '/assets/', which is reserved for content-hashed build output cached for one year. Move it to another public folder (for example 'public/static/') or set assets.publicAssetMode to 'hashed'.`);
+    }
     const original = fs.readFileSync(sourcePath);
     const optimized = options.optimize ? optimizeAsset(sourcePath, original) : original;
     const extension = path.extname(relative);
@@ -86,7 +157,12 @@ function collectOutputAssets(options: AssetPipelineOptions): AssetRecord[] {
     const optimized = fs.readFileSync(outputPath);
     const hash = contentHash(optimized);
     const kind = classifyAsset(relative);
-    const immutable = hasContentHash(relative, hash) || relative.startsWith('assets/');
+    // A file copied from the public folder under its own name can change without changing its address,
+    // so only a name that carries this exact content hash may be cached forever.
+    const preservedPublicFile = fs.existsSync(path.join(options.publicDir, relative));
+    const immutable = preservedPublicFile
+      ? relative.includes(`-${hash}`) || relative.includes(`.${hash}`)
+      : hasContentHash(relative, hash) || relative.startsWith('assets/');
     const metadata = inspectAssetMetadata(relative, optimized);
     const record: AssetRecord = {
       id: stableId(relative),

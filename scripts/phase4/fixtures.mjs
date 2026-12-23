@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 export async function writeValidComponentProject(root) {
   await mkdir(root, { recursive: true });
+  await writeFile(join(root, 'package.json'), JSON.stringify({ name: 'phase4-fixture', version: '0.0.0', type: 'module' }, null, 2), 'utf8');
   await writeFile(join(root, 'labels.vx'), `#script
   export const label: String = "Industrial VX"
 #end script
@@ -65,6 +66,9 @@ export async function writeValidComponentProject(root) {
 
 export async function writeProject(root, files) {
   await mkdir(root, { recursive: true });
+  if (!('package.json' in files)) {
+    await writeFile(join(root, 'package.json'), JSON.stringify({ name: 'phase4-fixture', version: '0.0.0', type: 'module' }, null, 2), 'utf8');
+  }
   for (const [name, source] of Object.entries(files)) {
     const path = join(root, name);
     await mkdir(join(path, '..'), { recursive: true });

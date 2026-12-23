@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "phase": "P10",
+  "contract": "OfficialOptionalLibraryApplicationDependencyIsolation",
+  "metadataField": "vx.optionalLibrary.dependencyIsolation.encapsulatedDependencies",
+  "rules": {
+    "pureVXApplicationHasNoExternalFrameworkIntegrationDependency": true,
+    "pureVXApplicationHasNoEncapsulatedTechnicalDependency": true,
+    "integratedApplicationDeclaresOnlySelectedOfficialIntegration": true,
+    "technicalDependenciesRemainOwnedByOptionalLibrary": true,
+    "allApplicationDependencySectionsAreGoverned": true,
+    "officialIntegrationMustBeRuntimeDependency": true,
+    "createVXSourceTemplatesRemainPureVX": true,
+    "workspaceContainsNoTechnicalDependencyLeak": true,
+    "compilerAndBundlerNeutralityRemainIntact": true,
+    "projectCreationChoiceRemainsPhase11": true
+  },
+  "diagnostics": [
+    "VX_EXTERNAL_DEPENDENCY_LEAK",
+    "VX_EXTERNAL_INTEGRATION_DEPENDENCY_SECTION_INVALID",
+    "VX_EXTERNAL_DEPENDENCY_ISOLATION_METADATA_MISSING",
+    "VX_EXTERNAL_DEPENDENCY_ISOLATION_METADATA_INVALID",
+    "VX_EXTERNAL_DEPENDENCY_OWNERSHIP_INVALID",
+    "VX_EXTERNAL_FRAMEWORK_CONFLICT",
+    "VX_DEPENDENCY_ISOLATION_RELEASE_CONTRACT_MISSING",
+    "VX_DEPENDENCY_ISOLATION_PHASE10_TEST_FAILURE"
+  ]
+}

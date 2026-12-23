@@ -1,0 +1,58 @@
+{
+  "schema": "vx.stable-readiness-closure",
+  "version": 1,
+  "id": "P1-G.3",
+  "status": "implemented-real-world-evidence-pending",
+  "stableTarget": "1.0.0",
+  "evidenceGates": [
+    {
+      "id": "pwa-native-installation-device-lab",
+      "state": "pending-real-device-lab",
+      "verifier": "scripts/release/evidence/verify-pwa-device-lab.mjs"
+    },
+    {
+      "id": "external-audit",
+      "state": "pending-independent-audit",
+      "verifier": "scripts/release/evidence/verify-external-audit.mjs"
+    },
+    {
+      "id": "reproducible-native-benchmarks",
+      "state": "ci-capture-implemented-awaiting-real-stable-run",
+      "verifier": "scripts/release/evidence/verify-public-benchmarks.mjs"
+    },
+    {
+      "id": "official-applications-in-production",
+      "state": "pending-30-calendar-days",
+      "verifier": "scripts/release/evidence/verify-production-applications.mjs"
+    },
+    {
+      "id": "canary-next-stabilization-period",
+      "state": "pending-real-calendar-time",
+      "verifier": "scripts/release/evidence/verify-stabilization.mjs"
+    }
+  ],
+  "calendarMinimums": {
+    "canaryDays": 14,
+    "nextDays": 30,
+    "productionApplicationsDays": 30
+  },
+  "principle": "No source edit, environment boolean or synthetic timestamp may substitute for real-world Stable evidence.",
+  "structuralGate": "scripts/verify-stable-readiness-evidence-contract.mjs",
+  "validation": {
+    "structuralGate": "passed",
+    "architectureTests": "5/5 passed",
+    "docsPortalRegeneration": "passed: 982 indexed routes, 958 generated routes",
+    "p1g2Regression": "passed",
+    "p0g3Regression": "passed",
+    "githubActionsSupplyChainRegression": "passed",
+    "pwaP14Regression": "passed",
+    "pwaP15Regression": "passed",
+    "optionalLibrariesP18Regression": "passed",
+    "optionalLibrariesP19Regression": "passed",
+    "publicBenchmarkExecution": "not-run locally: source archive has no installed dependency graph; Stable CI now owns capture",
+    "pwaDeviceLab": "not-run: requires real supported devices/OS surfaces",
+    "externalAudit": "not-run: requires independent third-party audit and material report",
+    "productionObservationWindow": "not-complete: requires 30 real calendar days",
+    "stabilizationWindow": "not-complete: requires 14 canary days and 30 next days"
+  }
+}

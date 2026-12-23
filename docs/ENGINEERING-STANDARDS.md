@@ -110,6 +110,8 @@ Tests should be colocated with the responsibility they verify.
 
 A large end-to-end test does not replace focused tests for each layer.
 
+Coverage is enforced per package by `quality/coverage-policy.json`. The recorded thresholds are regression floors measured from the current 0.2 codebase, not a claim that Foundation VX already has 90% global coverage. The separate `versionOneTargets` values are the promotion target; coverage floors should move upward as critical paths gain focused tests and must never be lowered merely to make CI green.
+
 ## 8. Automated enforcement
 
 Run:

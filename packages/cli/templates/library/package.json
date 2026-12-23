@@ -1,6 +1,6 @@
 {
   "name": "vx-library-template",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "check": "vx check src",
@@ -14,18 +14,18 @@
     "build": "vx build"
   },
   "peerDependencies": {
-    "@vx-foundation/runtime": "workspace:*"
+    "@vx-foundation/runtime": "workspace:*",
+    "@vx-foundation/widgets": "workspace:*"
   },
   "devDependencies": {
     "@vx-foundation/cli": "workspace:*",
     "@vx-foundation/core": "workspace:*",
     "@vx-foundation/runtime": "workspace:*",
     "@vx-foundation/tooling": "workspace:*",
+    "@vx-foundation/widgets": "workspace:*",
     "typescript": "^5.8.3"
   },
   "engines": {
-    "node": ">=22.11.0 <23 || >=24.11.0 <25",
-    "pnpm": ">=11.19.0 <12"
-  },
-  "packageManager": "pnpm@11.19.0"
+    "node": ">=22.11.0 <23 || >=24.11.0 <25"
+  }
 }

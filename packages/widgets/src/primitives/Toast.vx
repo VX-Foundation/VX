@@ -3,25 +3,59 @@
   prop message: String = ""
   prop variant: String = "info"
   prop visible: Bool = true
-  prop class: String = ""
+  prop duration: Optional<Number> = 5000
+  prop dismissible: Bool = true
+  prop ariaLive: String = "polite"
+
+  state timer: Any = null
 
   output onDismiss: Void
+  part root: container
+  forward attributes
+  forward class
 
   action dismiss() {
     emit("onDismiss")
   }
+
+  action schedule() {
+    if duration != null && duration > 0 {
+      timer = setTimeout(() => dismiss(), duration)
+    }
+  }
+
+  @mount
+    schedule()
+  @end mount
+
+  @unmount
+    clearTimeout(timer)
+  @end unmount
 #end script
 
 #view
   if visible {
     View @toastContainer {
-      View @toastCard {
+      View @forward @part(name: root) @toastCard {
+        role: ariaLive == "assertive" ? "alert" : "status"
+        ariaLive: ariaLive
+        ariaAtomic: true
+        dataVariant: variant
+
         View @toastContent {
-          Text(title) @toastTitle
-          Text(message) @toastMessage
+          if title != "" {
+            Text(title) @toastTitle
+          }
+          if message != "" {
+            Text(message) @toastMessage
+          }
         }
-        Button("✕") @dismissBtn {
-          click => dismiss()
+
+        if dismissible {
+          Button("✕") @dismissBtn {
+            ariaLabel: "Dismiss"
+            click => dismiss()
+          }
         }
       }
     }
@@ -49,6 +83,7 @@
 
   @toastContent {
     flow: vertical
+    gap: xs
   }
 
   @toastTitle {
@@ -64,6 +99,7 @@
     tone: cloud-400
     when hover {
       tone: cloud-50
+      surface: steel-800
     }
   }
 #end view

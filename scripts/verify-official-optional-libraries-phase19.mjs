@@ -1,0 +1,3 @@
+import { spawnSync } from 'node:child_process'; import { existsSync } from 'node:fs'; import { resolve } from 'node:path';
+const root=process.cwd(); for(const p of ['docs/framework/EXTERNAL-FRAMEWORK-INTEGRATIONS.md','quality/official-optional-libraries/phase19-release-contract.json']) if(!existsSync(resolve(root,p))) throw new Error(`VX_EXTERNAL_FRAMEWORK_RELEASE_CONTRACT_INCOMPLETE: ${p}`);
+const r=spawnSync(process.execPath,['--test','tests/architecture/official-optional-libraries-phase19.test.mjs'],{cwd:root,encoding:'utf8'}); if(r.status!==0){process.stdout.write(r.stdout||'');process.stderr.write(r.stderr||'');process.exit(r.status??1);} console.log('VX Official Optional Libraries P19 verified: four profiles have a documented release contract.');

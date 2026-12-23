@@ -156,7 +156,7 @@ function parseParameterList(scanner: Scanner): ParameterNode[] {
     if (scanner.peek() === ':') {
       scanner.advance();
       scanner.skipInlineWhitespace();
-      const typeExpression = readLineExpression(scanner, [',', ')']);
+      const typeExpression = readLineExpression(scanner, [',', ')'], 'type');
       typeAnnotation = { kind: 'TypeExpression', text: typeExpression.text, span: typeExpression.span };
     }
 
@@ -184,7 +184,8 @@ export function parseAction(
   scanner: Scanner,
   side: ExecutionSide,
   start: SourcePosition,
-  diagnostics: Diagnostic[]
+  diagnostics: Diagnostic[],
+  streaming = false
 ): ActionDeclaration {
   scanner.skipInlineWhitespace();
   const name = scanner.readIdentifier();
@@ -219,7 +220,7 @@ export function parseAction(
   if (scanner.peek() === ':') {
     scanner.advance();
     scanner.skipInlineWhitespace();
-    const typeExpression = readLineExpression(scanner, ['{']);
+    const typeExpression = readLineExpression(scanner, ['{'], 'type');
     returnType = { kind: 'TypeExpression', text: typeExpression.text, span: typeExpression.span };
   }
 
@@ -236,7 +237,16 @@ export function parseAction(
     );
   }
 
-  return { kind: 'ActionDeclaration', name, side, parameters, body, span: scanner.span(start), ...(returnType ? { returnType } : {}) };
+  return {
+    kind: 'ActionDeclaration',
+    name,
+    side,
+    parameters,
+    body: body.trim(),
+    span: scanner.span(start),
+    ...(returnType ? { returnType } : {}),
+    ...(streaming ? { streaming: true } : {})
+  };
 }
 
 export function parseEffect(
@@ -260,7 +270,7 @@ export function parseEffect(
     );
   }
 
-  return { kind: 'EffectDeclaration', side, body, span: scanner.span(start), ...(name ? { name } : {}) };
+  return { kind: 'EffectDeclaration', side, body: body.trim(), span: scanner.span(start), ...(name ? { name } : {}) };
 }
 
 const STORE_LIFETIMES: readonly StoreLifetime[] = [

@@ -1,7 +1,7 @@
 {
   "name": "@vx-foundation/benchmark",
-  "version": "0.2.0",
-  "description": "Framework-neutral benchmark protocol, statistics, fairness rules, budgets, and reports for VX public performance comparisons.",
+  "version": "0.3.0",
+  "description": "Framework-neutral benchmark protocol, statistics, and comparable results for VX public performance comparisons.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -55,7 +55,7 @@
     "url": "git+https://github.com/VX-Foundation/vx.git",
     "directory": "packages/benchmark"
   },
-  "homepage": "https://github.com/VX-Foundation/vx/tree/main/packages/benchmark#readme",
+  "homepage": "https://vx.veellv.tech/packages/benchmark",
   "bugs": {
     "url": "https://github.com/VX-Foundation/vx/issues"
   },

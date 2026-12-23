@@ -1,0 +1,34 @@
+{
+  "name": "vx-api-template",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vx dev",
+    "build": "vx build",
+    "preview": "vx preview",
+    "check": "vx check src",
+    "lint": "vx lint src",
+    "format": "vx format src",
+    "format:check": "vx format src --check",
+    "doctor": "vx doctor",
+    "test": "vx doctor",
+    "verify": "vx doctor && vx check src && vx lint src && vx build"
+  },
+  "dependencies": {
+    "@vx-foundation/core": "workspace:*",
+    "@vx-foundation/forms": "workspace:*",
+    "@vx-foundation/router": "workspace:*",
+    "@vx-foundation/runtime": "workspace:*",
+    "@vx-foundation/server": "workspace:*"
+  },
+  "devDependencies": {
+    "@vx-foundation/cli": "workspace:*",
+    "@vx-foundation/devtools": "workspace:*",
+    "@vx-foundation/tooling": "workspace:*",
+    "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=22.11.0 <23 || >=24.11.0 <25"
+  }
+}

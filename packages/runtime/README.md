@@ -2,19 +2,24 @@
 
 VX direct-DOM client runtime and request-scoped SSR server platform.
 
-> VX 0.1 is an unstable release line. Use the `next` dist-tag for evaluated release candidates and review migration notes before upgrading.
+> VX 0.2 is an unstable release line. Use the `next` dist-tag for evaluated release candidates and review migration notes before upgrading.
 
 ## Installation
 
 ```bash
-pnpm add @vx-foundation/runtime
+npm install @vx-foundation/runtime
+# pnpm add @vx-foundation/runtime
+# yarn add @vx-foundation/runtime
+# bun add @vx-foundation/runtime
 ```
 
-Import only the documented public entrypoints declared by this package. Internal source paths are not part of the compatibility contract.
+Import only documented public entrypoints declared by this package. Internal source paths are not part of the compatibility contract.
+
+The complete framework/runtime contract is documented in `docs/runtime/README.md` and in the official documentation application under `/runtime`.
 
 ## Compatibility
 
-- Node.js 22 LTS or 24 LTS
+- Node.js 22 LTS or 24 LTS for server-compatible entry points
 - ESM only
 - Public API compatibility is enforced from the frozen VX API baseline
 

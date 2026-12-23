@@ -27,11 +27,12 @@ export interface TransitionController {
 }
 
 export interface RouteTransitionOptions {
-  name?: string;
-  types?: readonly string[];
-  skip?: boolean;
-  signal?: AbortSignal;
-  document?: Document;
+  name?: string | undefined;
+  types?: readonly string[] | undefined;
+  slotName?: string | undefined;
+  skip?: boolean | undefined;
+  signal?: AbortSignal | undefined;
+  document?: Document | undefined;
 }
 
 export interface SharedElement {
@@ -159,6 +160,7 @@ export async function runRouteTransition<T>(update: () => T | Promise<T>, option
   let failure: unknown;
   if (options.name) compatibleDocument.documentElement.dataset['vxRouteTransition'] = options.name;
   if (options.types?.length) compatibleDocument.documentElement.dataset['vxRouteTransitionTypes'] = options.types.join(' ');
+  if (options.slotName) compatibleDocument.documentElement.dataset['vxRouteSlot'] = options.slotName;
   const transition = compatibleDocument.startViewTransition(async () => {
     try {
       throwIfAborted(options.signal);
@@ -176,6 +178,7 @@ export async function runRouteTransition<T>(update: () => T | Promise<T>, option
     options.signal?.removeEventListener('abort', abort);
     delete compatibleDocument.documentElement.dataset['vxRouteTransition'];
     delete compatibleDocument.documentElement.dataset['vxRouteTransitionTypes'];
+    delete compatibleDocument.documentElement.dataset['vxRouteSlot'];
   }
   if (failure !== undefined) throw failure;
   return result;
@@ -263,3 +266,20 @@ function finiteNonNegative(value: number, name: string): number {
   if (!Number.isFinite(value) || value < 0) throw new TypeError(`VX transition ${name} must be a finite non-negative number.`);
   return value;
 }
+
+export const SLOT_TRANSITION_STYLES = `
+@keyframes vx-slot-enter {
+  from { opacity: 0; transform: scale(0.96) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes vx-slot-exit {
+  from { opacity: 1; transform: scale(1) translateY(0); }
+  to { opacity: 0; transform: scale(0.96) translateY(8px); }
+}
+html[data-vx-route-transition-types~="slot-open"]::view-transition-new(root) {
+  animation: 200ms cubic-bezier(0.16, 1, 0.3, 1) both vx-slot-enter;
+}
+html[data-vx-route-transition-types~="slot-close"]::view-transition-old(root) {
+  animation: 160ms cubic-bezier(0.16, 1, 0.3, 1) both vx-slot-exit;
+}
+`;

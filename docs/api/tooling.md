@@ -2,7 +2,7 @@
 
 Compiler-backed formatter, language intelligence, inspection, HMR, testing, and migration tools for VX.
 
-Current package line: `0.2.0`.
+Current package line: `0.3.0`.
 
 ## Public entries
 
@@ -25,16 +25,19 @@ Current package line: `0.2.0`.
 - `compareHMRSignatures` - function in `hmr.ts`
 - `CompletionEntry` - interface in `types.ts`
 - `ComponentHarness` - interface in `testing.ts`
+- `ComponentHarnessOptions` - interface in `testing.ts`
 - `createCallHierarchy` - function in `hierarchy.ts`
 - `createComponentHarness` - function in `testing.ts`
 - `createHMRSignature` - function in `hmr.ts`
 - `createTypeHierarchy` - function in `hierarchy.ts`
+- `DefinitionLocation` - interface in `virtual-typescript.ts`
 - `FormatOptions` - interface in `formatter.ts`
 - `FormatResult` - interface in `formatter.ts`
 - `formatVX` - function in `formatter.ts`
 - `HierarchyItem` - interface in `types.ts`
 - `HMRCompatibility` - interface in `hmr.ts`
 - `HMRSignature` - interface in `hmr.ts`
+- `HoverInfo` - interface in `virtual-typescript.ts`
 - `indexVXWorkspace` - function in `workspace.ts`
 - `InlayHintEntry` - interface in `types.ts`
 - `inspectVX` - function in `inspect.ts`
@@ -51,6 +54,7 @@ Current package line: `0.2.0`.
 - `SymbolReference` - interface in `types.ts`
 - `TextEdit` - interface in `types.ts`
 - `TypeHierarchyNode` - interface in `types.ts`
+- `VirtualTypeScriptBridge` - class in `virtual-typescript.ts`
 - `VXDocumentSnapshot` - interface in `types.ts`
 - `VXInspection` - interface in `inspect.ts`
 - `VXLanguageService` - class in `language-service.ts`

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "examples": [
+    {
+      "state": "pure-vx",
+      "source": "src/components/Counter.tsx",
+      "requiredIntegration": "@vx-foundation/react",
+      "activeIntegration": null,
+      "code": "VX_EXTERNAL_FRAMEWORK_NOT_ENABLED",
+      "correction": "npm install @vx-foundation/react"
+    },
+    {
+      "state": "external-framework",
+      "source": "src/components/Card.vue",
+      "requiredIntegration": "@vx-foundation/vue",
+      "activeIntegration": "@vx-foundation/react",
+      "code": "VX_EXTERNAL_SOURCE_OWNED_BY_OTHER_ADAPTER",
+      "correction": "Replace the source with one owned by the active adapter, or replace the active integration. Never install both integrations together."
+    }
+  ]
+}

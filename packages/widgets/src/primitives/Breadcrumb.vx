@@ -1,11 +1,18 @@
 #script
   prop separator: String = "/"
-  prop class: String = ""
+
   content default: optional
+  part root: container
+  forward attributes
+  forward class
 #end script
 
 #view
-  View @breadcrumbPath {
+  View @forward @part(name: root) @breadcrumbPath {
+    role: "navigation"
+    ariaLabel: "Breadcrumb"
+    dataSeparator: separator
+
     Content(default)
   }
 

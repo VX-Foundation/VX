@@ -8,6 +8,8 @@
   prop multiple: Optional<Bool> = false
   prop name: Optional<String>
   prop size: Optional<String> = "medium"
+  prop ariaLabel: Optional<String>
+  prop ariaLabelledBy: Optional<String>
 
   prop error: Optional<String>
   prop helperText: Optional<String>

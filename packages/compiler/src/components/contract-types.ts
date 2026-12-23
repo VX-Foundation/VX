@@ -46,13 +46,13 @@ export function validateComponentPropTypes(
   expected: ReadonlyMap<string, string>,
   environment: ReadonlyMap<string, string>,
   diagnostics: DiagnosticCollector,
-  generics: readonly ComponentGenericContract[] = []
+  generics: readonly ComponentGenericContract[] = [],
+  callProp?: string
 ): void {
   const inferred = new Map<string, string>();
   const genericMap = new Map(generics.map((generic) => [generic.name, generic]));
-  if (node.isCall && node.callArgument) {
-    const required = Array.from(expected.entries()).filter(([, type]) => !isOptional(type));
-    if (required.length === 1) validateExpression(required[0]![0], required[0]![1], node.callArgument, environment, diagnostics, genericMap, inferred);
+  if (callProp && node.callArgument) {
+    validateExpression(callProp, expected.get(callProp)!, node.callArgument, environment, diagnostics, genericMap, inferred);
   }
   for (const property of node.properties) {
     if (property.kind !== 'PropBinding') continue;
@@ -224,16 +224,15 @@ export function isContractTypeAssignable(actual: string, expected: string): bool
   const source = normalizeType(actual);
   if (target === 'Any' || target === 'Unknown' || source === target) return true;
   if (target === 'Float' && source === 'Int') return true;
+  // `Number` is the unspecific numeric type: it takes any number, and is a floating-point value itself.
+  if (target === 'Number' && (source === 'Int' || source === 'Float')) return true;
+  if (target === 'Float' && source === 'Number') return true;
   const optional = unwrapGeneric(target, 'Optional');
   if (optional) return source === 'Null' || isContractTypeAssignable(source, optional);
   const expectedList = unwrapGeneric(target, 'List');
   const actualList = unwrapGeneric(source, 'List');
   if (expectedList && actualList) return actualList === 'Unknown' || isContractTypeAssignable(actualList, expectedList);
   return false;
-}
-
-function isOptional(type: string): boolean {
-  return unwrapGeneric(normalizeType(type), 'Optional') !== undefined;
 }
 
 function normalizeType(type: string): string {

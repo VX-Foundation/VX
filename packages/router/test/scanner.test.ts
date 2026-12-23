@@ -45,6 +45,7 @@ describe('application graph scanner', () => {
     write('/app/src/pages/users/[id.integer].route.json', JSON.stringify({
       render: 'server',
       preload: 'visible',
+      cache: { strategy: 'swr', freshSeconds: 30, staleSeconds: 120, tags: ['users'] },
       metadata: { title: 'User' },
       preserve: { state: true }
     }));
@@ -64,7 +65,7 @@ describe('application graph scanner', () => {
       error: '/app/src/pages/_error.vx',
       notFound: '/app/src/pages/_not-found.vx'
     });
-    expect(user.policy).toEqual(expect.objectContaining({ render: 'server', preload: 'visible' }));
+    expect(user.policy).toEqual(expect.objectContaining({ render: 'server', preload: 'visible', cache: expect.objectContaining({ strategy: 'swr', freshSeconds: 30, staleSeconds: 120 }) }));
     expect(user.queries.map((query) => query.name)).toEqual(['user']);
     expect(user.actions.map((action) => action.name)).toEqual(['save']);
     expect(graph.endpoints[0]).toEqual(expect.objectContaining({ path: '/api/users', methods: ['GET', 'POST'] }));
@@ -121,6 +122,16 @@ describe('application graph scanner', () => {
     expect(graph.diagnostics.map((diagnostic) => diagnostic.code)).toContain('VX_ROUTE_CONFIG_INVALID');
   });
 
+  it('rejects unsafe or incomplete render cache policy values', () => {
+    memfs.rmSync('/cache-invalid', { recursive: true, force: true });
+    write('/cache-invalid/src/pages/index.vx', PAGE);
+    write('/cache-invalid/src/pages/index.route.json', JSON.stringify({
+      cache: { strategy: 'swr', freshSeconds: 10, scope: 'partitioned', vary: [] }
+    }));
+    const graph = buildApplicationGraph({ dir: '/cache-invalid/src/pages', rootDir: '/cache-invalid', fsModule: memfs });
+    expect(graph.diagnostics.map((diagnostic) => diagnostic.code)).toContain('VX_ROUTE_CONFIG_INVALID');
+  });
+
   it('requires layouts to render the declared route outlet', () => {
     memfs.rmSync('/layout-invalid', { recursive: true, force: true });
     write('/layout-invalid/src/pages/_layout.vx', `#script
@@ -148,5 +159,53 @@ describe('application graph scanner', () => {
     write('/legacy/src/pages/about.vx', PAGE);
     const routes = scanRoutes({ dir: '/legacy/src/pages', fsModule: memfs });
     expect(routes.map((route) => route.path)).toEqual(['/about', '/']);
+  });
+
+  it('inherits static #meta from layouts and lets the page override it', () => {
+    memfs.rmSync('/meta', { recursive: true, force: true });
+    write('/meta/src/pages/layout.vx', `#script
+  content route: required
+#end script
+#meta
+  siteName: "Acme"
+  titleTemplate: "{title} · Acme"
+  description: "Default description"
+  openGraph: {"siteName":"Acme","images":["/default.png"]}
+#end meta
+#view
+  Content(route)
+#end view`);
+    write('/meta/src/pages/page.vx', `#meta
+  title: "Catalog"
+  description: "Browse products"
+  openGraph: {"type":"website"}
+#end meta
+#view
+  Title("Catalog")
+#end view`);
+    const graph = buildApplicationGraph({ dir: '/meta/src/pages', rootDir: '/meta', fsModule: memfs });
+    expect(graph.diagnostics.filter((diagnostic) => diagnostic.severity === 'error')).toEqual([]);
+    expect(graph.routes[0]?.policy.metadata).toEqual(expect.objectContaining({
+      siteName: 'Acme', titleTemplate: '{title} · Acme', title: 'Catalog', description: 'Browse products'
+    }));
+    expect(graph.routes[0]?.policy.metadata.openGraph).toEqual({
+      siteName: 'Acme', images: ['/default.png'], type: 'website'
+    });
+  });
+});
+
+describe('folder access rule on endpoints', () => {
+  it('gives an endpoint the access rule configured for its folder, and none outside it', () => {
+    memfs.rmSync('/guarded', { recursive: true, force: true });
+    write('/guarded/src/pages/index.vx', PAGE);
+    write('/guarded/src/pages/health.endpoint.ts', 'export function GET() { return new Response("ok"); }');
+    write('/guarded/src/pages/admin/route.json', JSON.stringify({ access: { auth: 'authenticated', roles: ['admin'] } }));
+    write('/guarded/src/pages/admin/index.vx', PAGE);
+    write('/guarded/src/pages/admin/export.endpoint.ts', 'export function GET() { return new Response("rows"); }');
+    const graph = buildApplicationGraph({ dir: '/guarded/src/pages', rootDir: '/guarded', fsModule: memfs });
+    expect(graph.diagnostics.filter((diagnostic) => diagnostic.severity === 'error')).toEqual([]);
+    const byPath = new Map(graph.endpoints.map((endpoint) => [endpoint.path, endpoint.access]));
+    expect(byPath.get('/admin/export')).toEqual({ auth: 'authenticated', roles: ['admin'] });
+    expect(byPath.get('/health')).toBeUndefined();
   });
 });

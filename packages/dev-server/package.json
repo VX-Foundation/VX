@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/dev-server",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Dev server and HMR for VX",
   "type": "module",
   "main": "./dist/index.js",
@@ -15,8 +15,11 @@
   "dependencies": {
     "@vitejs/plugin-basic-ssl": "^1.1.0",
     "@vx-foundation/bundler": "workspace:*",
+    "@vx-foundation/compiler": "workspace:*",
+    "@vx-foundation/runtime": "workspace:*",
     "@vx-foundation/shared": "workspace:*",
-    "vite": "^6.0.0"
+    "vite": "^6.4.4",
+    "@vx-foundation/types": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",
@@ -51,7 +54,7 @@
     "url": "git+https://github.com/VX-Foundation/vx.git",
     "directory": "packages/dev-server"
   },
-  "homepage": "https://github.com/VX-Foundation/vx/tree/main/packages/dev-server#readme",
+  "homepage": "https://vx.veellv.tech/packages/dev-server",
   "bugs": {
     "url": "https://github.com/VX-Foundation/vx/issues"
   },

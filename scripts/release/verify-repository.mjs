@@ -8,7 +8,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const manifest = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
 const expected = 'https://github.com/VX-Foundation/vx';
 assert.equal(manifest.repository?.url, 'git+https://github.com/VX-Foundation/vx.git');
-assert.equal(manifest.homepage, `${expected}#readme`);
+assert.equal(manifest.homepage, 'https://vx.veellv.tech');
 const git = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], { cwd: root, encoding: 'utf8' });
 if (git.status !== 0) {
   console.log('VX repository metadata is valid. Git has not been initialized in this extracted source tree.');
