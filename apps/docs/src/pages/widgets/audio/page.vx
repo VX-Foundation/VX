@@ -10,6 +10,7 @@
   import DocProps from "../../../components/DocProps.vx"
   import DocSection from "../../../components/DocSection.vx"
   import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
   import DocTocLink from "../../../components/DocTocLink.vx"
   import DocsShell from "../../../components/DocsShell.vx"
   import WidgetHead from "../../../components/WidgetHead.vx"
@@ -19,26 +20,24 @@
   controls: true
 }`
 
-  const rows2: Any = [
-    { name: "src", text: "The address of the sound file." },
-    { name: "controls", text: "true shows the play, pause and volume buttons." },
-    { name: "autoPlay, loop, muted", text: "true turns each one on." }
+  const props2: Any = [
+    { name: "src", type: "String", value: "—", flag: "", text: "The address of the file: http, https, an address inside the site, or blob:." },
+    { name: "autoPlay", type: "Optional<Bool>", value: "false", flag: "", text: "Starts by itself. Browsers usually block sound that starts without a click." },
+    { name: "controls", type: "Optional<Bool>", value: "true", flag: "", text: "Shows the player. It is on by default: with controls: false nothing is drawn and the sound can only be started by your own code." },
+    { name: "loop", type: "Optional<Bool>", value: "false", flag: "", text: "Starts again when it ends." },
+    { name: "muted", type: "Optional<Bool>", value: "false", flag: "", text: "Starts without sound." },
+    { name: "preload", type: "Optional<String>", value: "\"metadata\"", flag: "", text: "\"none\", \"metadata\" or \"auto\". The default is \"metadata\"." }
   ]
 
-  const props3: Any = [
-    { name: "src", type: "String", value: "—" },
-    { name: "autoPlay", type: "Optional<Bool>", value: "false" },
-    { name: "controls", type: "Optional<Bool>", value: "true" },
-    { name: "loop", type: "Optional<Bool>", value: "false" },
-    { name: "muted", type: "Optional<Bool>", value: "false" },
-    { name: "preload", type: "Optional<String>", value: "\"metadata\"" }
+  const events3: Any = [
+    { name: "play", type: "no value", value: "", flag: "", text: "Fires when playing starts. $event is the browser event object." },
+    { name: "pause", type: "no value", value: "", flag: "", text: "Fires when playing is paused. $event is the browser event object." },
+    { name: "end", type: "no value", value: "", flag: "", text: "Fires when the file reaches the end. $event is the browser event object." },
+    { name: "timeUpdate", type: "Float", value: "", flag: "", text: "Fires several times per second while playing. $event is the current time in seconds." }
   ]
 
   const rows4: Any = [
-    { name: "play", text: "Sends no value." },
-    { name: "pause", text: "Sends no value." },
-    { name: "end", text: "Sends no value." },
-    { name: "timeUpdate", text: "Sends a value of type Float, available as $event." }
+    { name: "No error event", text: "Unlike Video, Audio declares no error event. Writing one is a compile error." }
   ]
 #end script
 
@@ -50,27 +49,47 @@
 
     DocSection { anchor: "example" title: "Example"
       CodeBlock { title: "page.vx" code: code1 }
-      DocNote { title: "Write controls: true" text: "In 0.3 the player only appears when controls: true is written in the widget. Without it the sound has nothing to click." tone: "warning" }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "An Audio is one <audio> element. Without controls: true it is in the page but shows nothing at all." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocProps { rows: props2 }
+      DocText { text: "Every built-in element also accepts id, role, tabIndex, ref, key and any name that starts with aria or data. Any other name is the compile error VX_UNKNOWN_PROPERTY. There are no class or style properties: the look is set with roles." }
     }
 
     DocSection { anchor: "events" title: "Events"
+      DocProps { rows: events3 second: "Value in $event" third: "" }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocText { text: "An Audio takes no content." }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocNote { title: "Not inside a button or link" text: "An interactive widget cannot be placed inside another one. The compiler stops with VX_A11Y_NESTED_INTERACTIVE." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "Default style: display block, width 100% and fully rounded ends. There is no width property; to make the player narrower use a role." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows4 }
     }
 
     DocNext { label: "Canvas" href: "/widgets/canvas" text: "An empty drawing area, for charts and graphics you draw with code." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

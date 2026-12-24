@@ -10,6 +10,7 @@
   import DocProps from "../../../components/DocProps.vx"
   import DocSection from "../../../components/DocSection.vx"
   import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
   import DocTocLink from "../../../components/DocTocLink.vx"
   import DocsShell from "../../../components/DocsShell.vx"
   import WidgetHead from "../../../components/WidgetHead.vx"
@@ -53,23 +54,41 @@
   }
 #end view`
 
-  const rows2: Any = [
-    { name: "controller", text: "The form declared in the script. It holds the values, the rules and the errors." },
-    { name: "field", text: "On each Input, the name of the field of the schema it belongs to." },
-    { name: "submit", text: "A Button with type submit sends the form." }
-  ]
+  const code2: String = "" + `schema Signup {
+  email: Email
+  password: String | min(8, "Use at least 8 characters")
+  age?: Int | min(18)
+}
+
+form signup: Signup {
+  initial: { email: "", password: "" }
+  action: createAccount
+  validateOn: ["blur", "submit"]
+}`
 
   const props3: Any = [
-    { name: "controller", type: "Optional<Any>", value: "—" },
-    { name: "action", type: "Optional<String>", value: "—" },
-    { name: "method", type: "Optional<String>", value: "\"post\"" },
-    { name: "autocomplete", type: "Optional<String>", value: "—" },
-    { name: "noValidate", type: "Optional<Bool>", value: "false" }
+    { name: "controller", type: "Optional<Any>", value: "—", flag: "", text: "The form declared in the script. It links the element to the validation, the errors and the server action. Without it, this is a plain HTML form." },
+    { name: "action", type: "Optional<String>", value: "—", flag: "", text: "The HTML action attribute: an address to send to. With a controller you normally leave it out; do not confuse it with the action option of the form declaration." },
+    { name: "method", type: "Optional<String>", value: "\"post\"", flag: "", text: "The HTML method attribute. The default in the table is not applied: a Form without a controller and without method sends with GET. With a controller the method comes from the declaration." },
+    { name: "autocomplete", type: "Optional<String>", value: "—", flag: "", text: "The HTML autocomplete attribute: \"off\" asks the browser not to fill the fields." },
+    { name: "noValidate", type: "Optional<Bool>", value: "false", flag: "", text: "true turns off the validation bubbles of the browser on a Form without a controller. With a controller they are already off, because VX shows the errors." }
   ]
 
-  const rows4: Any = [
-    { name: "submit", text: "Sends a value of type Any, available as $event." },
-    { name: "reset", text: "Sends no value." }
+  const events4: Any = [
+    { name: "submit", type: "Any", value: "", flag: "", text: "Fires on every attempt to send, valid or not, before the controller takes over. $event is the browser event object, not the values of the form." },
+    { name: "reset", type: "no value", value: "", flag: "", text: "Fires when the form is reset. The controller then goes back to its starting values." }
+  ]
+
+  const rows5: Any = [
+
+  ]
+
+  const rows6: Any = [
+    { name: "Fields inside wrappers", text: "A field or a FieldError can sit inside a View or a FieldGroup, at any depth, as long as a Form with a controller is somewhere above it. Outside of a Form the page stops with \"must be nested under a VX Form with a controller\"." },
+    { name: "What happens on send", text: "The values are copied to the controller and every field is validated. If something is invalid nothing is sent. If all is valid and the declaration has an action, the values go to the server action." },
+    { name: "What the server action returns", text: "Success: { ok: true, status: 200 }, optionally with data or redirect. Failure: { ok: false, status: 422, formError: \"...\", fieldErrors: [{ path: \"email\", code: \"taken\", message: \"...\" }] }." },
+    { name: "Errors disappear while typing", text: "When the person changes a field, its error is cleared at once and comes back only at the next validation." },
+    { name: "Messages in English", text: "The built-in messages are in English. Each rule of the schema accepts your own text as its last value, such as min(8, \"Use at least 8 characters\")." }
   ]
 #end script
 
@@ -81,27 +100,54 @@
 
     DocSection { anchor: "example" title: "Example"
       CodeBlock { title: "page.vx" code: code1 }
+      CodeBlock { title: "The form declaration" code: code2 }
+      DocText { text: "A schema field is written name: Type, followed by rules separated by a vertical bar. A question mark after the name makes the field optional." }
       DocNote { title: "Forms need one package" text: "The form widgets work together with the @vx-foundation/forms package. Projects created with the default template already have it." }
+      DocNote { title: "Required text" text: "An empty String passes. To make a text field required, write min(1)." }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A Form is one <form> element, laid out as a column with a gap between its children." }
+      DocText { text: "With a controller, the form also carries hidden fields for the protection token and the return address, and an invisible live region where results are announced to screen readers." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
+    DocSection { anchor: "properties" title: "Properties"
+      DocText { text: "Form has no value in parentheses." }
       DocProps { rows: props3 }
+      DocText { text: "Every built-in element also accepts id, role, tabIndex, ref, key and any name that starts with aria or data. Any other name is the compile error VX_UNKNOWN_PROPERTY. There are no class or style properties: the look is set with roles." }
     }
 
     DocSection { anchor: "events" title: "Events"
-      DocTable { rows: rows4 }
+      DocProps { rows: events4 second: "Value in $event" third: "" }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocTable { rows: rows5 }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "While the form validates or sends, it is marked aria-busy. Invalid fields get aria-invalid and are linked to their FieldError." }
+      DocText { text: "After a failed send the focus moves to the first invalid field and the number of problems is announced; after a successful one, the success is announced." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "Default style: a vertical column with a 1rem gap. A role can change it. While sending, the element has aria-busy=\"true\", which a role can use to dim the form." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
+      DocTable { rows: rows6 }
     }
 
     DocNext { label: "FieldGroup" href: "/widgets/fieldgroup" text: "Groups related fields of a form under one title." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

@@ -23,36 +23,47 @@
 @card { flow: horizontal gap: md inset: md surface: cloud-100 corner: lg }`
 
   const props2: Any = [
-    { name: "layout", type: "Optional<String>", value: "\"column\"" },
-    { name: "align", type: "Optional<String>", value: "\"stretch\"" },
-    { name: "justify", type: "Optional<String>", value: "\"start\"" },
-    { name: "spacing", type: "Optional<Int>", value: "0" },
-    { name: "wrap", type: "Optional<Bool>", value: "false" },
-    { name: "width", type: "Optional<String>", value: "—" },
-    { name: "height", type: "Optional<String>", value: "—" },
-    { name: "minWidth", type: "Optional<String>", value: "—" },
-    { name: "minHeight", type: "Optional<String>", value: "—" },
-    { name: "maxWidth", type: "Optional<String>", value: "—" },
-    { name: "maxHeight", type: "Optional<String>", value: "—" },
-    { name: "padding", type: "Optional<String>", value: "—" },
-    { name: "margin", type: "Optional<String>", value: "—" },
-    { name: "background", type: "Optional<String>", value: "—" },
-    { name: "cornerRadius", type: "Optional<String>", value: "—" },
-    { name: "border", type: "Optional<String>", value: "—" },
-    { name: "shadow", type: "Optional<String>", value: "—" },
-    { name: "opacity", type: "Optional<Float>", value: "—" },
-    { name: "overflow", type: "Optional<String>", value: "—" },
-    { name: "position", type: "Optional<String>", value: "—" },
-    { name: "zIndex", type: "Optional<Int>", value: "—" },
-    { name: "cursor", type: "Optional<String>", value: "—" }
+    { name: "layout", type: "Optional<String>", value: "\"column\"", flag: "", text: "Turns the box into a flex container. Only \"row\" gives a row; any other value gives a column. The default is not applied: without layout or a role the box is a plain block." },
+    { name: "align", type: "Optional<String>", value: "\"stretch\"", flag: "", text: "Cross-axis alignment (CSS align-items), for example \"center\". Has an effect only when the box is a flex or grid container." },
+    { name: "justify", type: "Optional<String>", value: "\"start\"", flag: "", text: "Main-axis distribution (CSS justify-content), for example \"space-between\". Same condition as align." },
+    { name: "spacing", type: "Optional<Int>", value: "0", flag: "", text: "The gap between children. A number is read as pixels. Same condition as align." },
+    { name: "wrap", type: "Optional<Bool>", value: "false", flag: "", text: "true lets the children go to the next line. Same condition as align." },
+    { name: "width", type: "Optional<String>", value: "—", flag: "", text: "Sets the CSS property of the same name on the element. A number is read as pixels; a text value is used as written, so it needs a unit." },
+    { name: "height", type: "Optional<String>", value: "—", flag: "", text: "Sets the CSS property of the same name on the element. A number is read as pixels; a text value is used as written, so it needs a unit." },
+    { name: "minWidth", type: "Optional<String>", value: "—", flag: "", text: "Sets the CSS property of the same name on the element. A number is read as pixels; a text value is used as written, so it needs a unit." },
+    { name: "minHeight", type: "Optional<String>", value: "—", flag: "", text: "Sets the CSS property of the same name on the element. A number is read as pixels; a text value is used as written, so it needs a unit." },
+    { name: "maxWidth", type: "Optional<String>", value: "—", flag: "", text: "Sets the CSS property of the same name on the element. A number is read as pixels; a text value is used as written, so it needs a unit." },
+    { name: "maxHeight", type: "Optional<String>", value: "—", flag: "", text: "Sets the CSS property of the same name on the element. A number is read as pixels; a text value is used as written, so it needs a unit." },
+    { name: "padding", type: "Optional<String>", value: "—", flag: "", text: "Sets the CSS property of the same name on the element. A number is read as pixels; a text value is used as written, so it needs a unit." },
+    { name: "margin", type: "Optional<String>", value: "—", flag: "", text: "Sets the CSS property of the same name on the element. A number is read as pixels; a text value is used as written, so it needs a unit." },
+    { name: "background", type: "Optional<String>", value: "—", flag: "", text: "The CSS background. A value that contains url( is ignored for safety; use an Image or a role for pictures." },
+    { name: "cornerRadius", type: "Optional<String>", value: "—", flag: "", text: "The CSS border-radius." },
+    { name: "border", type: "Optional<String>", value: "—", flag: "", text: "Sets the CSS property of the same name on the element. A number is read as pixels; a text value is used as written, so it needs a unit." },
+    { name: "shadow", type: "Optional<String>", value: "—", flag: "", text: "The CSS box-shadow." },
+    { name: "opacity", type: "Optional<Float>", value: "—", flag: "", text: "From 0 to 1." },
+    { name: "overflow", type: "Optional<String>", value: "—", flag: "", text: "Sets the CSS property of the same name on the element. A number is read as pixels; a text value is used as written, so it needs a unit." },
+    { name: "position", type: "Optional<String>", value: "—", flag: "", text: "Sets the CSS property of the same name on the element. A number is read as pixels; a text value is used as written, so it needs a unit." },
+    { name: "zIndex", type: "Optional<Int>", value: "—", flag: "", text: "The stacking order, a whole number." },
+    { name: "cursor", type: "Optional<String>", value: "—", flag: "", text: "Sets the CSS property of the same name on the element. A number is read as pixels; a text value is used as written, so it needs a unit." }
   ]
 
-  const rows3: Any = [
-    { name: "click", text: "Sends no value." },
-    { name: "mouseEnter", text: "Sends no value." },
-    { name: "mouseLeave", text: "Sends no value." },
-    { name: "keyDown", text: "Sends a value of type String, available as $event." },
-    { name: "keyUp", text: "Sends a value of type String, available as $event." }
+  const events3: Any = [
+    { name: "click", type: "no value", value: "", flag: "", text: "Fires on a click. $event is the browser event object." },
+    { name: "mouseEnter", type: "no value", value: "", flag: "", text: "Fires when the pointer enters the box. $event is the browser event object." },
+    { name: "mouseLeave", type: "no value", value: "", flag: "", text: "Fires when the pointer leaves the box. $event is the browser event object." },
+    { name: "keyDown", type: "String", value: "", flag: "", text: "Fires when a key goes down while the box, or something inside it, has focus. $event is the name of the key, such as \"Enter\"." },
+    { name: "keyUp", type: "String", value: "", flag: "", text: "Fires when the key is released. $event is the name of the key." },
+    { name: "pressOutside", type: "no value", value: "", flag: "", text: "Fires when the person presses anywhere on the page that is not inside this box. It is how floating panels close. It carries no value." }
+  ]
+
+  const rows4: Any = [
+
+  ]
+
+  const rows5: Any = [
+    { name: "Props or roles?", text: "A role keeps the look in one named place and can react to hover and screen size. The properties are plain inline values with none of that." },
+    { name: "layout: \"horizontal\"", text: "Gives a column. The only value that makes a row is \"row\"." },
+    { name: "Spacing without layout", text: "spacing, align, justify and wrap do nothing on a plain block. Write layout as well, or use a role with flow." }
   ]
 #end script
 
@@ -73,19 +84,47 @@
       DocText { text: "A View has no look of its own. Give it a role to set direction, spacing, colour and size." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A View is one <div>. The widgets written inside the braces are placed directly in it, in the order they are written." }
+      DocText { text: "By itself it is a plain block with no direction, spacing or colour. It becomes a row, a column or a grid when a role says so, or when the layout property is written." }
+    }
+
+    DocSection { anchor: "properties" title: "Properties"
       DocProps { rows: props2 }
+      DocText { text: "Every built-in element also accepts id, role, tabIndex, ref, key and any name that starts with aria or data. Any other name is the compile error VX_UNKNOWN_PROPERTY. There are no class or style properties: the look is set with roles." }
     }
 
     DocSection { anchor: "events" title: "Events"
-      DocTable { rows: rows3 }
+      DocProps { rows: events3 second: "Value in $event" third: "" }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocTable { rows: rows4 }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "A View has no role and cannot receive focus. That is right for a box that only arranges things." }
+      DocText { text: "If you give it role: \"button\" or role: \"link\", the compiler requires a keyDown or keyUp handler (VX_A11Y_KEYBOARD_MODEL) and you must add tabIndex: 0 yourself. Prefer a real Button or Link." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "The only default style is box-sizing: border-box. Roles are the usual way to style a View; the properties above are a shortcut for one-off values." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
+      DocTable { rows: rows5 }
     }
 
     DocNext { label: "ScrollView" href: "/widgets/scrollview" text: "A box with a limited size that scrolls when its content is larger." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 

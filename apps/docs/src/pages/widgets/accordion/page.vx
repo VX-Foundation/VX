@@ -29,23 +29,23 @@
   }
 #end view`
 
-  const rows2: Any = [
-    { name: "title", text: "The text that is always visible. It is the value in parentheses." },
-    { name: "expanded", text: "true shows the content." },
-    { name: "onToggle", text: "Sent when the title is clicked." }
+  const props2: Any = [
+    { name: "title", type: "String", value: "\"\"", flag: "", text: "The text of the header button, as plain text. It is also the name of the content region for screen readers." },
+    { name: "expanded", type: "Bool", value: "false", flag: "", text: "Whether the content is showing. Keep it in a state." }
   ]
 
-  const props3: Any = [
-    { name: "title", type: "String", value: "\"\"" },
-    { name: "expanded", type: "Bool", value: "false" }
+  const events3: Any = [
+    { name: "onToggle", type: "no value", value: "", flag: "", text: "Fires on a click on the header, and on Enter or Space while it has focus. It carries no value: invert your own state." }
   ]
 
   const rows4: Any = [
-    { name: "onToggle", text: "Sends no value." }
+    { name: "default", text: "The content. It is in the page only while expanded." }
   ]
 
   const rows5: Any = [
-    { name: "default", text: "The widgets written directly inside the braces." }
+    { name: "It does not open", text: "expanded is not connected to a state, or onToggle does not change it." },
+    { name: "Only one open at a time", text: "There is no group mode. Keep the name of the open item in one state and compare it in each Accordion." },
+    { name: "Hidden content is not in the page", text: "Text inside a closed Accordion is not found by the search of the browser." }
   ]
 #end script
 
@@ -53,7 +53,7 @@
   DocsShell {
     current: "/widgets"
 
-    WidgetHead { name: "Accordion" group: "Navigation" element: "<details>" summary: "A title that opens and closes a block of content." }
+    WidgetHead { name: "Accordion" group: "Navigation" element: "<button> inside a <div>" summary: "A title that opens and closes a block of content." }
 
     DocSection { anchor: "example" title: "Example"
       DocDemo { title: "page.vx" code: code1
@@ -66,30 +66,49 @@
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "An Accordion is a built-in component, not a <details> element. It renders a card <div> with a full-width <button> that shows the title and, only while expanded, a region with the content." }
+      DocText { text: "One Accordion is one item. A list of questions is several Accordions, each with its own state." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
+    DocSection { anchor: "properties" title: "Properties"
       DocText { text: "The value written in parentheses is the title property." }
-      DocProps { rows: props3 }
+      DocProps { rows: props2 }
+      DocText { text: "Names that are not in this table, such as id, ariaLabel or dataTestId, are passed on to the outer element of the widget. A class is passed on too. An event that is not listed on this page is a compile error." }
     }
 
     DocSection { anchor: "events" title: "Events"
-      DocTable { rows: rows4 }
+      DocProps { rows: events3 second: "Value in $event" third: "" }
     }
 
     DocSection { anchor: "content" title: "Content areas"
+      DocTable { rows: rows4 }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "The header is a real button with aria-expanded, so it works with the keyboard and says whether it is open. The content is a region named after the title." }
+      DocText { text: "The header is not a heading. On a page where the items should appear in the outline, put a Title above the group." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "The card is white with a border and rounded corners and fills the width. The header is bold with a light hover colour; the body has padding and a line above it." }
+      DocText { text: "A role on the Accordion applies to the card, which carries data-expanded while open." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows5 }
     }
 
-    DocNext { label: "List" href: "/widgets/list" text: "Shows the values of a list, one per line." }
+    DocNext { label: "List" href: "/widgets/list" text: "Shows the values of a list as simple lines of text." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
       DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

@@ -54,13 +54,17 @@
   }
 #end view`
 
-  const rows2: Any = [
-    { name: "controller", text: "The form whose error is shown." }
+  const props2: Any = [
+    { name: "controller", type: "Any", value: "—", flag: "", text: "Required. The form whose general error is shown." },
+    { name: "role", type: "Optional<String>", value: "\"alert\"", flag: "", text: "The role of the element. \"alert\" is already set for you." }
   ]
 
-  const props3: Any = [
-    { name: "controller", type: "Any", value: "—" },
-    { name: "role", type: "Optional<String>", value: "\"alert\"" }
+  const rows3: Any = [
+    { name: "What it shows", text: "Only a failure of the whole send: the formError text returned by your server action, or a built-in message such as \"Network error.\", \"Authentication is required.\" or \"CSRF verification failed.\"." },
+    { name: "What it does not show", text: "Errors of single fields. Those go to FieldError and ErrorSummary." },
+    { name: "How to produce one", text: "Return { ok: false, status: 401, formError: \"Wrong email or password.\", fieldErrors: [] } from the server action." },
+    { name: "Hidden while empty", text: "The box takes no space while there is nothing to report. You do not need an if block around it." },
+    { name: "Messages in English", text: "The built-in messages are in English. Each rule of the schema accepts your own text as its last value, such as min(8, \"Use at least 8 characters\")." }
   ]
 #end script
 
@@ -76,19 +80,46 @@
       DocNote { title: "Forms need one package" text: "The form widgets work together with the @vx-foundation/forms package. Projects created with the default template already have it." }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A FormError is one <div> with role=\"alert\" that can receive focus. It is hidden while there is nothing to show." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocText { text: "FormError has no value in parentheses." }
+      DocProps { rows: props2 }
+      DocText { text: "Every built-in element also accepts id, role, tabIndex, ref, key and any name that starts with aria or data. Any other name is the compile error VX_UNKNOWN_PROPERTY. There are no class or style properties: the look is set with roles." }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocText { text: "A FormError has no events." }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocText { text: "A FormError takes no content: its text is written by the form." }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "When the server refuses a form and no field can be focused, the focus moves to this element, as long as it is inside the Form." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "Default style: a pink box with a border and red text." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
+      DocTable { rows: rows3 }
     }
 
     DocNext { label: "ErrorSummary" href: "/widgets/errorsummary" text: "Lists every error of a form in one place, with a link to each field." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

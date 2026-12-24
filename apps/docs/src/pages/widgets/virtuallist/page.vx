@@ -1,6 +1,6 @@
 #meta
   title: "VirtualList widget — VX documentation"
-  description: "A scrolling box made for long lists of rows with the same height."
+  description: "A scrolling box for long lists."
 #end meta
 
 #script
@@ -10,6 +10,7 @@
   import DocProps from "../../../components/DocProps.vx"
   import DocSection from "../../../components/DocSection.vx"
   import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
   import DocTocLink from "../../../components/DocTocLink.vx"
   import DocsShell from "../../../components/DocsShell.vx"
   import WidgetHead from "../../../components/WidgetHead.vx"
@@ -22,16 +23,17 @@
   }
 }`
 
-  const rows2: Any = [
-    { name: "itemHeight", text: "The height of each row, in pixels." }
+  const props2: Any = [
+    { name: "itemHeight", type: "Int", value: "40", flag: "Partial", text: "Only written as data-item-height. It does not set the height of the rows, and the size reserved for rows that are off screen is fixed at 40 pixels whatever the value." }
   ]
 
-  const props3: Any = [
-    { name: "itemHeight", type: "Int", value: "40" }
+  const rows3: Any = [
+    { name: "default", text: "The rows. Only direct children get the off-screen saving." }
   ]
 
   const rows4: Any = [
-    { name: "default", text: "The widgets written directly inside the braces." }
+    { name: "It does not scroll", text: "The height is 100% of the parent. Put the VirtualList inside a View with a fixed height." },
+    { name: "Thousands of rows", text: "Until real virtualisation exists, show long data in pages with DataTable." }
   ]
 #end script
 
@@ -39,31 +41,54 @@
   DocsShell {
     current: "/widgets"
 
-    WidgetHead { name: "VirtualList" group: "Data display" element: "<div>" summary: "A scrolling box made for long lists of rows with the same height." }
+    WidgetHead { name: "VirtualList" group: "Data display" element: "<div>" summary: "A scrolling box for long lists." }
 
     DocSection { anchor: "example" title: "Example"
       CodeBlock { title: "page.vx" code: code1 }
       DocNote { title: "Known limitation in 0.3" text: "Every row is still drawn at once. For very long lists, show the data in pages with DataTable for now." tone: "warning" }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A VirtualList renders one scrolling <div> with all your rows inside. In 0.3 it is not virtual: every row is created." }
+      DocText { text: "What it does is let the browser skip the drawing of rows that are off screen, which makes long lists cheaper to paint but does not reduce the number of elements." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocText { text: "VirtualList has no value in parentheses." }
+      DocProps { rows: props2 }
+      DocText { text: "Names that are not in this table, such as id, ariaLabel or dataTestId, are passed on to the outer element of the widget. A class is passed on too. An event that is not listed on this page is a compile error." }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocText { text: "A VirtualList has no events." }
     }
 
     DocSection { anchor: "content" title: "Content areas"
+      DocTable { rows: rows3 }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "The widget adds no role and cannot receive focus. If the rows have nothing focusable, add tabIndex: 0 and an ariaLabel so keyboard users can scroll it." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "Default style: a vertical column, 100% of the width and the height of its parent, with a thin border, rounded corners and a white surface." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows4 }
     }
 
-    DocNext { label: "Avatar" href: "/widgets/avatar" text: "The picture of a person. Without a picture it shows the first two letters of the name." }
+    DocNext { label: "Avatar" href: "/widgets/avatar" text: "The picture of a person, or the first two letters of the name." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
       DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

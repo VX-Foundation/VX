@@ -1,6 +1,6 @@
 #meta
   title: "DataTable widget — VX documentation"
-  description: "A table frame with paging."
+  description: "A frame for rows of data, with page controls."
 #end meta
 
 #script
@@ -36,35 +36,33 @@
   }
 #end view`
 
-  const rows2: Any = [
-    { name: "items", text: "The full list. It is used to count the pages." },
-    { name: "page, pageSize", text: "The current page, starting at 1, and how many rows each page has." },
-    { name: "totalItems", text: "The total number of rows, when the list holds only one page of them." },
-    { name: "emptyMessage", text: "Text shown when there are no rows." },
-    { name: "content header", text: "The area above the rows, for the column titles." }
+  const props2: Any = [
+    { name: "items", type: "List<Any>", value: "[]", flag: "", text: "The full list. Only its length is read, to count the pages, and only when totalItems is missing." },
+    { name: "page", type: "Number", value: "1", flag: "", text: "The current page, starting at 1. Keep it in a state. The widget does not correct a page that does not exist." },
+    { name: "pageSize", type: "Number", value: "10", flag: "", text: "How many rows a page has. It is used only to count the pages; cutting the list is done by you." },
+    { name: "totalItems", type: "Optional<Number>", value: "—", flag: "", text: "The total number of rows. Write it when the list in memory holds only the current page, as with data that comes from a server." },
+    { name: "sortBy", type: "Optional<String>", value: "—", flag: "Partial", text: "Only written as data-sort-by on the outer element. Nothing is sorted and no arrow is shown." },
+    { name: "sortDirection", type: "String", value: "\"asc\"", flag: "Partial", text: "Only written as data-sort-direction on the outer element." },
+    { name: "ariaLabel", type: "String", value: "\"Data Table\"", flag: "", text: "The name of the region for screen readers." },
+    { name: "emptyMessage", type: "String", value: "\"No records found\"", flag: "", text: "Shown in place of your rows when the total is zero." }
   ]
 
-  const props3: Any = [
-    { name: "items", type: "List<Any>", value: "[]" },
-    { name: "page", type: "Number", value: "1" },
-    { name: "pageSize", type: "Number", value: "10" },
-    { name: "totalItems", type: "Optional<Number>", value: "—" },
-    { name: "sortBy", type: "Optional<String>", value: "—" },
-    { name: "sortDirection", type: "String", value: "\"asc\"" },
-    { name: "ariaLabel", type: "String", value: "\"Data Table\"" },
-    { name: "emptyMessage", type: "String", value: "\"No records found\"" }
+  const events3: Any = [
+    { name: "onPageChange", type: "Number", value: "", flag: "", text: "Fires on Previous and Next. $event is the new page number. It is not sent past the first or the last page. Store the value in your page state." },
+    { name: "onSortChange", type: "String", value: "", flag: "", text: "Fires on a click on any element of the header that has dataSort. $event is the text written in dataSort. The widget sorts nothing: reorder your list here." },
+    { name: "onRowClick", type: "Any", value: "", flag: "", text: "Fires on a click on any element of the rows that has dataRow. $event is the text written in dataRow, usually the id of the row." }
   ]
 
   const rows4: Any = [
-    { name: "onPageChange", text: "Sends a value of type Number, available as $event." },
-    { name: "onSortChange", text: "Sends a value of type String, available as $event." },
-    { name: "onRowClick", text: "Sends a value of type Any, available as $event." }
+    { name: "default", text: "Your rows, in a vertical column." },
+    { name: "content header", text: "The strip above the rows, for the column titles. It is drawn even when empty, and it does not align columns for you." },
+    { name: "content pagination", text: "Extra content in the footer, to the left of the page buttons. It does not replace them." }
   ]
 
   const rows5: Any = [
-    { name: "default", text: "The widgets written directly inside the braces." },
-    { name: "content header", text: "A named area. Write content header and braces inside the widget." },
-    { name: "content pagination", text: "A named area. Write content pagination and braces inside the widget." }
+    { name: "\"No records found\" over my rows", text: "The total is zero: items was left empty and totalItems was not written." },
+    { name: "Rows of the page", text: "Cut the list yourself, as in the example: slice from (page - 1) * pageSize to page * pageSize." },
+    { name: "Sorting", text: "Sort the list in a derive and keep the column and direction in your own states." }
   ]
 #end script
 
@@ -72,7 +70,7 @@
   DocsShell {
     current: "/widgets"
 
-    WidgetHead { name: "DataTable" group: "Data display" element: "<table>" summary: "A table frame with paging." }
+    WidgetHead { name: "DataTable" group: "Data display" element: "<div role=\"region\">" summary: "A frame for rows of data, with page controls." }
 
     DocSection { anchor: "example" title: "Example"
       DocText { text: "You write the rows, and the widget shows the page controls and tells you when the page changes." }
@@ -91,29 +89,49 @@
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A DataTable renders a <div> with role=\"region\" and three parts: a header strip with the header content, a body with your rows, and a footer with the pagination content followed by Previous, \"Page 1 of 3\" and Next." }
+      DocText { text: "It does not render a <table> and it never touches your data: it does not slice the rows of the page and does not sort." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocText { text: "DataTable has no value in parentheses." }
+      DocProps { rows: props2 }
+      DocText { text: "Names that are not in this table, such as id, ariaLabel or dataTestId, are passed on to the outer element of the widget. A class is passed on too. An event that is not listed on this page is a compile error." }
     }
 
     DocSection { anchor: "events" title: "Events"
-      DocTable { rows: rows4 }
+      DocProps { rows: events3 second: "Value in $event" third: "" }
     }
 
     DocSection { anchor: "content" title: "Content areas"
+      DocTable { rows: rows4 }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "The frame is a named region and the page buttons are real buttons that are disabled at the ends. There are no table roles, so a screen reader does not announce rows and columns." }
+      DocText { text: "The words Previous, Next and Page are fixed in English." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "A role on the DataTable applies to the outer <div>, which carries data-sort-by and data-sort-direction. The header, the body and the footer are not exposed for styling." }
+      DocText { text: "To line up columns, give the header and each row the same grid role." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows5 }
     }
 
-    DocNext { label: "VirtualList" href: "/widgets/virtuallist" text: "A scrolling box made for long lists of rows with the same height." }
+    DocNext { label: "VirtualList" href: "/widgets/virtuallist" text: "A scrolling box for long lists." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
       DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

@@ -37,34 +37,31 @@
   }
 #end view`
 
-  const rows2: Any = [
-    { name: "open", text: "true shows the dialog." },
-    { name: "title", text: "The text at the top of the dialog." },
-    { name: "closeable", text: "false hides the close button." },
-    { name: "dismissOnBackdrop", text: "false stops a click outside the dialog from closing it." },
-    { name: "dismissOnEscape", text: "false stops the Escape key from closing it." },
-    { name: "onClose", text: "Sent when the person asks to close. Set your value to false here." }
+  const props2: Any = [
+    { name: "open", type: "Bool", value: "false", flag: "", text: "Whether the dialog is showing. Keep it in a state." },
+    { name: "title", type: "String", value: "\"\"", flag: "", text: "The heading of the dialog. It is also its name for screen readers when ariaLabel is missing." },
+    { name: "closeable", type: "Bool", value: "true", flag: "", text: "false removes the close button. Escape and a click outside still close unless you turn them off too." },
+    { name: "dismissOnBackdrop", type: "Bool", value: "true", flag: "", text: "false ignores clicks on the darkened area around the dialog." },
+    { name: "dismissOnEscape", type: "Bool", value: "true", flag: "", text: "false ignores the Escape key." },
+    { name: "ariaLabel", type: "Optional<String>", value: "—", flag: "", text: "The name read by screen readers. Without it the title is used." },
+    { name: "ariaDescribedBy", type: "Optional<String>", value: "—", flag: "", text: "The id of an element that describes the dialog, read by screen readers after the title." },
+    { name: "slot", type: "String", value: "\"modal\"", flag: "", text: "A marker written as data-slot on the dialog, for styling and tests. It changes no behaviour." }
   ]
 
-  const props3: Any = [
-    { name: "open", type: "Bool", value: "false" },
-    { name: "title", type: "String", value: "\"\"" },
-    { name: "closeable", type: "Bool", value: "true" },
-    { name: "dismissOnBackdrop", type: "Bool", value: "true" },
-    { name: "dismissOnEscape", type: "Bool", value: "true" },
-    { name: "ariaLabel", type: "Optional<String>", value: "—" },
-    { name: "ariaDescribedBy", type: "Optional<String>", value: "—" },
-    { name: "slot", type: "String", value: "\"modal\"" }
+  const events3: Any = [
+    { name: "onClose", type: "no value", value: "", flag: "", text: "Fires when the person asks to close: the close button, the Escape key, or a click outside the box. It carries no value." }
   ]
 
   const rows4: Any = [
-    { name: "onClose", text: "Sends no value." }
+    { name: "default", text: "The body of the dialog." },
+    { name: "content header", text: "Placed in the header row, before the title." },
+    { name: "content footer", text: "The footer row, for the action buttons. They are aligned to the right." }
   ]
 
   const rows5: Any = [
-    { name: "default", text: "The widgets written directly inside the braces." },
-    { name: "content header", text: "A named area. Write content header and braces inside the widget." },
-    { name: "content footer", text: "A named area. Write content footer and braces inside the widget." }
+    { name: "You keep the open state", text: "The widget never closes itself. Set your state to false in onClose; onClose is not sent when you change the state yourself." },
+    { name: "Content is removed when closed", text: "What is inside exists only while the widget is open. A state kept in an inner component starts again at the next opening." },
+    { name: "A dialog that must be answered", text: "Write closeable: false, dismissOnBackdrop: false and dismissOnEscape: false, and close it from your own buttons." }
   ]
 #end script
 
@@ -94,29 +91,49 @@
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "While open is false, a Modal renders nothing. When it turns true, it renders a <dialog> opened in modal mode: the browser puts it above everything, darkens the page behind and makes that page inert." }
+      DocText { text: "Inside there are three rows: a header with the header content, the title as an <h2> and the close button; a body with the default content; and a footer with the footer content, aligned to the right." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocText { text: "Modal has no value in parentheses." }
+      DocProps { rows: props2 }
+      DocText { text: "Names that are not in this table, such as id, ariaLabel or dataTestId, are passed on to the outer element of the widget. A class is passed on too. An event that is not listed on this page is a compile error." }
     }
 
     DocSection { anchor: "events" title: "Events"
-      DocTable { rows: rows4 }
+      DocProps { rows: events3 second: "Value in $event" third: "" }
     }
 
     DocSection { anchor: "content" title: "Content areas"
+      DocTable { rows: rows4 }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "The focus moves into the dialog and cannot reach the page behind; this is done by the browser for a modal <dialog>." }
+      DocText { text: "A dialog needs a name: without title, ariaLabel or ariaLabelledBy the compiler stops with VX_A11Y_DIALOG_NAME." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "The box is 40rem wide and never wider than 92% of the screen, white, with rounded corners and padding. A role on the Modal applies to the <dialog>." }
+      DocText { text: "While it is open the page behind does not scroll. There is no opening animation." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows5 }
     }
 
-    DocNext { label: "Drawer" href: "/widgets/drawer" text: "A panel that slides in from the side of the screen." }
+    DocNext { label: "Drawer" href: "/widgets/drawer" text: "A panel that opens at the side of the screen." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
       DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

@@ -31,24 +31,33 @@
 #end view`
 
   const props2: Any = [
-    { name: "direction", type: "Optional<String>", value: "\"vertical\"" },
-    { name: "showsIndicators", type: "Optional<Bool>", value: "true" },
-    { name: "padding", type: "Optional<String>", value: "—" },
-    { name: "margin", type: "Optional<String>", value: "—" },
-    { name: "background", type: "Optional<String>", value: "—" },
-    { name: "width", type: "Optional<String>", value: "—" },
-    { name: "height", type: "Optional<String>", value: "—" },
-    { name: "maxHeight", type: "Optional<String>", value: "—" },
-    { name: "maxWidth", type: "Optional<String>", value: "—" },
-    { name: "contentContainerStyle", type: "Optional<String>", value: "—" },
-    { name: "scrollEventThrottle", type: "Optional<Int>", value: "16" },
-    { name: "bounces", type: "Optional<Bool>", value: "true" }
+    { name: "direction", type: "Optional<String>", value: "\"vertical\"", flag: "", text: "\"vertical\" scrolls up and down and hides what overflows sideways; \"horizontal\" does the opposite; \"both\" scrolls on the two axes. Remember to put the children in a row for a horizontal list." },
+    { name: "showsIndicators", type: "Optional<Bool>", value: "true", flag: "", text: "false hides the scrollbar. The box still scrolls with the wheel, touch and keyboard." },
+    { name: "padding", type: "Optional<String>", value: "—", flag: "", text: "Sets the CSS property of the same name on the element. A number is read as pixels; a text value is used as written, so it needs a unit." },
+    { name: "margin", type: "Optional<String>", value: "—", flag: "", text: "Sets the CSS property of the same name on the element. A number is read as pixels; a text value is used as written, so it needs a unit." },
+    { name: "background", type: "Optional<String>", value: "—", flag: "", text: "The CSS background. A value that contains url( is ignored." },
+    { name: "width", type: "Optional<String>", value: "—", flag: "", text: "Sets the CSS property of the same name on the element. A number is read as pixels; a text value is used as written, so it needs a unit." },
+    { name: "height", type: "Optional<String>", value: "—", flag: "", text: "Sets the CSS property of the same name on the element. A number is read as pixels; a text value is used as written, so it needs a unit. This, or maxHeight, is what makes the box scroll." },
+    { name: "maxHeight", type: "Optional<String>", value: "—", flag: "", text: "Sets the CSS property of the same name on the element. A number is read as pixels; a text value is used as written, so it needs a unit." },
+    { name: "maxWidth", type: "Optional<String>", value: "—", flag: "", text: "Sets the CSS property of the same name on the element. A number is read as pixels; a text value is used as written, so it needs a unit." },
+    { name: "contentContainerStyle", type: "Optional<String>", value: "—", flag: "Not implemented", text: "Declared, but nothing reads it." },
+    { name: "scrollEventThrottle", type: "Optional<Int>", value: "16", flag: "Not implemented", text: "Declared, but nothing reads it. The scroll event is not throttled." },
+    { name: "bounces", type: "Optional<Bool>", value: "true", flag: "Not implemented", text: "Declared, but nothing reads it." }
   ]
 
-  const rows3: Any = [
-    { name: "scroll", text: "Sends a value of type Any, available as $event." },
-    { name: "scrollBeginDrag", text: "Sends no value." },
-    { name: "scrollEndDrag", text: "Sends no value." }
+  const events3: Any = [
+    { name: "scroll", type: "Any", value: "", flag: "", text: "Fires on every scroll movement, without throttling. $event is the browser event object: read the position with $event.target.scrollTop." },
+    { name: "scrollBeginDrag", type: "no value", value: "", flag: "Partial", text: "Fires when the person presses on the box with the mouse, a finger or a pen. It also fires on a simple press that does not end in a drag." },
+    { name: "scrollEndDrag", type: "no value", value: "", flag: "Partial", text: "Fires when that press is released inside the box." }
+  ]
+
+  const rows4: Any = [
+
+  ]
+
+  const rows5: Any = [
+    { name: "It does not scroll", text: "The box has no limited size. Write height or maxHeight." },
+    { name: "Horizontal scrolling", text: "Write direction: \"horizontal\" and give the ScrollView a role with flow: horizontal so the children sit in a row." }
   ]
 #end script
 
@@ -69,19 +78,46 @@
       DocText { text: "Give the ScrollView a role with a maximum height or width. When the content is larger than that, it scrolls." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A ScrollView is one <div> with overflow: auto on both axes and a thin scrollbar. The children are placed directly inside it." }
+      DocText { text: "It only scrolls when its size is limited. Give it a height or maxHeight, by property or by role; otherwise it grows with its content." }
+    }
+
+    DocSection { anchor: "properties" title: "Properties"
       DocProps { rows: props2 }
+      DocText { text: "Every built-in element also accepts id, role, tabIndex, ref, key and any name that starts with aria or data. Any other name is the compile error VX_UNKNOWN_PROPERTY. There are no class or style properties: the look is set with roles." }
     }
 
     DocSection { anchor: "events" title: "Events"
-      DocTable { rows: rows3 }
+      DocProps { rows: events3 second: "Value in $event" third: "" }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocTable { rows: rows4 }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "The widget adds no role and no tabIndex. If the content has nothing focusable inside, add tabIndex: 0 and an ariaLabel so that keyboard users can scroll it." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "Default style: overflow auto, thin scrollbar, box-sizing border-box. A role can change all of it, for example overflowX to scroll only sideways." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
+      DocTable { rows: rows5 }
     }
 
     DocNext { label: "Divider" href: "/widgets/divider" text: "A thin line that separates two pieces of content." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 

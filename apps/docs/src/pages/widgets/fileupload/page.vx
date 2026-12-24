@@ -9,6 +9,7 @@
   import DocProps from "../../../components/DocProps.vx"
   import DocSection from "../../../components/DocSection.vx"
   import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
   import DocTocLink from "../../../components/DocTocLink.vx"
   import DocsShell from "../../../components/DocsShell.vx"
   import WidgetHead from "../../../components/WidgetHead.vx"
@@ -28,19 +29,21 @@
   Text(chosen ? "A file was chosen" : "No file yet")
 #end view`
 
-  const rows2: Any = [
-    { name: "label", text: "The text shown inside the area." },
-    { name: "accept", text: "The kinds of file allowed, for example image/* or .pdf." }
+  const props2: Any = [
+    { name: "field", type: "Optional<String>", value: "—", flag: "Partial", text: "The name under which the value is sent with a form. See Good to know: the form does not write back to this widget." },
+    { name: "accept", type: "String", value: "\"*/*\"", flag: "", text: "The kinds of file offered in the file window, such as \"image/*\" or \".pdf\". It is a filter, not a validation." },
+    { name: "label", type: "String", value: "\"Drag and drop files here, or click to browse\"", flag: "", text: "The text shown inside the area, and the name read by screen readers. The compiler requires a name to be written." },
+    { name: "multiple", type: "Bool", value: "false", flag: "", text: "true lets the person choose more than one file." }
   ]
 
-  const props3: Any = [
-    { name: "field", type: "Optional<String>", value: "—" },
-    { name: "accept", type: "String", value: "\"*/*\"" },
-    { name: "label", type: "String", value: "\"Drag and drop files here, or click to browse\"" }
+  const events3: Any = [
+    { name: "onSelect", type: "Any", value: "", flag: "", text: "Fires when the person picks or drops files. $event is the list of chosen files (a FileList): read $event[0].name, $event[0].size, or send the files yourself. The box then shows the file name, or how many files were chosen." }
   ]
 
   const rows4: Any = [
-    { name: "onSelect", text: "Sends no value." }
+    { name: "To really send a file", text: "Use Input { type: \"file\" field: \"document\" ariaLabel: \"Document\" } directly inside a Form, with a File field in the schema. That path is connected: the file goes with the form." },
+    { name: "The chosen file is not shown", text: "The text of the area stays the same after a choice. Show your own confirmation in onSelect." },
+    { name: "One file", text: "There is no property to accept several files." }
   ]
 #end script
 
@@ -48,7 +51,7 @@
   DocsShell {
     current: "/widgets"
 
-    WidgetHead { name: "FileUpload" group: "Buttons and inputs" element: "<input>" summary: "An area where the person drops files, or clicks to choose them." }
+    WidgetHead { name: "FileUpload" group: "Buttons and inputs" element: "<input type=\"file\"> inside a <div>" summary: "An area where the person drops files, or clicks to choose them." }
 
     DocSection { anchor: "example" title: "Example"
       DocDemo { title: "page.vx" code: code1
@@ -61,24 +64,46 @@
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A FileUpload is a built-in component. It renders a dashed <div> with the label text, and an invisible <input type=\"file\"> stretched over the whole area. A click anywhere opens the file window; dropping a file on it works because the browser accepts drops on a file input." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocText { text: "FileUpload has no value in parentheses." }
+      DocProps { rows: props2 }
+      DocText { text: "Names that are not in this table, such as id, ariaLabel or dataTestId, are passed on to the outer element of the widget. A class is passed on too. An event that is not listed on this page is a compile error. They land on the <div>, not on the input." }
     }
 
     DocSection { anchor: "events" title: "Events"
+      DocProps { rows: events3 second: "Value in $event" third: "" }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocText { text: "A FileUpload takes no content." }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "The real file input takes the focus and opens with Enter or Space. Because that input is invisible, there is no visible focus style; add one with a role." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "A role on the FileUpload applies to the dashed area. The area changes its background and border on hover. There is no highlight while a file is dragged over it." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows4 }
     }
 
     DocNext { label: "Form" href: "/widgets/form" text: "The frame of a form. It links the fields to a form controller that validates and sends the data." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

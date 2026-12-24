@@ -1,6 +1,6 @@
 #meta
   title: "Toast widget — VX documentation"
-  description: "A short message that goes away by itself."
+  description: "A short message with a close button and a timer."
 #end meta
 
 #script
@@ -34,26 +34,23 @@
   }
 #end view`
 
-  const rows2: Any = [
-    { name: "title, message", text: "The two lines of text of the message." },
-    { name: "variant", text: "success, warning or danger. Without it the message is an informative one." },
-    { name: "duration", text: "How long it stays, in milliseconds." },
-    { name: "dismissible", text: "false hides the close button." },
-    { name: "onDismiss", text: "Sent when the time ends or the close button is clicked. Set your value to false here." }
+  const props2: Any = [
+    { name: "title", type: "String", value: "\"\"", flag: "", text: "The first line, in bold. Left out when empty." },
+    { name: "message", type: "String", value: "\"\"", flag: "", text: "The second line. Left out when empty." },
+    { name: "variant", type: "String", value: "\"info\"", flag: "", text: "\"success\" is green, \"warning\" amber, \"danger\" or \"error\" red. Any other value is the blue informative one. Only the colour of the bar changes." },
+    { name: "visible", type: "Bool", value: "true", flag: "", text: "false renders nothing. Each time it becomes true the timer starts again." },
+    { name: "duration", type: "Optional<Number>", value: "5000", flag: "", text: "Milliseconds until onDismiss is sent by itself. 0 or null means no timer. The value is read once, when the widget is created." },
+    { name: "dismissible", type: "Bool", value: "true", flag: "", text: "false removes the close button." },
+    { name: "ariaLive", type: "String", value: "\"polite\"", flag: "", text: "\"polite\" waits for the screen reader to finish what it is saying. \"assertive\" interrupts it and announces the toast as an alert." }
   ]
 
-  const props3: Any = [
-    { name: "title", type: "String", value: "\"\"" },
-    { name: "message", type: "String", value: "\"\"" },
-    { name: "variant", type: "String", value: "\"info\"" },
-    { name: "visible", type: "Bool", value: "true" },
-    { name: "duration", type: "Optional<Number>", value: "5000" },
-    { name: "dismissible", type: "Bool", value: "true" },
-    { name: "ariaLive", type: "String", value: "\"polite\"" }
+  const events3: Any = [
+    { name: "onDismiss", type: "no value", value: "", flag: "", text: "Fires on the close button and once when the timer ends. It carries no value. The Toast does not hide itself: remove it or set visible to false here." }
   ]
 
   const rows4: Any = [
-    { name: "onDismiss", text: "Sends no value." }
+    { name: "One Toast, many appearances", text: "The timer follows visible: it starts each time visible becomes true and is cancelled when it becomes false, so a Toast can stay on the page tied to a state." },
+    { name: "One at a time", text: "There is no queue and no function to \"show a toast\". For several messages, keep a list in a state and render one Toast per item." }
   ]
 #end script
 
@@ -61,10 +58,10 @@
   DocsShell {
     current: "/widgets"
 
-    WidgetHead { name: "Toast" group: "Feedback" element: "<div>" summary: "A short message that goes away by itself." }
+    WidgetHead { name: "Toast" group: "Feedback" element: "<div role=\"status\">" summary: "A short message with a close button and a timer." }
 
     DocSection { anchor: "example" title: "Example"
-      DocText { text: "Show it with an if block: the time starts to count when the message appears." }
+      DocText { text: "Show it with an if block: the timer starts when the Toast is created." }
       DocDemo { title: "page.vx" code: code1
         Button("Save changes") { click => saved = true }
 
@@ -80,24 +77,48 @@
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "While visible is true, a Toast renders a full-width row with a card pushed to its end. The card has a coloured bar, the title, the message and a close button." }
+      DocText { text: "The Toast is part of the page flow: it appears where you write it and pushes the content around it. It does not float in a corner of the screen." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocText { text: "Toast has no value in parentheses." }
+      DocProps { rows: props2 }
+      DocText { text: "Names that are not in this table, such as id, ariaLabel or dataTestId, are passed on to the outer element of the widget. A class is passed on too. An event that is not listed on this page is a compile error." }
     }
 
     DocSection { anchor: "events" title: "Events"
+      DocProps { rows: events3 second: "Value in $event" third: "" }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocText { text: "A Toast takes no content: only the title and the message." }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "The card is a live region, so its text is announced when it appears. The close button is a real button called \"Dismiss\", in English." }
+      DocText { text: "The timer does not pause on hover or focus. For a message the person must have time to read, use duration: 0." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "A role on the Toast applies to the card, which carries data-variant. To show it in a corner, put the Toast inside a View whose role has position: fixed." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows4 }
     }
 
     DocNext { label: "ProgressBar" href: "/widgets/progressbar" text: "Shows how much of a task is done." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

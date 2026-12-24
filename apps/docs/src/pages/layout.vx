@@ -45,7 +45,7 @@
   @navLink { typography: label.md weight: 600 color: steel-700 decoration: none insetX: sm insetY: xs corner: md when hover { color: steel-950 } }
   @topbarActions { flow: horizontal align: items.center gap: lg }
   @githubButton { flow: horizontal align: items.center justify: content.center gap: xs typography: label.md weight: 600 color: steel-700 decoration: none insetX: sm insetY: xs corner: md lineHeight: 1 when hover { color: steel-950 } }
-  @githubIconWrapper { flow: horizontal align: items.center justify: content.center flexShrink: 0 position: relative top: -3 }
+  @githubIconWrapper { flow: horizontal align: items.center justify: content.center flexShrink: 0 }
   @githubText { lineHeight: 1 }
   @mainOutlet { width: fill }
 #end view

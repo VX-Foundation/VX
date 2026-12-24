@@ -9,6 +9,7 @@
   import DocProps from "../../../components/DocProps.vx"
   import DocSection from "../../../components/DocSection.vx"
   import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
   import DocTocLink from "../../../components/DocTocLink.vx"
   import DocsShell from "../../../components/DocsShell.vx"
   import WidgetHead from "../../../components/WidgetHead.vx"
@@ -26,37 +27,35 @@
     min: 0
     max: 100
     step: 5
-    change => volume = $event
+    change => volume = Number($event)
   }
   Text("Volume: {{ volume }}")
 #end view`
 
-  const rows2: Any = [
-    { name: "value", text: "The current number." },
-    { name: "min, max, step", text: "The smallest value, the largest value and the size of each move." },
-    { name: "ariaLabel", text: "The name of the slider for screen readers." },
-    { name: "color", text: "success or danger changes the colour of the filled part." }
+  const props2: Any = [
+    { name: "field", type: "Optional<String>", value: "—", flag: "Partial", text: "The name under which the value is sent with a form. See Good to know: the form does not write back to this widget." },
+    { name: "value", type: "Optional<Float>", value: "0", flag: "", text: "The current number. Keep it in a state and update it in change." },
+    { name: "min", type: "Optional<Float>", value: "0", flag: "", text: "The smallest value." },
+    { name: "max", type: "Optional<Float>", value: "100", flag: "", text: "The largest value." },
+    { name: "step", type: "Optional<Float>", value: "1", flag: "", text: "How much each move adds or removes." },
+    { name: "disabled", type: "Optional<Bool>", value: "false", flag: "", text: "true blocks the slider, dims it and shows a \"not allowed\" cursor." },
+    { name: "orientation", type: "Optional<String>", value: "\"horizontal\"", flag: "Not implemented", text: "Declared, but there is no vertical layout. The slider is always horizontal." },
+    { name: "marks", type: "Optional<Bool>", value: "false", flag: "Partial", text: "true shows a row of five dots under the bar. They are decoration: they do not follow min, max or step and have no numbers." },
+    { name: "color", type: "Optional<String>", value: "\"primary\"", flag: "", text: "\"success\", \"danger\" or \"warning\" change the colour of the fill. Any other value gives the blue of the theme." },
+    { name: "name", type: "Optional<String>", value: "—", flag: "", text: "The name of the inner range input, and the name read by screen readers when ariaLabel is missing." },
+    { name: "ariaLabel", type: "Optional<String>", value: "—", flag: "", text: "The name read by screen readers. Unlike the other controls, it does reach the real input here." },
+    { name: "ariaLabelledBy", type: "Optional<String>", value: "—", flag: "", text: "The id of the element that holds the visible name." }
   ]
 
-  const props3: Any = [
-    { name: "field", type: "Optional<String>", value: "—" },
-    { name: "value", type: "Optional<Float>", value: "0" },
-    { name: "min", type: "Optional<Float>", value: "0" },
-    { name: "max", type: "Optional<Float>", value: "100" },
-    { name: "step", type: "Optional<Float>", value: "1" },
-    { name: "disabled", type: "Optional<Bool>", value: "false" },
-    { name: "orientation", type: "Optional<String>", value: "\"horizontal\"" },
-    { name: "marks", type: "Optional<Bool>", value: "false" },
-    { name: "color", type: "Optional<String>", value: "\"primary\"" },
-    { name: "name", type: "Optional<String>", value: "—" },
-    { name: "ariaLabel", type: "Optional<String>", value: "—" },
-    { name: "ariaLabelledBy", type: "Optional<String>", value: "—" }
+  const events3: Any = [
+    { name: "change", type: "Float", value: "", flag: "", text: "Fires continuously while the person drags, and on each arrow key. $event is the new value as a number." },
+    { name: "dragStart", type: "no value", value: "", flag: "", text: "Fires when the person presses on the slider. It carries no value." },
+    { name: "dragEnd", type: "Float", value: "", flag: "", text: "Fires when the person releases the slider. $event is the value at that moment." }
   ]
 
   const rows4: Any = [
-    { name: "change", text: "Sends a value of type Float, available as $event." },
-    { name: "dragStart", text: "Sends no value." },
-    { name: "dragEnd", text: "Sends a value of type Float, available as $event." }
+    { name: "It does not change by itself", text: "The widget only reports what the person did. Nothing changes on screen until your change handler stores the new value in a state." },
+    { name: "Inside a form", text: "Write field or name: it becomes the name of the range input, so the value goes with the form when it is sent. The form controller does not move the slider: keep the state yourself." }
   ]
 #end script
 
@@ -64,7 +63,7 @@
   DocsShell {
     current: "/widgets"
 
-    WidgetHead { name: "Slider" group: "Buttons and inputs" element: "<input>" summary: "A bar the person drags to choose a number." }
+    WidgetHead { name: "Slider" group: "Buttons and inputs" element: "<input type=\"range\"> inside a <div>" summary: "A bar the person drags to choose a number." }
 
     DocSection { anchor: "example" title: "Example"
       DocDemo { title: "page.vx" code: code1
@@ -74,30 +73,53 @@
           min: 0
           max: 100
           step: 5
-          change => volume = $event
+          change => volume = Number($event)
         }
         Text("Volume: {{ volume }}")
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A Slider is a built-in component. It renders a <div> with a drawn track, a coloured fill and a thumb, and on top of them an invisible <input type=\"range\"> that receives the mouse, the touch and the keys." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocText { text: "Slider has no value in parentheses." }
+      DocProps { rows: props2 }
+      DocText { text: "Names that are not in this table, such as id, ariaLabel or dataTestId, are passed on to the outer element of the widget. A class is passed on too. An event that is not listed on this page is a compile error. Do not write label on a Slider: it is not one of its properties." }
     }
 
     DocSection { anchor: "events" title: "Events"
+      DocProps { rows: events3 second: "Value in $event" third: "" }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocText { text: "A Slider takes no content." }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "The inner range input gives the slider role, the current value and the keys of the browser: arrows, Home, End, Page Up and Page Down." }
+      DocText { text: "The real input is invisible, so the whole slider shows a blue outline while it has the keyboard focus." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "A role on the Slider applies to the outer <div>, which carries data-orientation, data-color and, while disabled, data-disabled." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows4 }
     }
 
     DocNext { label: "Combobox" href: "/widgets/combobox" text: "A field with a list of options that opens under it." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

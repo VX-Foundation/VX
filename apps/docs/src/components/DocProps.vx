@@ -1,28 +1,44 @@
 #script
   prop rows: Any = []
+  prop second: String = "Type"
+  prop third: String = "Default"
 #end script
 
 #view
   View @table {
     View @headRow {
       Text("Property") @headCell
-      Text("Type") @headCell
-      Text("Default") @headCell
+      Text(second) @headCell
+      Text(third) @headCell
     }
     for item in rows keyed(item.name) {
       View @entry {
-        Text(item.name) @name
-        Text(item.type) @type
-        Text(item.value) @value
+        View @cells {
+          View @nameCell {
+            Text(item.name) @name
+            if item.flag != "" {
+              Text(item.flag) @flag
+            }
+          }
+          Text(item.type) @type
+          Text(item.value) @value
+        }
+        if item.text != "" {
+          Text(item.text) @text
+        }
       }
     }
   }
 
   @table { flow: vertical surface: white border: subtle corner: lg overflow: hidden }
-  @headRow { display: none insetX: lg insetY: sm surface: cloud-50 borderBottom: subtle when viewport(min: md) { display: grid columns: "11rem minmax(0, 1fr) 9rem" gap: lg } }
+  @headRow { display: none insetX: lg insetY: sm surface: cloud-50 borderBottom: subtle when viewport(min: md) { display: grid columns: "12rem minmax(0, 1fr) 9rem" gap: lg } }
   @headCell { typography: label.sm weight: 700 color: steel-500 }
-  @entry { display: grid columns: 1 gap: xs insetX: lg insetY: 0.7rem borderBottom: subtle when viewport(min: md) { columns: "11rem minmax(0, 1fr) 9rem" gap: lg } }
+  @entry { flow: vertical gap: xs insetX: lg insetY: 0.8rem borderBottom: subtle }
+  @cells { display: grid columns: 1 gap: xs when viewport(min: md) { columns: "12rem minmax(0, 1fr) 9rem" gap: lg } }
+  @nameCell { flow: horizontal align: items.center gap: sm wrap: wrap }
   @name { typography: mono.sm weight: 700 color: steel-950 }
+  @flag { typography: label.sm weight: 700 color: sunset-800 surface: sunset-50 corner: pill insetX: sm insetY: 0.0625rem }
   @type { typography: mono.sm color: sapphire-700 }
   @value { typography: mono.sm color: steel-500 }
+  @text { typography: body.sm color: steel-600 lineHeight: 1.6 }
 #end view

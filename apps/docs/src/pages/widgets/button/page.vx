@@ -38,31 +38,33 @@ Button("Disabled") { disabled: true }`
   }
 #end view`
 
-  const rows4: Any = [
-    { name: "variant", text: "secondary, outline, ghost or danger. Without it the button is the primary one." },
-    { name: "size", text: "small or large. Without it the button has the medium size." },
-    { name: "iconLeft, iconRight", text: "The name of an icon shown before or after the text." },
-    { name: "disabled", text: "true blocks clicks." },
-    { name: "type", text: "submit sends the form the button is in." }
+  const props4: Any = [
+    { name: "label", type: "Optional<String>", value: "—", flag: "", text: "The text of the button. Double braces insert a value." },
+    { name: "variant", type: "Optional<String>", value: "\"primary\"", flag: "", text: "\"secondary\", \"outline\", \"ghost\" or \"danger\". Without it, or with any other value, the button is the filled primary one. Each variant has its hover and dark-mode colours." },
+    { name: "size", type: "Optional<String>", value: "\"medium\"", flag: "", text: "\"small\" or \"large\" change the padding and the font. Do not write \"medium\": leave the property out." },
+    { name: "disabled", type: "Optional<Bool>", value: "false", flag: "", text: "true blocks clicks and dims the button." },
+    { name: "loading", type: "Optional<Bool>", value: "false", flag: "", text: "true shows a small spinning ring before the content, marks the button as busy for screen readers and ignores clicks until it is false again." },
+    { name: "fullWidth", type: "Optional<Bool>", value: "false", flag: "", text: "true makes the button as wide as its parent." },
+    { name: "type", type: "Optional<String>", value: "\"button\"", flag: "", text: "\"button\", \"submit\" or \"reset\". The default is really \"button\", so a Button inside a Form sends it only with type: \"submit\"." },
+    { name: "iconLeft", type: "Optional<String>", value: "—", flag: "", text: "The name of an icon shown before the text. It takes the size and colour of the text." },
+    { name: "iconRight", type: "Optional<String>", value: "—", flag: "", text: "The name of an icon shown after the text." },
+    { name: "form", type: "Optional<String>", value: "—", flag: "", text: "The id of a form somewhere else on the page, so the button can send a form it is not inside." }
   ]
 
-  const props5: Any = [
-    { name: "label", type: "Optional<String>", value: "—" },
-    { name: "variant", type: "Optional<String>", value: "\"primary\"" },
-    { name: "size", type: "Optional<String>", value: "\"medium\"" },
-    { name: "disabled", type: "Optional<Bool>", value: "false" },
-    { name: "loading", type: "Optional<Bool>", value: "false" },
-    { name: "fullWidth", type: "Optional<Bool>", value: "false" },
-    { name: "type", type: "Optional<String>", value: "\"button\"" },
-    { name: "iconLeft", type: "Optional<String>", value: "—" },
-    { name: "iconRight", type: "Optional<String>", value: "—" },
-    { name: "form", type: "Optional<String>", value: "—" }
+  const events5: Any = [
+    { name: "click", type: "no value", value: "", flag: "", text: "Fires on a click, and on Enter or Space while the button has focus. $event is the browser event object." },
+    { name: "focus", type: "no value", value: "", flag: "", text: "Fires when the control receives focus. $event is the browser event object." },
+    { name: "blur", type: "no value", value: "", flag: "", text: "Fires when the control loses focus. $event is the browser event object." },
+    { name: "keyDown", type: "String", value: "", flag: "", text: "Fires on each key pressed while the button has the focus. $event is the name of the key, such as \"ArrowDown\"." }
   ]
 
   const rows6: Any = [
-    { name: "click", text: "Sends no value." },
-    { name: "focus", text: "Sends no value." },
-    { name: "blur", text: "Sends no value." }
+
+  ]
+
+  const rows7: Any = [
+    { name: "Icon and a changing label", text: "When the label text changes, the content of the button is rewritten and the icon is lost. For a label that changes, put an Icon and a Text inside the braces instead of using iconLeft." },
+    { name: "Not inside a link", text: "A Button cannot be inside a Link or another button (VX_A11Y_NESTED_INTERACTIVE). To make a link look like a button, style the Link with a role." }
   ]
 #end script
 
@@ -94,25 +96,49 @@ Button("Disabled") { disabled: true }`
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows4 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A Button is one <button> element with type=\"button\". The label is its text. An icon is an extra <span> placed before or after the text, hidden from screen readers." }
+      DocText { text: "Widgets written inside the braces are placed inside the button, after the label." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
+    DocSection { anchor: "properties" title: "Properties"
       DocText { text: "The value written in parentheses is the label property." }
-      DocProps { rows: props5 }
+      DocProps { rows: props4 }
+      DocText { text: "Every built-in element also accepts id, role, tabIndex, ref, key and any name that starts with aria or data. Any other name is the compile error VX_UNKNOWN_PROPERTY. There are no class or style properties: the look is set with roles. Size properties such as width or padding are not accepted on a Button; use a role." }
     }
 
     DocSection { anchor: "events" title: "Events"
+      DocProps { rows: events5 second: "Value in $event" third: "" }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
       DocTable { rows: rows6 }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "It is a real button: it takes focus with Tab, answers to Enter and Space, and shows a focus ring for keyboard users." }
+      DocText { text: "A button needs a name. With no text, no label, no ariaLabel and no text inside, the compiler stops with VX_A11Y_BUTTON_NAME. A button that shows only an icon needs ariaLabel." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "A role written on the Button applies to the element itself, and the default look gives way to any role." }
+      DocText { text: "Useful selectors inside a role: when disabled, when loading, and the attributes variant and full-width." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
+      DocTable { rows: rows7 }
     }
 
     DocNext { label: "Input" href: "/widgets/input" text: "A field for one line of text." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

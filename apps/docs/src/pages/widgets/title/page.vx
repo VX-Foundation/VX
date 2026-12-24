@@ -17,15 +17,15 @@
   const code1: String = "" + `Title("Monthly report") { level: 2 }
 Title("Sales by region") { level: 3 }`
 
-  const rows2: Any = [
-    { name: "text", text: "The text of the heading. It is the value in parentheses." },
-    { name: "level", text: "A number from 1 to 6. It chooses the heading element, from h1 to h6." }
+  const props2: Any = [
+    { name: "text", type: "String", value: "—", flag: "", text: "The text of the heading, as plain text." },
+    { name: "level", type: "Optional<Int>", value: "1", flag: "", text: "From 1 to 6. Written as a literal number it chooses the element. A value outside that range gives <h1>." },
+    { name: "id", type: "Optional<String>", value: "—", flag: "", text: "The id of the element, so a link ending in #that-id jumps to it. Two equal literal ids in one file are the compile error VX_A11Y_DUPLICATE_ID." }
   ]
 
-  const props3: Any = [
-    { name: "text", type: "String", value: "—" },
-    { name: "level", type: "Optional<Int>", value: "1" },
-    { name: "id", type: "Optional<String>", value: "—" }
+  const rows3: Any = [
+    { name: "Level from a state", text: "The tag does not change, so the size on screen stays that of an h1. Prefer a literal number and an if block." },
+    { name: "Looks versus meaning", text: "Pick the level for the structure of the page and the size with a role." }
   ]
 #end script
 
@@ -33,7 +33,7 @@ Title("Sales by region") { level: 3 }`
   DocsShell {
     current: "/widgets"
 
-    WidgetHead { name: "Title" group: "Text" element: "<h1>" summary: "A heading. The level says how important it is, from 1 to 6." }
+    WidgetHead { name: "Title" group: "Text" element: "<h1> to <h6>" summary: "A heading. The level says how important it is, from 1 to 6." }
 
     DocSection { anchor: "example" title: "Example"
       DocDemo { title: "page.vx" code: code1
@@ -42,20 +42,43 @@ Title("Sales by region") { level: 3 }`
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A Title is a real heading element. When level is written as a plain number from 1 to 6, that number picks the element: level: 2 renders <h2>." }
+      DocText { text: "When level is a value that is only known while the page runs, such as a state, the element stays <h1> and the level is announced through aria-level." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
+    DocSection { anchor: "properties" title: "Properties"
       DocText { text: "The value written in parentheses is the text property." }
-      DocProps { rows: props3 }
+      DocProps { rows: props2 }
+      DocText { text: "Every built-in element also accepts id, role, tabIndex, ref, key and any name that starts with aria or data. Any other name is the compile error VX_UNKNOWN_PROPERTY. There are no class or style properties: the look is set with roles." }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocText { text: "A Title has no events." }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "Screen readers use headings to move through a page. Use one level 1 per page and do not skip levels." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "Default style: no margin, weight 700, tight letter spacing, line-height 1.2 and the strong text colour of the theme, which turns light in dark mode." }
+      DocText { text: "The widget sets no font size: each level has the size the browser gives that element. There are no size or colour properties; use a role." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
+      DocTable { rows: rows3 }
     }
 
     DocNext { label: "Button" href: "/widgets/button" text: "Starts an action when clicked." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

@@ -1,6 +1,6 @@
 #meta
   title: "Tabs widget — VX documentation"
-  description: "Buttons that switch between panels of content."
+  description: "A bar for tab buttons with an area for their panels."
 #end meta
 
 #script
@@ -34,26 +34,23 @@
   }
 #end view`
 
-  const rows2: Any = [
-    { name: "activeTab", text: "The name of the tab that is active." },
-    { name: "ariaLabel", text: "The name of the group of tabs for screen readers." },
-    { name: "orientation", text: "vertical places the tabs in a column." },
-    { name: "content panels", text: "The area shown under the tabs." }
+  const props2: Any = [
+    { name: "activeTab", type: "String", value: "\"\"", flag: "Partial", text: "Written as data-active-tab on the outer element, for your own styles. It does not mark or switch anything by itself." },
+    { name: "orientation", type: "String", value: "\"horizontal\"", flag: "", text: "\"vertical\" puts the bar on the left with the tabs in a column and the panels on the right. Any other value is horizontal." },
+    { name: "ariaLabel", type: "Optional<String>", value: "—", flag: "", text: "The name of the tab bar for screen readers." }
   ]
 
-  const props3: Any = [
-    { name: "activeTab", type: "String", value: "\"\"" },
-    { name: "orientation", type: "String", value: "\"horizontal\"" },
-    { name: "ariaLabel", type: "Optional<String>", value: "—" }
+  const events3: Any = [
+    { name: "onTabChange", type: "String", value: "", flag: "", text: "Fires on a click on any element of the tab strip that has dataTab. $event is the text written in dataTab. Store it in your state and use it to decide which panel to show." }
   ]
 
   const rows4: Any = [
-    { name: "onTabChange", text: "Sends a value of type String, available as $event." }
+    { name: "default", text: "The tab buttons, placed in the bar." },
+    { name: "content panels", text: "The content of the selected tab. Show the right one with if blocks." }
   ]
 
   const rows5: Any = [
-    { name: "default", text: "The widgets written directly inside the braces." },
-    { name: "content panels", text: "A named area. Write content panels and braces inside the widget." }
+    { name: "What you write yourself", text: "A state with the active tab, a click on each button that sets it, the look of the selected button, and the if blocks that show the panel." }
   ]
 #end script
 
@@ -61,7 +58,7 @@
   DocsShell {
     current: "/widgets"
 
-    WidgetHead { name: "Tabs" group: "Navigation" element: "<div>" summary: "Buttons that switch between panels of content." }
+    WidgetHead { name: "Tabs" group: "Navigation" element: "<div role=\"tablist\">" summary: "A bar for tab buttons with an area for their panels." }
 
     DocSection { anchor: "example" title: "Example"
       DocText { text: "You keep the name of the active tab. The buttons change it, and the panels area shows what belongs to it." }
@@ -80,29 +77,49 @@
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "Tabs renders a <div> with two parts: a bar with role=\"tablist\" that holds the default content, and under it a block that holds the panels content." }
+      DocText { text: "It is a styled frame that tells you which tab was clicked. You still mark the active tab and choose the panel to show." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocText { text: "Tabs has no value in parentheses." }
+      DocProps { rows: props2 }
+      DocText { text: "Names that are not in this table, such as id, ariaLabel or dataTestId, are passed on to the outer element of the widget. A class is passed on too. An event that is not listed on this page is a compile error." }
     }
 
     DocSection { anchor: "events" title: "Events"
-      DocTable { rows: rows4 }
+      DocProps { rows: events3 second: "Value in $event" third: "" }
     }
 
     DocSection { anchor: "content" title: "Content areas"
+      DocTable { rows: rows4 }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "Only the bar has a role. For a complete tab pattern, write role: \"tab\" and ariaSelected on each Button, and put the panel in a View with role: \"tabpanel\"." }
+      DocText { text: "The arrow keys move the focus to the next or previous element that has dataTab and send onTabChange for it; Home and End go to the first and the last. Each tab is also reached with Tab." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "The bar is a light grey rounded container as wide as its buttons. The outer element carries data-active-tab and data-orientation." }
+      DocText { text: "No selected style is given to the buttons: choose the variant of each Button from your state, as in the example." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows5 }
     }
 
     DocNext { label: "Breadcrumb" href: "/widgets/breadcrumb" text: "Shows where the page is inside the site, as a path of links." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
       DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

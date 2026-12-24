@@ -27,8 +27,8 @@
 
   @note { flow: horizontal gap: md inset: lg surface: white border: subtle corner: lg }
   @noteWarning { flow: horizontal gap: md inset: lg surface: sapphire-50 border: subtle corner: lg }
-  @iconInfo { color: sapphire-600 flexShrink: 0 paddingTop: 0.15rem }
-  @iconWarning { color: sapphire-700 flexShrink: 0 paddingTop: 0.15rem }
+  @iconInfo { color: sapphire-600 flexShrink: 0 flow: horizontal align: items.center height: 1.225rem }
+  @iconWarning { color: sapphire-700 flexShrink: 0 flow: horizontal align: items.center height: 1.225rem }
   @noteBody { flow: vertical gap: xs minWidth: 0 }
   @noteTitle { typography: label.md weight: 700 color: steel-950 }
   @noteText { typography: body.sm color: steel-600 lineHeight: 1.6 }

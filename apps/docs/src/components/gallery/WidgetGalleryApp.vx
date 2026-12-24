@@ -1,0 +1,457 @@
+#script
+  prop term: String = ""
+
+  const pvPlans: List<Any> = [{ label: "Free plan", value: "free" }, { label: "Pro plan", value: "pro" }]
+  const pvSteps: Any = ["Create the project", "Write the first page", "Run the build"]
+#end script
+
+#view
+  View @galleryPart {
+    if term == "" || "form forms the frame of a form. it links the fields to a form controller that validates and sends the data. | fieldgroup forms groups related fields of a form under one title. | fielderror forms shows the error message of one field of a form. | formerror forms shows an error that belongs to the whole form, not to one field. | errorsummary forms lists every error of a form in one place, with a link to each field.".includes(term) {
+      View @band {
+        id: "forms"
+        View @sectionHead {
+          Title("Forms") @sectionTitle { level: 2 }
+          Text("5") @sectionCount
+        }
+        View @cards {
+          if term == "" || "form forms the frame of a form. it links the fields to a form controller that validates and sends the data.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvForm {
+                  Input { ariaLabel: "Preview" placeholder: "Email" }
+                  Button("Create account") { size: "small" }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Form") @cardName
+                  Text("<form>") @cardElement
+                }
+                Text("The frame of a form. It links the fields to a form controller that validates and sends the data.") @cardText
+                Text("Explore Form →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/form"
+                ariaLabel: "Explore the Form widget"
+              }
+            }
+          }
+          if term == "" || "fieldgroup forms groups related fields of a form under one title.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvGroup {
+                  Text("Account") @pvLegend
+                  Input { ariaLabel: "Preview" placeholder: "Email" }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("FieldGroup") @cardName
+                  Text("<fieldset>") @cardElement
+                }
+                Text("Groups related fields of a form under one title.") @cardText
+                Text("Explore FieldGroup →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/fieldgroup"
+                ariaLabel: "Explore the FieldGroup widget"
+              }
+            }
+          }
+          if term == "" || "fielderror forms shows the error message of one field of a form.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvNarrow {
+                  Input("ana@") { ariaLabel: "Preview" error: "Enter a valid email address." }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("FieldError") @cardName
+                  Text("<span>") @cardElement
+                }
+                Text("Shows the error message of one field of a form.") @cardText
+                Text("Explore FieldError →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/fielderror"
+                ariaLabel: "Explore the FieldError widget"
+              }
+            }
+          }
+          if term == "" || "formerror forms shows an error that belongs to the whole form, not to one field.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvAlert {
+                  Text("Wrong email or password.") @pvAlertText
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("FormError") @cardName
+                  Text("<div>") @cardElement
+                }
+                Text("Shows an error that belongs to the whole form, not to one field.") @cardText
+                Text("Explore FormError →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/formerror"
+                ariaLabel: "Explore the FormError widget"
+              }
+            }
+          }
+          if term == "" || "errorsummary forms lists every error of a form in one place, with a link to each field.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvAlert {
+                  Text("There are 2 problems") @pvAlertTitle
+                  Text("• Name is required") @pvAlertText
+                  Text("• Enter a valid email") @pvAlertText
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("ErrorSummary") @cardName
+                  Text("<div>") @cardElement
+                }
+                Text("Lists every error of a form in one place, with a link to each field.") @cardText
+                Text("Explore ErrorSummary →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/errorsummary"
+                ariaLabel: "Explore the ErrorSummary widget"
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if term == "" || "modal overlays a dialog in the middle of the screen that asks for attention. | drawer overlays a panel that opens at the side of the screen. | popover overlays a small panel that opens next to the widget that triggers it. | tooltip overlays a short text that appears next to a widget on hover, focus or click.".includes(term) {
+      View @band {
+        id: "overlays"
+        View @sectionHead {
+          Title("Overlays") @sectionTitle { level: 2 }
+          Text("4") @sectionCount
+        }
+        View @cards {
+          if term == "" || "modal overlays a dialog in the middle of the screen that asks for attention.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvDialog {
+                  Text("Delete project?") @pvStrong
+                  Text("This cannot be undone.") @pvSmall
+                  View @pvRowEnd {
+                    Button("Cancel") { variant: "secondary" size: "small" }
+                    Button("Delete") { variant: "danger" size: "small" }
+                  }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Modal") @cardName
+                  Text("<dialog>") @cardElement
+                }
+                Text("A dialog in the middle of the screen that asks for attention.") @cardText
+                Text("Explore Modal →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/modal"
+                ariaLabel: "Explore the Modal widget"
+              }
+            }
+          }
+          if term == "" || "drawer overlays a panel that opens at the side of the screen.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvScreen {
+                  View @pvScreenMain {
+                    View @pvBar {}
+                    View @pvBarShort {}
+                  }
+                  View @pvPanel {
+                    Text("Filters") @pvStrong
+                    View @pvBar {}
+                    View @pvBarShort {}
+                  }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Drawer") @cardName
+                  Text("<aside>") @cardElement
+                }
+                Text("A panel that opens at the side of the screen.") @cardText
+                Text("Explore Drawer →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/drawer"
+                ariaLabel: "Explore the Drawer widget"
+              }
+            }
+          }
+          if term == "" || "popover overlays a small panel that opens next to the widget that triggers it.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvAnchor {
+                  Button("Options") { variant: "outline" size: "small" }
+                  View @pvMenu {
+                    Text("Rename") @pvMenuItem
+                    Text("Duplicate") @pvMenuOn
+                    Text("Delete") @pvMenuItem
+                  }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Popover") @cardName
+                  Text("<div>") @cardElement
+                }
+                Text("A small panel that opens next to the widget that triggers it.") @cardText
+                Text("Explore Popover →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/popover"
+                ariaLabel: "Explore the Popover widget"
+              }
+            }
+          }
+          if term == "" || "tooltip overlays a short text that appears next to a widget on hover, focus or click.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvCenter {
+                  Text("Saved 2 minutes ago") @pvTip
+                  Button("Hover me") { variant: "secondary" size: "small" }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Tooltip") @cardName
+                  Text("<span>") @cardElement
+                }
+                Text("A short text that appears next to a widget on hover, focus or click.") @cardText
+                Text("Explore Tooltip →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/tooltip"
+                ariaLabel: "Explore the Tooltip widget"
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if term == "" || "link navigation takes the person to another page. | tabs navigation a bar for tab buttons with an area for their panels. | breadcrumb navigation shows where the page is inside the site, as a path of links. | accordion navigation a title that opens and closes a block of content.".includes(term) {
+      View @band {
+        id: "navigation"
+        View @sectionHead {
+          Title("Navigation") @sectionTitle { level: 2 }
+          Text("4") @sectionCount
+        }
+        View @cards {
+          if term == "" || "link navigation takes the person to another page.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvList {
+                  Text("Read the installation guide") @pvLink
+                  Text("VX on GitHub ↗") @pvLink
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Link") @cardName
+                  Text("<a>") @cardElement
+                }
+                Text("Takes the person to another page.") @cardText
+                Text("Explore Link →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/link"
+                ariaLabel: "Explore the Link widget"
+              }
+            }
+          }
+          if term == "" || "tabs navigation a bar for tab buttons with an area for their panels.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvCenter {
+                  View @pvTabs {
+                    Text("Profile") @pvTabOn
+                    Text("Billing") @pvTab
+                    Text("Team") @pvTab
+                  }
+                  Text("Your name and photo.") @pvSmall
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Tabs") @cardName
+                  Text("<div>") @cardElement
+                }
+                Text("A bar for tab buttons with an area for their panels.") @cardText
+                Text("Explore Tabs →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/tabs"
+                ariaLabel: "Explore the Tabs widget"
+              }
+            }
+          }
+          if term == "" || "breadcrumb navigation shows where the page is inside the site, as a path of links.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvRowTight {
+                  Text("Home") @pvLink
+                  Text("/") @pvSmall
+                  Text("Widgets") @pvLink
+                  Text("/") @pvSmall
+                  Text("Breadcrumb") @pvSmall
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Breadcrumb") @cardName
+                  Text("<nav>") @cardElement
+                }
+                Text("Shows where the page is inside the site, as a path of links.") @cardText
+                Text("Explore Breadcrumb →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/breadcrumb"
+                ariaLabel: "Explore the Breadcrumb widget"
+              }
+            }
+          }
+          if term == "" || "accordion navigation a title that opens and closes a block of content.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvNarrow {
+                  View @pvAccordion {
+                    View @pvAccordionHead {
+                      Text("Is VX stable?") @pvStrong
+                      Text("−") @pvStrong
+                    }
+                    Text("Not yet. 0.3 is on the next channel.") @pvSmall
+                  }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Accordion") @cardName
+                  Text("<details>") @cardElement
+                }
+                Text("A title that opens and closes a block of content.") @cardText
+                Text("Explore Accordion →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/accordion"
+                ariaLabel: "Explore the Accordion widget"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  @galleryPart { display: contents }
+  @band { flow: vertical gap: lg }
+  @sectionHead { flow: horizontal align: items.center gap: sm }
+  @sectionTitle { typography: heading.md weight: 700 color: steel-950 }
+  @sectionCount { typography: label.sm weight: 700 color: steel-500 surface: cloud-100 corner: pill insetX: sm insetY: 0.125rem }
+  @cards { display: grid columns: 1 gap: lg when viewport(min: sm) { columns: 2 } when viewport(min: xl) { columns: 3 } }
+  @tile { flow: vertical surface: white border: subtle corner: xl overflow: hidden position: relative color: steel-950 minWidth: 0 elevation: sm transition: "translate 180ms ease, box-shadow 180ms ease, border-color 180ms ease" when hover { borderColor: sapphire-400 shadow: lg translate: "0 -0.2rem" } }
+  @cover { position: absolute top: 0 left: 0 right: 0 bottom: 0 corner: xl when focusVisible { outline: focus } }
+  @shot { flow: vertical align: items.center justify: content.center height: 11rem inset: lg overflow: hidden pointerEvents: none userSelect: none surface: cloud-50 borderBottom: subtle }
+  @cardBody { flow: vertical gap: xs inset: lg flexGrow: 1 }
+  @cardTop { flow: horizontal align: items.center justify: content.between gap: sm }
+  @cardName { typography: heading.sm weight: 700 color: steel-950 }
+  @cardElement { typography: mono.sm color: steel-500 }
+  @cardText { typography: body.sm color: steel-600 lineHeight: 1.55 flexGrow: 1 }
+  @cardMore { typography: label.sm weight: 700 color: sapphire-700 paddingTop: xs }
+
+  @pvRow { flow: horizontal align: items.center justify: content.center gap: md wrap: wrap }
+  @pvRowTight { flow: horizontal align: items.center justify: content.center gap: sm }
+  @pvRowEnd { flow: horizontal align: items.center justify: content.end gap: sm width: fill }
+  @pvList { flow: vertical align: items.start gap: md }
+  @pvCenter { flow: vertical align: items.center gap: sm }
+  @pvNarrow { flow: vertical gap: sm width: fill maxWidth: 14rem }
+  @pvSmall { typography: body.sm color: steel-600 }
+  @pvStrong { typography: label.md weight: 700 color: steel-950 }
+  @pvHeading { typography: heading.lg weight: 800 color: steel-950 letterSpacing: -0.02rem }
+  @pvLink { typography: body.sm weight: 600 color: sapphire-700 decoration: underline }
+  @pvBoxA { width: 3rem height: 3rem corner: lg surface: sapphire-600 }
+  @pvBoxB { width: 3rem height: 3rem corner: lg surface: sapphire-300 }
+  @pvBoxC { width: 3rem height: 3rem corner: lg surface: sapphire-100 }
+  @pvScroll { flow: vertical gap: xs position: relative width: fill maxWidth: 12rem height: 5.5rem overflow: hidden inset: md surface: white border: subtle corner: lg }
+  @pvScrollThumb { position: absolute right: 0.3rem top: 0.5rem width: 0.3rem height: 2rem corner: pill surface: steel-300 }
+  @pvMenu { flow: vertical width: fill inset: xs surface: white border: subtle corner: lg shadow: md }
+  @pvMenuItem { typography: body.sm color: steel-700 insetX: sm insetY: xs corner: md }
+  @pvMenuOn { typography: body.sm weight: 600 color: sapphire-800 surface: sapphire-50 insetX: sm insetY: xs corner: md }
+  @pvAnchor { flow: vertical align: items.start gap: xs width: 9rem }
+  @pvDrop { flow: vertical align: items.center justify: content.center gap: xs width: fill maxWidth: 14rem height: 5.5rem corner: lg surface: white border: "2px dashed #cbd5e1" }
+  @pvDropIcon { typography: heading.md weight: 700 color: sapphire-600 }
+  @pvForm { flow: vertical gap: sm width: fill maxWidth: 13rem }
+  @pvGroup { flow: vertical gap: sm width: fill maxWidth: 13rem inset: md surface: white border: subtle corner: lg }
+  @pvLegend { typography: label.sm weight: 700 color: steel-950 }
+  @pvAlert { flow: vertical gap: xs width: fill maxWidth: 14rem inset: md surface: ruby-50 border: "1px solid #fecaca" corner: lg }
+  @pvAlertTitle { typography: label.md weight: 700 color: ruby-800 }
+  @pvAlertText { typography: body.sm color: ruby-700 }
+  @pvDialog { flow: vertical gap: sm width: fill maxWidth: 14rem inset: md surface: white corner: xl shadow: lg }
+  @pvScreen { flow: horizontal width: fill maxWidth: 14rem height: 6rem surface: steel-200 corner: lg overflow: hidden }
+  @pvScreenMain { flow: vertical gap: sm inset: md flexGrow: 1 opacity: 0.5 }
+  @pvPanel { flow: vertical gap: sm inset: md width: 7rem surface: white shadow: lg }
+  @pvBar { height: 0.5rem width: fill corner: pill surface: steel-300 }
+  @pvBarShort { width: "60%" height: 0.5rem corner: pill surface: steel-200 }
+  @pvTip { typography: label.sm weight: 600 color: white surface: steel-900 corner: md insetX: sm insetY: xs }
+  @pvTabs { flow: horizontal gap: xs inset: xs surface: cloud-100 corner: lg }
+  @pvTabOn { typography: label.sm weight: 700 color: steel-950 surface: white corner: md insetX: md insetY: xs shadow: sm }
+  @pvTab { typography: label.sm weight: 600 color: steel-500 insetX: md insetY: xs }
+  @pvAccordion { flow: vertical gap: sm inset: md surface: white border: subtle corner: lg }
+  @pvAccordionHead { flow: horizontal align: items.center justify: content.between gap: md }
+  @pvTable { flow: vertical width: fill maxWidth: 14rem surface: white border: subtle corner: lg overflow: hidden }
+  @pvTrHead { display: grid columns: 2 insetX: md insetY: xs surface: cloud-100 }
+  @pvTr { display: grid columns: 2 insetX: md insetY: xs borderTop: subtle }
+  @pvTh { typography: label.sm weight: 700 color: steel-500 }
+  @pvTd { typography: body.sm color: steel-800 }
+  @pvRowsBox { flow: vertical width: fill maxWidth: 12rem height: 5.5rem overflow: hidden surface: white border: subtle corner: lg }
+  @pvRowLine { flow: horizontal align: items.center insetX: md insetY: xs borderBottom: subtle }
+  @pvToast { flow: horizontal align: items.center gap: md inset: md surface: white corner: lg shadow: lg }
+  @pvToastMark { width: 0.25rem height: 2.25rem corner: pill surface: emerald-500 }
+  @pvToastBody { flow: vertical }
+  @pvImage { width: 7rem }
+  @pvVideo { flow: vertical align: items.center justify: content.center position: relative width: fill maxWidth: 12rem height: 6rem corner: lg surface: steel-900 }
+  @pvPlay { typography: heading.lg color: white }
+  @pvVideoBar { position: absolute left: 0.75rem right: 0.75rem bottom: 0.6rem height: 0.2rem corner: pill surface: steel-600 }
+  @pvVideoFill { width: "40%" height: 0.2rem corner: pill surface: white }
+  @pvAudio { flow: horizontal align: items.center gap: md width: fill maxWidth: 14rem insetX: md insetY: sm surface: white border: subtle corner: pill }
+  @pvPlaySmall { typography: label.md color: sapphire-700 }
+  @pvTrack { flexGrow: 1 height: 0.3rem corner: pill surface: steel-200 }
+  @pvTrackFill { width: "45%" height: 0.3rem corner: pill surface: sapphire-600 }
+  @pvChart { flow: horizontal align: items.end justify: content.center gap: sm height: 5.5rem }
+  @pvCol1 { width: 1.25rem height: 2rem corner: sm surface: sapphire-200 }
+  @pvCol2 { width: 1.25rem height: 3.5rem corner: sm surface: sapphire-400 }
+  @pvCol3 { width: 1.25rem height: 2.75rem corner: sm surface: sapphire-300 }
+  @pvCol4 { width: 1.25rem height: 5rem corner: sm surface: sapphire-600 }
+  @pvCol5 { width: 1.25rem height: 4rem corner: sm surface: sapphire-500 }
+  @pvBrowser { flow: vertical width: fill maxWidth: 13rem surface: white border: subtle corner: lg overflow: hidden shadow: sm }
+  @pvBrowserBar { flow: horizontal align: items.center gap: xs insetX: sm insetY: xs surface: cloud-100 }
+  @pvDot { width: 0.45rem height: 0.45rem corner: pill surface: steel-300 }
+  @pvBrowserBody { flow: vertical gap: sm inset: md height: 3.5rem }
+  @pvChip { typography: label.sm weight: 700 color: steel-800 surface: white border: subtle corner: pill insetX: md insetY: xs }
+#end view

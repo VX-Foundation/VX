@@ -20,14 +20,13 @@ Badge("Warning") { variant: "warning" }
 Badge("Danger") { variant: "danger" }
 Badge("Neutral") { variant: "neutral" }`
 
-  const rows2: Any = [
-    { name: "label", text: "The text of the badge. It is the value in parentheses." },
-    { name: "variant", text: "success, warning, danger or neutral." }
+  const props2: Any = [
+    { name: "label", type: "String", value: "\"\"", flag: "", text: "The text of the badge." },
+    { name: "variant", type: "String", value: "\"default\"", flag: "", text: "\"success\" is green, \"warning\" amber, \"danger\" red and \"neutral\" grey. Any other value, including a typing mistake, gives the blue default." }
   ]
 
-  const props3: Any = [
-    { name: "label", type: "String", value: "\"\"" },
-    { name: "variant", type: "String", value: "\"default\"" }
+  const rows3: Any = [
+    { name: "Counts", text: "The badge shows the text as given. Format numbers such as 99+ yourself." }
   ]
 #end script
 
@@ -35,7 +34,7 @@ Badge("Neutral") { variant: "neutral" }`
   DocsShell {
     current: "/widgets"
 
-    WidgetHead { name: "Badge" group: "Data display" element: "<span>" summary: "A short label that marks a state or a count." }
+    WidgetHead { name: "Badge" group: "Data display" element: "<div>" summary: "A short label that marks a state or a count." }
 
     DocSection { anchor: "example" title: "Example"
       DocDemo { title: "page.vx" code: code1 row: true
@@ -47,20 +46,46 @@ Badge("Neutral") { variant: "neutral" }`
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A Badge renders a small pill-shaped <div> with one <span> holding the text. The text is always white, small and semi-bold." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
+    DocSection { anchor: "properties" title: "Properties"
       DocText { text: "The value written in parentheses is the label property." }
-      DocProps { rows: props3 }
+      DocProps { rows: props2 }
+      DocText { text: "Names that are not in this table, such as id, ariaLabel or dataTestId, are passed on to the outer element of the widget. A class is passed on too. An event that is not listed on this page is a compile error." }
     }
 
-    DocNext { label: "Toast" href: "/widgets/toast" text: "A short message that goes away by itself." }
+    DocSection { anchor: "events" title: "Events"
+      DocText { text: "A Badge has no events and cannot hold other widgets." }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocText { text: "A Badge takes no content." }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "A badge is plain text for screen readers: the colour is not announced, so the word itself must carry the meaning. A change of the text is not announced either." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "A role on the Badge applies to the pill, which carries data-variant. The colour is set inline, so a role cannot change it; shape, padding and text can be changed." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
+      DocTable { rows: rows3 }
+    }
+
+    DocNext { label: "Toast" href: "/widgets/toast" text: "A short message with a close button and a timer." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

@@ -10,6 +10,7 @@
   import DocProps from "../../../components/DocProps.vx"
   import DocSection from "../../../components/DocSection.vx"
   import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
   import DocTocLink from "../../../components/DocTocLink.vx"
   import DocsShell from "../../../components/DocsShell.vx"
   import WidgetHead from "../../../components/WidgetHead.vx"
@@ -20,30 +21,28 @@
   height: "220px"
 }`
 
-  const rows2: Any = [
-    { name: "src", text: "The address of the page shown." },
-    { name: "title", text: "The name of the frame for screen readers." },
-    { name: "width, height", text: "The size of the frame." },
-    { name: "sandbox", text: "The permissions given to the page inside. With nothing written, the page inside is fully restricted." },
-    { name: "load", text: "Sent when the page inside finishes loading." }
+  const props2: Any = [
+    { name: "src", type: "String", value: "—", flag: "", text: "The address of the page: http, https or an address inside the site. Any other kind is blocked." },
+    { name: "title", type: "Optional<String>", value: "—", flag: "", text: "A short name for what the frame shows. Required: without it the compiler stops with VX_A11Y_IFRAME_TITLE." },
+    { name: "width", type: "Optional<String>", value: "\"100%\"", flag: "", text: "A CSS width. The default in the table is not applied, but the default style already makes the frame 100% wide." },
+    { name: "height", type: "Optional<String>", value: "\"100%\"", flag: "", text: "A CSS height, such as \"420px\". The default in the table is not applied: without it the frame has the 150 pixels the browser gives." },
+    { name: "loading", type: "Optional<String>", value: "\"lazy\"", flag: "", text: "\"lazy\" or \"eager\". Lazy is really the default. Any other value stops the page with an error." },
+    { name: "allowFullScreen", type: "Optional<Bool>", value: "false", flag: "", text: "Lets the page inside go full screen." },
+    { name: "allow", type: "Optional<String>", value: "—", flag: "", text: "The allow attribute: which features the page inside may use, such as \"fullscreen; picture-in-picture\"." },
+    { name: "referrerPolicy", type: "Optional<String>", value: "—", flag: "", text: "The real default is \"strict-origin-when-cross-origin\"." },
+    { name: "sandbox", type: "Optional<String>", value: "—", flag: "", text: "The list of things the page inside is allowed to do, such as \"allow-scripts allow-same-origin\". The real default is an empty list: everything blocked." },
+    { name: "trusted", type: "Optional<Bool>", value: "false", flag: "", text: "true removes the sandbox completely. Use it only for pages you control." }
   ]
 
-  const props3: Any = [
-    { name: "src", type: "String", value: "—" },
-    { name: "title", type: "Optional<String>", value: "—" },
-    { name: "width", type: "Optional<String>", value: "\"100%\"" },
-    { name: "height", type: "Optional<String>", value: "\"100%\"" },
-    { name: "loading", type: "Optional<String>", value: "\"lazy\"" },
-    { name: "allowFullScreen", type: "Optional<Bool>", value: "false" },
-    { name: "allow", type: "Optional<String>", value: "—" },
-    { name: "referrerPolicy", type: "Optional<String>", value: "—" },
-    { name: "sandbox", type: "Optional<String>", value: "—" },
-    { name: "trusted", type: "Optional<Bool>", value: "false" }
+  const events3: Any = [
+    { name: "load", type: "no value", value: "", flag: "", text: "Fires when the page inside finishes loading. $event is the browser event object." },
+    { name: "error", type: "String", value: "", flag: "Partial", text: "Browsers do not report a failed or refused page on a frame, so in practice this does not fire." }
   ]
 
   const rows4: Any = [
-    { name: "load", text: "Sends no value." },
-    { name: "error", text: "Sends a value of type String, available as $event." }
+    { name: "The embedded player is blank", text: "Maps and video players need scripts, and the default sandbox blocks them. Write sandbox with the permissions the provider asks for." },
+    { name: "trusted and sandbox together", text: "Do not write both. Choose one: a sandbox list, or trusted: true." },
+    { name: "A page that refuses frames", text: "Many sites forbid being shown inside a frame. The frame stays empty and no error event arrives." }
   ]
 #end script
 
@@ -61,27 +60,48 @@
           height: "220px"
         }
       }
-      DocNote { title: "Not every page accepts a frame" text: "Many sites refuse to be shown inside a frame, and VX pages refuse it too. Use an address made for embedding, such as a map, a video player or a file." }
+      DocNote { title: "Not every page accepts a frame" text: "Many sites refuse to be shown inside a frame, and VX pages refuse it too. Use an address made for embedding. Players and maps also need permissions in sandbox, as explained below." }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "An IFrame is one <iframe>. Three protections are always written unless you change them: loading=\"lazy\", referrerpolicy=\"strict-origin-when-cross-origin\" and an empty sandbox, which blocks scripts, forms and access to the site of origin." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocProps { rows: props2 }
+      DocText { text: "Every built-in element also accepts id, role, tabIndex, ref, key and any name that starts with aria or data. Any other name is the compile error VX_UNKNOWN_PROPERTY. There are no class or style properties: the look is set with roles." }
     }
 
     DocSection { anchor: "events" title: "Events"
+      DocProps { rows: events3 second: "Value in $event" third: "" }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocText { text: "An IFrame takes no content." }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "The title is what a screen reader announces before entering the frame, so make it describe the content, not the technology." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "Default style: display block, width 100%, a thin border, rounded corners and the raised surface colour of the theme, with a dark-mode version." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows4 }
     }
 
     DocNext { label: "External" href: "/widgets/external" text: "Shows a component written in React, Vue or Svelte inside a VX page." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

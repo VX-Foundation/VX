@@ -9,6 +9,7 @@
   import DocProps from "../../../components/DocProps.vx"
   import DocSection from "../../../components/DocSection.vx"
   import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
   import DocTocLink from "../../../components/DocTocLink.vx"
   import DocsShell from "../../../components/DocsShell.vx"
   import WidgetHead from "../../../components/WidgetHead.vx"
@@ -33,32 +34,30 @@ Checkbox { label: "Success" color: "success" checked: true }
 Checkbox { label: "Danger" color: "danger" checked: true }
 Checkbox { label: "Disabled" disabled: true }`
 
-  const rows3: Any = [
-    { name: "label", text: "The text shown beside the box." },
-    { name: "checked", text: "true when the box is ticked." },
-    { name: "indeterminate", text: "true shows a dash, for a group that is only partly ticked." },
-    { name: "size", text: "small or large." },
-    { name: "color", text: "success or danger changes the colour used when it is ticked." }
+  const props3: Any = [
+    { name: "field", type: "Optional<String>", value: "—", flag: "Partial", text: "The name under which the value is sent with a form. See Good to know: the form does not write back to this widget." },
+    { name: "checked", type: "Optional<Bool>", value: "false", flag: "", text: "Whether the box is ticked. Keep it in a state and update it in change." },
+    { name: "label", type: "Optional<String>", value: "—", flag: "", text: "The text beside the box. Clicking it toggles the box, and it is the name read by screen readers." },
+    { name: "disabled", type: "Optional<Bool>", value: "false", flag: "", text: "true blocks the box and dims it." },
+    { name: "required", type: "Optional<Bool>", value: "false", flag: "Partial", text: "Only tells screen readers that the box is required. Nothing is validated." },
+    { name: "indeterminate", type: "Optional<Bool>", value: "false", flag: "", text: "true shows a dash instead of a tick, for a box that stands for a group that is only partly selected. Set it back to false yourself after a click." },
+    { name: "name", type: "Optional<String>", value: "—", flag: "", text: "The name sent with a form when field is not written, and the name for screen readers when there is no label." },
+    { name: "value", type: "Optional<String>", value: "—", flag: "", text: "The text sent with the form while the box is checked. The default is \"on\"." },
+    { name: "size", type: "Optional<String>", value: "\"medium\"", flag: "", text: "\"small\" or \"large\". Any other value gives the medium size. The box is 16, 20 or 24 pixels." },
+    { name: "color", type: "Optional<String>", value: "\"primary\"", flag: "", text: "\"success\", \"danger\" or \"warning\". Any other value gives the blue of the theme. The colour shows only while the control is on." },
+    { name: "error", type: "Optional<String>", value: "—", flag: "", text: "An error text shown under the box and announced as an alert. The box is also marked invalid." },
+    { name: "ariaLabel", type: "Optional<String>", value: "—", flag: "", text: "The name read by screen readers when the box has no label." }
   ]
 
-  const props4: Any = [
-    { name: "field", type: "Optional<String>", value: "—" },
-    { name: "checked", type: "Optional<Bool>", value: "false" },
-    { name: "label", type: "Optional<String>", value: "—" },
-    { name: "disabled", type: "Optional<Bool>", value: "false" },
-    { name: "required", type: "Optional<Bool>", value: "false" },
-    { name: "indeterminate", type: "Optional<Bool>", value: "false" },
-    { name: "name", type: "Optional<String>", value: "—" },
-    { name: "value", type: "Optional<String>", value: "—" },
-    { name: "size", type: "Optional<String>", value: "\"medium\"" },
-    { name: "color", type: "Optional<String>", value: "\"primary\"" },
-    { name: "error", type: "Optional<String>", value: "—" }
+  const events4: Any = [
+    { name: "change", type: "Bool", value: "", flag: "", text: "Fires on a click on the box or on the label, and on Space or Enter. $event is the opposite of the current checked. It does not fire while disabled." },
+    { name: "focus", type: "no value", value: "", flag: "", text: "Fires when the control receives focus. $event is the browser event object." },
+    { name: "blur", type: "no value", value: "", flag: "", text: "Fires when the control loses focus. $event is the browser event object." }
   ]
 
   const rows5: Any = [
-    { name: "change", text: "Sends a value of type Bool, available as $event." },
-    { name: "focus", text: "Sends no value." },
-    { name: "blur", text: "Sends no value." }
+    { name: "It does not change by itself", text: "The widget only reports what the person did. Nothing changes on screen until your change handler stores the new value in a state." },
+    { name: "Inside a form", text: "Write field or name. While the control is on, a hidden input with that name is rendered, so the value goes with the form when it is sent. The link is one way: the form controller does not change the control, so keep the state yourself." }
   ]
 #end script
 
@@ -66,7 +65,7 @@ Checkbox { label: "Disabled" disabled: true }`
   DocsShell {
     current: "/widgets"
 
-    WidgetHead { name: "Checkbox" group: "Buttons and inputs" element: "<input>" summary: "A box the person ticks to say yes or no." }
+    WidgetHead { name: "Checkbox" group: "Buttons and inputs" element: "<button role=\"checkbox\">" summary: "A box the person ticks to say yes or no." }
 
     DocSection { anchor: "example" title: "Example"
       DocDemo { title: "page.vx" code: code1
@@ -85,24 +84,47 @@ Checkbox { label: "Disabled" disabled: true }`
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows3 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A Checkbox is a built-in component, not an <input>. It renders a <div> that holds a <button> with role=\"checkbox\" (the square with its tick), then the label, then the error text when there is one." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props4 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocText { text: "Checkbox has no value in parentheses." }
+      DocProps { rows: props3 }
+      DocText { text: "Names that are not in this table, such as id, ariaLabel or dataTestId, are passed on to the outer element of the widget. A class is passed on too. An event that is not listed on this page is a compile error." }
     }
 
     DocSection { anchor: "events" title: "Events"
+      DocProps { rows: events4 second: "Value in $event" third: "" }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocText { text: "A Checkbox takes no content." }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "The box is a real button with role checkbox and aria-checked set to true, false or mixed. Tab reaches it; Space and Enter toggle it." }
+      DocText { text: "Write label for a visible text, or ariaLabel for a box with no text beside it. Both reach the box itself." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "A role on the Checkbox applies to the outer <div>. That element carries data-checked and data-disabled while they are true, plus data-size and data-color." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows5 }
     }
 
     DocNext { label: "Radio" href: "/widgets/radio" text: "One option of a group where only one can be chosen." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

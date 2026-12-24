@@ -15,11 +15,11 @@
   import WidgetHead from "../../../components/WidgetHead.vx"
 
   state plan: String = "pro"
-  const plans: Any = [{ label: "Free", value: "free" }, { label: "Pro", value: "pro" }, { label: "Team", value: "team" }]
+  const plans: List<Any> = [{ label: "Free", value: "free" }, { label: "Pro", value: "pro" }, { label: "Team", value: "team" }]
 
   const code1: String = "" + `#script
   state plan: String = "pro"
-  const plans: Any = [{ label: "Free", value: "free" }, { label: "Pro", value: "pro" }, { label: "Team", value: "team" }]
+  const plans: List<Any> = [{ label: "Free", value: "free" }, { label: "Pro", value: "pro" }, { label: "Team", value: "team" }]
 #end script
 
 #view
@@ -32,33 +32,33 @@
   Text("Selected: {{ plan }}")
 #end view`
 
-  const rows2: Any = [
-    { name: "value", text: "The value of the selected option. It is the value in parentheses." },
-    { name: "options", text: "A list of items with label, the text shown, and value, the value sent." },
-    { name: "placeholder", text: "Text shown while nothing is selected." },
-    { name: "ariaLabel", text: "The name of the field for screen readers." }
+  const props2: Any = [
+    { name: "field", type: "Optional<String>", value: "—", flag: "", text: "The name of a field of the form this control is in. The control gets its name and id from it, shows the value kept by the form and reports changes to it. It must be inside a Form that has a controller." },
+    { name: "value", type: "Optional<String>", value: "—", flag: "", text: "The value of the chosen option, as text." },
+    { name: "options", type: "List<Any>", value: "[]", flag: "", text: "The list of choices. Each item is a plain text or number, or an object: its value comes from value, then id, then label; its text from label, then text, then name, then value. An object with disabled: true cannot be chosen." },
+    { name: "placeholder", type: "Optional<String>", value: "\"Select an option...\"", flag: "", text: "Adds a first option with this text that cannot be chosen. It is the one shown while value is empty." },
+    { name: "label", type: "Optional<String>", value: "—", flag: "", text: "A visible label added above the control and linked to it." },
+    { name: "disabled", type: "Optional<Bool>", value: "false", flag: "", text: "true blocks the control and dims it." },
+    { name: "required", type: "Optional<Bool>", value: "false", flag: "", text: "true marks the control as required for the browser." },
+    { name: "multiple", type: "Optional<Bool>", value: "false", flag: "Partial", text: "Lets the person choose several options. change then sends a list with every chosen value. value can still preselect only one." },
+    { name: "name", type: "Optional<String>", value: "—", flag: "", text: "The name sent with a plain HTML form." },
+    { name: "size", type: "Optional<String>", value: "\"medium\"", flag: "", text: "\"small\" or \"large\" change the padding and the font of the control." },
+    { name: "ariaLabel", type: "Optional<String>", value: "—", flag: "", text: "The name read by screen readers." },
+    { name: "ariaLabelledBy", type: "Optional<String>", value: "—", flag: "", text: "The id of the element that holds the visible name." },
+    { name: "error", type: "Optional<String>", value: "—", flag: "", text: "An error text added after the control and announced as an alert. The control gets a red border and is linked to the text." },
+    { name: "helperText", type: "Optional<String>", value: "—", flag: "", text: "A text shown under the field. It is added by the browser code as a separate element after the field, in the same parent." }
   ]
 
-  const props3: Any = [
-    { name: "field", type: "Optional<String>", value: "—" },
-    { name: "value", type: "Optional<String>", value: "—" },
-    { name: "options", type: "List<Any>", value: "—" },
-    { name: "placeholder", type: "Optional<String>", value: "—" },
-    { name: "disabled", type: "Optional<Bool>", value: "false" },
-    { name: "required", type: "Optional<Bool>", value: "false" },
-    { name: "multiple", type: "Optional<Bool>", value: "false" },
-    { name: "name", type: "Optional<String>", value: "—" },
-    { name: "size", type: "Optional<String>", value: "\"medium\"" },
-    { name: "ariaLabel", type: "Optional<String>", value: "—" },
-    { name: "ariaLabelledBy", type: "Optional<String>", value: "—" },
-    { name: "error", type: "Optional<String>", value: "—" },
-    { name: "helperText", type: "Optional<String>", value: "—" }
+  const events3: Any = [
+    { name: "change", type: "String", value: "", flag: "", text: "Fires when the person picks an option. $event is the value of that option, as text." },
+    { name: "focus", type: "no value", value: "", flag: "", text: "Fires when the control receives focus. $event is the browser event object." },
+    { name: "blur", type: "no value", value: "", flag: "", text: "Fires when the control loses focus. $event is the browser event object." }
   ]
 
   const rows4: Any = [
-    { name: "change", text: "Sends a value of type String, available as $event." },
-    { name: "focus", text: "Sends no value." },
-    { name: "blur", text: "Sends no value." }
+    { name: "Values are text", text: "An option with value 3 arrives in change as \"3\"." },
+    { name: "Changing the list", text: "When options changes, all the options are created again and the current value is kept if it still exists." },
+    { name: "A list drawn by you", text: "When the open list needs its own look or a search, use Combobox." }
   ]
 #end script
 
@@ -80,25 +80,43 @@
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A Select is the <select> element of the browser. Its options are created from the options list; the open list is drawn by the browser or the phone, not by VX." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
+    DocSection { anchor: "properties" title: "Properties"
       DocText { text: "The value written in parentheses is the value property." }
-      DocProps { rows: props3 }
+      DocProps { rows: props2 }
+      DocText { text: "Every built-in element also accepts id, role, tabIndex, ref, key and any name that starts with aria or data. Any other name is the compile error VX_UNKNOWN_PROPERTY. There are no class or style properties: the look is set with roles." }
     }
 
     DocSection { anchor: "events" title: "Events"
+      DocProps { rows: events3 second: "Value in $event" third: "" }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "Every control needs a name for screen readers. The compiler stops with VX_A11Y_CONTROL_NAME when none of label, ariaLabel or ariaLabelledBy is written." }
+      DocText { text: "Select has no label property: writing one is a compile error. Use ariaLabel or ariaLabelledBy." }
+      DocText { text: "Keyboard use is the one of the browser: arrows move, typing jumps to an option." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "Default style: a block as wide as its parent, a pointer cursor, a focus ring, a dimmed look when disabled and dark-mode colours. The open list cannot be styled." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows4 }
     }
 
     DocNext { label: "Checkbox" href: "/widgets/checkbox" text: "A box the person ticks to say yes or no." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

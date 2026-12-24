@@ -8,6 +8,7 @@
   import DocNext from "../../../components/DocNext.vx"
   import DocProps from "../../../components/DocProps.vx"
   import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
   import DocText from "../../../components/DocText.vx"
   import DocTocLink from "../../../components/DocTocLink.vx"
   import DocsShell from "../../../components/DocsShell.vx"
@@ -27,20 +28,25 @@
 #end view`
 
   const props2: Any = [
-    { name: "text", type: "String", value: "—" },
-    { name: "size", type: "Optional<String>", value: "—" },
-    { name: "weight", type: "Optional<String>", value: "\"normal\"" },
-    { name: "color", type: "Optional<String>", value: "—" },
-    { name: "align", type: "Optional<String>", value: "\"left\"" },
-    { name: "lineHeight", type: "Optional<String>", value: "—" },
-    { name: "letterSpacing", type: "Optional<String>", value: "—" },
-    { name: "textDecoration", type: "Optional<String>", value: "—" },
-    { name: "textTransform", type: "Optional<String>", value: "—" },
-    { name: "fontFamily", type: "Optional<String>", value: "—" },
-    { name: "maxLines", type: "Optional<Int>", value: "—" },
-    { name: "truncate", type: "Optional<Bool>", value: "false" },
-    { name: "selectable", type: "Optional<Bool>", value: "true" },
-    { name: "margin", type: "Optional<String>", value: "—" }
+    { name: "text", type: "String", value: "—", flag: "", text: "The text to show. It is always treated as plain text, never as HTML." },
+    { name: "size", type: "Optional<String>", value: "—", flag: "", text: "The font size. A number is read as pixels." },
+    { name: "weight", type: "Optional<String>", value: "\"normal\"", flag: "", text: "The font weight, such as 600 or \"bold\". The default is not applied; the text inherits the weight around it." },
+    { name: "color", type: "Optional<String>", value: "—", flag: "", text: "The CSS colour of the text." },
+    { name: "align", type: "Optional<String>", value: "\"left\"", flag: "", text: "\"left\", \"center\", \"right\" or \"justify\". The text becomes a block as wide as its parent so the alignment can be seen." },
+    { name: "lineHeight", type: "Optional<String>", value: "—", flag: "", text: "The CSS line-height. A number is used without a unit." },
+    { name: "letterSpacing", type: "Optional<String>", value: "—", flag: "", text: "The CSS letter-spacing." },
+    { name: "textDecoration", type: "Optional<String>", value: "—", flag: "", text: "The CSS text-decoration, such as \"underline\"." },
+    { name: "textTransform", type: "Optional<String>", value: "—", flag: "", text: "The CSS text-transform, such as \"uppercase\"." },
+    { name: "fontFamily", type: "Optional<String>", value: "—", flag: "", text: "The CSS font-family." },
+    { name: "maxLines", type: "Optional<Int>", value: "—", flag: "", text: "Limits the text to this number of lines and ends it with an ellipsis." },
+    { name: "truncate", type: "Optional<Bool>", value: "false", flag: "", text: "true keeps the text on one line and cuts it with an ellipsis. The text needs a limited width: its parent, or a width in a role." },
+    { name: "selectable", type: "Optional<Bool>", value: "true", flag: "", text: "false stops the person from selecting the text with the mouse." },
+    { name: "margin", type: "Optional<String>", value: "—", flag: "", text: "The CSS margin. On an inline span only the left and right margins have an effect." }
+  ]
+
+  const rows3: Any = [
+    { name: "Two Texts on one line", text: "That is the inline span. Put them in a View whose role has flow: vertical." },
+    { name: "Cutting long text", text: "maxLines and truncate do nothing yet. Use a role with overflow: hidden, textOverflow and whiteSpace." }
   ]
 #end script
 
@@ -58,15 +64,43 @@
       DocText { text: "Size, weight and colour are set with a role, using the typography, weight and color properties." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocText { text: "The value written in parentheses is the text property." }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A Text is one <span> with the text inside. A span is inline: two Texts in a row sit on the same line unless their parent is a column." }
+      DocText { text: "Three built-in roles change the element: @title renders <h1>, @subtitle renders <p> and @code renders <code>." }
+    }
+
+    DocSection { anchor: "properties" title: "Properties"
+      DocText { text: "The value written in parentheses is the text property. Double braces inside the quotes insert a value and keep it up to date." }
       DocProps { rows: props2 }
+      DocText { text: "Every built-in element also accepts id, role, tabIndex, ref, key and any name that starts with aria or data. Any other name is the compile error VX_UNKNOWN_PROPERTY. There are no class or style properties: the look is set with roles." }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocText { text: "A Text has no events. Writing click on it is a compile error; wrap the text in a Button, a Link or a View." }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "A plain Text has no meaning for screen readers beyond its words. For a heading use Title, so the page outline is right." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "The only default style is line-height: 1.5. A Text cannot take layout roles such as a row or a grid (VX_VISUAL_LAYOUT_ON_LEAF)." }
+      DocText { text: "For anything used more than once, prefer a role with typography, weight and color over the properties." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
+      DocTable { rows: rows3 }
     }
 
     DocNext { label: "Title" href: "/widgets/title" text: "A heading. The level says how important it is, from 1 to 6." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

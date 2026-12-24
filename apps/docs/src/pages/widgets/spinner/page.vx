@@ -9,6 +9,7 @@
   import DocProps from "../../../components/DocProps.vx"
   import DocSection from "../../../components/DocSection.vx"
   import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
   import DocTocLink from "../../../components/DocTocLink.vx"
   import DocsShell from "../../../components/DocsShell.vx"
   import WidgetHead from "../../../components/WidgetHead.vx"
@@ -17,12 +18,13 @@
 Spinner {}
 Spinner { size: "lg" }`
 
-  const rows2: Any = [
-    { name: "size", text: "sm or lg. Without it the spinner has the medium size." }
+  const props2: Any = [
+    { name: "size", type: "String", value: "\"md\"", flag: "", text: "\"sm\" is 16 pixels and \"lg\" is 40. Any other value gives 24. There is no \"xl\"." },
+    { name: "label", type: "String", value: "\"Loading\"", flag: "", text: "The text read by screen readers. The default is \"Loading\"." }
   ]
 
-  const props3: Any = [
-    { name: "size", type: "String", value: "\"md\"" }
+  const rows3: Any = [
+    { name: "Inside a button", text: "A Spinner is an inline block, so it sits next to a Text. Put both inside the Button and add disabled while the action runs." }
   ]
 #end script
 
@@ -30,7 +32,7 @@ Spinner { size: "lg" }`
   DocsShell {
     current: "/widgets"
 
-    WidgetHead { name: "Spinner" group: "Feedback" element: "<span>" summary: "A turning circle that says something is loading." }
+    WidgetHead { name: "Spinner" group: "Feedback" element: "<div role=\"status\">" summary: "A turning circle that says something is loading." }
 
     DocSection { anchor: "example" title: "Example"
       DocDemo { title: "page.vx" code: code1 row: true
@@ -40,19 +42,47 @@ Spinner { size: "lg" }`
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A Spinner renders one empty round <div> with role=\"status\" and the label \"Loading\". A light ring with a blue top turns without stopping." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocText { text: "Spinner has no value in parentheses." }
+      DocProps { rows: props2 }
+      DocText { text: "Names that are not in this table, such as id, ariaLabel or dataTestId, are passed on to the outer element of the widget. A class is passed on too. An event that is not listed on this page is a compile error." }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocText { text: "A Spinner has no events." }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocText { text: "A Spinner takes no content." }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "Screen readers announce \"Loading\", in English. For another language, write ariaLabel on the Spinner." }
+      DocText { text: "For people who asked their system to reduce motion, the ring turns much more slowly." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "A role on the Spinner applies to the ring, which carries data-size. The colours come from the widget; change them with border colours in a role. The size is set inline." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
+      DocTable { rows: rows3 }
     }
 
     DocNext { label: "Skeleton" href: "/widgets/skeleton" text: "A grey block that holds the place of content that is still loading." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

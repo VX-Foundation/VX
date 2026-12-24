@@ -9,6 +9,7 @@
   import DocProps from "../../../components/DocProps.vx"
   import DocSection from "../../../components/DocSection.vx"
   import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
   import DocTocLink from "../../../components/DocTocLink.vx"
   import DocsShell from "../../../components/DocsShell.vx"
   import WidgetHead from "../../../components/WidgetHead.vx"
@@ -18,18 +19,17 @@ Divider {}
 Text("Below the line")
 Divider { variant: "gradient" }`
 
-  const rows2: Any = [
-    { name: "orientation", text: "vertical draws the line standing up, between items side by side." },
-    { name: "thickness", text: "The thickness of the line, for example 2px." },
-    { name: "variant", text: "gradient fades the line at both ends." }
+  const props2: Any = [
+    { name: "orientation", type: "Optional<String>", value: "\"horizontal\"", flag: "", text: "\"vertical\" draws an upright line with height 100%. Any other value is horizontal. The value is also copied to aria-orientation, so write only horizontal or vertical." },
+    { name: "thickness", type: "Optional<String>", value: "\"1px\"", flag: "", text: "Any CSS length, such as \"2px\"." },
+    { name: "color", type: "Optional<String>", value: "—", flag: "", text: "The CSS colour of the line. Without it the line uses the light grey of the theme. Ignored when variant is \"gradient\"." },
+    { name: "margin", type: "Optional<String>", value: "—", flag: "", text: "The CSS margin around the line, such as \"1rem 0\"." },
+    { name: "variant", type: "Optional<String>", value: "\"solid\"", flag: "", text: "\"gradient\" fades the line to transparent at both ends, always in blue. Any other value draws a solid line." }
   ]
 
-  const props3: Any = [
-    { name: "orientation", type: "Optional<String>", value: "\"horizontal\"" },
-    { name: "thickness", type: "Optional<String>", value: "\"1px\"" },
-    { name: "color", type: "Optional<String>", value: "—" },
-    { name: "margin", type: "Optional<String>", value: "—" },
-    { name: "variant", type: "Optional<String>", value: "\"solid\"" }
+  const rows3: Any = [
+    { name: "Vertical line is invisible", text: "A vertical Divider is 100% of the height of its parent. Put it in a horizontal row that has a height." },
+    { name: "Gradient colour", text: "The gradient is fixed in blue and cannot be changed with color." }
   ]
 #end script
 
@@ -37,7 +37,7 @@ Divider { variant: "gradient" }`
   DocsShell {
     current: "/widgets"
 
-    WidgetHead { name: "Divider" group: "Layout" element: "<hr>" summary: "A thin line that separates two pieces of content." }
+    WidgetHead { name: "Divider" group: "Layout" element: "<div role=\"separator\">" summary: "A thin line that separates two pieces of content." }
 
     DocSection { anchor: "example" title: "Example"
       DocDemo { title: "page.vx" code: code1
@@ -48,19 +48,46 @@ Divider { variant: "gradient" }`
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A Divider is a built-in component, not an <hr>. It renders one empty <div> with role=\"separator\" whose width and height are set inline: full width and one thickness tall when horizontal, the opposite when vertical." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocProps { rows: props2 }
+      DocText { text: "Names that are not in this table, such as id, ariaLabel or dataTestId, are passed on to the outer element of the widget. A class is passed on too. An event that is not listed on this page is a compile error." }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocText { text: "A Divider has no events." }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocText { text: "A Divider takes no content." }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "It is announced as a separator, with its orientation. It cannot receive focus." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "A role written on the Divider is applied to the line itself. The line also carries data-orientation and data-variant." }
+      DocText { text: "Width, height, margin and the colour given by color are inline styles, so a role cannot override them." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
+      DocTable { rows: rows3 }
     }
 
     DocNext { label: "Text" href: "/widgets/text" text: "A piece of text. Double braces inside the quotes insert a value." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

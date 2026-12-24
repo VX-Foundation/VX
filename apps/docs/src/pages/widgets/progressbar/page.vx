@@ -9,6 +9,7 @@
   import DocProps from "../../../components/DocProps.vx"
   import DocSection from "../../../components/DocSection.vx"
   import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
   import DocTocLink from "../../../components/DocTocLink.vx"
   import DocsShell from "../../../components/DocsShell.vx"
   import WidgetHead from "../../../components/WidgetHead.vx"
@@ -25,21 +26,18 @@
   Text("{{ done }}% complete")
 #end view`
 
-  const rows2: Any = [
-    { name: "value", text: "How much is done." },
-    { name: "max", text: "The value that means finished." },
-    { name: "size", text: "small or large changes the height of the bar." },
-    { name: "color", text: "success or danger changes the colour of the bar." },
-    { name: "variant", text: "indeterminate shows a bar without a known amount." }
+  const props2: Any = [
+    { name: "value", type: "Float", value: "—", flag: "", text: "Required, also for the indeterminate variant. How much is done. The fill is drawn from 0 to 100% and never beyond." },
+    { name: "max", type: "Optional<Float>", value: "100", flag: "", text: "The value that means finished. Zero or a negative number is read as 100." },
+    { name: "variant", type: "Optional<String>", value: "\"determinate\"", flag: "", text: "\"indeterminate\" is for an unknown amount: a short bar slides from side to side, and no value is announced." },
+    { name: "size", type: "Optional<String>", value: "\"medium\"", flag: "", text: "\"small\" is 5 pixels high and \"large\" is 12. Any other value gives 8." },
+    { name: "color", type: "Optional<String>", value: "\"primary\"", flag: "", text: "\"success\" is green, \"danger\" red and \"warning\" amber. Any other value gives the blue of the theme." },
+    { name: "showLabel", type: "Optional<Bool>", value: "false", flag: "", text: "true shows the rounded percentage to the right of the bar. It is a percentage of max, not the raw value." },
+    { name: "ariaLabel", type: "Optional<String>", value: "—", flag: "", text: "The name read by screen readers, such as \"Uploading photo\"." }
   ]
 
-  const props3: Any = [
-    { name: "value", type: "Float", value: "—" },
-    { name: "max", type: "Optional<Float>", value: "100" },
-    { name: "variant", type: "Optional<String>", value: "\"determinate\"" },
-    { name: "size", type: "Optional<String>", value: "\"medium\"" },
-    { name: "color", type: "Optional<String>", value: "\"primary\"" },
-    { name: "showLabel", type: "Optional<Bool>", value: "false" }
+  const rows3: Any = [
+    { name: "Waiting without a known amount", text: "Use variant: \"indeterminate\", or a Spinner when there is no room for a bar." }
   ]
 #end script
 
@@ -47,7 +45,7 @@
   DocsShell {
     current: "/widgets"
 
-    WidgetHead { name: "ProgressBar" group: "Feedback" element: "<progress>" summary: "Shows how much of a task is done." }
+    WidgetHead { name: "ProgressBar" group: "Feedback" element: "<div role=\"progressbar\">" summary: "Shows how much of a task is done." }
 
     DocSection { anchor: "example" title: "Example"
       DocDemo { title: "page.vx" code: code1
@@ -57,19 +55,46 @@
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A ProgressBar renders a row with a rounded track that has role=\"progressbar\" and a coloured fill inside it. With showLabel, a percentage follows the track." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocText { text: "The value written in parentheses is the value property." }
+      DocProps { rows: props2 }
+      DocText { text: "Names that are not in this table, such as id, ariaLabel or dataTestId, are passed on to the outer element of the widget. A class is passed on too. An event that is not listed on this page is a compile error." }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocText { text: "A ProgressBar has no events." }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocText { text: "A ProgressBar takes no content." }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "The track announces the current value and the maximum. Write ariaLabel to say what is loading: it reaches the track itself." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "A role on the ProgressBar applies to the outer row, which carries data-variant, data-size and data-color. The fill changes its width with a short transition." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
+      DocTable { rows: rows3 }
     }
 
     DocNext { label: "Spinner" href: "/widgets/spinner" text: "A turning circle that says something is loading." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

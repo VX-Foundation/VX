@@ -54,13 +54,17 @@
   }
 #end view`
 
-  const rows2: Any = [
-    { name: "field", text: "The name of the field whose error is shown." }
+  const props2: Any = [
+    { name: "field", type: "String", value: "—", flag: "", text: "The name of the field whose errors are shown. It must be the exact path: \"address\" does not show the errors of \"address.city\"." },
+    { name: "role", type: "Optional<String>", value: "\"alert\"", flag: "", text: "The role of the element. \"alert\" is already set for you; writing it gives a compiler warning." }
   ]
 
-  const props3: Any = [
-    { name: "field", type: "String", value: "—" },
-    { name: "role", type: "Optional<String>", value: "\"alert\"" }
+  const rows3: Any = [
+    { name: "When it appears", text: "With the default validateOn: when the person leaves the field, when the form is sent, and when the server returns an error for that field. It disappears as soon as the field is edited." },
+    { name: "Several messages", text: "All the messages of the field are shown together, separated by a space." },
+    { name: "Fields inside wrappers", text: "A field or a FieldError can sit inside a View or a FieldGroup, at any depth, as long as a Form with a controller is somewhere above it. Outside of a Form the page stops with \"must be nested under a VX Form with a controller\"." },
+    { name: "It still takes a place", text: "While hidden, the element remains a child of the Form, so the gap of the form is applied around it." },
+    { name: "Messages in English", text: "The built-in messages are in English. Each rule of the schema accepts your own text as its last value, such as min(8, \"Use at least 8 characters\")." }
   ]
 #end script
 
@@ -71,24 +75,51 @@
     WidgetHead { name: "FieldError" group: "Forms" element: "<span>" summary: "Shows the error message of one field of a form." }
 
     DocSection { anchor: "example" title: "Example"
-      DocText { text: "It stays hidden while the field is valid, and appears with the message when the validation fails." }
+      DocText { text: "Write it right after the field it belongs to. It is hidden while the field has no error." }
       CodeBlock { title: "page.vx" code: code1 }
       DocNote { title: "Forms need one package" text: "The form widgets work together with the @vx-foundation/forms package. Projects created with the default template already have it." }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A FieldError is one <span> with role=\"alert\". Its id is built from the form and the field, so the field can point to it; it is hidden while the field has no error." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocText { text: "FieldError has no value in parentheses." }
+      DocProps { rows: props2 }
+      DocText { text: "Every built-in element also accepts id, role, tabIndex, ref, key and any name that starts with aria or data. Any other name is the compile error VX_UNKNOWN_PROPERTY. There are no class or style properties: the look is set with roles." }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocText { text: "A FieldError has no events." }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocText { text: "A FieldError takes no content: its text is written by the form." }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "The field with the same name is linked to this element with aria-describedby and marked aria-invalid, so a screen reader reads the error together with the field." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "Default style: red text, slightly smaller than body text, with a small space above." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
+      DocTable { rows: rows3 }
     }
 
     DocNext { label: "FormError" href: "/widgets/formerror" text: "Shows an error that belongs to the whole form, not to one field." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

@@ -10,6 +10,7 @@
   import DocProps from "../../../components/DocProps.vx"
   import DocSection from "../../../components/DocSection.vx"
   import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
   import DocTocLink from "../../../components/DocTocLink.vx"
   import DocsShell from "../../../components/DocsShell.vx"
   import WidgetHead from "../../../components/WidgetHead.vx"
@@ -21,34 +22,32 @@
   width: "100%"
 }`
 
-  const rows2: Any = [
-    { name: "src", text: "The address of the video file." },
-    { name: "poster", text: "A picture shown before the video starts." },
-    { name: "controls", text: "true shows the play, pause and volume buttons." },
-    { name: "autoPlay, loop, muted", text: "true turns each one on. Browsers only start a video by themselves when it is muted." }
+  const props2: Any = [
+    { name: "src", type: "String", value: "—", flag: "", text: "The address of the file: http, https, an address inside the site, or blob:. A data: address is blocked." },
+    { name: "poster", type: "Optional<String>", value: "—", flag: "", text: "The address of a picture shown before the video starts." },
+    { name: "autoPlay", type: "Optional<Bool>", value: "false", flag: "", text: "Starts by itself. Browsers only allow this when muted is also true." },
+    { name: "controls", type: "Optional<Bool>", value: "true", flag: "", text: "Shows the play button, the time bar and the volume. It is on by default: write controls: false for a video with your own buttons." },
+    { name: "loop", type: "Optional<Bool>", value: "false", flag: "", text: "Starts again when it ends." },
+    { name: "muted", type: "Optional<Bool>", value: "false", flag: "", text: "Starts without sound." },
+    { name: "playsInline", type: "Optional<Bool>", value: "true", flag: "", text: "Keeps the video inside the page on phones instead of opening full screen. On by default." },
+    { name: "preload", type: "Optional<String>", value: "\"metadata\"", flag: "", text: "\"none\", \"metadata\" or \"auto\": how much the browser fetches before play. The default is \"metadata\"." },
+    { name: "width", type: "Optional<String>", value: "—", flag: "", text: "A CSS width such as \"100%\" or \"480px\". A number without a unit in quotes is ignored." },
+    { name: "height", type: "Optional<String>", value: "—", flag: "", text: "A CSS height, with the same rule as width." },
+    { name: "objectFit", type: "Optional<String>", value: "\"cover\"", flag: "Partial", text: "\"cover\", \"contain\" or another CSS object-fit value. The default is not applied." },
+    { name: "cornerRadius", type: "Optional<String>", value: "—", flag: "", text: "The CSS border-radius." }
   ]
 
-  const props3: Any = [
-    { name: "src", type: "String", value: "—" },
-    { name: "poster", type: "Optional<String>", value: "—" },
-    { name: "autoPlay", type: "Optional<Bool>", value: "false" },
-    { name: "controls", type: "Optional<Bool>", value: "true" },
-    { name: "loop", type: "Optional<Bool>", value: "false" },
-    { name: "muted", type: "Optional<Bool>", value: "false" },
-    { name: "playsInline", type: "Optional<Bool>", value: "true" },
-    { name: "preload", type: "Optional<String>", value: "\"metadata\"" },
-    { name: "width", type: "Optional<String>", value: "—" },
-    { name: "height", type: "Optional<String>", value: "—" },
-    { name: "objectFit", type: "Optional<String>", value: "\"cover\"" },
-    { name: "cornerRadius", type: "Optional<String>", value: "—" }
+  const events3: Any = [
+    { name: "play", type: "no value", value: "", flag: "", text: "Fires when playing starts. $event is the browser event object." },
+    { name: "pause", type: "no value", value: "", flag: "", text: "Fires when playing is paused. $event is the browser event object." },
+    { name: "end", type: "no value", value: "", flag: "", text: "Fires when the file reaches the end. $event is the browser event object." },
+    { name: "timeUpdate", type: "Float", value: "", flag: "", text: "Fires several times per second while playing. $event is the current time in seconds." },
+    { name: "error", type: "String", value: "", flag: "", text: "Fires when the file cannot be played. $event is the browser event object, not a text: read the cause in $event.target.error." }
   ]
 
   const rows4: Any = [
-    { name: "play", text: "Sends no value." },
-    { name: "pause", text: "Sends no value." },
-    { name: "end", text: "Sends no value." },
-    { name: "timeUpdate", text: "Sends a value of type Float, available as $event." },
-    { name: "error", text: "Sends a value of type String, available as $event." }
+    { name: "Nothing to click", text: "controls was not written. See the table." },
+    { name: "Autoplay does not start", text: "Add muted: true. Browsers block sound that starts by itself." }
   ]
 #end script
 
@@ -60,27 +59,48 @@
 
     DocSection { anchor: "example" title: "Example"
       CodeBlock { title: "page.vx" code: code1 }
-      DocNote { title: "Write controls: true" text: "In 0.3 the player buttons only appear when controls: true is written in the widget." tone: "warning" }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A Video is one <video> element. Unless you say otherwise it shows the player controls, plays inside the page on phones and fetches only the information about the file before play." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocProps { rows: props2 }
+      DocText { text: "Every built-in element also accepts id, role, tabIndex, ref, key and any name that starts with aria or data. Any other name is the compile error VX_UNKNOWN_PROPERTY. There are no class or style properties: the look is set with roles." }
     }
 
     DocSection { anchor: "events" title: "Events"
+      DocProps { rows: events3 second: "Value in $event" third: "" }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocText { text: "A Video takes no content. There is no way yet to give several sources or a subtitle track." }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "The widget adds nothing by itself. Since subtitle tracks are not supported yet, offer a transcript next to videos that carry spoken information." }
+      DocNote { title: "Not inside a button or link" text: "An interactive widget cannot be placed inside another one. The compiler stops with VX_A11Y_NESTED_INTERACTIVE." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "Default style: display block, max-width 100%, rounded corners, a dark background and a soft shadow." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows4 }
     }
 
     DocNext { label: "Audio" href: "/widgets/audio" text: "Plays a sound file." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

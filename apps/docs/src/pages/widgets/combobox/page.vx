@@ -36,30 +36,30 @@
   Text("Picked: {{ fruit }}")
 #end view`
 
-  const rows2: Any = [
-    { name: "options", text: "A list of items with label and value. The type must be List<Any>." },
-    { name: "open", text: "true shows the list of options." },
-    { name: "onSearch", text: "Sends the text typed, so you can filter the options." }
+  const props2: Any = [
+    { name: "value", type: "Optional<String>", value: "—", flag: "", text: "The text shown in the field and the option marked as chosen. The field shows the label of the option whose value matches; a value that matches no option is shown as it is." },
+    { name: "placeholder", type: "String", value: "\"Search...\"", flag: "", text: "A grey hint shown while the field is empty." },
+    { name: "options", type: "List<Any>", value: "[]", flag: "", text: "The list of choices: plain texts, or objects with label and value. Declare the list as List<Any>. The widget does not filter it." },
+    { name: "open", type: "Bool", value: "false", flag: "", text: "Whether the list is showing. Keep it in a state and update it in onOpenChange; without that the list never opens." },
+    { name: "disabled", type: "Bool", value: "false", flag: "", text: "true blocks the field." },
+    { name: "required", type: "Bool", value: "false", flag: "Partial", text: "Sets required on the inner input, which has no name and so is not part of any form." },
+    { name: "ariaLabel", type: "String", value: "\"Combobox\"", flag: "", text: "The name read by screen readers, for the field and for the list. The compiler requires it to be written." }
   ]
 
-  const props3: Any = [
-    { name: "value", type: "Optional<String>", value: "—" },
-    { name: "placeholder", type: "String", value: "\"Search...\"" },
-    { name: "options", type: "List<Any>", value: "[]" },
-    { name: "open", type: "Bool", value: "false" },
-    { name: "disabled", type: "Bool", value: "false" },
-    { name: "required", type: "Bool", value: "false" },
-    { name: "ariaLabel", type: "String", value: "\"Combobox\"" }
+  const events3: Any = [
+    { name: "onChange", type: "String", value: "", flag: "", text: "Fires only when the person clicks an option, never while typing. $event is the value of the option, as text. Right after it, onOpenChange fires with false." },
+    { name: "onSearch", type: "String", value: "", flag: "", text: "Fires on every keystroke. $event is the text typed. Store it and give the widget an already filtered options list." },
+    { name: "onOpenChange", type: "Bool", value: "", flag: "", text: "Asks to open or close the list. It sends true when the field gets focus, when the person types and on the Down arrow; false on Escape, after a choice and on a press outside the widget." }
   ]
 
   const rows4: Any = [
-    { name: "onChange", text: "Sends a value of type String, available as $event." },
-    { name: "onSearch", text: "Sends a value of type String, available as $event." },
-    { name: "onOpenChange", text: "Sends a value of type Bool, available as $event." }
+    { name: "default", text: "Placed inside the list, after the options, while it is open. Useful for an \"add new\" row or a \"no results\" text." }
   ]
 
   const rows5: Any = [
-    { name: "default", text: "The widgets written directly inside the braces." }
+    { name: "When it closes", text: "On Escape, after a choice and on a press anywhere outside the widget. Each one arrives as onOpenChange with false: store it in your state." },
+    { name: "Three states", text: "A working Combobox needs a state for the value, one for open, and usually one for the search text." },
+    { name: "Not linked to a Form", text: "There is no field property and the inner input has no name. Copy the value to your form yourself." }
   ]
 #end script
 
@@ -70,7 +70,7 @@
     WidgetHead { name: "Combobox" group: "Buttons and inputs" element: "<div>" summary: "A field with a list of options that opens under it." }
 
     DocSection { anchor: "example" title: "Example"
-      DocText { text: "You keep two values: the chosen option and whether the list is open." }
+      DocText { text: "You keep the chosen option and whether the list is open. The widget tells you what the person did and you update those values." }
       DocDemo { title: "page.vx" code: code1
         Combobox(fruit) {
           ariaLabel: "Fruit"
@@ -84,30 +84,48 @@
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A Combobox is a built-in component. It renders a <div> with a text <input> that has role=\"combobox\" and, while open is true, a list with role=\"listbox\" holding one button per option." }
+      DocText { text: "The list floats under the field, over the page, and does not push the content after it." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
+    DocSection { anchor: "properties" title: "Properties"
       DocText { text: "The value written in parentheses is the value property." }
-      DocProps { rows: props3 }
+      DocProps { rows: props2 }
+      DocText { text: "Names that are not in this table, such as id, ariaLabel or dataTestId, are passed on to the outer element of the widget. A class is passed on too. An event that is not listed on this page is a compile error. Do not write label on a Combobox: it is not one of its properties." }
     }
 
     DocSection { anchor: "events" title: "Events"
-      DocTable { rows: rows4 }
+      DocProps { rows: events3 second: "Value in $event" third: "" }
     }
 
     DocSection { anchor: "content" title: "Content areas"
+      DocTable { rows: rows4 }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "The roles combobox, listbox and option are set, with aria-expanded and aria-selected." }
+      DocText { text: "Keyboard: Down opens the list and moves into it, Up and Down move between the options, Up on the first one returns to the field, Enter or Space chooses, and Escape closes and returns to the field." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "A role on the Combobox applies to the outer <div>. The field, the list and the options are not exposed for styling." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows5 }
     }
 
     DocNext { label: "DatePicker" href: "/widgets/datepicker" text: "A field that opens the calendar of the browser to choose a date." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
       DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

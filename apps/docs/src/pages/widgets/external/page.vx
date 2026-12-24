@@ -9,6 +9,7 @@
   import DocProps from "../../../components/DocProps.vx"
   import DocSection from "../../../components/DocSection.vx"
   import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
   import DocTocLink from "../../../components/DocTocLink.vx"
   import DocsShell from "../../../components/DocsShell.vx"
   import WidgetHead from "../../../components/WidgetHead.vx"
@@ -31,21 +32,19 @@
   }
 #end view`
 
-  const rows2: Any = [
-    { name: "component", text: "The component imported in the script. Write the import with the file ending: .tsx or .jsx for React, .vue for Vue, .svelte for Svelte." },
-    { name: "props", text: "The values given to the component." },
-    { name: "client", text: "When the component starts in the browser, for example visible, idle or interaction." },
-    { name: "Content", text: "What is shown while the component is not ready." }
+  const props2: Any = [
+    { name: "component", type: "Any", value: "—", flag: "", text: "The imported component. It must be the name of a default import from a .tsx, .jsx, .vue or .svelte file, written directly. It is resolved when the project is compiled, so it cannot come from a state or a condition." },
+    { name: "props", type: "Optional<Any>", value: "{}", flag: "", text: "The values given to the component, as one object. Every change sends the whole object again. Only plain data is accepted: text, numbers, booleans, null, lists and objects. Functions, dates, class instances and undefined stop the page with an error." },
+    { name: "client", type: "Optional<String>", value: "\"visible\"", flag: "", text: "When the component starts in the browser. \"load\": at once. \"idle\" and \"lazy\": when the browser is free. \"visible\": when the host scrolls into view. \"interaction\": at the first click, key or focus on the host. \"none\": never; the content inside the braces stays. A literal value outside this list is a compile error." }
   ]
 
-  const props3: Any = [
-    { name: "component", type: "Any", value: "—" },
-    { name: "props", type: "Optional<Any>", value: "{}" },
-    { name: "client", type: "Optional<String>", value: "\"visible\"" }
+  const rows3: Any = [
+    { name: "default", text: "What is shown before the component starts. It is removed when the component mounts and it is not passed to the component as children." }
   ]
 
   const rows4: Any = [
-    { name: "default", text: "The widgets written directly inside the braces." }
+    { name: "Use the name directly", text: "Writing the imported component as if it were a widget is the compile error VX_EXTERNAL_BOUNDARY_REQUIRED. It must go through External." },
+    { name: "The first click is lost", text: "With client: \"interaction\" the click that starts the component is not repeated inside it." }
   ]
 #end script
 
@@ -53,29 +52,52 @@
   DocsShell {
     current: "/widgets"
 
-    WidgetHead { name: "External" group: "Media" element: "<div>" summary: "Shows a component written in React, Vue or Svelte inside a VX page." }
+    WidgetHead { name: "External" group: "Media" element: "<div> host" summary: "Shows a component written in React, Vue or Svelte inside a VX page." }
 
     DocSection { anchor: "example" title: "Example"
       CodeBlock { title: "page.vx" code: code1 }
-      DocNote { title: "The framework is not included" text: "The project needs the package of the framework used: @vx-foundation/react for React, vue for Vue, or svelte for Svelte." }
+      DocNote { title: "The framework is not included" text: "The project needs the package of the framework used: @vx-foundation/react for React, @vx-foundation/vue for Vue, or @vx-foundation/svelte for Svelte." }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "External is the border between VX and a component written for React, Vue or Svelte. It renders one <div> that works as a host." }
+      DocText { text: "First the host shows the VX content written inside the braces. When the moment chosen by client arrives, the host is emptied and the framework component is mounted in it." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocProps { rows: props2 }
+      DocText { text: "Other names written on External, such as id or ariaLabel, are accepted by the compiler but are not written on the host. Only roles reach it." }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocText { text: "External accepts any event name. Writing selected => ... gives the component a function property called onSelected; $event is whatever the component passes to it. The same name cannot also be a key of props, and events cannot be used with client: \"none\"." }
     }
 
     DocSection { anchor: "content" title: "Content areas"
+      DocTable { rows: rows3 }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "The widget adds nothing. The accessibility of what is inside belongs to the framework component." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "The host is a block. Give it a role with a minimum height equal to the size of the component, so the page does not jump when the component appears." }
+      DocText { text: "The styles of the component itself come from its own framework tooling." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows4 }
     }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
       DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

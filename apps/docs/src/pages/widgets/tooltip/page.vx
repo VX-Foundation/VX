@@ -1,6 +1,6 @@
 #meta
   title: "Tooltip widget — VX documentation"
-  description: "A short text that appears when the pointer is over a widget."
+  description: "A short text that appears next to a widget on hover, focus or click."
 #end meta
 
 #script
@@ -9,6 +9,7 @@
   import DocProps from "../../../components/DocProps.vx"
   import DocSection from "../../../components/DocSection.vx"
   import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
   import DocTocLink from "../../../components/DocTocLink.vx"
   import DocsShell from "../../../components/DocsShell.vx"
   import WidgetHead from "../../../components/WidgetHead.vx"
@@ -18,19 +19,19 @@
   Button("Hover me") { variant: "secondary" }
 }`
 
-  const rows2: Any = [
-    { name: "contentText", text: "The text shown in the tooltip." },
-    { name: "Content", text: "The widget the tooltip belongs to." }
+  const props2: Any = [
+    { name: "contentText", type: "String", value: "\"\"", flag: "", text: "The text of the tip. Plain text on one line. When empty, nothing ever shows." },
+    { name: "position", type: "String", value: "\"top\"", flag: "", text: "\"top\", \"bottom\", \"left\" or \"right\": the side of the widget where the bubble floats." },
+    { name: "trigger", type: "String", value: "\"hover\"", flag: "", text: "\"hover\": shows while the pointer is over the widget, and when a key is released inside it. \"click\": a click shows and hides it. \"both\": all of these. Any other value never shows the tip." }
   ]
 
-  const props3: Any = [
-    { name: "contentText", type: "String", value: "\"\"" },
-    { name: "position", type: "String", value: "\"top\"" },
-    { name: "trigger", type: "String", value: "\"hover\"" }
+  const rows3: Any = [
+    { name: "default", text: "The widget the tip belongs to." }
   ]
 
   const rows4: Any = [
-    { name: "default", text: "The widgets written directly inside the braces." }
+    { name: "Long text overflows", text: "The text never goes to a second line. Keep tips to a few words." },
+    { name: "Icon buttons", text: "A tip is not a name. A button that shows only an icon still needs ariaLabel." }
   ]
 #end script
 
@@ -38,7 +39,7 @@
   DocsShell {
     current: "/widgets"
 
-    WidgetHead { name: "Tooltip" group: "Overlays" element: "<span>" summary: "A short text that appears when the pointer is over a widget." }
+    WidgetHead { name: "Tooltip" group: "Overlays" element: "<div role=\"tooltip\">" summary: "A short text that appears next to a widget on hover, focus or click." }
 
     DocSection { anchor: "example" title: "Example"
       DocDemo { title: "page.vx" code: code1
@@ -49,24 +50,47 @@
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A Tooltip renders a <div> around the widget you put inside it. While the tip is showing, a second <div> with role=\"tooltip\" is added after that widget, holding the text." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocText { text: "Tooltip has no value in parentheses." }
+      DocProps { rows: props2 }
+      DocText { text: "Names that are not in this table, such as id, ariaLabel or dataTestId, are passed on to the outer element of the widget. A class is passed on too. An event that is not listed on this page is a compile error." }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocText { text: "A Tooltip has no events and no open property: it controls itself and cannot be opened from a state." }
     }
 
     DocSection { anchor: "content" title: "Content areas"
+      DocTable { rows: rows3 }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "The bubble has role tooltip, but in 0.3 it is not linked to the widget with aria-describedby, so a screen reader does not read it with the widget. Do not put information there that exists nowhere else." }
+      DocText { text: "Keyboard users get the tip after reaching the widget with Tab. Escape hides it, and so does leaving the widget with Tab." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "The bubble is dark with white small text and does not wrap. A role on the Tooltip applies to the outer <div>, which carries data-position and data-trigger." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows4 }
     }
 
     DocNext { label: "Link" href: "/widgets/link" text: "Takes the person to another page." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
       DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

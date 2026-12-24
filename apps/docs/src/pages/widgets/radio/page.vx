@@ -9,6 +9,7 @@
   import DocProps from "../../../components/DocProps.vx"
   import DocSection from "../../../components/DocSection.vx"
   import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
   import DocTocLink from "../../../components/DocTocLink.vx"
   import DocsShell from "../../../components/DocsShell.vx"
   import WidgetHead from "../../../components/WidgetHead.vx"
@@ -26,28 +27,28 @@
   Text("Size: {{ shirt }}")
 #end view`
 
-  const rows2: Any = [
-    { name: "name", text: "Options with the same name form one group." },
-    { name: "value", text: "The value this option sends when chosen." },
-    { name: "selected", text: "true when this option is the chosen one." },
-    { name: "label", text: "The text shown beside the option." }
+  const props2: Any = [
+    { name: "field", type: "Optional<String>", value: "—", flag: "Partial", text: "The name under which the value is sent with a form. See Good to know: the form does not write back to this widget." },
+    { name: "selected", type: "Optional<Bool>", value: "false", flag: "", text: "Whether this option is the chosen one. Compare your state with the value of the option." },
+    { name: "label", type: "Optional<String>", value: "—", flag: "", text: "The text beside the ring. Clicking it chooses the option, and it is the name read by screen readers." },
+    { name: "value", type: "Optional<String>", value: "—", flag: "", text: "What change sends when this option is chosen. Without it, name is sent." },
+    { name: "name", type: "String", value: "—", flag: "Partial", text: "Required. It is the name sent with a form when field is not written, the value sent when value is missing, and the last fallback for the name read by screen readers. It does not group the options: you decide which one is selected." },
+    { name: "disabled", type: "Optional<Bool>", value: "false", flag: "", text: "true blocks the option and dims it." },
+    { name: "required", type: "Optional<Bool>", value: "false", flag: "Partial", text: "Only tells screen readers that a choice is required. Nothing is validated." },
+    { name: "size", type: "Optional<String>", value: "\"medium\"", flag: "", text: "\"small\" or \"large\". Any other value gives the medium size. The ring is 16, 20 or 24 pixels." },
+    { name: "color", type: "Optional<String>", value: "\"primary\"", flag: "", text: "\"success\", \"danger\" or \"warning\". Any other value gives the blue of the theme. The colour shows only while the control is on." },
+    { name: "error", type: "Optional<String>", value: "—", flag: "", text: "An error text shown under the option and announced as an alert." },
+    { name: "ariaLabel", type: "Optional<String>", value: "—", flag: "", text: "The name read by screen readers when the option has no label." }
   ]
 
-  const props3: Any = [
-    { name: "field", type: "Optional<String>", value: "—" },
-    { name: "selected", type: "Optional<Bool>", value: "false" },
-    { name: "label", type: "Optional<String>", value: "—" },
-    { name: "value", type: "Optional<String>", value: "—" },
-    { name: "name", type: "String", value: "—" },
-    { name: "disabled", type: "Optional<Bool>", value: "false" },
-    { name: "required", type: "Optional<Bool>", value: "false" },
-    { name: "size", type: "Optional<String>", value: "\"medium\"" },
-    { name: "color", type: "Optional<String>", value: "\"primary\"" },
-    { name: "error", type: "Optional<String>", value: "—" }
+  const events3: Any = [
+    { name: "change", type: "String", value: "", flag: "", text: "Fires on a click on the ring or the label, and on Space or Enter. $event is the value of this option, as text. It also fires when the option is already the chosen one. There are no focus or blur events on Radio." }
   ]
 
   const rows4: Any = [
-    { name: "change", text: "Sends a value of type String, available as $event." }
+    { name: "One choice at a time", text: "Only one option is on because every Radio compares the same state with its own value. Two states would give two independent choices." },
+    { name: "It does not change by itself", text: "The widget only reports what the person did. Nothing changes on screen until your change handler stores the new value in a state." },
+    { name: "Inside a form", text: "Write field or name. While the control is on, a hidden input with that name is rendered, so the value goes with the form when it is sent. The link is one way: the form controller does not change the control, so keep the state yourself." }
   ]
 #end script
 
@@ -55,7 +56,7 @@
   DocsShell {
     current: "/widgets"
 
-    WidgetHead { name: "Radio" group: "Buttons and inputs" element: "<input>" summary: "One option of a group where only one can be chosen." }
+    WidgetHead { name: "Radio" group: "Buttons and inputs" element: "<button role=\"radio\">" summary: "One option of a group where only one can be chosen." }
 
     DocSection { anchor: "example" title: "Example"
       DocDemo { title: "page.vx" code: code1
@@ -66,24 +67,47 @@
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A Radio is a built-in component, not an <input>. It renders a <div> that holds a <button> with role=\"radio\" (the ring and its dot), then the label, then the error text when there is one." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocText { text: "Radio has no value in parentheses." }
+      DocProps { rows: props2 }
+      DocText { text: "Names that are not in this table, such as id, ariaLabel or dataTestId, are passed on to the outer element of the widget. A class is passed on too. An event that is not listed on this page is a compile error." }
     }
 
     DocSection { anchor: "events" title: "Events"
+      DocProps { rows: events3 second: "Value in $event" third: "" }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocText { text: "A Radio takes no content." }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "Each Radio is a button with role radio and aria-checked. Space or Enter chooses the option, and the arrow keys move to the next or previous option with the same name and choose it. Tab still stops on every option." }
+      DocText { text: "The options are not announced as one group. Wrap them in a View with role: \"radiogroup\" and an ariaLabel that says what is being chosen." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "A role on the Radio applies to the outer <div>, which carries data-selected and data-disabled while they are true, plus data-size and data-color." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows4 }
     }
 
     DocNext { label: "Switch" href: "/widgets/switch" text: "An on and off control for a setting that takes effect at once." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

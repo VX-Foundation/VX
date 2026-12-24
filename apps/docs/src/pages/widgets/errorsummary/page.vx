@@ -54,15 +54,17 @@
   }
 #end view`
 
-  const rows2: Any = [
-    { name: "controller", text: "The form whose errors are listed." },
-    { name: "title", text: "A text shown above the list." }
+  const props2: Any = [
+    { name: "controller", type: "Any", value: "—", flag: "", text: "Required. The form whose errors are listed." },
+    { name: "title", type: "Optional<String>", value: "\"Please correct the following errors.\"", flag: "", text: "The sentence shown above the list of errors. Without it the box says \"Please correct the following errors.\" Write an empty text to show only the list." },
+    { name: "role", type: "Optional<String>", value: "\"alert\"", flag: "", text: "The role of the element. \"alert\" is already set for you." }
   ]
 
-  const props3: Any = [
-    { name: "controller", type: "Any", value: "—" },
-    { name: "title", type: "Optional<String>", value: "\"Please correct the following errors.\"" },
-    { name: "role", type: "Optional<String>", value: "\"alert\"" }
+  const rows3: Any = [
+    { name: "When it appears", text: "As soon as the form has any error, not only after a failed send. With the default validation that includes leaving one invalid field." },
+    { name: "It updates live", text: "A line disappears when its field is edited. There is one line per error, so a field with two problems has two lines." },
+    { name: "Hidden while empty", text: "The box takes no space while there is nothing to report. You do not need an if block around it." },
+    { name: "Messages in English", text: "The built-in messages are in English. Each rule of the schema accepts your own text as its last value, such as min(8, \"Use at least 8 characters\")." }
   ]
 #end script
 
@@ -73,24 +75,51 @@
     WidgetHead { name: "ErrorSummary" group: "Forms" element: "<div>" summary: "Lists every error of a form in one place, with a link to each field." }
 
     DocSection { anchor: "example" title: "Example"
-      DocText { text: "It appears after a failed send. Each line is a link that moves the focus to the field with the problem." }
+      DocText { text: "It lists every error of the form in one place. Each line is a link that moves the focus to the field with the problem." }
       CodeBlock { title: "page.vx" code: code1 }
       DocNote { title: "Forms need one package" text: "The form widgets work together with the @vx-foundation/forms package. Projects created with the default template already have it." }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "An ErrorSummary is one <div> with role=\"alert\". Inside it, the form writes a list with one link per error. With no errors it is empty and hidden." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocText { text: "ErrorSummary has no value in parentheses." }
+      DocProps { rows: props2 }
+      DocText { text: "Every built-in element also accepts id, role, tabIndex, ref, key and any name that starts with aria or data. Any other name is the compile error VX_UNKNOWN_PROPERTY. There are no class or style properties: the look is set with roles." }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocText { text: "An ErrorSummary has no events." }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocText { text: "An ErrorSummary takes no content: anything written inside is replaced by the list." }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "Each line is a link to the field. Clicking it moves the focus to the field with that name. This works only when the ErrorSummary is inside the Form." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "Default style: a pink box with a border and a soft shadow. The list and its links have no style of their own; give the widget a role." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
+      DocTable { rows: rows3 }
     }
 
     DocNext { label: "Modal" href: "/widgets/modal" text: "A dialog in the middle of the screen that asks for attention." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

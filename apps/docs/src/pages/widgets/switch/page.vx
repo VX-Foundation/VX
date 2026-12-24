@@ -9,6 +9,7 @@
   import DocProps from "../../../components/DocProps.vx"
   import DocSection from "../../../components/DocSection.vx"
   import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
   import DocTocLink from "../../../components/DocTocLink.vx"
   import DocsShell from "../../../components/DocsShell.vx"
   import WidgetHead from "../../../components/WidgetHead.vx"
@@ -28,27 +29,26 @@
   Text(notify ? "Notifications are on" : "Notifications are off")
 #end view`
 
-  const rows2: Any = [
-    { name: "label", text: "The text shown beside the switch." },
-    { name: "checked", text: "true when the switch is on." },
-    { name: "labelPlacement", text: "start places the text before the switch." },
-    { name: "size", text: "small or large." },
-    { name: "color", text: "success or danger changes the colour used when it is on." }
+  const props2: Any = [
+    { name: "field", type: "Optional<String>", value: "—", flag: "Partial", text: "The name under which the value is sent with a form. See Good to know: the form does not write back to this widget." },
+    { name: "checked", type: "Optional<Bool>", value: "false", flag: "", text: "Whether the switch is on. Keep it in a state and update it in change." },
+    { name: "disabled", type: "Optional<Bool>", value: "false", flag: "", text: "true blocks the switch and dims it." },
+    { name: "label", type: "Optional<String>", value: "—", flag: "", text: "The text beside the switch. Clicking it toggles the switch, and it is the name read by screen readers." },
+    { name: "labelPlacement", type: "Optional<String>", value: "\"end\"", flag: "", text: "\"start\" puts the label before the switch. Any other value puts it after." },
+    { name: "size", type: "Optional<String>", value: "\"medium\"", flag: "", text: "\"small\" or \"large\". Any other value gives the medium size. The track is 36, 44 or 54 pixels wide." },
+    { name: "color", type: "Optional<String>", value: "\"primary\"", flag: "", text: "\"success\", \"danger\" or \"warning\". Any other value gives the blue of the theme. The colour shows only while the control is on." },
+    { name: "name", type: "Optional<String>", value: "—", flag: "", text: "The name sent with a form when field is not written, and the name for screen readers when there is no label." },
+    { name: "ariaLabel", type: "Optional<String>", value: "—", flag: "", text: "The name read by screen readers when the switch has no label." }
   ]
 
-  const props3: Any = [
-    { name: "field", type: "Optional<String>", value: "—" },
-    { name: "checked", type: "Optional<Bool>", value: "false" },
-    { name: "disabled", type: "Optional<Bool>", value: "false" },
-    { name: "label", type: "Optional<String>", value: "—" },
-    { name: "labelPlacement", type: "Optional<String>", value: "\"end\"" },
-    { name: "size", type: "Optional<String>", value: "\"medium\"" },
-    { name: "color", type: "Optional<String>", value: "\"primary\"" },
-    { name: "name", type: "Optional<String>", value: "—" }
+  const events3: Any = [
+    { name: "change", type: "Bool", value: "", flag: "", text: "Fires on a click on the switch or the label, and on Space or Enter. $event is the opposite of the current checked. It does not fire while disabled. There are no focus or blur events on Switch." }
   ]
 
   const rows4: Any = [
-    { name: "change", text: "Sends a value of type Bool, available as $event." }
+    { name: "It does not change by itself", text: "The widget only reports what the person did. Nothing changes on screen until your change handler stores the new value in a state." },
+    { name: "Inside a form", text: "Write field or name. While the control is on, a hidden input with that name is rendered, so the value goes with the form when it is sent. The link is one way: the form controller does not change the control, so keep the state yourself." },
+    { name: "Switch or Checkbox?", text: "Use a Switch for a setting that takes effect at once, and a Checkbox for a choice that is confirmed later with a button." }
   ]
 #end script
 
@@ -56,7 +56,7 @@
   DocsShell {
     current: "/widgets"
 
-    WidgetHead { name: "Switch" group: "Buttons and inputs" element: "<input>" summary: "An on and off control for a setting that takes effect at once." }
+    WidgetHead { name: "Switch" group: "Buttons and inputs" element: "<button role=\"switch\">" summary: "An on and off control for a setting that takes effect at once." }
 
     DocSection { anchor: "example" title: "Example"
       DocDemo { title: "page.vx" code: code1
@@ -69,24 +69,47 @@
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A Switch is a built-in component, not an <input>. It renders a <div> that holds a <button> with role=\"switch\", drawn as a track with a thumb that slides, and the label before or after it." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocText { text: "Switch has no value in parentheses." }
+      DocProps { rows: props2 }
+      DocText { text: "Names that are not in this table, such as id, ariaLabel or dataTestId, are passed on to the outer element of the widget. A class is passed on too. An event that is not listed on this page is a compile error." }
     }
 
     DocSection { anchor: "events" title: "Events"
+      DocProps { rows: events3 second: "Value in $event" third: "" }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocText { text: "A Switch takes no content." }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "The control is a real button with role switch and aria-checked. Tab reaches it; Space and Enter toggle it; keyboard users see a focus ring." }
+      DocText { text: "Write label for a visible text, or ariaLabel when the switch has none. Both reach the switch itself." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "A role on the Switch applies to the outer <div>, which carries data-checked and data-disabled while they are true, plus data-size and data-color. The track and the thumb move with a short transition." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows4 }
     }
 
     DocNext { label: "Slider" href: "/widgets/slider" text: "A bar the person drags to choose a number." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

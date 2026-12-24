@@ -6,10 +6,10 @@
 #script
   import CodeBlock from "../../../components/CodeBlock.vx"
   import DocNext from "../../../components/DocNext.vx"
-  import DocNote from "../../../components/DocNote.vx"
   import DocProps from "../../../components/DocProps.vx"
   import DocSection from "../../../components/DocSection.vx"
   import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
   import DocTocLink from "../../../components/DocTocLink.vx"
   import DocsShell from "../../../components/DocsShell.vx"
   import WidgetHead from "../../../components/WidgetHead.vx"
@@ -20,21 +20,19 @@
   click => pointClicked($event)
 }`
 
-  const rows2: Any = [
-    { name: "width, height", text: "The size of the drawing area, in pixels." },
-    { name: "contextType", text: "The kind of drawing: 2d is the default." },
-    { name: "click", text: "Sent when the area is clicked." }
+  const props2: Any = [
+    { name: "width", type: "String", value: "—", flag: "", text: "The width of the drawing surface, in pixels. Write a number or a text such as \"320\". To change the size on screen without changing the surface, use a role." },
+    { name: "height", type: "String", value: "—", flag: "", text: "The height of the drawing surface, in pixels." },
+    { name: "contextType", type: "Optional<String>", value: "\"2d\"", flag: "Not implemented", text: "Declared, but nothing reads it. Your code chooses the context when it calls getContext." }
   ]
 
-  const props3: Any = [
-    { name: "width", type: "String", value: "—" },
-    { name: "height", type: "String", value: "—" },
-    { name: "contextType", type: "Optional<String>", value: "\"2d\"" }
+  const events3: Any = [
+    { name: "ready", type: "Any", value: "", flag: "", text: "Fires once, right after the canvas is on the page. $event is the <canvas> element itself: call getContext on it and draw." },
+    { name: "click", type: "Any", value: "", flag: "", text: "Fires on a click. $event is the browser event object: the position inside the canvas is in $event.offsetX and $event.offsetY." }
   ]
 
   const rows4: Any = [
-    { name: "ready", text: "Sends a value of type Any, available as $event." },
-    { name: "click", text: "Sends a value of type Any, available as $event." }
+    { name: "Stretched drawing", text: "A CSS size different from the 300 by 150 surface stretches what is drawn. Until this is fixed, set the width and height of the element from your drawing code." }
   ]
 #end script
 
@@ -46,27 +44,47 @@
 
     DocSection { anchor: "example" title: "Example"
       CodeBlock { title: "page.vx" code: code1 }
-      DocNote { title: "Known limitation in 0.3" text: "The width and height are not applied yet, and the ready event is not sent. The area keeps the size the browser gives it, 300 by 150." tone: "warning" }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A Canvas is one empty <canvas> element. The widget does not draw and does not create a drawing context: it only puts the element on the page for your own code." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocProps { rows: props2 }
+      DocText { text: "Every built-in element also accepts id, role, tabIndex, ref, key and any name that starts with aria or data. Any other name is the compile error VX_UNKNOWN_PROPERTY. There are no class or style properties: the look is set with roles." }
     }
 
     DocSection { anchor: "events" title: "Events"
+      DocProps { rows: events3 second: "Value in $event" third: "" }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocText { text: "A Canvas takes no content." }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "A canvas is a picture to screen readers. Give it role: \"img\" and an ariaLabel that says what the drawing shows." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "Default style: display block, max-width 100% and slightly rounded corners." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows4 }
     }
 
     DocNext { label: "IFrame" href: "/widgets/iframe" text: "Shows another page inside a frame." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

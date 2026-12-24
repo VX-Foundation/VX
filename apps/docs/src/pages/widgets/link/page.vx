@@ -15,27 +15,27 @@
   import WidgetHead from "../../../components/WidgetHead.vx"
 
   const code1: String = "" + `Link("Read the installation guide") { href: "/getting-started/installation" }
-Link("VX on GitHub") { href: "https://github.com/VX-Foundation/VX" target: "_blank" rel: "noopener noreferrer" }`
+Link("VX on GitHub") { href: "https://github.com/VX-Foundation/VX" target: "_blank" }`
 
-  const rows2: Any = [
-    { name: "href", text: "The address the link goes to." },
-    { name: "target", text: "_blank opens the address in a new tab." },
-    { name: "rel", text: "The relation with the address. Use noopener noreferrer with _blank." }
+  const props2: Any = [
+    { name: "href", type: "String", value: "—", flag: "", text: "Required. The address. Accepted: addresses inside the site, http and https, mailto:, tel: and sms:. Anything else, such as javascript:, is removed and the element gets data-vx-blocked-url." },
+    { name: "text", type: "Optional<String>", value: "—", flag: "", text: "The text of the link." },
+    { name: "target", type: "Optional<String>", value: "\"_self\"", flag: "", text: "\"_blank\" opens a new tab. In that case rel=\"noopener noreferrer\" is added for you. Nothing is written when left out." },
+    { name: "rel", type: "Optional<String>", value: "—", flag: "", text: "The rel attribute. With target \"_blank\" your value is merged with noopener noreferrer. A value that contains \"external\" makes VX treat the link as a normal browser link." },
+    { name: "color", type: "Optional<String>", value: "—", flag: "", text: "A CSS colour applied directly to the link." },
+    { name: "underline", type: "Optional<String>", value: "\"hover\"", flag: "", text: "\"hover\" underlines the link only under the pointer, \"always\" keeps the line and \"none\" never shows it." },
+    { name: "size", type: "Optional<String>", value: "—", flag: "", text: "A CSS font size applied directly. A number is read as pixels." },
+    { name: "weight", type: "Optional<String>", value: "—", flag: "", text: "A CSS font weight applied directly." }
   ]
 
-  const props3: Any = [
-    { name: "href", type: "String", value: "—" },
-    { name: "text", type: "Optional<String>", value: "—" },
-    { name: "target", type: "Optional<String>", value: "\"_self\"" },
-    { name: "rel", type: "Optional<String>", value: "—" },
-    { name: "color", type: "Optional<String>", value: "—" },
-    { name: "underline", type: "Optional<String>", value: "\"hover\"" },
-    { name: "size", type: "Optional<String>", value: "—" },
-    { name: "weight", type: "Optional<String>", value: "—" }
+  const events3: Any = [
+    { name: "click", type: "no value", value: "", flag: "", text: "Fires on a click. $event is the browser event object. Calling $event.preventDefault() cancels the navigation." }
   ]
 
   const rows4: Any = [
-    { name: "click", text: "Sends no value." }
+    { name: "Navigation without reload", text: "A click changes the page without reloading when all of this holds: a plain left click with no modifier key, the same site, a known route, no target other than _self, and no rel \"external\". In every other case the browser does its normal navigation." },
+    { name: "Preloading", text: "By default the page behind a link starts to load when the pointer rests on it or when it receives focus, so the click feels instant. It is skipped on slow or data-saving connections." },
+    { name: "Links to a part of the page", text: "An address that differs only by its # part scrolls to that element and moves the focus to it." }
   ]
 #end script
 
@@ -49,29 +49,46 @@ Link("VX on GitHub") { href: "https://github.com/VX-Foundation/VX" target: "_bla
       DocText { text: "Links to pages of your own app change the page without reloading the browser." }
       DocDemo { title: "page.vx" code: code1
         Link("Read the installation guide") { href: "/getting-started/installation" }
-        Link("VX on GitHub") { href: "https://github.com/VX-Foundation/VX" target: "_blank" rel: "noopener noreferrer" }
+        Link("VX on GitHub") { href: "https://github.com/VX-Foundation/VX" target: "_blank" }
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A Link is one <a> element with the text inside." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
+    DocSection { anchor: "properties" title: "Properties"
       DocText { text: "The value written in parentheses is the text property." }
-      DocProps { rows: props3 }
+      DocProps { rows: props2 }
+      DocText { text: "Every built-in element also accepts id, role, tabIndex, ref, key and any name that starts with aria or data. Any other name is the compile error VX_UNKNOWN_PROPERTY. There are no class or style properties: the look is set with roles. Router options are written this way: dataVxPreload: \"none\" turns off preloading for one link, dataVxReplace: true replaces the history entry and dataVxRouterIgnore: true makes it a normal browser link." }
     }
 
     DocSection { anchor: "events" title: "Events"
+      DocProps { rows: events3 second: "Value in $event" third: "" }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "A link needs a name: without text or ariaLabel the compiler stops with VX_A11Y_LINK_NAME." }
+      DocText { text: "A Button, an Input or another Link cannot be inside a Link (VX_A11Y_NESTED_INTERACTIVE)." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "Default style: the link colour of the theme, medium weight, underline and a darker colour on hover, a focus ring and dark-mode colours." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows4 }
     }
 
-    DocNext { label: "Tabs" href: "/widgets/tabs" text: "Buttons that switch between panels of content." }
+    DocNext { label: "Tabs" href: "/widgets/tabs" text: "A bar for tab buttons with an area for their panels." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

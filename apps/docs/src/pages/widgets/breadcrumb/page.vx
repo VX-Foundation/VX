@@ -9,6 +9,7 @@
   import DocProps from "../../../components/DocProps.vx"
   import DocSection from "../../../components/DocSection.vx"
   import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
   import DocTocLink from "../../../components/DocTocLink.vx"
   import DocsShell from "../../../components/DocsShell.vx"
   import WidgetHead from "../../../components/WidgetHead.vx"
@@ -20,17 +21,17 @@
   Text("Breadcrumb")
 }`
 
-  const rows2: Any = [
-    { name: "separator", text: "The character shown between the items." },
-    { name: "Content", text: "The links of the path, in order. The last item is usually plain text." }
+  const props2: Any = [
+    { name: "separator", type: "String", value: "\"/\"", flag: "Partial", text: "The character between the items. Only these are drawn: / > › » • · → | and -. Any other text shows the slash." },
+    { name: "ariaLabel", type: "String", value: "\"Breadcrumb\"", flag: "", text: "The name of the navigation region for screen readers. The default is \"Breadcrumb\"." }
   ]
 
-  const props3: Any = [
-    { name: "separator", type: "String", value: "\"/\"" }
+  const rows3: Any = [
+    { name: "default", text: "The items, in order. Each direct child is one item, so an item must be a single widget." }
   ]
 
   const rows4: Any = [
-    { name: "default", text: "The widgets written directly inside the braces." }
+    { name: "Two widgets in one item", text: "A separator is drawn between them. Wrap them in one View or Link." }
   ]
 #end script
 
@@ -38,7 +39,7 @@
   DocsShell {
     current: "/widgets"
 
-    WidgetHead { name: "Breadcrumb" group: "Navigation" element: "<nav>" summary: "Shows where the page is inside the site, as a path of links." }
+    WidgetHead { name: "Breadcrumb" group: "Navigation" element: "<div role=\"navigation\">" summary: "Shows where the page is inside the site, as a path of links." }
 
     DocSection { anchor: "example" title: "Example"
       DocDemo { title: "page.vx" code: code1
@@ -51,24 +52,48 @@
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A Breadcrumb renders one <div> with role=\"navigation\" and the label \"Breadcrumb\", with your items directly inside it in a row that wraps." }
+      DocText { text: "The separator is not an element: it is drawn before every item except the first." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocText { text: "Breadcrumb has no value in parentheses." }
+      DocProps { rows: props2 }
+      DocText { text: "Names that are not in this table, such as id, ariaLabel or dataTestId, are passed on to the outer element of the widget. A class is passed on too. An event that is not listed on this page is a compile error." }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocText { text: "A Breadcrumb has no events." }
     }
 
     DocSection { anchor: "content" title: "Content areas"
+      DocTable { rows: rows3 }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "The path is announced as a navigation area called \"Breadcrumb\", in English." }
+      DocText { text: "The current page is not marked for you. Write ariaCurrent: \"page\" on the last item." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "Default style: a horizontal row that wraps, small medium-weight text in a muted colour, and faded separators. The element carries data-separator." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows4 }
     }
 
     DocNext { label: "Accordion" href: "/widgets/accordion" text: "A title that opens and closes a block of content." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
       DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

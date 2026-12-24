@@ -9,6 +9,7 @@
   import DocProps from "../../../components/DocProps.vx"
   import DocSection from "../../../components/DocSection.vx"
   import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
   import DocTocLink from "../../../components/DocTocLink.vx"
   import DocsShell from "../../../components/DocsShell.vx"
   import WidgetHead from "../../../components/WidgetHead.vx"
@@ -20,37 +21,34 @@
 
 @logo { width: 9rem }`
 
-  const rows2: Any = [
-    { name: "src", text: "The address of the picture." },
-    { name: "alt", text: "A description of the picture for people who cannot see it." },
-    { name: "decorative", text: "true says the picture is only decoration, so it needs no description." },
-    { name: "fallbackSrc", text: "Another picture, used when the first one fails to load." },
-    { name: "loading", text: "lazy waits until the picture is near the screen. eager loads it at once." },
-    { name: "load, error", text: "Sent when the picture loads, or fails to load." }
+  const props2: Any = [
+    { name: "src", type: "String", value: "—", flag: "", text: "The address of the picture. Accepted: http and https addresses, addresses inside the site, blob: and base64 data: pictures in avif, gif, jpeg, png or webp. Anything else, including an SVG data address, is blocked and the element gets data-vx-blocked-url." },
+    { name: "alt", type: "Optional<String>", value: "\"\"", flag: "", text: "The description read by screen readers and shown when the picture fails. Required unless decorative is true. An empty alt on an image that is not decorative is a compile error." },
+    { name: "decorative", type: "Optional<Bool>", value: "false", flag: "", text: "true marks a picture that adds no information: alt becomes empty and the image is hidden from screen readers." },
+    { name: "intrinsicWidth", type: "Optional<Int>", value: "—", flag: "", text: "The real width of the file, in pixels. Written as the width attribute so the browser reserves the space before the picture arrives. Must be a positive whole number." },
+    { name: "intrinsicHeight", type: "Optional<Int>", value: "—", flag: "", text: "The real height of the file, in pixels. Same rule as intrinsicWidth." },
+    { name: "optimize", type: "Optional<Bool>", value: "false", flag: "Partial", text: "Asks the VX server for resized versions: the address becomes /_vx/image with a width and a quality, and a srcset is added. It needs the VX server to be running; data: and blob: addresses are skipped." },
+    { name: "quality", type: "Optional<Int>", value: "75", flag: "", text: "From 1 to 100. Used only together with optimize." },
+    { name: "responsive", type: "Optional<Bool>", value: "false", flag: "Partial", text: "Uses the size variants produced by the build. In the browser the widget reads the asset list of the site and, when the picture has variants, fills srcset and sizes. With no variants it does nothing." },
+    { name: "sizes", type: "Optional<String>", value: "—", flag: "", text: "The sizes attribute, to tell the browser how wide the picture is shown. When written, the automatic value is not used." },
+    { name: "placeholder", type: "Optional<String>", value: "\"none\"", flag: "Partial", text: "\"none\" or \"blur\". Blur shows the picture blurred until it finishes loading. The soft preview behind it exists only for pictures that have build variants. Any other value stops the page with an error while it renders." },
+    { name: "loading", type: "Optional<String>", value: "\"lazy\"", flag: "", text: "\"lazy\" or \"eager\". Lazy is really the default: the picture is fetched when it gets close to the screen. Any other value stops the page with an error while it renders." },
+    { name: "decoding", type: "Optional<String>", value: "\"async\"", flag: "", text: "\"async\", \"sync\" or \"auto\". Async is really the default. Any other value stops the page with an error while it renders." },
+    { name: "priority", type: "Optional<String>", value: "\"auto\"", flag: "", text: "\"auto\", \"high\" or \"low\". Sets fetchpriority. Any other value stops the page with an error while it renders." },
+    { name: "crossOrigin", type: "Optional<String>", value: "—", flag: "", text: "The crossorigin attribute." },
+    { name: "referrerPolicy", type: "Optional<String>", value: "—", flag: "", text: "The referrerpolicy attribute." },
+    { name: "fallbackSrc", type: "Optional<String>", value: "—", flag: "", text: "A second address, tried once if the first one fails. It works in the browser only." }
   ]
 
-  const props3: Any = [
-    { name: "src", type: "String", value: "—" },
-    { name: "alt", type: "Optional<String>", value: "\"\"" },
-    { name: "decorative", type: "Optional<Bool>", value: "false" },
-    { name: "intrinsicWidth", type: "Optional<Int>", value: "—" },
-    { name: "intrinsicHeight", type: "Optional<Int>", value: "—" },
-    { name: "optimize", type: "Optional<Bool>", value: "false" },
-    { name: "quality", type: "Optional<Int>", value: "75" },
-    { name: "responsive", type: "Optional<Bool>", value: "false" },
-    { name: "sizes", type: "Optional<String>", value: "—" },
-    { name: "placeholder", type: "Optional<String>", value: "\"none\"" },
-    { name: "loading", type: "Optional<String>", value: "\"lazy\"" },
-    { name: "decoding", type: "Optional<String>", value: "\"async\"" },
-    { name: "priority", type: "Optional<String>", value: "\"auto\"" },
-    { name: "crossOrigin", type: "Optional<String>", value: "—" },
-    { name: "referrerPolicy", type: "Optional<String>", value: "—" },
-    { name: "fallbackSrc", type: "Optional<String>", value: "—" }
+  const events3: Any = [
+    { name: "load", type: "no value", value: "", flag: "", text: "Fires when the picture finishes loading. $event is the browser event object." },
+    { name: "error", type: "no value", value: "", flag: "", text: "Fires when the picture fails. It also fires for the first failure when fallbackSrc then takes over. $event is the browser event object." }
   ]
 
   const rows4: Any = [
-    { name: "load", text: "Sends no value." },
-    { name: "error", text: "Sends no value." }
+    { name: "The first picture of the page", text: "Lazy loading delays it. For a large picture at the top, write loading: \"eager\" and priority: \"high\"." },
+    { name: "Image(\"Logo\")", text: "The value in parentheses does not set alt. Always write alt inside the braces." },
+    { name: "Rounded by default", text: "To remove the rounded corners use a role with corner: none." }
   ]
 #end script
 
@@ -69,24 +67,42 @@
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "An Image is one <img>. It is lazy by default: loading=\"lazy\" and decoding=\"async\" are always written unless you change them." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocText { text: "Image has no value in parentheses: write src and alt inside the braces." }
+      DocProps { rows: props2 }
+      DocText { text: "Every built-in element also accepts id, role, tabIndex, ref, key and any name that starts with aria or data. Any other name is the compile error VX_UNKNOWN_PROPERTY. There are no class or style properties: the look is set with roles." }
     }
 
     DocSection { anchor: "events" title: "Events"
+      DocProps { rows: events3 second: "Value in $event" third: "" }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "The compiler checks every Image. No alt and no decorative: VX_A11Y_IMAGE_ALT. An empty alt without decorative: VX_A11Y_IMAGE_EMPTY_ALT. Decorative together with a filled alt: a warning." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "Default style: display block, max-width 100%, height auto and slightly rounded corners. The image never overflows its parent and keeps its proportion." }
+      DocText { text: "There are no width, height or objectFit properties. Set the size with a role. While it loads the element carries data-vx-image-status with loading, ready or error." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows4 }
     }
 
     DocNext { label: "Video" href: "/widgets/video" text: "Plays a video file." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 

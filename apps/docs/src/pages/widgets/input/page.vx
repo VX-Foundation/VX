@@ -44,43 +44,40 @@
   }
 #end view`
 
-  const rows3: Any = [
-    { name: "value", text: "The current text. It is the value in parentheses." },
-    { name: "type", text: "The kind of field: text, email, password, number and the others the browser knows." },
-    { name: "placeholder", text: "Grey text shown while the field is empty." },
-    { name: "helperText", text: "A short explanation shown under the field." },
-    { name: "error", text: "An error message shown under the field. The border turns red." },
-    { name: "ariaLabel", text: "The name of the field for screen readers. Every field needs a name." },
-    { name: "field", text: "The name of a form field. Used when the Input is inside a Form." }
+  const props3: Any = [
+    { name: "field", type: "Optional<String>", value: "—", flag: "", text: "The name of a field of the form this control is in. The control gets its name and id from it, shows the value kept by the form and reports changes to it. It must be inside a Form that has a controller." },
+    { name: "value", type: "Optional<String>", value: "—", flag: "", text: "The text in the field. Connect it to a state and update that state in change." },
+    { name: "type", type: "Optional<String>", value: "\"text\"", flag: "", text: "The kind of field: \"text\", \"email\", \"password\", \"number\", \"search\", \"tel\", \"url\", \"file\" and the other kinds the browser knows. Nothing is written when left out, which means text." },
+    { name: "placeholder", type: "Optional<String>", value: "\"\"", flag: "", text: "A grey hint shown while the field is empty. It does not replace a name." },
+    { name: "label", type: "Optional<String>", value: "—", flag: "", text: "A visible label added above the field and linked to it: a click on the label focuses the field, and screen readers use it as the name." },
+    { name: "disabled", type: "Optional<Bool>", value: "false", flag: "", text: "true blocks the field and dims it." },
+    { name: "readonly", type: "Optional<Bool>", value: "false", flag: "", text: "true shows the value but does not let the person change it." },
+    { name: "required", type: "Optional<Bool>", value: "false", flag: "", text: "true marks the field as required for the browser." },
+    { name: "name", type: "Optional<String>", value: "—", flag: "", text: "The name sent with a plain HTML form." },
+    { name: "autoComplete", type: "Optional<String>", value: "—", flag: "", text: "The autocomplete attribute, such as \"email\" or \"current-password\", so the browser can fill the field." },
+    { name: "autoFocus", type: "Optional<Bool>", value: "false", flag: "", text: "true puts the focus on the field when the page opens. The compiler warns about it (VX_A11Y_AUTOFOCUS) because it can disorient people." },
+    { name: "accept", type: "Optional<String>", value: "—", flag: "", text: "For type \"file\": the kinds of file offered, such as \"image/*\"." },
+    { name: "multiple", type: "Optional<Bool>", value: "false", flag: "", text: "With type: \"file\", lets the person choose more than one file." },
+    { name: "ariaLabel", type: "Optional<String>", value: "—", flag: "", text: "The name read by screen readers. This is the property that really names the field." },
+    { name: "maxLength", type: "Optional<Int>", value: "—", flag: "", text: "The largest number of characters." },
+    { name: "minLength", type: "Optional<Int>", value: "—", flag: "", text: "The smallest number of characters." },
+    { name: "pattern", type: "Optional<String>", value: "—", flag: "", text: "A regular expression the value must match." },
+    { name: "error", type: "Optional<String>", value: "—", flag: "", text: "An error text shown under the field and announced as an alert. The field is marked invalid, gets a red border and is linked to the text with aria-describedby." },
+    { name: "helperText", type: "Optional<String>", value: "—", flag: "", text: "A text shown under the field. It is added by the browser code as a separate element after the field, in the same parent." }
   ]
 
-  const props4: Any = [
-    { name: "field", type: "Optional<String>", value: "—" },
-    { name: "value", type: "Optional<String>", value: "—" },
-    { name: "type", type: "Optional<String>", value: "\"text\"" },
-    { name: "placeholder", type: "Optional<String>", value: "\"\"" },
-    { name: "label", type: "Optional<String>", value: "—" },
-    { name: "disabled", type: "Optional<Bool>", value: "false" },
-    { name: "readonly", type: "Optional<Bool>", value: "false" },
-    { name: "required", type: "Optional<Bool>", value: "false" },
-    { name: "name", type: "Optional<String>", value: "—" },
-    { name: "autoComplete", type: "Optional<String>", value: "—" },
-    { name: "autoFocus", type: "Optional<Bool>", value: "false" },
-    { name: "accept", type: "Optional<String>", value: "—" },
-    { name: "ariaLabel", type: "Optional<String>", value: "—" },
-    { name: "maxLength", type: "Optional<Int>", value: "—" },
-    { name: "minLength", type: "Optional<Int>", value: "—" },
-    { name: "pattern", type: "Optional<String>", value: "—" },
-    { name: "error", type: "Optional<String>", value: "—" },
-    { name: "helperText", type: "Optional<String>", value: "—" }
+  const events4: Any = [
+    { name: "change", type: "String", value: "", flag: "", text: "Fires on every keystroke, not when the person leaves the field. $event is the text in the field, always as text, also for type \"number\"." },
+    { name: "focus", type: "no value", value: "", flag: "", text: "Fires when the control receives focus. $event is the browser event object." },
+    { name: "blur", type: "no value", value: "", flag: "", text: "Fires when the control loses focus. $event is the browser event object." },
+    { name: "keyDown", type: "String", value: "", flag: "", text: "Fires when a key goes down. $event is the name of the key, such as \"Enter\"." },
+    { name: "keyUp", type: "String", value: "", flag: "", text: "Fires when a key is released. $event is the name of the key." }
   ]
 
   const rows5: Any = [
-    { name: "change", text: "Sends a value of type String, available as $event." },
-    { name: "focus", text: "Sends no value." },
-    { name: "blur", text: "Sends no value." },
-    { name: "keyDown", text: "Sends a value of type String, available as $event." },
-    { name: "keyUp", text: "Sends a value of type String, available as $event." }
+    { name: "Red before typing", text: "The default style also paints fields the browser considers invalid. A required field that is empty, or an email field with a half-written address, is red without any error property." },
+    { name: "Field in a row", text: "The helper and error texts are siblings of the field. In a horizontal row they become extra items of the row; wrap the Input in a View of its own." },
+    { name: "Numbers", text: "change always sends text. Convert it with Number($event) before doing sums." }
   ]
 #end script
 
@@ -110,25 +107,43 @@
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows3 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "An Input is one <input> element. With helperText or error, extra <span> elements are added right after it, as its siblings." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
+    DocSection { anchor: "properties" title: "Properties"
       DocText { text: "The value written in parentheses is the value property." }
-      DocProps { rows: props4 }
+      DocProps { rows: props3 }
+      DocText { text: "Every built-in element also accepts id, role, tabIndex, ref, key and any name that starts with aria or data. Any other name is the compile error VX_UNKNOWN_PROPERTY. There are no class or style properties: the look is set with roles." }
     }
 
     DocSection { anchor: "events" title: "Events"
+      DocProps { rows: events4 second: "Value in $event" third: "" }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "Every control needs a name for screen readers. The compiler stops with VX_A11Y_CONTROL_NAME when none of label, ariaLabel or ariaLabelledBy is written." }
+      DocText { text: "label, ariaLabel and ariaLabelledBy all give the field a name. A placeholder is not a name: it disappears when the person types." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "Default style: a block as wide as its parent, with a focus ring, a red border when invalid, a dimmed look when disabled and dark-mode colours." }
+      DocText { text: "The helper and error texts carry the classes vx-field-helper and vx-field-error." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows5 }
     }
 
     DocNext { label: "TextArea" href: "/widgets/textarea" text: "A field for several lines of text." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

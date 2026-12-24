@@ -9,6 +9,7 @@
   import DocProps from "../../../components/DocProps.vx"
   import DocSection from "../../../components/DocSection.vx"
   import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
   import DocTocLink from "../../../components/DocTocLink.vx"
   import DocsShell from "../../../components/DocsShell.vx"
   import WidgetHead from "../../../components/WidgetHead.vx"
@@ -17,14 +18,13 @@
 Skeleton {}
 Skeleton { width: "60%" height: "sm" }`
 
-  const rows2: Any = [
-    { name: "width", text: "The width of the block, for example 60% or 12rem. Without it the block fills the line." },
-    { name: "height", text: "sm, md, lg, or a size such as 3rem." }
+  const props2: Any = [
+    { name: "width", type: "String", value: "\"fill\"", flag: "", text: "\"fill\" takes the whole line. Any other text is used as the CSS width, such as \"60%\" or \"12rem\"." },
+    { name: "height", type: "String", value: "\"md\"", flag: "", text: "\"sm\" is 12 pixels, \"md\" is 20 and \"lg\" is 32. Any other text is used as the CSS height, such as \"3rem\"." }
   ]
 
-  const props3: Any = [
-    { name: "width", type: "String", value: "\"fill\"" },
-    { name: "height", type: "String", value: "\"md\"" }
+  const rows3: Any = [
+    { name: "Match the real content", text: "Give each block the size of what will replace it, so the page does not jump when the data arrives." }
   ]
 #end script
 
@@ -42,19 +42,46 @@ Skeleton { width: "60%" height: "sm" }`
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A Skeleton renders one empty grey <div> with rounded corners whose opacity pulses. It is hidden from screen readers." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocText { text: "Skeleton has no value in parentheses." }
+      DocProps { rows: props2 }
+      DocText { text: "Names that are not in this table, such as id, ariaLabel or dataTestId, are passed on to the outer element of the widget. A class is passed on too. An event that is not listed on this page is a compile error." }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocText { text: "A Skeleton has no events." }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocText { text: "A Skeleton takes no content." }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "Because the block is hidden from screen readers, it announces nothing. Tell them that content is loading in another way, for example with ariaBusy: true on the area being loaded." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "A role on the Skeleton applies to the block. Width and height are set inline. For a circle, give it equal width and height and a role with corner: pill." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
+      DocTable { rows: rows3 }
     }
 
     DocNext { label: "Image" href: "/widgets/image" text: "Shows a picture." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

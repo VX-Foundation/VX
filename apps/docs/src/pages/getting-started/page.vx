@@ -226,7 +226,7 @@ export default defineConfig({
   @lead { typography: body.lg color: steel-600 lineHeight: 1.65 }
 
   @callout { flow: horizontal gap: md inset: lg surface: white border: subtle corner: lg }
-  @calloutIcon { color: sapphire-600 flexShrink: 0 paddingTop: 0.15rem }
+  @calloutIcon { color: sapphire-600 flexShrink: 0 flow: horizontal align: items.center height: 1.225rem }
   @calloutBody { flow: vertical gap: xs }
   @calloutTitle { typography: label.md weight: 700 color: steel-950 }
   @calloutText { typography: body.sm color: steel-600 lineHeight: 1.6 }

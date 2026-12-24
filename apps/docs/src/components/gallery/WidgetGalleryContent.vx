@@ -1,0 +1,506 @@
+#script
+  prop term: String = ""
+
+  const pvPlans: List<Any> = [{ label: "Free plan", value: "free" }, { label: "Pro plan", value: "pro" }]
+  const pvSteps: Any = ["Create the project", "Write the first page", "Run the build"]
+#end script
+
+#view
+  View @galleryPart {
+    if term == "" || "list data display shows the values of a list as simple lines of text. | datatable data display a frame for rows of data, with page controls. | virtuallist data display a scrolling box for long lists. | avatar data display the picture of a person, or the first two letters of the name. | badge data display a short label that marks a state or a count.".includes(term) {
+      View @band {
+        id: "data-display"
+        View @sectionHead {
+          Title("Data display") @sectionTitle { level: 2 }
+          Text("5") @sectionCount
+        }
+        View @cards {
+          if term == "" || "list data display shows the values of a list as simple lines of text.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                List { items: pvSteps }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("List") @cardName
+                  Text("<ul>") @cardElement
+                }
+                Text("Shows the values of a list as simple lines of text.") @cardText
+                Text("Explore List →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/list"
+                ariaLabel: "Explore the List widget"
+              }
+            }
+          }
+          if term == "" || "datatable data display a frame for rows of data, with page controls.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvTable {
+                  View @pvTrHead {
+                    Text("Name") @pvTh
+                    Text("Role") @pvTh
+                  }
+                  View @pvTr {
+                    Text("Ana Lima") @pvTd
+                    Text("Designer") @pvTd
+                  }
+                  View @pvTr {
+                    Text("Bruno Reis") @pvTd
+                    Text("Developer") @pvTd
+                  }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("DataTable") @cardName
+                  Text("<table>") @cardElement
+                }
+                Text("A frame for rows of data, with page controls.") @cardText
+                Text("Explore DataTable →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/datatable"
+                ariaLabel: "Explore the DataTable widget"
+              }
+            }
+          }
+          if term == "" || "virtuallist data display a scrolling box for long lists.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvRowsBox {
+                  View @pvRowLine { Text("Row 1 204") @pvTd }
+                  View @pvRowLine { Text("Row 1 205") @pvTd }
+                  View @pvRowLine { Text("Row 1 206") @pvTd }
+                  View @pvRowLine { Text("Row 1 207") @pvTd }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("VirtualList") @cardName
+                  Text("<div>") @cardElement
+                }
+                Text("A scrolling box for long lists.") @cardText
+                Text("Explore VirtualList →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/virtuallist"
+                ariaLabel: "Explore the VirtualList widget"
+              }
+            }
+          }
+          if term == "" || "avatar data display the picture of a person, or the first two letters of the name.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvRow {
+                  Avatar { name: "Ana Lima" size: "sm" }
+                  Avatar { name: "Bruno Reis" }
+                  Avatar { name: "Carla Dias" size: "lg" }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Avatar") @cardName
+                  Text("<span>") @cardElement
+                }
+                Text("The picture of a person, or the first two letters of the name.") @cardText
+                Text("Explore Avatar →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/avatar"
+                ariaLabel: "Explore the Avatar widget"
+              }
+            }
+          }
+          if term == "" || "badge data display a short label that marks a state or a count.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvRow {
+                  Badge("New")
+                  Badge("Paid") { variant: "success" }
+                  Badge("Late") { variant: "danger" }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Badge") @cardName
+                  Text("<span>") @cardElement
+                }
+                Text("A short label that marks a state or a count.") @cardText
+                Text("Explore Badge →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/badge"
+                ariaLabel: "Explore the Badge widget"
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if term == "" || "toast feedback a short message with a close button and a timer. | progressbar feedback shows how much of a task is done. | spinner feedback a turning circle that says something is loading. | skeleton feedback a grey block that holds the place of content that is still loading.".includes(term) {
+      View @band {
+        id: "feedback"
+        View @sectionHead {
+          Title("Feedback") @sectionTitle { level: 2 }
+          Text("4") @sectionCount
+        }
+        View @cards {
+          if term == "" || "toast feedback a short message with a close button and a timer.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvToast {
+                  View @pvToastMark {}
+                  View @pvToastBody {
+                    Text("Saved") @pvStrong
+                    Text("Your changes are safe.") @pvSmall
+                  }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Toast") @cardName
+                  Text("<div>") @cardElement
+                }
+                Text("A short message with a close button and a timer.") @cardText
+                Text("Explore Toast →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/toast"
+                ariaLabel: "Explore the Toast widget"
+              }
+            }
+          }
+          if term == "" || "progressbar feedback shows how much of a task is done.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvNarrow {
+                  ProgressBar { value: 65 }
+                  Text("65% complete") @pvSmall
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("ProgressBar") @cardName
+                  Text("<progress>") @cardElement
+                }
+                Text("Shows how much of a task is done.") @cardText
+                Text("Explore ProgressBar →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/progressbar"
+                ariaLabel: "Explore the ProgressBar widget"
+              }
+            }
+          }
+          if term == "" || "spinner feedback a turning circle that says something is loading.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvRow {
+                  Spinner { size: "sm" }
+                  Spinner {}
+                  Spinner { size: "lg" }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Spinner") @cardName
+                  Text("<span>") @cardElement
+                }
+                Text("A turning circle that says something is loading.") @cardText
+                Text("Explore Spinner →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/spinner"
+                ariaLabel: "Explore the Spinner widget"
+              }
+            }
+          }
+          if term == "" || "skeleton feedback a grey block that holds the place of content that is still loading.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvNarrow {
+                  Skeleton { height: "lg" }
+                  Skeleton {}
+                  Skeleton { width: "60%" height: "sm" }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Skeleton") @cardName
+                  Text("<div>") @cardElement
+                }
+                Text("A grey block that holds the place of content that is still loading.") @cardText
+                Text("Explore Skeleton →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/skeleton"
+                ariaLabel: "Explore the Skeleton widget"
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if term == "" || "image media shows a picture. | video media plays a video file. | audio media plays a sound file. | canvas media an empty drawing area, for charts and graphics you draw with code. | iframe media shows another page inside a frame. | external media shows a component written in react, vue or svelte inside a vx page.".includes(term) {
+      View @band {
+        id: "media"
+        View @sectionHead {
+          Title("Media") @sectionTitle { level: 2 }
+          Text("6") @sectionCount
+        }
+        View @cards {
+          if term == "" || "image media shows a picture.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                Image @pvImage { src: "/vx.svg" alt: "" decorative: true }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Image") @cardName
+                  Text("<img>") @cardElement
+                }
+                Text("Shows a picture.") @cardText
+                Text("Explore Image →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/image"
+                ariaLabel: "Explore the Image widget"
+              }
+            }
+          }
+          if term == "" || "video media plays a video file.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvVideo {
+                  Text("▶") @pvPlay
+                  View @pvVideoBar {
+                    View @pvVideoFill {}
+                  }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Video") @cardName
+                  Text("<video>") @cardElement
+                }
+                Text("Plays a video file.") @cardText
+                Text("Explore Video →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/video"
+                ariaLabel: "Explore the Video widget"
+              }
+            }
+          }
+          if term == "" || "audio media plays a sound file.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvAudio {
+                  Text("▶") @pvPlaySmall
+                  View @pvTrack {
+                    View @pvTrackFill {}
+                  }
+                  Text("1:24") @pvSmall
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Audio") @cardName
+                  Text("<audio>") @cardElement
+                }
+                Text("Plays a sound file.") @cardText
+                Text("Explore Audio →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/audio"
+                ariaLabel: "Explore the Audio widget"
+              }
+            }
+          }
+          if term == "" || "canvas media an empty drawing area, for charts and graphics you draw with code.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvChart {
+                  View @pvCol1 {}
+                  View @pvCol2 {}
+                  View @pvCol3 {}
+                  View @pvCol4 {}
+                  View @pvCol5 {}
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Canvas") @cardName
+                  Text("<canvas>") @cardElement
+                }
+                Text("An empty drawing area, for charts and graphics you draw with code.") @cardText
+                Text("Explore Canvas →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/canvas"
+                ariaLabel: "Explore the Canvas widget"
+              }
+            }
+          }
+          if term == "" || "iframe media shows another page inside a frame.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvBrowser {
+                  View @pvBrowserBar {
+                    View @pvDot {}
+                    View @pvDot {}
+                    View @pvDot {}
+                  }
+                  View @pvBrowserBody {
+                    View @pvBar {}
+                    View @pvBarShort {}
+                  }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("IFrame") @cardName
+                  Text("<iframe>") @cardElement
+                }
+                Text("Shows another page inside a frame.") @cardText
+                Text("Explore IFrame →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/iframe"
+                ariaLabel: "Explore the IFrame widget"
+              }
+            }
+          }
+          if term == "" || "external media shows a component written in react, vue or svelte inside a vx page.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvRow {
+                  Text("React") @pvChip
+                  Text("Vue") @pvChip
+                  Text("Svelte") @pvChip
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("External") @cardName
+                  Text("<div>") @cardElement
+                }
+                Text("Shows a component written in React, Vue or Svelte inside a VX page.") @cardText
+                Text("Explore External →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/external"
+                ariaLabel: "Explore the External widget"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  @galleryPart { display: contents }
+  @band { flow: vertical gap: lg }
+  @sectionHead { flow: horizontal align: items.center gap: sm }
+  @sectionTitle { typography: heading.md weight: 700 color: steel-950 }
+  @sectionCount { typography: label.sm weight: 700 color: steel-500 surface: cloud-100 corner: pill insetX: sm insetY: 0.125rem }
+  @cards { display: grid columns: 1 gap: lg when viewport(min: sm) { columns: 2 } when viewport(min: xl) { columns: 3 } }
+  @tile { flow: vertical surface: white border: subtle corner: xl overflow: hidden position: relative color: steel-950 minWidth: 0 elevation: sm transition: "translate 180ms ease, box-shadow 180ms ease, border-color 180ms ease" when hover { borderColor: sapphire-400 shadow: lg translate: "0 -0.2rem" } }
+  @cover { position: absolute top: 0 left: 0 right: 0 bottom: 0 corner: xl when focusVisible { outline: focus } }
+  @shot { flow: vertical align: items.center justify: content.center height: 11rem inset: lg overflow: hidden pointerEvents: none userSelect: none surface: cloud-50 borderBottom: subtle }
+  @cardBody { flow: vertical gap: xs inset: lg flexGrow: 1 }
+  @cardTop { flow: horizontal align: items.center justify: content.between gap: sm }
+  @cardName { typography: heading.sm weight: 700 color: steel-950 }
+  @cardElement { typography: mono.sm color: steel-500 }
+  @cardText { typography: body.sm color: steel-600 lineHeight: 1.55 flexGrow: 1 }
+  @cardMore { typography: label.sm weight: 700 color: sapphire-700 paddingTop: xs }
+
+  @pvRow { flow: horizontal align: items.center justify: content.center gap: md wrap: wrap }
+  @pvRowTight { flow: horizontal align: items.center justify: content.center gap: sm }
+  @pvRowEnd { flow: horizontal align: items.center justify: content.end gap: sm width: fill }
+  @pvList { flow: vertical align: items.start gap: md }
+  @pvCenter { flow: vertical align: items.center gap: sm }
+  @pvNarrow { flow: vertical gap: sm width: fill maxWidth: 14rem }
+  @pvSmall { typography: body.sm color: steel-600 }
+  @pvStrong { typography: label.md weight: 700 color: steel-950 }
+  @pvHeading { typography: heading.lg weight: 800 color: steel-950 letterSpacing: -0.02rem }
+  @pvLink { typography: body.sm weight: 600 color: sapphire-700 decoration: underline }
+  @pvBoxA { width: 3rem height: 3rem corner: lg surface: sapphire-600 }
+  @pvBoxB { width: 3rem height: 3rem corner: lg surface: sapphire-300 }
+  @pvBoxC { width: 3rem height: 3rem corner: lg surface: sapphire-100 }
+  @pvScroll { flow: vertical gap: xs position: relative width: fill maxWidth: 12rem height: 5.5rem overflow: hidden inset: md surface: white border: subtle corner: lg }
+  @pvScrollThumb { position: absolute right: 0.3rem top: 0.5rem width: 0.3rem height: 2rem corner: pill surface: steel-300 }
+  @pvMenu { flow: vertical width: fill inset: xs surface: white border: subtle corner: lg shadow: md }
+  @pvMenuItem { typography: body.sm color: steel-700 insetX: sm insetY: xs corner: md }
+  @pvMenuOn { typography: body.sm weight: 600 color: sapphire-800 surface: sapphire-50 insetX: sm insetY: xs corner: md }
+  @pvAnchor { flow: vertical align: items.start gap: xs width: 9rem }
+  @pvDrop { flow: vertical align: items.center justify: content.center gap: xs width: fill maxWidth: 14rem height: 5.5rem corner: lg surface: white border: "2px dashed #cbd5e1" }
+  @pvDropIcon { typography: heading.md weight: 700 color: sapphire-600 }
+  @pvForm { flow: vertical gap: sm width: fill maxWidth: 13rem }
+  @pvGroup { flow: vertical gap: sm width: fill maxWidth: 13rem inset: md surface: white border: subtle corner: lg }
+  @pvLegend { typography: label.sm weight: 700 color: steel-950 }
+  @pvAlert { flow: vertical gap: xs width: fill maxWidth: 14rem inset: md surface: ruby-50 border: "1px solid #fecaca" corner: lg }
+  @pvAlertTitle { typography: label.md weight: 700 color: ruby-800 }
+  @pvAlertText { typography: body.sm color: ruby-700 }
+  @pvDialog { flow: vertical gap: sm width: fill maxWidth: 14rem inset: md surface: white corner: xl shadow: lg }
+  @pvScreen { flow: horizontal width: fill maxWidth: 14rem height: 6rem surface: steel-200 corner: lg overflow: hidden }
+  @pvScreenMain { flow: vertical gap: sm inset: md flexGrow: 1 opacity: 0.5 }
+  @pvPanel { flow: vertical gap: sm inset: md width: 7rem surface: white shadow: lg }
+  @pvBar { height: 0.5rem width: fill corner: pill surface: steel-300 }
+  @pvBarShort { width: "60%" height: 0.5rem corner: pill surface: steel-200 }
+  @pvTip { typography: label.sm weight: 600 color: white surface: steel-900 corner: md insetX: sm insetY: xs }
+  @pvTabs { flow: horizontal gap: xs inset: xs surface: cloud-100 corner: lg }
+  @pvTabOn { typography: label.sm weight: 700 color: steel-950 surface: white corner: md insetX: md insetY: xs shadow: sm }
+  @pvTab { typography: label.sm weight: 600 color: steel-500 insetX: md insetY: xs }
+  @pvAccordion { flow: vertical gap: sm inset: md surface: white border: subtle corner: lg }
+  @pvAccordionHead { flow: horizontal align: items.center justify: content.between gap: md }
+  @pvTable { flow: vertical width: fill maxWidth: 14rem surface: white border: subtle corner: lg overflow: hidden }
+  @pvTrHead { display: grid columns: 2 insetX: md insetY: xs surface: cloud-100 }
+  @pvTr { display: grid columns: 2 insetX: md insetY: xs borderTop: subtle }
+  @pvTh { typography: label.sm weight: 700 color: steel-500 }
+  @pvTd { typography: body.sm color: steel-800 }
+  @pvRowsBox { flow: vertical width: fill maxWidth: 12rem height: 5.5rem overflow: hidden surface: white border: subtle corner: lg }
+  @pvRowLine { flow: horizontal align: items.center insetX: md insetY: xs borderBottom: subtle }
+  @pvToast { flow: horizontal align: items.center gap: md inset: md surface: white corner: lg shadow: lg }
+  @pvToastMark { width: 0.25rem height: 2.25rem corner: pill surface: emerald-500 }
+  @pvToastBody { flow: vertical }
+  @pvImage { width: 7rem }
+  @pvVideo { flow: vertical align: items.center justify: content.center position: relative width: fill maxWidth: 12rem height: 6rem corner: lg surface: steel-900 }
+  @pvPlay { typography: heading.lg color: white }
+  @pvVideoBar { position: absolute left: 0.75rem right: 0.75rem bottom: 0.6rem height: 0.2rem corner: pill surface: steel-600 }
+  @pvVideoFill { width: "40%" height: 0.2rem corner: pill surface: white }
+  @pvAudio { flow: horizontal align: items.center gap: md width: fill maxWidth: 14rem insetX: md insetY: sm surface: white border: subtle corner: pill }
+  @pvPlaySmall { typography: label.md color: sapphire-700 }
+  @pvTrack { flexGrow: 1 height: 0.3rem corner: pill surface: steel-200 }
+  @pvTrackFill { width: "45%" height: 0.3rem corner: pill surface: sapphire-600 }
+  @pvChart { flow: horizontal align: items.end justify: content.center gap: sm height: 5.5rem }
+  @pvCol1 { width: 1.25rem height: 2rem corner: sm surface: sapphire-200 }
+  @pvCol2 { width: 1.25rem height: 3.5rem corner: sm surface: sapphire-400 }
+  @pvCol3 { width: 1.25rem height: 2.75rem corner: sm surface: sapphire-300 }
+  @pvCol4 { width: 1.25rem height: 5rem corner: sm surface: sapphire-600 }
+  @pvCol5 { width: 1.25rem height: 4rem corner: sm surface: sapphire-500 }
+  @pvBrowser { flow: vertical width: fill maxWidth: 13rem surface: white border: subtle corner: lg overflow: hidden shadow: sm }
+  @pvBrowserBar { flow: horizontal align: items.center gap: xs insetX: sm insetY: xs surface: cloud-100 }
+  @pvDot { width: 0.45rem height: 0.45rem corner: pill surface: steel-300 }
+  @pvBrowserBody { flow: vertical gap: sm inset: md height: 3.5rem }
+  @pvChip { typography: label.sm weight: 700 color: steel-800 surface: white border: subtle corner: pill insetX: md insetY: xs }
+#end view

@@ -9,6 +9,8 @@
   import DocNote from "../../../components/DocNote.vx"
   import DocProps from "../../../components/DocProps.vx"
   import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
   import DocTocLink from "../../../components/DocTocLink.vx"
   import DocsShell from "../../../components/DocsShell.vx"
   import WidgetHead from "../../../components/WidgetHead.vx"
@@ -26,9 +28,18 @@
 }`
 
   const props2: Any = [
-    { name: "label", type: "Optional<String>", value: "—" },
-    { name: "description", type: "Optional<String>", value: "—" },
-    { name: "required", type: "Optional<Bool>", value: "false" }
+    { name: "label", type: "Optional<String>", value: "—", flag: "", text: "The title of the group. It is rendered as the <legend> of the fieldset, so screen readers announce it when the person enters the group." },
+    { name: "description", type: "Optional<String>", value: "—", flag: "", text: "A short text shown under the title. The group is linked to it with aria-describedby." },
+    { name: "required", type: "Optional<Bool>", value: "false", flag: "Partial", text: "true adds a red asterisk after the title. It validates nothing: the rules live in the schema of the form." }
+  ]
+
+  const rows3: Any = [
+
+  ]
+
+  const rows4: Any = [
+    { name: "Fields with field: inside it", text: "They work: a field or a FieldError inside the group is linked to the Form that contains the group." },
+    { name: "A changing label", text: "Do not connect label to a value that changes: rewriting the text removes the fields inside the box." }
   ]
 #end script
 
@@ -40,18 +51,49 @@
 
     DocSection { anchor: "example" title: "Example"
       CodeBlock { title: "page.vx" code: code1 }
-      DocNote { title: "Known limitation in 0.3" text: "A field placed inside a FieldGroup loses its link to the form. Keep the fields directly inside Form for now." tone: "warning" }
       DocNote { title: "Forms need one package" text: "The form widgets work together with the @vx-foundation/forms package. Projects created with the default template already have it." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A FieldGroup is one <fieldset> with a border, rounded corners, inner spacing and a surface colour." }
+    }
+
+    DocSection { anchor: "properties" title: "Properties"
+      DocText { text: "FieldGroup has no value in parentheses." }
       DocProps { rows: props2 }
+      DocText { text: "Every built-in element also accepts id, role, tabIndex, ref, key and any name that starts with aria or data. Any other name is the compile error VX_UNKNOWN_PROPERTY. There are no class or style properties: the look is set with roles." }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocText { text: "A FieldGroup has no events." }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocTable { rows: rows3 }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "The element is a real fieldset, but without a legend it has no name. Until that is fixed, add ariaLabel with the name of the group." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "Default style: a thin border, rounded corners, padding and a light surface, with a dark-mode version." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
+      DocTable { rows: rows4 }
     }
 
     DocNext { label: "FieldError" href: "/widgets/fielderror" text: "Shows the error message of one field of a form." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

@@ -1,6 +1,6 @@
 #meta
   title: "List widget — VX documentation"
-  description: "Shows the values of a list, one per line."
+  description: "Shows the values of a list as simple lines of text."
 #end meta
 
 #script
@@ -10,6 +10,7 @@
   import DocProps from "../../../components/DocProps.vx"
   import DocSection from "../../../components/DocSection.vx"
   import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
   import DocTocLink from "../../../components/DocTocLink.vx"
   import DocsShell from "../../../components/DocsShell.vx"
   import WidgetHead from "../../../components/WidgetHead.vx"
@@ -24,25 +25,25 @@
   List { items: steps }
 #end view`
 
-  const rows2: Any = [
-    { name: "items", text: "The list of values to show." },
-    { name: "emptyText", text: "Text shown when the list has no items." }
+  const props2: Any = [
+    { name: "items", type: "List<Any>", value: "—", flag: "", text: "The values to show. A text or a number is shown as it is. For an object, the first of these keys that exists is shown: label, text, title, name, value. An object with none of them gives an empty line." },
+    { name: "emptyText", type: "Optional<String>", value: "—", flag: "", text: "One line with this text when items is empty. Without it an empty list shows nothing." },
+    { name: "spacing", type: "Optional<String>", value: "\"0px\"", flag: "", text: "The gap between the items. A number is read as pixels. The default in the table is not applied: without it the gap is 0.375rem." },
+    { name: "layout", type: "Optional<String>", value: "\"column\"", flag: "", text: "\"row\" puts the items side by side. Any other value keeps the column." },
+    { name: "wrap", type: "Optional<Bool>", value: "false", flag: "", text: "With layout \"row\", true lets the items go to the next line." },
+    { name: "keyExtractor", type: "Optional<String>", value: "—", flag: "Not implemented", text: "Declared, but nothing reads it." },
+    { name: "onEndReachedThreshold", type: "Optional<Float>", value: "0.5", flag: "Not implemented", text: "Declared, but nothing reads it." },
+    { name: "refreshing", type: "Optional<Bool>", value: "false", flag: "Not implemented", text: "Declared, but it shows no loading sign." }
   ]
 
-  const props3: Any = [
-    { name: "items", type: "List<Any>", value: "—" },
-    { name: "emptyText", type: "Optional<String>", value: "—" },
-    { name: "spacing", type: "Optional<String>", value: "\"0px\"" },
-    { name: "layout", type: "Optional<String>", value: "\"column\"" },
-    { name: "wrap", type: "Optional<Bool>", value: "false" },
-    { name: "keyExtractor", type: "Optional<String>", value: "—" },
-    { name: "onEndReachedThreshold", type: "Optional<Float>", value: "0.5" },
-    { name: "refreshing", type: "Optional<Bool>", value: "false" }
+  const events3: Any = [
+    { name: "onEndReached", type: "no value", value: "", flag: "Not implemented", text: "Declared, but it never fires: the list does not watch its scrolling." },
+    { name: "onRefresh", type: "no value", value: "", flag: "Not implemented", text: "Declared, but it never fires." }
   ]
 
   const rows4: Any = [
-    { name: "onEndReached", text: "Sends no value." },
-    { name: "onRefresh", text: "Sends no value." }
+    { name: "Items with a layout of your own", text: "List shows text only: no template, no click per item. For anything richer, write a for loop in the view." },
+    { name: "Every change redraws all", text: "When items changes, all the lines are created again." }
   ]
 #end script
 
@@ -50,7 +51,7 @@
   DocsShell {
     current: "/widgets"
 
-    WidgetHead { name: "List" group: "Data display" element: "<ul>" summary: "Shows the values of a list, one per line." }
+    WidgetHead { name: "List" group: "Data display" element: "<ul>" summary: "Shows the values of a list as simple lines of text." }
 
     DocSection { anchor: "example" title: "Example"
       DocDemo { title: "page.vx" code: code1
@@ -59,24 +60,46 @@
       DocNote { title: "Lists with your own layout" text: "To decide how each item looks, write a for loop in the view instead. See Conditions and lists." }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A List is one <ul> with role=\"list\". For each value of items it creates one <li> that holds text only." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
-      DocProps { rows: props3 }
+    DocSection { anchor: "properties" title: "Properties"
+      DocText { text: "List has no value in parentheses." }
+      DocProps { rows: props2 }
+      DocText { text: "Every built-in element also accepts id, role, tabIndex, ref, key and any name that starts with aria or data. Any other name is the compile error VX_UNKNOWN_PROPERTY. There are no class or style properties: the look is set with roles." }
     }
 
     DocSection { anchor: "events" title: "Events"
+      DocProps { rows: events3 second: "Value in $event" third: "" }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocText { text: "Widgets written inside the braces are added to the list as they are, not wrapped in <li>. Do not mix them with items." }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "The element is announced as a list with its number of items. The items cannot be clicked or focused." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "Default style: a column with a small gap, no bullets, no margin and no padding. A role on the List applies to the <ul>." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows4 }
     }
 
-    DocNext { label: "DataTable" href: "/widgets/datatable" text: "A table frame with paging." }
+    DocNext { label: "DataTable" href: "/widgets/datatable" text: "A frame for rows of data, with page controls." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view

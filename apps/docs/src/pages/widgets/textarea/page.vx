@@ -30,37 +30,35 @@
   Text("{{ note.length }} characters")
 #end view`
 
-  const rows2: Any = [
-    { name: "value", text: "The current text. It is the value in parentheses." },
-    { name: "rows", text: "How many lines of text are visible." },
-    { name: "helperText, error", text: "A short explanation, or an error message, shown under the field." },
-    { name: "ariaLabel", text: "The name of the field for screen readers." }
+  const props2: Any = [
+    { name: "field", type: "Optional<String>", value: "—", flag: "", text: "The name of a field of the form this control is in. The control gets its name and id from it, shows the value kept by the form and reports changes to it. It must be inside a Form that has a controller." },
+    { name: "value", type: "Optional<String>", value: "—", flag: "", text: "The text in the field." },
+    { name: "placeholder", type: "Optional<String>", value: "\"\"", flag: "", text: "A grey hint shown while the field is empty." },
+    { name: "label", type: "Optional<String>", value: "—", flag: "", text: "A visible label added above the area and linked to it." },
+    { name: "rows", type: "Optional<Int>", value: "3", flag: "", text: "The number of visible lines. The default is 3." },
+    { name: "minRows", type: "Optional<Int>", value: "—", flag: "Not implemented", text: "Declared, but the area does not grow by itself." },
+    { name: "maxRows", type: "Optional<Int>", value: "—", flag: "Not implemented", text: "Declared, but the area does not grow by itself." },
+    { name: "disabled", type: "Optional<Bool>", value: "false", flag: "", text: "true blocks the field and dims it." },
+    { name: "readonly", type: "Optional<Bool>", value: "false", flag: "", text: "true shows the text but does not let the person change it." },
+    { name: "required", type: "Optional<Bool>", value: "false", flag: "", text: "true marks the field as required for the browser." },
+    { name: "maxLength", type: "Optional<Int>", value: "—", flag: "", text: "The largest number of characters." },
+    { name: "resize", type: "Optional<String>", value: "\"none\"", flag: "Partial", text: "\"none\", \"vertical\", \"horizontal\" or \"both\". The default in the table is not applied: without it the person can drag the corner to change the height." },
+    { name: "name", type: "Optional<String>", value: "—", flag: "", text: "The name sent with a plain HTML form." },
+    { name: "ariaLabel", type: "Optional<String>", value: "—", flag: "", text: "The name read by screen readers." },
+    { name: "ariaLabelledBy", type: "Optional<String>", value: "—", flag: "", text: "The id of the element that holds the visible name of the field." },
+    { name: "error", type: "Optional<String>", value: "—", flag: "", text: "An error text shown under the field and announced as an alert. The field is marked invalid, gets a red border and is linked to the text with aria-describedby." },
+    { name: "helperText", type: "Optional<String>", value: "—", flag: "", text: "A text shown under the field. It is added by the browser code as a separate element after the field, in the same parent." }
   ]
 
-  const props3: Any = [
-    { name: "field", type: "Optional<String>", value: "—" },
-    { name: "value", type: "Optional<String>", value: "—" },
-    { name: "placeholder", type: "Optional<String>", value: "\"\"" },
-    { name: "rows", type: "Optional<Int>", value: "3" },
-    { name: "minRows", type: "Optional<Int>", value: "—" },
-    { name: "maxRows", type: "Optional<Int>", value: "—" },
-    { name: "disabled", type: "Optional<Bool>", value: "false" },
-    { name: "readonly", type: "Optional<Bool>", value: "false" },
-    { name: "required", type: "Optional<Bool>", value: "false" },
-    { name: "maxLength", type: "Optional<Int>", value: "—" },
-    { name: "resize", type: "Optional<String>", value: "\"none\"" },
-    { name: "name", type: "Optional<String>", value: "—" },
-    { name: "ariaLabel", type: "Optional<String>", value: "—" },
-    { name: "ariaLabelledBy", type: "Optional<String>", value: "—" },
-    { name: "error", type: "Optional<String>", value: "—" },
-    { name: "helperText", type: "Optional<String>", value: "—" }
+  const events3: Any = [
+    { name: "change", type: "String", value: "", flag: "", text: "Fires on every keystroke. $event is the whole text." },
+    { name: "focus", type: "no value", value: "", flag: "", text: "Fires when the control receives focus. $event is the browser event object." },
+    { name: "blur", type: "no value", value: "", flag: "", text: "Fires when the control loses focus. $event is the browser event object." },
+    { name: "keyDown", type: "String", value: "", flag: "", text: "Fires when a key goes down. $event is the name of the key. There is no keyUp on TextArea." }
   ]
 
   const rows4: Any = [
-    { name: "change", text: "Sends a value of type String, available as $event." },
-    { name: "focus", text: "Sends no value." },
-    { name: "blur", text: "Sends no value." },
-    { name: "keyDown", text: "Sends a value of type String, available as $event." }
+    { name: "Unstyled helper text", text: "The styles of the helper and error texts ship with Input. On a page that uses TextArea but no Input they can appear without their colours." }
   ]
 #end script
 
@@ -82,25 +80,42 @@
       }
     }
 
-    DocSection { anchor: "options" title: "Main options"
-      DocTable { rows: rows2 }
+    DocSection { anchor: "anatomy" title: "What it renders"
+      DocText { text: "A TextArea is one <textarea> element. With helperText or error, extra <span> elements are added right after it." }
     }
 
-    DocSection { anchor: "properties" title: "All properties"
+    DocSection { anchor: "properties" title: "Properties"
       DocText { text: "The value written in parentheses is the value property." }
-      DocProps { rows: props3 }
+      DocProps { rows: props2 }
+      DocText { text: "Every built-in element also accepts id, role, tabIndex, ref, key and any name that starts with aria or data. Any other name is the compile error VX_UNKNOWN_PROPERTY. There are no class or style properties: the look is set with roles." }
     }
 
     DocSection { anchor: "events" title: "Events"
+      DocProps { rows: events3 second: "Value in $event" third: "" }
+    }
+
+    DocSection { anchor: "accessibility" title: "Accessibility"
+      DocText { text: "Every control needs a name for screen readers. The compiler stops with VX_A11Y_CONTROL_NAME when none of label, ariaLabel or ariaLabelledBy is written." }
+      DocText { text: "TextArea has no label property: writing one is a compile error. Use ariaLabel or ariaLabelledBy." }
+    }
+
+    DocSection { anchor: "styling" title: "Styling"
+      DocText { text: "Default style: a block as wide as its parent, a minimum height of 5.5rem, vertical resize, a focus ring, a red border when error is set, a dimmed look when disabled and dark-mode colours." }
+    }
+
+    DocSection { anchor: "good-to-know" title: "Good to know"
       DocTable { rows: rows4 }
     }
 
     DocNext { label: "Select" href: "/widgets/select" text: "A list that opens for the person to choose one option." }
     content toc {
       DocTocLink { label: "Example" href: "#example" }
-      DocTocLink { label: "Main options" href: "#options" }
-      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "What it renders" href: "#anatomy" }
+      DocTocLink { label: "Properties" href: "#properties" }
       DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Accessibility" href: "#accessibility" }
+      DocTocLink { label: "Styling" href: "#styling" }
+      DocTocLink { label: "Good to know" href: "#good-to-know" }
     }
   }
 #end view
