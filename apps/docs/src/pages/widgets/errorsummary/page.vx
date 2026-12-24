@@ -1,0 +1,96 @@
+#meta
+  title: "ErrorSummary widget — VX documentation"
+  description: "Lists every error of a form in one place, with a link to each field."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocNote from "../../../components/DocNote.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  const code1: String = "" + `#script
+  schema Registration {
+    name: String | min(2) | max(80)
+    email: Email
+  }
+
+  server action register(input: Registration): Any {
+    return { ok: true, status: 200 }
+  }
+
+  form registration: Registration {
+    initial: { name: "", email: "" }
+    action: register
+    method: "post"
+    enhance: true
+    validateOn: ["blur", "submit"]
+    focusErrors: true
+    authorization: "public"
+    csrf: "same-origin"
+  }
+#end script
+
+#view
+  Form {
+    controller: registration
+
+    ErrorSummary { controller: registration }
+    FormError { controller: registration }
+
+    Input { field: "name" ariaLabel: "Name" }
+    FieldError { field: "name" }
+
+    Input { field: "email" ariaLabel: "Email" }
+    FieldError { field: "email" }
+
+    Button("Create account") { type: "submit" }
+  }
+#end view`
+
+  const rows2: Any = [
+    { name: "controller", text: "The form whose errors are listed." },
+    { name: "title", text: "A text shown above the list." }
+  ]
+
+  const props3: Any = [
+    { name: "controller", type: "Any", value: "—" },
+    { name: "title", type: "Optional<String>", value: "\"Please correct the following errors.\"" },
+    { name: "role", type: "Optional<String>", value: "\"alert\"" }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "ErrorSummary" group: "Forms" element: "<div>" summary: "Lists every error of a form in one place, with a link to each field." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocText { text: "It appears after a failed send. Each line is a link that moves the focus to the field with the problem." }
+      CodeBlock { title: "page.vx" code: code1 }
+      DocNote { title: "Forms need one package" text: "The form widgets work together with the @vx-foundation/forms package. Projects created with the default template already have it." }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocNext { label: "Modal" href: "/widgets/modal" text: "A dialog in the middle of the screen that asks for attention." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+    }
+  }
+#end view

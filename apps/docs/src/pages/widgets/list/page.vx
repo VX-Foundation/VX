@@ -1,0 +1,82 @@
+#meta
+  title: "List widget — VX documentation"
+  description: "Shows the values of a list, one per line."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocNote from "../../../components/DocNote.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  const steps: Any = ["Create the project", "Write the first page", "Run the build"]
+
+  const code1: String = "" + `#script
+  const steps: Any = ["Create the project", "Write the first page", "Run the build"]
+#end script
+
+#view
+  List { items: steps }
+#end view`
+
+  const rows2: Any = [
+    { name: "items", text: "The list of values to show." },
+    { name: "emptyText", text: "Text shown when the list has no items." }
+  ]
+
+  const props3: Any = [
+    { name: "items", type: "List<Any>", value: "—" },
+    { name: "emptyText", type: "Optional<String>", value: "—" },
+    { name: "spacing", type: "Optional<String>", value: "\"0px\"" },
+    { name: "layout", type: "Optional<String>", value: "\"column\"" },
+    { name: "wrap", type: "Optional<Bool>", value: "false" },
+    { name: "keyExtractor", type: "Optional<String>", value: "—" },
+    { name: "onEndReachedThreshold", type: "Optional<Float>", value: "0.5" },
+    { name: "refreshing", type: "Optional<Bool>", value: "false" }
+  ]
+
+  const rows4: Any = [
+    { name: "onEndReached", text: "Sends no value." },
+    { name: "onRefresh", text: "Sends no value." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "List" group: "Data display" element: "<ul>" summary: "Shows the values of a list, one per line." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1
+        List { items: steps }
+      }
+      DocNote { title: "Lists with your own layout" text: "To decide how each item looks, write a for loop in the view instead. See Conditions and lists." }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows4 }
+    }
+
+    DocNext { label: "DataTable" href: "/widgets/datatable" text: "A table frame with paging." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+    }
+  }
+#end view

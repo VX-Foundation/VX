@@ -5,26 +5,34 @@
   part root: container
   forward attributes
   forward class
+
+  derive badgeBg: String = variant == "success" ? "linear-gradient(135deg, #059669, #10b981)" : variant == "danger" ? "linear-gradient(135deg, #dc2626, #f43f5e)" : variant == "warning" ? "linear-gradient(135deg, #d97706, #f59e0b)" : variant == "neutral" ? "#475569" : "linear-gradient(135deg, #2563eb, #07b6d5)"
 #end script
 
 #view
   View @forward @part(name: root) @badgeWrapper {
     dataVariant: variant
+    background: badgeBg
 
     Text(label) @badgeLabel
   }
 
   @badgeWrapper {
+    display: inlineFlex
     flow: horizontal
     items: center
     content: center
-    inset: badge
+    insetX: sm
+    insetY: 2px
     corner: pill
-    surface: sapphire-900
-    border: sapphire-800
+    surface: sapphire-600
+    shadow: "0 1px 3px rgba(15, 23, 42, 0.16)"
   }
 
   @badgeLabel {
-    tone: sapphire-100
+    typography: body.xs
+    weight: 600
+    letterSpacing: 0.01em
+    tone: white
   }
 #end view

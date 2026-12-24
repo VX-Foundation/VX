@@ -1,0 +1,185 @@
+#meta
+  title: "Widget system — VX documentation"
+  description: "Every widget follows the same few rules. Learn them once and all 44 widgets work the way you expect."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocHead from "../../../components/DocHead.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+
+  state clicks: Int = 0
+  state notify: Bool = true
+  state city: String = ""
+  state infoOpen: Bool = false
+
+  const code1: String = "" + `#script
+  state clicks: Int = 0
+#end script
+
+#view
+  Button("Clicked {{ clicks }} times") {
+    variant: "secondary"
+    click => clicks = clicks + 1
+  }
+#end view`
+
+  const rows2: Any = [
+    { name: "Name", text: "Always starts with a capital letter: Button, Input, Modal." },
+    { name: "Main value", text: "The value in parentheses. For Button and Text it is the text shown; for Input and Select it is the current value." },
+    { name: "Options", text: "Written inside braces as name, colon, value. One per line or separated by spaces." },
+    { name: "Events", text: "Written as the event name, an arrow, and what to do." },
+    { name: "Content", text: "Other widgets written inside the braces are placed inside the widget." }
+  ]
+
+  const code3: String = "" + `#script
+  state notify: Bool = true
+#end script
+
+#view
+  Switch {
+    label: "Email notifications"
+    checked: notify
+    change => notify = $event
+  }
+  Text(notify ? "Notifications are on" : "Notifications are off")
+#end view`
+
+  const code4: String = "" + `#script
+  state city: String = ""
+#end script
+
+#view
+  Input(city) {
+    ariaLabel: "City"
+    placeholder: "Type a city"
+    change => city = $event
+  }
+  Text("City: {{ city }}")
+#end view`
+
+  const code5: String = "" + `#script
+  state infoOpen: Bool = false
+#end script
+
+#view
+  Button("Open dialog") { click => infoOpen = true }
+
+  Modal {
+    open: infoOpen
+    title: "Two areas"
+    onClose => infoOpen = false
+
+    Text("This text is in the main area.")
+
+    content footer {
+      Button("Close") { variant: "secondary" click => infoOpen = false }
+    }
+  }
+#end view`
+
+  const code6: String = "" + `Button("Default look")
+Button("With a role") @brand
+
+@brand { surface: emerald-600 color: white corner: pill }`
+
+  const rows7: Any = [
+    { name: "label", text: "Visible text beside the control, used by Checkbox, Radio and Switch." },
+    { name: "ariaLabel", text: "A name that is not shown, used by Input, TextArea, Select, Slider and Combobox." },
+    { name: "alt", text: "The description of an Image." },
+    { name: "title", text: "The name of an IFrame, a Modal or a Drawer." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets/system"
+
+    DocHead { eyebrow: "Widgets" title: "Widget system" lead: "Every widget follows the same few rules. Learn them once and all 44 widgets work the way you expect." }
+
+    DocSection { anchor: "writing" title: "How a widget is written"
+      DocText { text: "A widget is written by its name. The main value goes in parentheses, the options go in braces, and an event is written with an arrow." }
+      DocDemo { title: "page.vx" code: code1
+        Button("Clicked {{ clicks }} times") {
+          variant: "secondary"
+          click => clicks = clicks + 1
+        }
+      }
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "data" title: "Your state holds the data"
+      DocText { text: "A widget shows the value it receives and tells you when the person changes it. The value itself lives in your state, so you decide what happens on each change." }
+      DocDemo { title: "page.vx" code: code3
+        Switch {
+          label: "Email notifications"
+          checked: notify
+          change => notify = $event
+        }
+        Text(notify ? "Notifications are on" : "Notifications are off")
+      }
+      DocText { text: "The same rule opens and closes a Modal, a Drawer or a Popover: you keep a true or false value, and the widget asks you to change it." }
+    }
+
+    DocSection { anchor: "events" title: "Events and $event"
+      DocText { text: "When an event carries a value, that value is available as $event on the right side of the arrow. Each widget page lists its events and what they send." }
+      DocDemo { title: "page.vx" code: code4
+        Input(city) {
+          ariaLabel: "City"
+          placeholder: "Type a city"
+          change => city = $event
+        }
+        Text("City: {{ city }}")
+      }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocText { text: "Some widgets have more than one place for content. The widgets written directly inside go to the main area. A named area is written with the word content and its name." }
+      DocDemo { title: "page.vx" code: code5
+        Button("Open dialog") { click => infoOpen = true }
+
+        Modal {
+          open: infoOpen
+          title: "Two areas"
+          onClose => infoOpen = false
+
+          Text("This text is in the main area.")
+
+          content footer {
+            Button("Close") { variant: "secondary" click => infoOpen = false }
+          }
+        }
+      }
+    }
+
+    DocSection { anchor: "look" title: "Default look and roles"
+      DocText { text: "Every widget has a default look, so a page is usable before you style anything. Add a role to change it: your role wins over the default." }
+      DocDemo { title: "page.vx" code: code6 row: true
+        Button("Default look")
+        Button("With a role") @brand
+      }
+    }
+
+    DocSection { anchor: "names" title: "Names for screen readers"
+      DocText { text: "A control without visible text needs a name, so that a person using a screen reader knows what it is. The compiler stops the build when the name is missing." }
+      DocTable { rows: rows7 }
+    }
+
+    DocNext { label: "All widgets" href: "/widgets" text: "Browse the 44 widgets and open the page of each one." }
+    content toc {
+      DocTocLink { label: "How a widget is written" href: "#writing" }
+      DocTocLink { label: "Your state holds the data" href: "#data" }
+      DocTocLink { label: "Events and $event" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+      DocTocLink { label: "Default look and roles" href: "#look" }
+      DocTocLink { label: "Names for screen readers" href: "#names" }
+    }
+  }
+
+  @brand { surface: emerald-600 color: white corner: pill }
+#end view

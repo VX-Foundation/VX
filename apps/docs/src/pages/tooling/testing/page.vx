@@ -1,0 +1,96 @@
+#meta
+  title: "Testing — VX documentation"
+  description: "The commands that check a project, from a single file to the whole verification before publishing."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocHead from "../../../components/DocHead.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+
+  const rows1: Any = [
+    { name: "check", text: "vx check src: compiles every file and reports errors without building." },
+    { name: "lint", text: "vx lint src: diagnostics plus the formatting policy." },
+    { name: "format:check", text: "vx format src --check: fails if a file is not formatted." },
+    { name: "doctor", text: "vx doctor: checks the Node version, the package manager, the configuration and the sources." },
+    { name: "test", text: "vx test:component src/pages/page.vx: compiles the page through the production harness." },
+    { name: "verify", text: "Runs doctor, check, lint and build in sequence. Use it before publishing and in CI." }
+  ]
+
+  const code2: String = "" + `npm run verify`
+
+  const code3: String = "" + `npx vx test:component src/components/Counter.vx`
+
+  const code4: String = "" + `npx vx test --kind component`
+
+  const rows5: Any = [
+    { name: "--kind", text: "unit, component, dom, ssr, hydration, route, action, endpoint, browser, visual, accessibility, performance, security or fuzz." },
+    { name: "--all", text: "Every kind." },
+    { name: "--filter", text: "Run only the tests that match a pattern." },
+    { name: "--watch", text: "Keep running and repeat on changes." },
+    { name: "--coverage", text: "Collect coverage, when the runner supports it." },
+    { name: "--update-snapshots", text: "Update saved snapshots." }
+  ]
+
+  const rows6: Any = [
+    { name: "mountComponent", text: "Mounts a component in a host element and gives you update, state and dispose." },
+    { name: "queryByRole, queryByLabelText", text: "Find elements the way a person does: by role and by name, not by class." },
+    { name: "createDomHarness", text: "The same queries, bound to one root element." },
+    { name: "waitFor", text: "Waits until an assertion passes." },
+    { name: "createTestSuite, runTests", text: "A small runner to group and run tests." }
+  ]
+
+  const rows7: Any = [
+    { name: "Types", text: "Props, state and events are type-checked." },
+    { name: "Accessibility", text: "A link without text or a field without a label is a compiler error." },
+    { name: "Styles", text: "Unknown style properties and reserved role names are errors." },
+    { name: "Server boundary", text: "Client code that reads server secrets is an error." },
+    { name: "Routes", text: "A dynamic route without its matching prop fails the build." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/tooling/testing"
+
+    DocHead { eyebrow: "Tooling" title: "Testing" lead: "The commands that check a project, from a single file to the whole verification before publishing." }
+
+    DocSection { anchor: "scripts" title: "The scripts of a new project"
+      DocText { text: "A project created with the starter template comes with these scripts in package.json." }
+      DocTable { rows: rows1 wide: true }
+      CodeBlock { title: "Terminal" code: code2 tone: "shell" }
+    }
+
+    DocSection { anchor: "component" title: "Testing one component"
+      CodeBlock { title: "Terminal" code: code3 tone: "shell" }
+      DocText { text: "The command compiles the file exactly as a production build would, and fails on any compiler error." }
+    }
+
+    DocSection { anchor: "test" title: "vx test"
+      DocText { text: "vx test runs the test scripts of your package.json. Without options it runs the test script. With --kind it runs the script of each kind, for example test:component for component." }
+      CodeBlock { title: "Terminal" code: code4 tone: "shell" }
+      DocTable { rows: rows5 }
+    }
+
+    DocSection { anchor: "helpers" title: "Helpers for your own tests"
+      DocText { text: "The @vx-foundation/testing package has helpers to use with your test runner." }
+      DocTable { rows: rows6 wide: true }
+      DocText { text: "The package also has helpers for server rendering, routes, accessibility, visual comparison and performance." }
+    }
+
+    DocSection { anchor: "compiler" title: "Checks you get without writing tests"
+      DocTable { rows: rows7 wide: true }
+    }
+    content toc {
+      DocTocLink { label: "The scripts of a new project" href: "#scripts" }
+      DocTocLink { label: "Testing one component" href: "#component" }
+      DocTocLink { label: "vx test" href: "#test" }
+      DocTocLink { label: "Helpers for your own tests" href: "#helpers" }
+      DocTocLink { label: "Checks you get without writing tests" href: "#compiler" }
+    }
+  }
+#end view

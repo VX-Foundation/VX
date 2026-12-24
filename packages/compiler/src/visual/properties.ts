@@ -443,12 +443,11 @@ function align(value: string): string {
   return map[normalized] ?? safe(normalized);
 }
 
-function colorToken(kind: string, value: string): string {
+function resolvePaletteOrThemeColor(value: string): string | null {
   if (value.startsWith('var(--vx-')) return value;
   if (value.startsWith('theme.')) return `var(--vx-${value.slice('theme.'.length).replace(/\./g, '-')})`;
   if (/^(#|rgb|hsl|oklch|lch|lab|color\(|hwb\()/.test(value)) return safe(value);
-  if (value === 'transparent') return 'transparent';
-  if (value === 'currentColor') return 'currentColor';
+  if (value === 'transparent' || value === 'currentColor') return value;
 
   const parts = value.split(/[-.]/);
   if (parts.length === 2) {
@@ -460,6 +459,12 @@ function colorToken(kind: string, value: string): string {
   }
   const directHex = resolveVXColor(value);
   if (directHex) return directHex;
+  return null;
+}
+
+function colorToken(kind: string, value: string): string {
+  const direct = resolvePaletteOrThemeColor(value);
+  if (direct) return direct;
 
   const fallback: Record<string, string> = {
     base: '#ffffff', raised: '#ffffff', overlay: '#ffffff', highlighted: '#f8fafc',
@@ -474,6 +479,12 @@ function colorToken(kind: string, value: string): string {
   return `var(--vx-${kind}-${value}, ${fallback[value] ?? 'currentColor'})`;
 }
 
+const CSS_BORDER_KEYWORDS = new Set([
+  'none', 'hidden', 'dotted', 'dashed', 'solid', 'double',
+  'groove', 'ridge', 'inset', 'outset',
+  'inherit', 'initial', 'unset', 'revert', '0'
+]);
+
 function borderToken(value: string): string {
   const map: Record<string, string> = {
     subtle: '1px solid var(--vx-border-subtle, #e2e8f0)',
@@ -482,7 +493,21 @@ function borderToken(value: string): string {
     strong: '1px solid var(--vx-border-strong, #94a3b8)',
     none: 'none'
   };
-  return map[value] ?? safe(value);
+  if (map[value]) return map[value];
+  if (CSS_BORDER_KEYWORDS.has(value)) return safe(value);
+
+  if (/\s/.test(value)) {
+    return value
+      .trim()
+      .split(/\s+/)
+      .map((part) => resolvePaletteOrThemeColor(part) ?? safe(part))
+      .join(' ');
+  }
+
+  const color = resolvePaletteOrThemeColor(value);
+  if (color) return `1px solid ${color}`;
+
+  return safe(value);
 }
 
 function ringToken(value: string): string {

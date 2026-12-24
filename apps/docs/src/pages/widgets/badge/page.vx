@@ -1,0 +1,66 @@
+#meta
+  title: "Badge widget — VX documentation"
+  description: "A short label that marks a state or a count."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  const code1: String = "" + `Badge("Default")
+Badge("Success") { variant: "success" }
+Badge("Warning") { variant: "warning" }
+Badge("Danger") { variant: "danger" }
+Badge("Neutral") { variant: "neutral" }`
+
+  const rows2: Any = [
+    { name: "label", text: "The text of the badge. It is the value in parentheses." },
+    { name: "variant", text: "success, warning, danger or neutral." }
+  ]
+
+  const props3: Any = [
+    { name: "label", type: "String", value: "\"\"" },
+    { name: "variant", type: "String", value: "\"default\"" }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Badge" group: "Data display" element: "<span>" summary: "A short label that marks a state or a count." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1 row: true
+        Badge("Default")
+        Badge("Success") { variant: "success" }
+        Badge("Warning") { variant: "warning" }
+        Badge("Danger") { variant: "danger" }
+        Badge("Neutral") { variant: "neutral" }
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocText { text: "The value written in parentheses is the label property." }
+      DocProps { rows: props3 }
+    }
+
+    DocNext { label: "Toast" href: "/widgets/toast" text: "A short message that goes away by itself." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+    }
+  }
+#end view

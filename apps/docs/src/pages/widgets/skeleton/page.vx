@@ -1,0 +1,60 @@
+#meta
+  title: "Skeleton widget — VX documentation"
+  description: "A grey block that holds the place of content that is still loading."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  const code1: String = "" + `Skeleton { height: "lg" }
+Skeleton {}
+Skeleton { width: "60%" height: "sm" }`
+
+  const rows2: Any = [
+    { name: "width", text: "The width of the block, for example 60% or 12rem. Without it the block fills the line." },
+    { name: "height", text: "sm, md, lg, or a size such as 3rem." }
+  ]
+
+  const props3: Any = [
+    { name: "width", type: "String", value: "\"fill\"" },
+    { name: "height", type: "String", value: "\"md\"" }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Skeleton" group: "Feedback" element: "<div>" summary: "A grey block that holds the place of content that is still loading." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1
+        Skeleton { height: "lg" }
+        Skeleton {}
+        Skeleton { width: "60%" height: "sm" }
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocNext { label: "Image" href: "/widgets/image" text: "Shows a picture." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+    }
+  }
+#end view

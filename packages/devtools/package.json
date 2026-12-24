@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/devtools",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Browser DevTools protocol, inspector store, performance timeline, and runtime bridge for VX.",
   "type": "module",
   "main": "./dist/index.js",

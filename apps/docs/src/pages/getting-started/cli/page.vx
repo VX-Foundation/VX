@@ -1,0 +1,133 @@
+#meta
+  title: "CLI commands — VX documentation"
+  description: "The vx command line tool creates projects, runs the development server, checks your code and builds for production."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocHead from "../../../components/DocHead.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocNote from "../../../components/DocNote.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+
+  const code1: String = "" + `npm run dev
+npx vx check src`
+
+  const rows2: Any = [
+    { name: "vx dev [root]", text: "Starts the development server on port 4000." },
+    { name: "vx build [root]", text: "Builds the project for production." },
+    { name: "vx preview [root]", text: "Serves an existing build locally on port 4173. Accepts --host and --port." },
+    { name: "vx check [target]", text: "Runs the compiler checks." },
+    { name: "vx lint [target]", text: "Reports diagnostics and formatting problems. --fix applies the safe fixes." },
+    { name: "vx format [target]", text: "Rewrites .vx files in the canonical format. --check only reports." },
+    { name: "vx test [root]", text: "Runs the official VX tests." },
+    { name: "vx doctor [root]", text: "Checks the toolchain and the workspace." }
+  ]
+
+  const rows3: Any = [
+    { name: "--mode", text: "development or production. The default is production." },
+    { name: "--target", text: "A comma-separated list: browser, server, edge, static, library." },
+    { name: "--adapter", text: "An official or custom deployment adapter." },
+    { name: "--sourcemap", text: "none, linked, hidden or inline." },
+    { name: "--no-incremental", text: "Ignores the incremental build cache." },
+    { name: "--no-analysis", text: "Skips the bundle analysis." }
+  ]
+
+  const code4: String = "" + `npx vx build --target browser,server --adapter node`
+
+  const rows5: Any = [
+    { name: "--filter", text: "Runs only the tests that match a pattern." },
+    { name: "--kind", text: "A comma-separated list of layers: unit, component, dom, ssr, hydration, route, action, endpoint, browser, visual, accessibility, performance, security, fuzz." },
+    { name: "--watch", text: "Keeps the runner active." },
+    { name: "--coverage", text: "Collects coverage when the configured runner supports it." },
+    { name: "--update-snapshots", text: "Updates visual and text snapshots." },
+    { name: "--all", text: "Runs every configured layer." }
+  ]
+
+  const rows6: Any = [
+    { name: "vx new <name>", text: "Creates a project or a library. vx create is an alias." },
+    { name: "vx init", text: "Sets up VX in the current folder." },
+    { name: "vx generate <schematic> <name>", text: "Generates backend files: module, controller, service or resource. vx g is an alias. Accepts --root and --force." }
+  ]
+
+  const rows7: Any = [
+    { name: "vx add <package>", text: "Adds a package. -D, --peer and --optional choose the dependency group." },
+    { name: "vx remove <package>", text: "Removes a package." },
+    { name: "vx update [package]", text: "Updates one package, or every VX package." },
+    { name: "--no-install", text: "Only updates the metadata, without installing." }
+  ]
+
+  const rows8: Any = [
+    { name: "vx inspect <file>", text: "Shows what the compiler understood from a file. --generated includes the generated client and server code." },
+    { name: "vx migrate [target]", text: "Finds old VX syntax. --write applies the safe migrations." }
+  ]
+
+  const rows9: Any = [
+    { name: "vx design:validate <file>", text: "Validates a design system document." },
+    { name: "vx design:inspect <file>", text: "Shows the contents of a design system document." },
+    { name: "vx design:diff <previous> <next>", text: "Compares two design system documents." },
+    { name: "vx design:lock [root]", text: "Creates the design system lockfile." },
+    { name: "vx design:verify [root]", text: "Verifies source, lockfile, provenance and signature policy." },
+    { name: "vx design:audit [root]", text: "Audits the active design system." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/getting-started/cli"
+
+    DocHead { eyebrow: "Getting started" title: "CLI commands" lead: "The vx command line tool creates projects, runs the development server, checks your code and builds for production." }
+
+    DocSection { anchor: "run" title: "How to run it"
+      DocText { text: "The CLI is installed in the project as @vx-foundation/cli. Use the scripts in package.json, or call it directly with your package manager." }
+      CodeBlock { title: "Terminal" code: code1 tone: "shell" }
+    }
+
+    DocSection { anchor: "daily" title: "Everyday commands"
+      DocTable { rows: rows2 wide: true }
+    }
+
+    DocSection { anchor: "build" title: "Build options"
+      DocTable { rows: rows3 wide: true }
+      CodeBlock { title: "Terminal" code: code4 tone: "shell" }
+    }
+
+    DocSection { anchor: "test" title: "Test options"
+      DocTable { rows: rows5 wide: true }
+    }
+
+    DocSection { anchor: "create" title: "Creating things"
+      DocTable { rows: rows6 wide: true }
+    }
+
+    DocSection { anchor: "packages" title: "Packages"
+      DocText { text: "These commands change package.json and keep the vx.lock file in sync." }
+      DocTable { rows: rows7 wide: true }
+    }
+
+    DocSection { anchor: "inspect" title: "Inspecting and migrating"
+      DocTable { rows: rows8 wide: true }
+    }
+
+    DocSection { anchor: "design" title: "Design system commands"
+      DocTable { rows: rows9 wide: true }
+      DocNote { title: "Organization governance" text: "The CLI also has a governance group of commands for signed organization policies. Run npx vx --help to list them." }
+    }
+
+    DocNext { label: "File anatomy" href: "/language/file-anatomy" text: "Learn the three blocks of a .vx file." }
+    content toc {
+      DocTocLink { label: "How to run it" href: "#run" }
+      DocTocLink { label: "Everyday commands" href: "#daily" }
+      DocTocLink { label: "Build options" href: "#build" }
+      DocTocLink { label: "Test options" href: "#test" }
+      DocTocLink { label: "Creating things" href: "#create" }
+      DocTocLink { label: "Packages" href: "#packages" }
+      DocTocLink { label: "Inspecting and migrating" href: "#inspect" }
+      DocTocLink { label: "Design system commands" href: "#design" }
+    }
+  }
+#end view

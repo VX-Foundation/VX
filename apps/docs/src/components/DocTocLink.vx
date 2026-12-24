@@ -1,0 +1,10 @@
+#script
+  prop label: String = ""
+  prop href: String = ""
+#end script
+
+#view
+  Link(label) @tocLink { href: href }
+
+  @tocLink { typography: body.sm color: steel-600 decoration: none when hover { color: sapphire-700 } }
+#end view

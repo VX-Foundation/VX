@@ -1,0 +1,28 @@
+#script
+  prop rows: Any = []
+  prop wide: Bool = false
+#end script
+
+#view
+  View @table {
+    for item in rows keyed(item.name) {
+      if wide {
+        View @entryWide {
+          Text(item.name) @entryName
+          Text(item.text) @entryText
+        }
+      } else {
+        View @entry {
+          Text(item.name) @entryName
+          Text(item.text) @entryText
+        }
+      }
+    }
+  }
+
+  @table { flow: vertical surface: white border: subtle corner: lg overflow: hidden }
+  @entry { display: grid columns: 1 gap: xs insetX: lg insetY: md borderBottom: subtle when viewport(min: md) { columns: "8rem minmax(0, 1fr)" gap: lg } }
+  @entryWide { display: grid columns: 1 gap: xs insetX: lg insetY: md borderBottom: subtle when viewport(min: md) { columns: "15rem minmax(0, 1fr)" gap: lg } }
+  @entryName { typography: mono.sm weight: 700 color: steel-950 }
+  @entryText { typography: body.sm color: steel-600 lineHeight: 1.6 }
+#end view

@@ -1,0 +1,119 @@
+#meta
+  title: "DataTable widget — VX documentation"
+  description: "A table frame with paging."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  state page: Int = 1
+  const people: List<Any> = [{ name: "Ana Lima", role: "Designer" }, { name: "Bruno Reis", role: "Developer" }, { name: "Carla Dias", role: "Manager" }, { name: "Diego Melo", role: "Support" }]
+
+  const code1: String = "" + `#script
+  state page: Int = 1
+  const people: List<Any> = [{ name: "Ana Lima", role: "Designer" }, { name: "Bruno Reis", role: "Developer" }, { name: "Carla Dias", role: "Manager" }, { name: "Diego Melo", role: "Support" }]
+#end script
+
+#view
+  DataTable {
+    ariaLabel: "Team members"
+    items: people
+    page: page
+    pageSize: 2
+    onPageChange => page = $event
+
+    for person in people.slice((page - 1) * 2, page * 2) keyed(person.name) {
+      Text("{{ person.name }} — {{ person.role }}")
+    }
+  }
+#end view`
+
+  const rows2: Any = [
+    { name: "items", text: "The full list. It is used to count the pages." },
+    { name: "page, pageSize", text: "The current page, starting at 1, and how many rows each page has." },
+    { name: "totalItems", text: "The total number of rows, when the list holds only one page of them." },
+    { name: "emptyMessage", text: "Text shown when there are no rows." },
+    { name: "content header", text: "The area above the rows, for the column titles." }
+  ]
+
+  const props3: Any = [
+    { name: "items", type: "List<Any>", value: "[]" },
+    { name: "page", type: "Number", value: "1" },
+    { name: "pageSize", type: "Number", value: "10" },
+    { name: "totalItems", type: "Optional<Number>", value: "—" },
+    { name: "sortBy", type: "Optional<String>", value: "—" },
+    { name: "sortDirection", type: "String", value: "\"asc\"" },
+    { name: "ariaLabel", type: "String", value: "\"Data Table\"" },
+    { name: "emptyMessage", type: "String", value: "\"No records found\"" }
+  ]
+
+  const rows4: Any = [
+    { name: "onPageChange", text: "Sends a value of type Number, available as $event." },
+    { name: "onSortChange", text: "Sends a value of type String, available as $event." },
+    { name: "onRowClick", text: "Sends a value of type Any, available as $event." }
+  ]
+
+  const rows5: Any = [
+    { name: "default", text: "The widgets written directly inside the braces." },
+    { name: "content header", text: "A named area. Write content header and braces inside the widget." },
+    { name: "content pagination", text: "A named area. Write content pagination and braces inside the widget." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "DataTable" group: "Data display" element: "<table>" summary: "A table frame with paging." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocText { text: "You write the rows, and the widget shows the page controls and tells you when the page changes." }
+      DocDemo { title: "page.vx" code: code1
+        DataTable {
+          ariaLabel: "Team members"
+          items: people
+          page: page
+          pageSize: 2
+          onPageChange => page = $event
+
+          for person in people.slice((page - 1) * 2, page * 2) keyed(person.name) {
+            Text("{{ person.name }} — {{ person.role }}")
+          }
+        }
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows4 }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocTable { rows: rows5 }
+    }
+
+    DocNext { label: "VirtualList" href: "/widgets/virtuallist" text: "A scrolling box made for long lists of rows with the same height." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+    }
+  }
+#end view

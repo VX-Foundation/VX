@@ -1,7 +1,7 @@
 {
   "schema": "https://vx.veellv.tech/schemas/spec-freeze/v1",
   "version": 1,
-  "frameworkVersion": "0.3.0",
+  "frameworkVersion": "0.3.1",
   "specificationVersion": "0.2",
   "frozenAt": "2026-08-06",
   "files": [

@@ -1,0 +1,28 @@
+#script
+  prop rows: Any = []
+#end script
+
+#view
+  View @table {
+    View @headRow {
+      Text("Property") @headCell
+      Text("Type") @headCell
+      Text("Default") @headCell
+    }
+    for item in rows keyed(item.name) {
+      View @entry {
+        Text(item.name) @name
+        Text(item.type) @type
+        Text(item.value) @value
+      }
+    }
+  }
+
+  @table { flow: vertical surface: white border: subtle corner: lg overflow: hidden }
+  @headRow { display: none insetX: lg insetY: sm surface: cloud-50 borderBottom: subtle when viewport(min: md) { display: grid columns: "11rem minmax(0, 1fr) 9rem" gap: lg } }
+  @headCell { typography: label.sm weight: 700 color: steel-500 }
+  @entry { display: grid columns: 1 gap: xs insetX: lg insetY: 0.7rem borderBottom: subtle when viewport(min: md) { columns: "11rem minmax(0, 1fr) 9rem" gap: lg } }
+  @name { typography: mono.sm weight: 700 color: steel-950 }
+  @type { typography: mono.sm color: sapphire-700 }
+  @value { typography: mono.sm color: steel-500 }
+#end view

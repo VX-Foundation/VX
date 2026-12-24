@@ -19,7 +19,10 @@
   @breadcrumbPath {
     flow: horizontal
     items: center
+    wrap: true
     gap: sm
-    tone: cloud-400
+    typography: body.sm
+    weight: 500
+    tone: muted
   }
 #end view

@@ -2,7 +2,7 @@
 
 Dev server and HMR for VX
 
-Current package line: `0.3.0`.
+Current package line: `0.3.1`.
 
 ## Public entries
 

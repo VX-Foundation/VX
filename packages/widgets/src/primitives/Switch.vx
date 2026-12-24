@@ -1,6 +1,6 @@
 #script
   prop field: Optional<String>
-  prop checked: Optional<Bool>
+  prop checked: Optional<Bool> = false
   prop disabled: Optional<Bool> = false
   prop label: Optional<String>
   prop labelPlacement: Optional<String> = "end"
@@ -8,5 +8,126 @@
   prop color: Optional<String> = "primary"
   prop name: Optional<String>
 
-  prop change: Optional<Event<Bool>>
+  output change: Bool
+  part root: container
+  forward attributes
+  forward class
+
+  derive isChecked: Bool = checked ?? false
+  derive isDisabled: Bool = disabled ?? false
+  derive trackWidth: String = size == "small" ? "36px" : size == "large" ? "54px" : "44px"
+  derive trackHeight: String = size == "small" ? "20px" : size == "large" ? "30px" : "24px"
+  derive thumbSize: String = size == "small" ? "14px" : size == "large" ? "22px" : "18px"
+  derive thumbOffset: String = isChecked ? (size == "small" ? "16px" : size == "large" ? "24px" : "20px") : "0px"
+  derive activeTrackBg: String = !isChecked ? "" : color == "success" ? "linear-gradient(to right, #059669, #10b981)" : color == "danger" ? "linear-gradient(to right, #dc2626, #f43f5e)" : color == "warning" ? "linear-gradient(to right, #d97706, #f59e0b)" : "linear-gradient(to right, #2563eb, #07b6d5)"
+
+  action toggle() {
+    if !isDisabled {
+      emit("change", !isChecked)
+    }
+  }
 #end script
+
+#view
+  View @forward @part(name: root) @switchRoot {
+    dataChecked: isChecked
+    dataDisabled: isDisabled
+    dataSize: size
+    dataColor: color
+
+    if label != null && label != "" && labelPlacement == "start" {
+      View @switchLabelWrap {
+        click => toggle()
+        Text(label) @switchLabel
+      }
+    }
+
+    Button @switchTrigger {
+      role: "switch"
+      type: "button"
+      ariaChecked: isChecked
+      ariaLabel: label ?? name ?? "Toggle"
+      disabled: isDisabled
+      click => toggle()
+
+      View @switchTrack {
+        width: trackWidth
+        height: trackHeight
+        background: activeTrackBg != "" ? activeTrackBg : null
+
+        View @switchThumb {
+          width: thumbSize
+          height: thumbSize
+          margin: "0 0 0 " + thumbOffset
+        }
+      }
+    }
+
+    if label != null && label != "" && labelPlacement != "start" {
+      View @switchLabelWrap {
+        click => toggle()
+        Text(label) @switchLabel
+      }
+    }
+  }
+
+  @switchRoot {
+    display: inlineFlex
+    flow: horizontal
+    items: center
+    gap: sm
+    userSelect: none
+  }
+
+  @switchTrigger {
+    display: inlineFlex
+    padding: none
+    surface: transparent
+    border: none
+    corner: pill
+    cursor: pointer
+    flexShrink: 0
+    when focusVisible {
+      outline: focus
+      outlineOffset: 2px
+    }
+    when disabled {
+      opacity: 0.5
+      cursor: blocked
+    }
+  }
+
+  @switchTrack {
+    flow: horizontal
+    items: center
+    padding: 2px
+    corner: pill
+    surface: cloud-200
+    border: cloud-300
+    elevation: inner
+    transition: all
+    when hover {
+      borderColor: sapphire-400
+    }
+  }
+
+  @switchThumb {
+    corner: round
+    surface: white
+    shadow: "0 1px 3px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(15, 23, 42, 0.06)"
+    transition: all
+    flexShrink: 0
+  }
+
+  @switchLabelWrap {
+    display: inlineFlex
+    items: center
+    cursor: pointer
+  }
+
+  @switchLabel {
+    typography: label.md
+    weight: 500
+    tone: strong
+  }
+#end view

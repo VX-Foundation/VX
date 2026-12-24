@@ -1,0 +1,72 @@
+#meta
+  title: "Canvas widget — VX documentation"
+  description: "An empty drawing area, for charts and graphics you draw with code."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocNote from "../../../components/DocNote.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  const code1: String = "" + `Canvas {
+  width: "320"
+  height: "160"
+  click => pointClicked($event)
+}`
+
+  const rows2: Any = [
+    { name: "width, height", text: "The size of the drawing area, in pixels." },
+    { name: "contextType", text: "The kind of drawing: 2d is the default." },
+    { name: "click", text: "Sent when the area is clicked." }
+  ]
+
+  const props3: Any = [
+    { name: "width", type: "String", value: "—" },
+    { name: "height", type: "String", value: "—" },
+    { name: "contextType", type: "Optional<String>", value: "\"2d\"" }
+  ]
+
+  const rows4: Any = [
+    { name: "ready", text: "Sends a value of type Any, available as $event." },
+    { name: "click", text: "Sends a value of type Any, available as $event." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Canvas" group: "Media" element: "<canvas>" summary: "An empty drawing area, for charts and graphics you draw with code." }
+
+    DocSection { anchor: "example" title: "Example"
+      CodeBlock { title: "page.vx" code: code1 }
+      DocNote { title: "Known limitation in 0.3" text: "The width and height are not applied yet, and the ready event is not sent. The area keeps the size the browser gives it, 300 by 150." tone: "warning" }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows4 }
+    }
+
+    DocNext { label: "IFrame" href: "/widgets/iframe" text: "Shows another page inside a frame." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+    }
+  }
+#end view

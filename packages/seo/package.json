@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/seo",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "First-party SEO, robots, sitemap, canonical, Open Graph, and structured-data support for Foundation VX.",
   "type": "module",
   "main": "./dist/index.js",

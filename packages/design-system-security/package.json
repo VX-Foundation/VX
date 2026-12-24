@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/design-system-security",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "type": "module",
   "description": "VX Design System supply-chain security: provenance attestations, Ed25519 trust roots, exact lockfiles, and policy enforcement.",
   "main": "./dist/index.js",

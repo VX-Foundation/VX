@@ -1,0 +1,144 @@
+#meta
+  title: "Tokens and colors — VX documentation"
+  description: "Properties take named values instead of loose numbers. These are the names built into VX and what each one means."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocHead from "../../../components/DocHead.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocNote from "../../../components/DocNote.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+
+  const rows1: Any = [
+    { name: "none", text: "0" },
+    { name: "xs", text: "0.25rem" },
+    { name: "sm", text: "0.5rem" },
+    { name: "md", text: "1rem" },
+    { name: "lg", text: "1.5rem" },
+    { name: "xl", text: "2rem" },
+    { name: "2xl", text: "3rem" },
+    { name: "3xl", text: "4rem" }
+  ]
+
+  const rows2: Any = [
+    { name: "none", text: "0" },
+    { name: "xs", text: "0.125rem" },
+    { name: "sm", text: "0.25rem" },
+    { name: "md", text: "0.5rem" },
+    { name: "lg", text: "0.75rem" },
+    { name: "xl", text: "1rem" },
+    { name: "pill", text: "Fully rounded ends." },
+    { name: "round", text: "A circle." }
+  ]
+
+  const rows3: Any = [
+    { name: "fill", text: "All the available space." },
+    { name: "fit", text: "As small as the content allows." },
+    { name: "content", text: "As large as the content wants." },
+    { name: "auto", text: "Decided by the browser." },
+    { name: "viewport", text: "The height of the screen." },
+    { name: "screen", text: "The width of the screen." },
+    { name: "prose", text: "A comfortable width for reading, 65 characters." },
+    { name: "dialog", text: "40rem." }
+  ]
+
+  const rows4: Any = [
+    { name: "display", text: "display.2xl 4.5rem, display.xl 3.75rem, display.lg 3rem, display.md 2.25rem" },
+    { name: "heading", text: "heading.xl 2rem, heading.lg 1.5rem, heading.md 1.25rem, heading.sm 1.125rem, heading.xs 1rem" },
+    { name: "body", text: "body.xl 1.25rem, body.lg 1.125rem, body.md 1rem, body.sm 0.875rem, body.xs 0.75rem" },
+    { name: "label", text: "label.lg 1rem, label.md 0.875rem, label.sm 0.75rem" },
+    { name: "mono", text: "mono.lg 1rem, mono.md 0.875rem, mono.sm 0.75rem" }
+  ]
+
+  const rows5: Any = [
+    { name: "shadow, elevation", text: "none, xs, sm, md, lg, inner" },
+    { name: "z", text: "base, raised, overlay, modal, toast" },
+    { name: "opacity", text: "disabled, loading, muted, hidden, full" },
+    { name: "cursor", text: "pointer, text, grab, grabbing, zoom, progress, blocked, default" }
+  ]
+
+  const code6: String = "" + `#view
+  Text("Draft") @tag
+
+  @tag {
+    surface: sapphire-50
+    color: sapphire-800
+    corner: pill
+    insetX: md
+    insetY: xs
+  }
+#end view`
+
+  const rows7: Any = [
+    { name: "Neutral", text: "cloud, smoke, steel, charcoal, rock" },
+    { name: "Warm", text: "cherry, coral, sunset, lemon, ruby, rose, blossom" },
+    { name: "Green", text: "mint, forest, emerald, turquoise" },
+    { name: "Blue", text: "sky, ocean, sapphire" },
+    { name: "Purple", text: "lavender, plum, violet" }
+  ]
+
+  const rows8: Any = [
+    { name: "surface", text: "base, raised, overlay, highlighted, input, code, primary, primaryHover, secondary, secondaryHover, danger, dangerHover, successSoft, warningSoft, infoSoft, neutralSoft" },
+    { name: "color, tone", text: "body, strong, muted, link, accent, success, warning, info, danger, onPrimary, onDanger" },
+    { name: "border", text: "subtle, input, danger" }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/styling/tokens"
+
+    DocHead { eyebrow: "Styling" title: "Tokens and colors" lead: "Properties take named values instead of loose numbers. These are the names built into VX and what each one means." }
+
+    DocSection { anchor: "spacing" title: "Spacing"
+      DocText { text: "Used by gap, inset, padding and margin." }
+      DocTable { rows: rows1 }
+      DocNote { title: "The scale ends at 3xl" text: "For anything larger, write the measure directly, for example paddingTop: 6rem." }
+    }
+
+    DocSection { anchor: "corner" title: "Corners"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "size" title: "Sizes"
+      DocText { text: "Used by width, height and their min and max forms." }
+      DocTable { rows: rows3 }
+    }
+
+    DocSection { anchor: "typography" title: "Typography"
+      DocText { text: "Each preset sets size, weight and line height together." }
+      DocTable { rows: rows4 }
+    }
+
+    DocSection { anchor: "shadow" title: "Shadows and layers"
+      DocTable { rows: rows5 }
+    }
+
+    DocSection { anchor: "palette" title: "The color palette"
+      DocText { text: "There are 22 color families. Each has eleven steps, from 50, the lightest, to 950, the darkest. Write the family, a dash and the step." }
+      CodeBlock { title: "page.vx" code: code6 }
+      DocTable { rows: rows7 }
+    }
+
+    DocSection { anchor: "semantic" title: "Colors with a meaning"
+      DocText { text: "Prefer these names when the color means something in the product. They follow the active design system and its light and dark modes." }
+      DocTable { rows: rows8 }
+    }
+
+    DocNext { label: "Hover, focus and screen size" href: "/styling/conditions" text: "Change the style in response to state and screen." }
+    content toc {
+      DocTocLink { label: "Spacing" href: "#spacing" }
+      DocTocLink { label: "Corners" href: "#corner" }
+      DocTocLink { label: "Sizes" href: "#size" }
+      DocTocLink { label: "Typography" href: "#typography" }
+      DocTocLink { label: "Shadows and layers" href: "#shadow" }
+      DocTocLink { label: "The color palette" href: "#palette" }
+      DocTocLink { label: "Colors with a meaning" href: "#semantic" }
+    }
+  }
+#end view

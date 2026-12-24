@@ -13,7 +13,7 @@ export const definition = Object.freeze({
     ],
     "callProperty": null,
     "defaults": {},
-    "contractSource": "#script\n  prop contentText: String = \"\"\n  prop position: String = \"top\"\n  content default: optional\n  prop class: Optional<String>\n#end script\n",
+    "contractSource": "#script\n  prop contentText: String = \"\"\n  prop position: String = \"top\"\n  prop trigger: String = \"hover\"\n  content default: optional\n  prop class: Optional<String>\n#end script\n",
     "properties": [
       {
         "name": "contentText",
@@ -23,6 +23,12 @@ export const definition = Object.freeze({
       },
       {
         "name": "position",
+        "type": "String",
+        "required": false,
+        "event": false
+      },
+      {
+        "name": "trigger",
         "type": "String",
         "required": false,
         "event": false

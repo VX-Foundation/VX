@@ -1,0 +1,108 @@
+#meta
+  title: "Build targets — VX documentation"
+  description: "vx build turns the project into files ready to publish. Targets say which kinds of output to produce."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocHead from "../../../components/DocHead.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+
+  const code1: String = "" + `npx vx build`
+
+  const code2: String = "" + `import { defineConfig } from "@vx-foundation/core";
+
+export default defineConfig({
+  adapter: "node",
+  build: {
+    targets: ["browser", "server"]
+  }
+});`
+
+  const rows3: Any = [
+    { name: "browser", text: "The files sent to the browser: scripts, styles and assets." },
+    { name: "server", text: "The server that renders pages and answers actions and endpoints, for Node." },
+    { name: "edge", text: "The same server, built for edge runtimes that do not have the Node APIs." },
+    { name: "static", text: "One HTML file per page, generated during the build. Requires browser and server." },
+    { name: "library", text: "A package of components to publish. It cannot be combined with the others." }
+  ]
+
+  const code4: String = "" + `dist/
+  client/                  files for the browser
+  server/                  server bundle (server.mjs starts it)
+  deploy/                  files prepared by the adapter
+  maps/                    source maps
+  vx.build.json            record of the build
+  vx.routes.json           every route found
+  vx.capabilities.json     what the app needs from the platform
+  vx.bundle-analysis.json  size of each script`
+
+  const rows5: Any = [
+    { name: "Secrets in the browser", text: "The build fails if a script for the browser still reads process.env." },
+    { name: "Edge compatibility", text: "Edge output is checked for code that only works on Node." },
+    { name: "Platform capabilities", text: "If a page needs something the chosen adapter cannot do, such as streaming, the build stops before producing files." },
+    { name: "Same input, same output", text: "Builds are deterministic by default: file names carry a hash of their content." },
+    { name: "Size budgets", text: "Script sizes are measured and recorded. Set chunkPolicy.enforce to true to fail the build when a limit is passed." }
+  ]
+
+  const code6: String = "" + `import { defineConfig } from "@vx-foundation/core";
+
+export default defineConfig({
+  build: {
+    chunkPolicy: {
+      maxInitialBytes: 350_000,
+      maxChunkBytes: 750_000,
+      enforce: true
+    }
+  }
+});`
+
+  const code7: String = "" + `npx vx preview`
+#end script
+
+#view
+  DocsShell {
+    current: "/deploy/build-targets"
+
+    DocHead { eyebrow: "Build and deploy" title: "Build targets" lead: "vx build turns the project into files ready to publish. Targets say which kinds of output to produce." }
+
+    DocSection { anchor: "run" title: "Running a build"
+      CodeBlock { title: "Terminal" code: code1 tone: "shell" }
+      DocText { text: "The settings come from vx.config.ts. The adapter chooses the targets for you, so most projects only set the adapter." }
+      CodeBlock { title: "vx.config.ts" code: code2 }
+    }
+
+    DocSection { anchor: "targets" title: "The five targets"
+      DocTable { rows: rows3 }
+    }
+
+    DocSection { anchor: "output" title: "What is written to dist"
+      CodeBlock { title: "dist" code: code4 tone: "shell" }
+      DocText { text: "With the static target, each page becomes a folder with an index.html inside dist/client, next to robots.txt and sitemap.xml." }
+    }
+
+    DocSection { anchor: "checks" title: "Checks made by the build"
+      DocTable { rows: rows5 wide: true }
+      CodeBlock { title: "vx.config.ts" code: code6 }
+    }
+
+    DocSection { anchor: "preview" title: "Trying the result"
+      CodeBlock { title: "Terminal" code: code7 tone: "shell" }
+      DocText { text: "vx preview serves the last build on port 4173, so you can check it before publishing." }
+    }
+
+    DocNext { label: "Adapters" href: "/deploy/adapters" text: "Prepare the build for each platform." }
+    content toc {
+      DocTocLink { label: "Running a build" href: "#run" }
+      DocTocLink { label: "The five targets" href: "#targets" }
+      DocTocLink { label: "What is written to dist" href: "#output" }
+      DocTocLink { label: "Checks made by the build" href: "#checks" }
+      DocTocLink { label: "Trying the result" href: "#preview" }
+    }
+  }
+#end view

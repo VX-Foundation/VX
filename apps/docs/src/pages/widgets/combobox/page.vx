@@ -1,0 +1,113 @@
+#meta
+  title: "Combobox widget — VX documentation"
+  description: "A field with a list of options that opens under it."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  state fruit: String = ""
+  state listOpen: Bool = false
+  const fruits: List<Any> = [{ label: "Apple", value: "apple" }, { label: "Banana", value: "banana" }, { label: "Cherry", value: "cherry" }]
+
+  const code1: String = "" + `#script
+  state fruit: String = ""
+  state listOpen: Bool = false
+  const fruits: List<Any> = [{ label: "Apple", value: "apple" }, { label: "Banana", value: "banana" }, { label: "Cherry", value: "cherry" }]
+#end script
+
+#view
+  Combobox(fruit) {
+    ariaLabel: "Fruit"
+    placeholder: "Pick a fruit"
+    options: fruits
+    open: listOpen
+    onChange => fruit = $event
+    onOpenChange => listOpen = $event
+  }
+  Text("Picked: {{ fruit }}")
+#end view`
+
+  const rows2: Any = [
+    { name: "options", text: "A list of items with label and value. The type must be List<Any>." },
+    { name: "open", text: "true shows the list of options." },
+    { name: "onSearch", text: "Sends the text typed, so you can filter the options." }
+  ]
+
+  const props3: Any = [
+    { name: "value", type: "Optional<String>", value: "—" },
+    { name: "placeholder", type: "String", value: "\"Search...\"" },
+    { name: "options", type: "List<Any>", value: "[]" },
+    { name: "open", type: "Bool", value: "false" },
+    { name: "disabled", type: "Bool", value: "false" },
+    { name: "required", type: "Bool", value: "false" },
+    { name: "ariaLabel", type: "String", value: "\"Combobox\"" }
+  ]
+
+  const rows4: Any = [
+    { name: "onChange", text: "Sends a value of type String, available as $event." },
+    { name: "onSearch", text: "Sends a value of type String, available as $event." },
+    { name: "onOpenChange", text: "Sends a value of type Bool, available as $event." }
+  ]
+
+  const rows5: Any = [
+    { name: "default", text: "The widgets written directly inside the braces." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Combobox" group: "Buttons and inputs" element: "<div>" summary: "A field with a list of options that opens under it." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocText { text: "You keep two values: the chosen option and whether the list is open." }
+      DocDemo { title: "page.vx" code: code1
+        Combobox(fruit) {
+          ariaLabel: "Fruit"
+          placeholder: "Pick a fruit"
+          options: fruits
+          open: listOpen
+          onChange => fruit = $event
+          onOpenChange => listOpen = $event
+        }
+        Text("Picked: {{ fruit }}")
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocText { text: "The value written in parentheses is the value property." }
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows4 }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocTable { rows: rows5 }
+    }
+
+    DocNext { label: "DatePicker" href: "/widgets/datepicker" text: "A field that opens the calendar of the browser to choose a date." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+    }
+  }
+#end view

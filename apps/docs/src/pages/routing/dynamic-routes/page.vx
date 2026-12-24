@@ -1,0 +1,121 @@
+#meta
+  title: "Dynamic routes — VX documentation"
+  description: "A folder name in square brackets matches any value at that position. The page receives the value as a prop, already checked and converted."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocHead from "../../../components/DocHead.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocNote from "../../../components/DocNote.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+
+  const code1: String = "" + `src/pages/
+  users/
+    [id.integer]/
+      page.vx          /users/42`
+
+  const code2: String = "" + `#script
+  prop id: Int
+#end script
+
+#view
+  Title("User {{ id }}")
+#end view`
+
+  const rows3: Any = [
+    { name: "[id]", text: "Any text. Prop type String." },
+    { name: "[id.integer]", text: "A whole number. Prop type Int." },
+    { name: "[id.number]", text: "A number. Prop type Float." },
+    { name: "[id.boolean]", text: "true, false, 1 or 0. Prop type Bool." },
+    { name: "[id.uuid]", text: "A UUID, delivered in lowercase. Prop type String." },
+    { name: "[id.slug]", text: "A slug such as my-first-post. Prop type String." },
+    { name: "[...path]", text: "One or more pieces of the address. Prop type String." },
+    { name: "[[...path]]", text: "Zero or more pieces of the address. Prop type String." }
+  ]
+
+  const rows4: Any = [
+    { name: "1. Fixed", text: "A fixed name such as /users/new wins over a parameter." },
+    { name: "2. Parameter", text: "A parameter such as [id] wins over a catch-all." },
+    { name: "3. Catch-all", text: "Used only when nothing more specific matched." }
+  ]
+
+  const code5: String = "" + `{
+  "search": [
+    { "name": "page", "kind": "integer", "required": false, "repeat": false, "defaultValue": 1 },
+    { "name": "tag", "kind": "slug", "required": false, "repeat": true }
+  ]
+}`
+
+  const code6: String = "" + `{
+  "render": "static",
+  "generation": {
+    "mode": "static",
+    "entries": [
+      { "slug": "getting-started" },
+      { "slug": "routing" }
+    ]
+  }
+}`
+
+  const code7: String = "" + `{
+  "redirect": {
+    "to": "/users/:id",
+    "status": 308
+  }
+}`
+#end script
+
+#view
+  DocsShell {
+    current: "/routing/dynamic-routes"
+
+    DocHead { eyebrow: "Routing" title: "Dynamic routes" lead: "A folder name in square brackets matches any value at that position. The page receives the value as a prop, already checked and converted." }
+
+    DocSection { anchor: "basics" title: "A variable part of the address"
+      CodeBlock { title: "src/pages" code: code1 tone: "shell" }
+      CodeBlock { title: "src/pages/users/[id.integer]/page.vx" code: code2 }
+      DocText { text: "The page must declare a prop with the same name and the matching type, without a default. If it is missing or has the wrong type, the build fails." }
+    }
+
+    DocSection { anchor: "kinds" title: "Kinds of parameter"
+      DocTable { rows: rows3 wide: true }
+      DocText { text: "An address whose value does not fit the kind is not matched. /users/abc does not open the integer page above." }
+    }
+
+    DocSection { anchor: "order" title: "Which page wins"
+      DocTable { rows: rows4 }
+      DocNote { title: "Reserved names" text: "A parameter cannot be called route or search, and the same name cannot appear twice in one address." tone: "warning" }
+    }
+
+    DocSection { anchor: "search" title: "Typed query parameters"
+      DocText { text: "The part after the question mark can also be typed. Declare it in the route.json of the page." }
+      CodeBlock { title: "src/pages/products/route.json" code: code5 }
+      DocText { text: "The kinds are string, integer, number, boolean, uuid and slug. Parameters that were not declared are kept as text." }
+    }
+
+    DocSection { anchor: "static" title: "Building dynamic pages ahead of time"
+      DocText { text: "To generate the pages of a dynamic route during the build, list the values in route.json." }
+      CodeBlock { title: "src/pages/blog/[slug.slug]/route.json" code: code6 }
+    }
+
+    DocSection { anchor: "redirect" title: "Redirects with parameters"
+      DocText { text: "A redirect is a file named after the address, ending in .route.json, with no page next to it. It can reuse the parameters of the address with a colon." }
+      CodeBlock { title: "src/pages/u/[id].route.json" code: code7 }
+    }
+
+    DocNext { label: "Access rules" href: "/routing/access-rules" text: "Decide who can open each page." }
+    content toc {
+      DocTocLink { label: "A variable part of the address" href: "#basics" }
+      DocTocLink { label: "Kinds of parameter" href: "#kinds" }
+      DocTocLink { label: "Which page wins" href: "#order" }
+      DocTocLink { label: "Typed query parameters" href: "#search" }
+      DocTocLink { label: "Building dynamic pages ahead of time" href: "#static" }
+      DocTocLink { label: "Redirects with parameters" href: "#redirect" }
+    }
+  }
+#end view

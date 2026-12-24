@@ -1,0 +1,27 @@
+#script
+  prop name: String = ""
+  prop group: String = ""
+  prop element: String = ""
+  prop summary: String = ""
+#end script
+
+#view
+  View @head {
+    Link("← All widgets") @back { href: "/widgets" }
+    Title(name) @title { level: 1 }
+    Text(summary) @lead
+    View @chips {
+      Text(group) @chip
+      Text(element) @chipCode
+      Text("Built in · no import") @chip
+    }
+  }
+
+  @head { flow: vertical gap: md }
+  @back { typography: label.sm weight: 600 color: sapphire-700 decoration: none when hover { color: sapphire-900 } when focusVisible { outline: focus } }
+  @title { typography: display.md weight: 800 color: steel-950 letterSpacing: -0.03rem }
+  @lead { typography: body.lg color: steel-600 lineHeight: 1.65 }
+  @chips { flow: horizontal align: items.center gap: sm wrap: wrap }
+  @chip { typography: label.sm weight: 600 color: steel-700 surface: cloud-100 corner: pill insetX: md insetY: xs }
+  @chipCode { typography: mono.sm color: sapphire-800 surface: sapphire-50 corner: pill insetX: md insetY: xs }
+#end view

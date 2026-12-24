@@ -1,0 +1,113 @@
+#meta
+  title: "Server actions — VX documentation"
+  description: "A server action is a function written in the page that runs on the server. The browser calls it like a normal action and never receives its code."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocHead from "../../../components/DocHead.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocNote from "../../../components/DocNote.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+
+  const code1: String = "" + `#script
+  import { saveNote } from "../../lib/notes.ts"
+
+  state text: String = ""
+  state total: Int = 0
+
+  server action save(value: String): Int {
+    return await saveNote(value)
+  }
+
+  action submit() {
+    total = await save(text)
+    text = ""
+  }
+#end script
+
+#view
+  View @form {
+    Input(text) {
+      ariaLabel: "Note"
+      change => text = $event
+    }
+    Button("Save note") { click => submit() }
+    Text("Saved notes: {{ total }}")
+  }
+
+  @form { flow: vertical gap: sm }
+#end view`
+
+  const code2: String = "" + `const notes: string[] = [];
+
+export async function saveNote(text: string): Promise<number> {
+  notes.push(text);
+  return notes.length;
+}`
+
+  const rows3: Any = [
+    { name: "Import with the extension", text: "A .vx file imports a project module with its real extension: .ts, .mts, .js or .mjs." },
+    { name: "Server only", text: "What you import this way can only be used inside server declarations. Using it in state, in a normal action or in the view is a compiler error." },
+    { name: "Never sent to the browser", text: "The module is bundled into the server output only." }
+  ]
+
+  const rows4: Any = [
+    { name: "Server reading client state", text: "Not allowed. Pass the value as a parameter." },
+    { name: "Client reading secrets", text: "Not allowed. Reading process.env in client code is a compiler error." }
+  ]
+
+  const rows5: Any = [
+    { name: "Signed-in visitor", text: "Server actions require an authenticated request. Without it the answer is 401." },
+    { name: "Verification token", text: "The page sends a token with each call and the server checks it against the session. A call without a valid token is answered with 403." },
+    { name: "VX_CSRF_SECRET", text: "The environment variable the server uses to sign those tokens. It needs at least 32 bytes and must be the same on every instance." },
+    { name: "Same origin", text: "The call must come from the same site." },
+    { name: "POST, up to 64 KiB", text: "Calls are POST requests. Larger bodies are rejected." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/server/actions"
+
+    DocHead { eyebrow: "Server" title: "Server actions" lead: "A server action is a function written in the page that runs on the server. The browser calls it like a normal action and never receives its code." }
+
+    DocSection { anchor: "basics" title: "Declaring a server action"
+      DocText { text: "Write server before action. Give types to the parameters and to the return value, because they travel between the browser and the server." }
+      CodeBlock { title: "src/pages/notes/page.vx" code: code1 }
+      CodeBlock { title: "src/lib/notes.ts" code: code2 }
+    }
+
+    DocSection { anchor: "modules" title: "Using your own server code"
+      DocTable { rows: rows3 wide: true }
+    }
+
+    DocSection { anchor: "boundary" title: "What can cross the boundary"
+      DocText { text: "Parameters and results must be plain data that can be serialised: text, numbers, booleans, lists and models. Functions, class instances and open connections cannot cross." }
+      DocTable { rows: rows4 wide: true }
+    }
+
+    DocSection { anchor: "requirements" title: "What the server requires"
+      DocText { text: "Every server action is protected. A call is only accepted when all of these hold:" }
+      DocTable { rows: rows5 wide: true }
+      DocNote { title: "A 403 usually means a missing secret or session" text: "If a call fails with \"CSRF verification failed\", check that VX_CSRF_SECRET is set and that the visitor has a session." tone: "warning" }
+    }
+
+    DocSection { anchor: "access" title: "Access rules apply"
+      DocText { text: "A server action declared in a page inherits the access rule of that page and of its folder, including roles and permissions." }
+    }
+
+    DocNext { label: "Data and queries" href: "/server/data" text: "Read data and keep it fresh." }
+    content toc {
+      DocTocLink { label: "Declaring a server action" href: "#basics" }
+      DocTocLink { label: "Using your own server code" href: "#modules" }
+      DocTocLink { label: "What can cross the boundary" href: "#boundary" }
+      DocTocLink { label: "What the server requires" href: "#requirements" }
+      DocTocLink { label: "Access rules apply" href: "#access" }
+    }
+  }
+#end view

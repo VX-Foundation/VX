@@ -17,7 +17,7 @@ export const definition = Object.freeze({
     "defaults": {
       "type": "radio"
     },
-    "contractSource": "#script\n  prop field: Optional<String>\n  prop selected: Optional<Bool>\n  prop label: Optional<String>\n  prop value: Optional<String>\n  prop name: String\n  prop disabled: Optional<Bool> = false\n  prop required: Optional<Bool> = false\n  prop size: Optional<String> = \"medium\"\n  prop color: Optional<String> = \"primary\"\n  prop error: Optional<String>\n  prop change: Optional<Event<String>>\n#end script\n",
+    "contractSource": "#script\n  prop field: Optional<String>\n  prop selected: Optional<Bool> = false\n  prop label: Optional<String>\n  prop value: Optional<String>\n  prop name: String\n  prop disabled: Optional<Bool> = false\n  prop required: Optional<Bool> = false\n  prop size: Optional<String> = \"medium\"\n  prop color: Optional<String> = \"primary\"\n  prop error: Optional<String>\n  output change: String\n  prop class: Optional<String>\n#end script\n",
     "properties": [
       {
         "name": "field",
@@ -84,6 +84,12 @@ export const definition = Object.freeze({
         "type": "Optional<Event<String>>",
         "required": false,
         "event": true
+      },
+      {
+        "name": "class",
+        "type": "Optional<String>",
+        "required": false,
+        "event": false
       }
     ],
     "events": [

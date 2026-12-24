@@ -1,0 +1,92 @@
+#meta
+  title: "Switch widget — VX documentation"
+  description: "An on and off control for a setting that takes effect at once."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  state notify: Bool = true
+
+  const code1: String = "" + `#script
+  state notify: Bool = true
+#end script
+
+#view
+  Switch {
+    label: "Email notifications"
+    checked: notify
+    change => notify = $event
+  }
+  Text(notify ? "Notifications are on" : "Notifications are off")
+#end view`
+
+  const rows2: Any = [
+    { name: "label", text: "The text shown beside the switch." },
+    { name: "checked", text: "true when the switch is on." },
+    { name: "labelPlacement", text: "start places the text before the switch." },
+    { name: "size", text: "small or large." },
+    { name: "color", text: "success or danger changes the colour used when it is on." }
+  ]
+
+  const props3: Any = [
+    { name: "field", type: "Optional<String>", value: "—" },
+    { name: "checked", type: "Optional<Bool>", value: "false" },
+    { name: "disabled", type: "Optional<Bool>", value: "false" },
+    { name: "label", type: "Optional<String>", value: "—" },
+    { name: "labelPlacement", type: "Optional<String>", value: "\"end\"" },
+    { name: "size", type: "Optional<String>", value: "\"medium\"" },
+    { name: "color", type: "Optional<String>", value: "\"primary\"" },
+    { name: "name", type: "Optional<String>", value: "—" }
+  ]
+
+  const rows4: Any = [
+    { name: "change", text: "Sends a value of type Bool, available as $event." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Switch" group: "Buttons and inputs" element: "<input>" summary: "An on and off control for a setting that takes effect at once." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1
+        Switch {
+          label: "Email notifications"
+          checked: notify
+          change => notify = $event
+        }
+        Text(notify ? "Notifications are on" : "Notifications are off")
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows4 }
+    }
+
+    DocNext { label: "Slider" href: "/widgets/slider" text: "A bar the person drags to choose a number." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+    }
+  }
+#end view

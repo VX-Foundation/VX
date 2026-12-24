@@ -1,0 +1,35 @@
+#script
+  import Icon from "@vx-foundation/icons"
+
+  prop title: String = ""
+  prop text: String = ""
+  prop tone: String = "info"
+#end script
+
+#view
+  if tone == "warning" {
+    View @noteWarning {
+      View @iconWarning { Icon { name: "triangle-exclamation" size: "16px" } }
+      View @noteBody {
+        Text(title) @noteTitle
+        Text(text) @noteText
+      }
+    }
+  } else {
+    View @note {
+      View @iconInfo { Icon { name: "circle-info" size: "16px" } }
+      View @noteBody {
+        Text(title) @noteTitle
+        Text(text) @noteText
+      }
+    }
+  }
+
+  @note { flow: horizontal gap: md inset: lg surface: white border: subtle corner: lg }
+  @noteWarning { flow: horizontal gap: md inset: lg surface: sapphire-50 border: subtle corner: lg }
+  @iconInfo { color: sapphire-600 flexShrink: 0 paddingTop: 0.15rem }
+  @iconWarning { color: sapphire-700 flexShrink: 0 paddingTop: 0.15rem }
+  @noteBody { flow: vertical gap: xs minWidth: 0 }
+  @noteTitle { typography: label.md weight: 700 color: steel-950 }
+  @noteText { typography: body.sm color: steel-600 lineHeight: 1.6 }
+#end view

@@ -1,0 +1,103 @@
+#meta
+  title: "Drawer widget — VX documentation"
+  description: "A panel that slides in from the side of the screen."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  state filtersOpen: Bool = false
+
+  const code1: String = "" + `#script
+  state filtersOpen: Bool = false
+#end script
+
+#view
+  Button("Open filters") { variant: "secondary" click => filtersOpen = true }
+
+  Drawer {
+    open: filtersOpen
+    title: "Filters"
+    side: "right"
+    onClose => filtersOpen = false
+
+    Text("Put the content of the panel here.")
+  }
+#end view`
+
+  const rows2: Any = [
+    { name: "open", text: "true shows the panel." },
+    { name: "title", text: "The text at the top of the panel." },
+    { name: "side", text: "right or left." },
+    { name: "onClose", text: "Sent by the close button, by a click outside and by the Escape key." }
+  ]
+
+  const props3: Any = [
+    { name: "open", type: "Bool", value: "false" },
+    { name: "title", type: "String", value: "\"\"" },
+    { name: "side", type: "String", value: "\"right\"" }
+  ]
+
+  const rows4: Any = [
+    { name: "onClose", text: "Sends no value." }
+  ]
+
+  const rows5: Any = [
+    { name: "default", text: "The widgets written directly inside the braces." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Drawer" group: "Overlays" element: "<aside>" summary: "A panel that slides in from the side of the screen." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1
+        Button("Open filters") { variant: "secondary" click => filtersOpen = true }
+
+        Drawer {
+          open: filtersOpen
+          title: "Filters"
+          side: "right"
+          onClose => filtersOpen = false
+
+          Text("Put the content of the panel here.")
+        }
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows4 }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocTable { rows: rows5 }
+    }
+
+    DocNext { label: "Popover" href: "/widgets/popover" text: "A small panel attached to a button." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+    }
+  }
+#end view

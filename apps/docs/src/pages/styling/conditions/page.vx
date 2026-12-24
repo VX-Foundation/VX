@@ -1,0 +1,186 @@
+#meta
+  title: "Hover, focus and screen size — VX documentation"
+  description: "Inside a role, a when block changes properties under a condition: the pointer is over the element, the screen is wide, the person prefers dark mode."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocHead from "../../../components/DocHead.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+
+  const code1: String = "" + `#view
+  Button("Save") @action
+
+  @action {
+    surface: sapphire-600
+    color: white
+    border: none
+    corner: md
+    insetX: lg
+    insetY: sm
+    cursor: pointer
+
+    when hover {
+      surface: sapphire-700
+    }
+
+    when focusVisible {
+      outline: focus
+    }
+
+    when disabled {
+      opacity: disabled
+      cursor: blocked
+    }
+  }
+#end view`
+
+  const rows2: Any = [
+    { name: "hover", text: "The pointer is over the element." },
+    { name: "pressed", text: "The element is being pressed." },
+    { name: "focus, focusVisible", text: "The element has focus. focusVisible only when the focus should be shown, such as keyboard navigation." },
+    { name: "disabled", text: "The element is disabled, natively or through aria-disabled." },
+    { name: "selected, checked, expanded", text: "Follow aria-selected, aria-checked and aria-expanded." },
+    { name: "invalid", text: "The field has an invalid value." },
+    { name: "loading", text: "The element is busy, through aria-busy." }
+  ]
+
+  const code3: String = "" + `#view
+  View @cards {
+    Text("One")
+    Text("Two")
+    Text("Three")
+  }
+
+  @cards {
+    display: grid
+    columns: 1
+    gap: md
+
+    when viewport(min: md) {
+      columns: 2
+    }
+
+    when viewport(min: lg) {
+      columns: 3
+    }
+  }
+#end view`
+
+  const rows4: Any = [
+    { name: "xs", text: "30rem" },
+    { name: "sm", text: "40rem" },
+    { name: "md", text: "48rem" },
+    { name: "lg", text: "64rem" },
+    { name: "xl", text: "80rem" },
+    { name: "2xl", text: "96rem" }
+  ]
+
+  const code5: String = "" + `#view
+  View @panel {
+    Text("Adapts to the space it has")
+  }
+
+  @panel {
+    inset: md
+
+    when container(min: 40rem) {
+      inset: xl
+    }
+  }
+#end view`
+
+  const code6: String = "" + `#view
+  View @surface {
+    Text("Follows the system theme")
+  }
+
+  @surface {
+    surface: white
+    color: steel-900
+    inset: lg
+
+    when dark {
+      surface: steel-950
+      color: cloud-100
+    }
+  }
+#end view`
+
+  const rows7: Any = [
+    { name: "dark, light", text: "The color scheme chosen in the system." },
+    { name: "motion", text: "The motion preference, for people who asked for less animation." },
+    { name: "contrast, forced", text: "High contrast and forced colors." },
+    { name: "reducedData", text: "The person asked to save data." },
+    { name: "orientation", text: "Portrait or landscape." },
+    { name: "pointer, coarsePointer, hoverNone", text: "The kind of pointing device, to tell touch from mouse." },
+    { name: "print, screen", text: "Printing or showing on screen." },
+    { name: "hdr", text: "The screen supports high dynamic range." }
+  ]
+
+  const code8: String = "" + `#script
+  state query: String = ""
+#end script
+
+#view
+  Input(query) @search {
+    ariaLabel: "Search"
+    placeholder: "Search"
+    change => query = $event
+  }
+
+  @search {
+    inset: sm
+    border: subtle
+    corner: md
+
+    placeholder {
+      color: steel-400
+    }
+  }
+#end view`
+#end script
+
+#view
+  DocsShell {
+    current: "/styling/conditions"
+
+    DocHead { eyebrow: "Styling" title: "Hover, focus and screen size" lead: "Inside a role, a when block changes properties under a condition: the pointer is over the element, the screen is wide, the person prefers dark mode." }
+
+    DocSection { anchor: "states" title: "Interaction states"
+      CodeBlock { title: "page.vx" code: code1 }
+      DocTable { rows: rows2 wide: true }
+    }
+
+    DocSection { anchor: "viewport" title: "Screen size"
+      DocText { text: "Write the style for small screens first, then add what changes on larger ones." }
+      CodeBlock { title: "page.vx" code: code3 }
+      DocTable { rows: rows4 }
+      DocText { text: "viewport accepts min, max or both. container works the same way, but looks at the width of the parent container instead of the screen." }
+      CodeBlock { title: "page.vx" code: code5 }
+    }
+
+    DocSection { anchor: "preferences" title: "Preferences of the person"
+      CodeBlock { title: "page.vx" code: code6 }
+      DocTable { rows: rows7 wide: true }
+    }
+
+    DocSection { anchor: "pseudo" title: "Parts of an element"
+      DocText { text: "A role can also style special parts of its element: before, after, placeholder, selection, firstLine, firstLetter, marker and backdrop." }
+      CodeBlock { title: "page.vx" code: code8 }
+    }
+
+    DocNext { label: "Pages and layouts" href: "/routing/pages-and-layouts" text: "Turn files into addresses." }
+    content toc {
+      DocTocLink { label: "Interaction states" href: "#states" }
+      DocTocLink { label: "Screen size" href: "#viewport" }
+      DocTocLink { label: "Preferences of the person" href: "#preferences" }
+      DocTocLink { label: "Parts of an element" href: "#pseudo" }
+    }
+  }
+#end view

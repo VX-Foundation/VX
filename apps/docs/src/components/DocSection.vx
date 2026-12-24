@@ -1,0 +1,25 @@
+#script
+  prop anchor: String = ""
+  prop title: String = ""
+  prop step: String = ""
+
+  content default: optional
+#end script
+
+#view
+  View @block {
+    id: anchor
+    View @blockHead {
+      if step != "" {
+        Text(step) @stepNumber
+      }
+      Title(title) @blockTitle { level: 2 }
+    }
+    Content(default)
+  }
+
+  @block { flow: vertical gap: lg }
+  @blockHead { flow: horizontal align: items.center gap: md }
+  @stepNumber { flow: horizontal align: items.center justify: content.center width: 1.75rem height: 1.75rem corner: pill surface: steel-950 color: white typography: label.sm weight: 700 flexShrink: 0 }
+  @blockTitle { typography: heading.lg weight: 700 color: steel-950 }
+#end view

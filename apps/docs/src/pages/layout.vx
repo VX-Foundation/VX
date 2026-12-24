@@ -9,15 +9,18 @@
       View @topbarInner {
         Link @brandGroup {
           href: "/"
+          ariaLabel: "VX home"
           Image @brandLogo {
             src: "/vx.svg"
             alt: "VX Logo"
           }
-          Text("v0.3") @versionBadge
         }
         View @topbarActions {
+          Link("Getting started") @navLink { href: "/getting-started" }
+          Link("Widgets") @navLink { href: "/widgets" }
           Link @githubButton {
-            href: "https://github.com/VX-Foundation/vx"
+            href: "https://github.com/VX-Foundation/VX"
+            rel: "noopener"
             target: "_blank"
             View @githubIconWrapper {
               Icon { name: "github" size: "14px" }
@@ -33,17 +36,16 @@
     }
   }
 
-  @siteRoot { flow: vertical width: fill minHeight: viewport surface: base overflowX: hidden }
-  @topbar { flow: horizontal align: items.center justify: content.center surface: raised borderBottom: subtle layer: navigation insetX: xl insetY: md position: sticky top: 0 z: 50 width: fill }
-  @topbarInner { flow: horizontal align: items.center justify: content.between width: fill maxWidth: 76rem }
-  @brandGroup { flow: horizontal align: items.center gap: sm decoration: none }
-  @brandLogo { height: 1.5rem width: auto }
-  @versionBadge { typography: label.xs surface: sapphire-100 color: sapphire-800 corner: pill insetX: sm insetY: xs weight: 700 }
+  @siteRoot { flow: vertical width: fill minHeight: viewport overflowX: clip surface: white gradient: "linear-gradient(180deg, #eaf1ff 0rem, #ffffff 44rem)" backgroundRepeat: no-repeat }
+  @topbar { flow: horizontal align: items.center justify: content.center insetX: xl paddingTop: lg paddingBottom: md width: fill }
+  @topbarInner { flow: horizontal align: items.center justify: content.between width: fill maxWidth: 72rem }
+  @brandGroup { flow: horizontal align: items.center gap: md decoration: none }
+  @brandLogo { height: 1.75rem width: auto display: block }
   @navLinks { flow: horizontal align: items.center gap: lg when viewport(max: md) { display: none } }
-  @navLink { typography: label.sm color: cloud-700 weight: 600 decoration: none insetX: sm insetY: xs corner: md when hover { color: sapphire-600 surface: sapphire-50 } }
-  @topbarActions { flow: horizontal align: items.center gap: md }
-  @githubButton { flow: horizontal align: items.center justify: content.center gap: xs typography: label.sm color: cloud-800 surface: raised border: subtle corner: pill insetX: md insetY: sm weight: 600 decoration: none lineHeight: 1 when hover { surface: sapphire-50 color: sapphire-700 } }
+  @navLink { typography: label.md weight: 600 color: steel-700 decoration: none insetX: sm insetY: xs corner: md when hover { color: steel-950 } }
+  @topbarActions { flow: horizontal align: items.center gap: lg }
+  @githubButton { flow: horizontal align: items.center justify: content.center gap: xs typography: label.md weight: 600 color: steel-700 decoration: none insetX: sm insetY: xs corner: md lineHeight: 1 when hover { color: steel-950 } }
   @githubIconWrapper { flow: horizontal align: items.center justify: content.center flexShrink: 0 position: relative top: -3 }
   @githubText { lineHeight: 1 }
-  @mainOutlet { width: fill minHeight: viewport overflowX: hidden }
+  @mainOutlet { width: fill }
 #end view

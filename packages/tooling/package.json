@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/tooling",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Compiler-backed formatter, language intelligence, inspection, HMR, testing, and migration tools for VX.",
   "type": "module",
   "main": "./dist/index.js",

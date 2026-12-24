@@ -41,6 +41,7 @@
         }
         if closeable {
           Button("✕") @closeButton {
+            type: "button"
             ariaLabel: "Close"
             click => close()
           }
@@ -58,44 +59,63 @@
   }
 
   @modalCard {
-    surface: steel-900
-    border: steel-800
+    surface: white
+    border: subtle
     corner: xl
     elevation: lg
     width: dialog
+    maxWidth: "92vw"
     flow: vertical
     gap: md
     inset: lg
+    tone: body
   }
 
   @modalHeader {
     flow: horizontal
     content: space-between
     items: center
+    gap: md
   }
 
   @modalTitle {
-    tone: cloud-50
+    typography: heading.md
+    weight: 700
+    tone: strong
   }
 
   @closeButton {
     surface: transparent
-    tone: cloud-400
+    tone: muted
+    border: none
+    shadow: none
+    corner: md
+    insetX: sm
+    insetY: xs
+    cursor: pointer
+    transition: colors
     when hover {
-      tone: cloud-50
-      surface: steel-800
+      tone: strong
+      surface: cloud-100
+    }
+    when focusVisible {
+      outline: focus
+      outlineOffset: 2px
     }
   }
 
   @modalBody {
     flow: vertical
     gap: md
-    tone: cloud-200
+    tone: body
+    typography: body.md
   }
 
   @modalFooter {
     flow: horizontal
     content: end
+    items: center
     gap: sm
+    paddingTop: sm
   }
 #end view

@@ -1,0 +1,89 @@
+#meta
+  title: "Editor support — VX documentation"
+  description: "VX has a language server and a VS Code extension. They use the real compiler, so the editor shows the same errors as vx check."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocHead from "../../../components/DocHead.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocNote from "../../../components/DocNote.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+
+  const rows1: Any = [
+    { name: "Errors as you type", text: "The same diagnostics of the compiler, with quick fixes when one is available." },
+    { name: "Completion", text: "Suggestions after #, @ and a dot: blocks, roles and members." },
+    { name: "Hover", text: "Information about the name under the pointer." },
+    { name: "Go to definition and references", text: "Jump to where something is declared and list where it is used." },
+    { name: "Rename", text: "Rename a declaration and every use of it." },
+    { name: "Formatting", text: "Format the file with the same printer as vx format." },
+    { name: "Outline and symbol search", text: "Navigate the declarations of a file or of the whole project." },
+    { name: "Highlighting and inlay hints", text: "Colors based on meaning, and small hints provided by the compiler." }
+  ]
+
+  const rows2: Any = [
+    { name: "Components", text: "The components of the project." },
+    { name: "Reactive Graph", text: "How state, derived values and actions depend on each other." },
+    { name: "Routes", text: "The addresses found in src/pages." }
+  ]
+
+  const rows3: Any = [
+    { name: "VX: Restart Language Server", text: "Start the language server again." },
+    { name: "VX: Inspect Current File", text: "Show what the compiler knows about the open file." },
+    { name: "VX: Show Generated Output", text: "Show the code generated for the open file." },
+    { name: "VX: Show Graph Viewer", text: "Open the dependency graph." },
+    { name: "VX: Inspect Component", text: "Inspect one component." },
+    { name: "VX: Open Preview", text: "Open the running application." },
+    { name: "VX: Refresh Explorers", text: "Reload the side bar panels." }
+  ]
+
+  const rows4: Any = [
+    { name: "vx.inlayHints.enabled", text: "Show or hide the hints of the compiler. On by default." },
+    { name: "vx.trace.server", text: "Log the communication with the language server: off, messages or verbose." }
+  ]
+
+  const code5: String = "" + `npx vx check src`
+
+  const code6: String = "" + `npx vx format src --check`
+
+  const code7: String = "" + `npx vx inspect src/pages/page.vx`
+#end script
+
+#view
+  DocsShell {
+    current: "/tooling/editor"
+
+    DocHead { eyebrow: "Tooling" title: "Editor support" lead: "VX has a language server and a VS Code extension. They use the real compiler, so the editor shows the same errors as vx check." }
+
+    DocSection { anchor: "features" title: "What you get while typing"
+      DocTable { rows: rows1 wide: true }
+    }
+
+    DocSection { anchor: "vscode" title: "The VS Code extension"
+      DocText { text: "The extension registers the .vx file type, the syntax colors, snippets for components and widgets, and a VX panel in the side bar." }
+      DocTable { rows: rows2 }
+      DocText { text: "Commands available in the command palette:" }
+      DocTable { rows: rows3 wide: true }
+      DocTable { rows: rows4 wide: true }
+      DocNote { title: "Where to get it" text: "The extension lives in the VX repository, in packages/vscode-extension, and is built from there. It is not listed in the VS Code Marketplace at this time." }
+    }
+
+    DocSection { anchor: "terminal" title: "The same checks in the terminal"
+      CodeBlock { title: "Terminal" code: code5 tone: "shell" }
+      CodeBlock { title: "Terminal" code: code6 tone: "shell" }
+      CodeBlock { title: "Terminal" code: code7 tone: "shell" }
+      DocText { text: "vx inspect prints what the compiler extracted from a file: diagnostics, the reactive graph and the style roles. Add --generated to include the generated code." }
+    }
+
+    DocNext { label: "Browser DevTools" href: "/tooling/devtools" text: "Inspect the running application." }
+    content toc {
+      DocTocLink { label: "What you get while typing" href: "#features" }
+      DocTocLink { label: "The VS Code extension" href: "#vscode" }
+      DocTocLink { label: "The same checks in the terminal" href: "#terminal" }
+    }
+  }
+#end view

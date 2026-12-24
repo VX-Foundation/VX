@@ -36,6 +36,76 @@ export function renderElement(
       if (svg) children = svg;
     }
   }
+  if (widgetName === 'Button') {
+    const leftIcon = merged['iconLeft'] == null ? '' : String(merged['iconLeft']).trim();
+    const rightIcon = merged['iconRight'] == null ? '' : String(merged['iconRight']).trim();
+    delete merged['iconLeft'];
+    delete merged['iconRight'];
+    if (leftIcon) {
+      const svg = renderIconByName(leftIcon, { size: '1em', color: 'currentColor' }) ?? '';
+      children = `<span data-vx-btn-icon="left" data-icon="${escapeAttribute(leftIcon)}" aria-hidden="true">${svg}</span>${children}`;
+    }
+    if (rightIcon) {
+      const svg = renderIconByName(rightIcon, { size: '1em', color: 'currentColor' }) ?? '';
+      children = `${children}<span data-vx-btn-icon="right" data-icon="${escapeAttribute(rightIcon)}" aria-hidden="true">${svg}</span>`;
+    }
+  }
+  if (widgetName === 'Select' && Array.isArray(merged['options'])) {
+    const options = merged['options'] as readonly unknown[];
+    const placeholder = merged['placeholder'] == null ? '' : String(merged['placeholder']);
+    const selectedValue = merged['value'] == null ? '' : String(merged['value']);
+    delete merged['options'];
+    if (!children) {
+      const parts: string[] = [];
+      if (placeholder) {
+        parts.push(`<option data-vx-option="true" value="" disabled hidden>${escapeHtml(placeholder)}</option>`);
+      }
+      for (const item of options) {
+        let optValue = '';
+        let optLabel = '';
+        let disabled = false;
+        if (item !== null && typeof item === 'object') {
+          const rec = item as Record<string, unknown>;
+          optValue = String(rec['value'] ?? rec['id'] ?? rec['label'] ?? '');
+          optLabel = String(rec['label'] ?? rec['text'] ?? rec['name'] ?? optValue);
+          disabled = rec['disabled'] === true;
+        } else {
+          optValue = String(item ?? '');
+          optLabel = optValue;
+        }
+        const sel = selectedValue && optValue === selectedValue ? ' selected' : '';
+        const dis = disabled ? ' disabled' : '';
+        parts.push(`<option data-vx-option="true" value="${escapeAttribute(optValue)}"${sel}${dis}>${escapeHtml(optLabel)}</option>`);
+      }
+      children = parts.join('');
+    }
+  }
+  if (widgetName === 'List' && Array.isArray(merged['items'])) {
+    const items = merged['items'] as readonly unknown[];
+    const emptyText = merged['emptyText'] == null ? '' : String(merged['emptyText']);
+    delete merged['items'];
+    delete merged['emptyText'];
+    if (!children) {
+      if (items.length === 0 && emptyText) {
+        children = `<li data-vx-list-auto="true">${escapeHtml(emptyText)}</li>`;
+      } else {
+        children = items.map((item) => {
+          const text = item !== null && typeof item === 'object'
+            ? String((item as Record<string, unknown>)['label'] ?? (item as Record<string, unknown>)['text'] ?? (item as Record<string, unknown>)['title'] ?? (item as Record<string, unknown>)['name'] ?? (item as Record<string, unknown>)['value'] ?? '')
+            : String(item ?? '');
+          return `<li data-vx-list-auto="true">${escapeHtml(text)}</li>`;
+        }).join('');
+      }
+    }
+  }
+  if (merged['background'] !== undefined) {
+    const bg = merged['background'] == null || merged['background'] === false ? '' : String(merged['background']).trim();
+    delete merged['background'];
+    if (bg && !/\b(?:url|expression)\s*\(/i.test(bg)) {
+      const existingStyle = typeof merged['style'] === 'string' ? merged['style'].trim() : '';
+      merged['style'] = existingStyle ? `${existingStyle}; background: ${bg}` : `background: ${bg}`;
+    }
+  }
   const serialized = Object.entries(merged)
     .sort(([left], [right]) => left.localeCompare(right))
     .map(([name, value]) => renderAttribute(name, value, tag))

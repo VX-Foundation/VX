@@ -2,7 +2,7 @@
 
 Versioned, capability-based plugin host and official deterministic VX plugins.
 
-Current package line: `0.3.0`.
+Current package line: `0.3.1`.
 
 ## Public entries
 

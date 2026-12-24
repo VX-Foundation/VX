@@ -1,0 +1,120 @@
+#meta
+  title: "SEO — VX documentation"
+  description: "VX writes the title, description, sharing tags, sitemap and robots file from what you declare. The same information is used on the server and during navigation in the browser."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocHead from "../../../components/DocHead.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+
+  const code1: String = "" + `import { defineConfig } from "@vx-foundation/core";
+
+export default defineConfig({
+  site: "https://example.com",
+  seo: {
+    title: "Example",
+    titleTemplate: "{title} · Example",
+    description: "Products, documentation and support from Example.",
+    language: "en"
+  }
+});`
+
+  const code2: String = "" + `#meta
+  title: "Documentation"
+  description: "Learn how to build applications with VX."
+  canonical: "/docs"
+#end meta
+
+#view
+  Title("Documentation")
+#end view`
+
+  const code3: String = "" + `import { defineConfig } from "@vx-foundation/core";
+
+export default defineConfig({
+  site: "https://example.com",
+  seo: {
+    sitemap: {
+      enabled: true,
+      exclude: ["/admin*", "/preview"],
+      changeFrequency: "weekly",
+      priority: 0.7
+    }
+  }
+});`
+
+  const rows4: Any = [
+    { name: "One page", text: "Write index: false in its #meta block." },
+    { name: "The whole site", text: "Set seo: { indexing: false } in vx.config.ts. No page can undo it." },
+    { name: "Not found", text: "The not-found page is never listed." }
+  ]
+
+  const code5: String = "" + `#meta
+  title: "Preview"
+  index: false
+#end meta
+
+#view
+  Title("Preview")
+#end view`
+
+  const code6: String = "" + `#meta
+  title: "Launch"
+  description: "What is new this month."
+  image: "/launch.png"
+#end meta
+
+#view
+  Title("Launch")
+#end view`
+#end script
+
+#view
+  DocsShell {
+    current: "/deploy/seo"
+
+    DocHead { eyebrow: "Build and deploy" title: "SEO" lead: "VX writes the title, description, sharing tags, sitemap and robots file from what you declare. The same information is used on the server and during navigation in the browser." }
+
+    DocSection { anchor: "site" title: "The address of the site"
+      DocText { text: "Set the public address and the defaults once, in vx.config.ts." }
+      CodeBlock { title: "vx.config.ts" code: code1 }
+      DocText { text: "The address must start with http or https. It is used to build canonical and sharing addresses." }
+    }
+
+    DocSection { anchor: "page" title: "Each page"
+      DocText { text: "The #meta block of a page sets what is specific to it. A layout can set defaults for all the pages below." }
+      CodeBlock { title: "src/pages/docs/page.vx" code: code2 }
+      DocText { text: "With the template above, the browser tab shows \"Documentation · Example\". A page without a title shows only \"Example\"." }
+    }
+
+    DocSection { anchor: "sitemap" title: "Sitemap and robots"
+      DocText { text: "When the site address is set, VX generates /sitemap.xml from the pages it knows, and /robots.txt. You can adjust it." }
+      CodeBlock { title: "vx.config.ts" code: code3 }
+    }
+
+    DocSection { anchor: "noindex" title: "Keeping pages out of search"
+      DocTable { rows: rows4 }
+      CodeBlock { title: "src/pages/preview/page.vx" code: code5 }
+    }
+
+    DocSection { anchor: "social" title: "Sharing"
+      DocText { text: "The image field sets the picture shown when the page is shared. For full control, openGraph, twitter and structuredData accept structured values." }
+      CodeBlock { title: "src/pages/launch/page.vx" code: code6 }
+    }
+
+    DocNext { label: "Editor support" href: "/tooling/editor" text: "Highlighting, errors and completion while you type." }
+    content toc {
+      DocTocLink { label: "The address of the site" href: "#site" }
+      DocTocLink { label: "Each page" href: "#page" }
+      DocTocLink { label: "Sitemap and robots" href: "#sitemap" }
+      DocTocLink { label: "Keeping pages out of search" href: "#noindex" }
+      DocTocLink { label: "Sharing" href: "#social" }
+    }
+  }
+#end view

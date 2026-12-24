@@ -17,8 +17,8 @@ export const definition = Object.freeze({
     "defaults": {
       "type": "range"
     },
-    "source": "#script\n  prop field: Optional<String>\n  prop value: Optional<Float>\n  prop min: Optional<Float> = 0\n  prop max: Optional<Float> = 100\n  prop step: Optional<Float> = 1\n  prop disabled: Optional<Bool> = false\n  prop orientation: Optional<String> = \"horizontal\"\n  prop marks: Optional<Bool> = false\n  prop color: Optional<String> = \"primary\"\n  prop name: Optional<String>\n  prop ariaLabel: Optional<String>\n  prop ariaLabelledBy: Optional<String>\n\n  prop change: Optional<Event<Float>>\n  prop dragStart: Optional<Event<Void>>\n  prop dragEnd: Optional<Event<Float>>\n#end script\n",
-    "contractSource": "#script\n  prop field: Optional<String>\n  prop value: Optional<Float>\n  prop min: Optional<Float> = 0\n  prop max: Optional<Float> = 100\n  prop step: Optional<Float> = 1\n  prop disabled: Optional<Bool> = false\n  prop orientation: Optional<String> = \"horizontal\"\n  prop marks: Optional<Bool> = false\n  prop color: Optional<String> = \"primary\"\n  prop name: Optional<String>\n  prop ariaLabel: Optional<String>\n  prop ariaLabelledBy: Optional<String>\n  prop change: Optional<Event<Float>>\n  prop dragStart: Optional<Event<Void>>\n  prop dragEnd: Optional<Event<Float>>\n#end script\n",
+    "source": "#script\n  prop field: Optional<String>\n  prop value: Optional<Float> = 0\n  prop min: Optional<Float> = 0\n  prop max: Optional<Float> = 100\n  prop step: Optional<Float> = 1\n  prop disabled: Optional<Bool> = false\n  prop orientation: Optional<String> = \"horizontal\"\n  prop marks: Optional<Bool> = false\n  prop color: Optional<String> = \"primary\"\n  prop name: Optional<String>\n  prop ariaLabel: Optional<String>\n  prop ariaLabelledBy: Optional<String>\n\n  output change: Float\n  output dragStart: Void\n  output dragEnd: Float\n  part root: container\n  forward attributes\n  forward class\n\n  derive safeMin: Float = min ?? 0\n  derive safeMax: Float = max ?? 100\n  derive safeValue: Float = value ?? safeMin\n  derive span: Float = safeMax > safeMin ? safeMax - safeMin : 1\n  derive rawPercent: Float = ((safeValue - safeMin) / span) * 100\n  derive clampedPercent: Float = rawPercent < 0 ? 0 : rawPercent > 100 ? 100 : rawPercent\n  derive fillWidth: String = String(clampedPercent) + \"%\"\n  derive fillBackground: String = color == \"success\" ? \"linear-gradient(to right, #059669, #10b981)\" : color == \"danger\" ? \"linear-gradient(to right, #dc2626, #f43f5e)\" : color == \"warning\" ? \"linear-gradient(to right, #d97706, #f59e0b)\" : \"linear-gradient(to right, #2563eb, #07b6d5)\"\n\n  action handleChange(nextValue: Float) {\n    if !(disabled ?? false) {\n      emit(\"change\", nextValue)\n    }\n  }\n#end script\n\n#view\n  View @forward @part(name: root) @sliderRoot {\n    dataOrientation: orientation\n    dataDisabled: disabled ?? false\n    dataColor: color\n\n    View @sliderRailWrap {\n      View @sliderTrack {\n        View @sliderFill {\n          width: fillWidth\n          background: fillBackground\n        }\n        View @sliderThumb {}\n      }\n\n      Slider @sliderNative {\n        value: safeValue\n        min: safeMin\n        max: safeMax\n        step: step ?? 1\n        disabled: disabled ?? false\n        name: name\n        ariaLabel: ariaLabel ?? name ?? \"Slider\"\n        ariaLabelledBy: ariaLabelledBy\n        change => handleChange($event)\n      }\n    }\n\n    if marks ?? false {\n      View @sliderMarks {\n        View @sliderMark {}\n        View @sliderMark {}\n        View @sliderMark {}\n        View @sliderMark {}\n        View @sliderMark {}\n      }\n    }\n  }\n\n  @sliderRoot {\n    flow: vertical\n    gap: xs\n    width: fill\n    userSelect: none\n  }\n\n  @sliderRailWrap {\n    position: relative\n    flow: horizontal\n    items: center\n    width: fill\n    height: 24px\n  }\n\n  @sliderTrack {\n    flow: horizontal\n    items: center\n    width: fill\n    height: 6px\n    corner: pill\n    surface: cloud-200\n    border: subtle\n    elevation: inner\n  }\n\n  @sliderFill {\n    height: 100%\n    corner: pill\n    transition: fast\n    flexShrink: 0\n  }\n\n  @sliderThumb {\n    width: 18px\n    height: 18px\n    corner: round\n    surface: white\n    border: \"2px solid sapphire-600\"\n    shadow: \"0 2px 6px rgba(15, 23, 42, 0.24)\"\n    marginLeft: -9px\n    flexShrink: 0\n    transition: fast\n    pointerEvents: none\n  }\n\n  @sliderNative {\n    position: absolute\n    top: 0\n    left: 0\n    width: fill\n    height: fill\n    opacity: hidden\n    cursor: pointer\n    z: raised\n    when disabled {\n      cursor: blocked\n    }\n  }\n\n  @sliderMarks {\n    flow: horizontal\n    content: space-between\n    width: fill\n    insetX: 2px\n  }\n\n  @sliderMark {\n    width: 4px\n    height: 4px\n    corner: round\n    surface: cloud-300\n  }\n#end view\n",
+    "contractSource": "#script\n  prop field: Optional<String>\n  prop value: Optional<Float> = 0\n  prop min: Optional<Float> = 0\n  prop max: Optional<Float> = 100\n  prop step: Optional<Float> = 1\n  prop disabled: Optional<Bool> = false\n  prop orientation: Optional<String> = \"horizontal\"\n  prop marks: Optional<Bool> = false\n  prop color: Optional<String> = \"primary\"\n  prop name: Optional<String>\n  prop ariaLabel: Optional<String>\n  prop ariaLabelledBy: Optional<String>\n  output change: Float\n  output dragStart: Void\n  output dragEnd: Float\n  prop class: Optional<String>\n#end script\n",
     "properties": [
       {
         "name": "field",
@@ -31,7 +31,7 @@ export const definition = Object.freeze({
         "name": "value",
         "type": "Optional<Float>",
         "required": false,
-        "defaultValue": null,
+        "defaultValue": "0",
         "event": false
       },
       {
@@ -124,6 +124,13 @@ export const definition = Object.freeze({
         "required": false,
         "defaultValue": null,
         "event": true
+      },
+      {
+        "name": "class",
+        "type": "Optional<String>",
+        "required": false,
+        "defaultValue": null,
+        "event": false
       }
     ],
     "events": [

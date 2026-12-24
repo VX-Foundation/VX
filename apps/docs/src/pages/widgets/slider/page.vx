@@ -1,0 +1,103 @@
+#meta
+  title: "Slider widget — VX documentation"
+  description: "A bar the person drags to choose a number."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  state volume: Float = 40
+
+  const code1: String = "" + `#script
+  state volume: Float = 40
+#end script
+
+#view
+  Slider {
+    ariaLabel: "Volume"
+    value: volume
+    min: 0
+    max: 100
+    step: 5
+    change => volume = $event
+  }
+  Text("Volume: {{ volume }}")
+#end view`
+
+  const rows2: Any = [
+    { name: "value", text: "The current number." },
+    { name: "min, max, step", text: "The smallest value, the largest value and the size of each move." },
+    { name: "ariaLabel", text: "The name of the slider for screen readers." },
+    { name: "color", text: "success or danger changes the colour of the filled part." }
+  ]
+
+  const props3: Any = [
+    { name: "field", type: "Optional<String>", value: "—" },
+    { name: "value", type: "Optional<Float>", value: "0" },
+    { name: "min", type: "Optional<Float>", value: "0" },
+    { name: "max", type: "Optional<Float>", value: "100" },
+    { name: "step", type: "Optional<Float>", value: "1" },
+    { name: "disabled", type: "Optional<Bool>", value: "false" },
+    { name: "orientation", type: "Optional<String>", value: "\"horizontal\"" },
+    { name: "marks", type: "Optional<Bool>", value: "false" },
+    { name: "color", type: "Optional<String>", value: "\"primary\"" },
+    { name: "name", type: "Optional<String>", value: "—" },
+    { name: "ariaLabel", type: "Optional<String>", value: "—" },
+    { name: "ariaLabelledBy", type: "Optional<String>", value: "—" }
+  ]
+
+  const rows4: Any = [
+    { name: "change", text: "Sends a value of type Float, available as $event." },
+    { name: "dragStart", text: "Sends no value." },
+    { name: "dragEnd", text: "Sends a value of type Float, available as $event." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Slider" group: "Buttons and inputs" element: "<input>" summary: "A bar the person drags to choose a number." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1
+        Slider {
+          ariaLabel: "Volume"
+          value: volume
+          min: 0
+          max: 100
+          step: 5
+          change => volume = $event
+        }
+        Text("Volume: {{ volume }}")
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows4 }
+    }
+
+    DocNext { label: "Combobox" href: "/widgets/combobox" text: "A field with a list of options that opens under it." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+    }
+  }
+#end view

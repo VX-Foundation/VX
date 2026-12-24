@@ -1,0 +1,9 @@
+#script
+  prop text: String = ""
+#end script
+
+#view
+  Text(text) @para
+
+  @para { typography: body.md color: steel-700 lineHeight: 1.7 }
+#end view

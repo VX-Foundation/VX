@@ -67,6 +67,7 @@
 
         for option in options keyed(String(option.value ?? option)) {
           Button(String(option.label ?? option.value ?? option)) @comboboxOption {
+            type: "button"
             role: "option"
             ariaSelected: String(option.value ?? option) == value
             click => choose(String(option.value ?? option))
@@ -79,27 +80,34 @@
   }
 
   @comboboxWrapper {
+    position: relative
     flow: vertical
+    gap: xs
     width: fill
   }
 
   @comboboxInput {
-    surface: steel-900
-    border: steel-800
-    tone: cloud-100
+    surface: white
+    border: input
+    tone: strong
     corner: md
-    inset: sm
+    insetX: sm
+    insetY: sm
+    when focusVisible {
+      outline: focus
+      outlineOffset: 2px
+    }
   }
 
   @comboboxDropdown {
     flow: vertical
-    surface: steel-900
-    border: steel-800
-    corner: md
+    surface: white
+    border: subtle
+    corner: lg
     elevation: md
     z: overlay
-    inset: sm
-    gap: xs
+    inset: xs
+    gap: 2px
   }
 
   @comboboxOption {
@@ -107,10 +115,23 @@
     content: start
     width: fill
     surface: transparent
-    tone: cloud-100
-    corner: sm
+    border: none
+    shadow: none
+    tone: body
+    corner: md
+    insetX: sm
+    insetY: xs
+    typography: label.md
+    weight: 500
+    cursor: pointer
+    transition: colors
     when hover {
-      surface: steel-800
+      surface: cloud-100
+      tone: strong
+    }
+    when selected {
+      surface: sapphire-50
+      tone: sapphire-700
     }
   }
 #end view

@@ -2,7 +2,7 @@
 
 First-party SEO, robots, sitemap, canonical, Open Graph, and structured-data support for Foundation VX.
 
-Current package line: `0.3.0`.
+Current package line: `0.3.1`.
 
 ## Public entries
 

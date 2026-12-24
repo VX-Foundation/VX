@@ -1,0 +1,77 @@
+#meta
+  title: "Link widget — VX documentation"
+  description: "Takes the person to another page."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  const code1: String = "" + `Link("Read the installation guide") { href: "/getting-started/installation" }
+Link("VX on GitHub") { href: "https://github.com/VX-Foundation/VX" target: "_blank" rel: "noopener noreferrer" }`
+
+  const rows2: Any = [
+    { name: "href", text: "The address the link goes to." },
+    { name: "target", text: "_blank opens the address in a new tab." },
+    { name: "rel", text: "The relation with the address. Use noopener noreferrer with _blank." }
+  ]
+
+  const props3: Any = [
+    { name: "href", type: "String", value: "—" },
+    { name: "text", type: "Optional<String>", value: "—" },
+    { name: "target", type: "Optional<String>", value: "\"_self\"" },
+    { name: "rel", type: "Optional<String>", value: "—" },
+    { name: "color", type: "Optional<String>", value: "—" },
+    { name: "underline", type: "Optional<String>", value: "\"hover\"" },
+    { name: "size", type: "Optional<String>", value: "—" },
+    { name: "weight", type: "Optional<String>", value: "—" }
+  ]
+
+  const rows4: Any = [
+    { name: "click", text: "Sends no value." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Link" group: "Navigation" element: "<a>" summary: "Takes the person to another page." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocText { text: "Links to pages of your own app change the page without reloading the browser." }
+      DocDemo { title: "page.vx" code: code1
+        Link("Read the installation guide") { href: "/getting-started/installation" }
+        Link("VX on GitHub") { href: "https://github.com/VX-Foundation/VX" target: "_blank" rel: "noopener noreferrer" }
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocText { text: "The value written in parentheses is the text property." }
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows4 }
+    }
+
+    DocNext { label: "Tabs" href: "/widgets/tabs" text: "Buttons that switch between panels of content." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+    }
+  }
+#end view

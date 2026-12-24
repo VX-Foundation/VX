@@ -1,0 +1,72 @@
+#meta
+  title: "Tooltip widget — VX documentation"
+  description: "A short text that appears when the pointer is over a widget."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  const code1: String = "" + `Tooltip {
+  contentText: "Saved 2 minutes ago"
+  Button("Hover me") { variant: "secondary" }
+}`
+
+  const rows2: Any = [
+    { name: "contentText", text: "The text shown in the tooltip." },
+    { name: "Content", text: "The widget the tooltip belongs to." }
+  ]
+
+  const props3: Any = [
+    { name: "contentText", type: "String", value: "\"\"" },
+    { name: "position", type: "String", value: "\"top\"" },
+    { name: "trigger", type: "String", value: "\"hover\"" }
+  ]
+
+  const rows4: Any = [
+    { name: "default", text: "The widgets written directly inside the braces." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Tooltip" group: "Overlays" element: "<span>" summary: "A short text that appears when the pointer is over a widget." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1
+        Tooltip {
+          contentText: "Saved 2 minutes ago"
+          Button("Hover me") { variant: "secondary" }
+        }
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocTable { rows: rows4 }
+    }
+
+    DocNext { label: "Link" href: "/widgets/link" text: "Takes the person to another page." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Content areas" href: "#content" }
+    }
+  }
+#end view

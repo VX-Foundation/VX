@@ -1,0 +1,119 @@
+#meta
+  title: "Roles — VX documentation"
+  description: "VX has no CSS files and no class names. You give an element a role, a name that starts with @, and describe how that role looks."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocHead from "../../../components/DocHead.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+
+  const code1: String = "" + `#view
+  View @banner {
+    Title("Welcome") @heading
+    Text("Styled with roles.") @note
+  }
+
+  @banner {
+    flow: vertical
+    gap: sm
+    inset: xl
+    surface: sapphire-50
+    corner: lg
+  }
+  @heading { typography: heading.lg color: sapphire-900 }
+  @note { typography: body.md color: steel-600 }
+#end view`
+
+  const rows2: Any = [
+    { name: "Scoped", text: "A role declared in a file is only visible in that file. Two files can use the same name without conflict." },
+    { name: "Checked", text: "An unknown property is a compiler error, not something that fails in silence in the browser." },
+    { name: "One per element", text: "An element takes one role of your own. Putting two on the same element is an error." }
+  ]
+
+  const code3: String = "" + `#view
+  View @card {
+    Title("Monthly report") @title
+    Text("Updated today") @muted
+    Button("Open") @primary
+  }
+#end view`
+
+  const rows4: Any = [
+    { name: "Page and text", text: "page, brand, section, title, subtitle, body, muted, metadata, price, code" },
+    { name: "Surfaces", text: "card, panel, hero, dialog, empty, loading" },
+    { name: "Actions and status", text: "primary, secondary, danger, success, warning, info, badge, chip, link" },
+    { name: "Controls and navigation", text: "field, toolbar, navigation, menu, tabs, tooltip, popover, avatar" },
+    { name: "Accessibility", text: "landmark, live, focusScope" }
+  ]
+
+  const code5: String = "" + `#view
+  View @grid(min: 14rem, gap: lg) {
+    View @card { Text("One") }
+    View @card { Text("Two") }
+    View @card { Text("Three") }
+  }
+#end view`
+
+  const rows6: Any = [
+    { name: "Names", text: "grid, row, column, stack, scroll, overlay, center, flow, cluster, wrap, sidebar, split, masonry, container, layer, region" },
+    { name: "Reserved", text: "These names belong to the compiler. Declaring your own role with one of them is an error." },
+    { name: "Containers only", text: "A layout role cannot be placed on a text or a button." }
+  ]
+
+  const code7: String = "" + `#view
+  View @productCard {
+    Text("Keyboard")
+  }
+
+  @productCard uses @card {
+    gap: lg
+    border: subtle
+  }
+#end view`
+#end script
+
+#view
+  DocsShell {
+    current: "/styling/roles"
+
+    DocHead { eyebrow: "Styling" title: "Roles" lead: "VX has no CSS files and no class names. You give an element a role, a name that starts with @, and describe how that role looks." }
+
+    DocSection { anchor: "basics" title: "A role and its style"
+      DocText { text: "Write the role after the widget. Declare its style in the same #view, after the tree. The style only applies inside this file." }
+      CodeBlock { title: "page.vx" code: code1 }
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "builtin" title: "Built-in roles"
+      DocText { text: "VX ships roles that already have a style and a meaning. Use them directly, without declaring anything." }
+      CodeBlock { title: "page.vx" code: code3 }
+      DocTable { rows: rows4 wide: true }
+      DocText { text: "You can declare a role with the same name as a built-in one. Your properties are applied on top of the built-in ones." }
+    }
+
+    DocSection { anchor: "structural" title: "Layout roles"
+      DocText { text: "A second family of roles arranges the children of a container. They take arguments in parentheses and can be combined with one role of your own." }
+      CodeBlock { title: "page.vx" code: code5 }
+      DocTable { rows: rows6 }
+    }
+
+    DocSection { anchor: "uses" title: "Reusing a role"
+      DocText { text: "A role can start from another one with uses, and then add or replace properties." }
+      CodeBlock { title: "page.vx" code: code7 }
+    }
+
+    DocNext { label: "Visual properties" href: "/styling/properties" text: "Every property you can write inside a role." }
+    content toc {
+      DocTocLink { label: "A role and its style" href: "#basics" }
+      DocTocLink { label: "Built-in roles" href: "#builtin" }
+      DocTocLink { label: "Layout roles" href: "#structural" }
+      DocTocLink { label: "Reusing a role" href: "#uses" }
+    }
+  }
+#end view

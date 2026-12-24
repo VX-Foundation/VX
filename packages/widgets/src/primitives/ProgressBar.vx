@@ -5,4 +5,71 @@
   prop size: Optional<String> = "medium"
   prop color: Optional<String> = "primary"
   prop showLabel: Optional<Bool> = false
+
+  part root: container
+  forward attributes
+  forward class
+
+  derive safeMax: Float = (max ?? 100) > 0 ? (max ?? 100) : 100
+  derive rawPercent: Float = (value / safeMax) * 100
+  derive clampedPercent: Float = rawPercent < 0 ? 0 : rawPercent > 100 ? 100 : rawPercent
+  derive fillWidth: String = variant == "indeterminate" ? "40%" : String(clampedPercent) + "%"
+  derive trackHeight: String = size == "small" ? "5px" : size == "large" ? "12px" : "8px"
+  derive fillBackground: String = color == "success" ? "linear-gradient(to right, #059669, #10b981)" : color == "danger" ? "linear-gradient(to right, #dc2626, #f43f5e)" : color == "warning" ? "linear-gradient(to right, #d97706, #f59e0b)" : "linear-gradient(to right, #2563eb, #07b6d5)"
 #end script
+
+#view
+  View @forward @part(name: root) @progressRoot {
+    dataVariant: variant
+    dataSize: size
+    dataColor: color
+
+    View @progressTrack {
+      role: "progressbar"
+      ariaValuenow: value
+      ariaValuemin: 0
+      ariaValuemax: safeMax
+      height: trackHeight
+
+      View @progressFill {
+        width: fillWidth
+        background: fillBackground
+      }
+    }
+
+    if showLabel ?? false {
+      Text(String(Math.round(clampedPercent)) + "%") @progressLabel
+    }
+  }
+
+  @progressRoot {
+    flow: horizontal
+    items: center
+    gap: sm
+    width: fill
+  }
+
+  @progressTrack {
+    flexGrow: 1
+    width: fill
+    corner: pill
+    overflow: hidden
+    surface: cloud-200
+    border: subtle
+    elevation: inner
+  }
+
+  @progressFill {
+    height: 100%
+    corner: pill
+    surface: sapphire-600
+    transition: normal
+  }
+
+  @progressLabel {
+    typography: mono.sm
+    weight: 600
+    tone: body
+    flexShrink: 0
+  }
+#end view

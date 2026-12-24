@@ -1,0 +1,120 @@
+#meta
+  title: "Conditions and lists — VX documentation"
+  description: "Three structures decide what appears: if for conditions, for to repeat, and when to choose by value."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocHead from "../../../components/DocHead.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocNote from "../../../components/DocNote.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+
+  const code1: String = "" + `#script
+  state status: String = "loading"
+#end script
+
+#view
+  View @box {
+    if status == "loading" {
+      Text("Loading")
+    } else if status == "error" {
+      Text("Something went wrong")
+    } else {
+      Text("Ready")
+    }
+    Button("Finish") { click => status = "ready" }
+  }
+
+  @box { flow: vertical gap: sm }
+#end view`
+
+  const code2: String = "" + `#script
+  state tasks: Any = [
+    { id: 1, title: "Write the page" },
+    { id: 2, title: "Review it" }
+  ]
+#end script
+
+#view
+  View @list {
+    for task in tasks keyed(task.id) {
+      Text(task.title)
+    }
+  }
+
+  @list { flow: vertical gap: sm }
+#end view`
+
+  const code3: String = "" + `#script
+  state names: Any = []
+#end script
+
+#view
+  View @list {
+    for name, index in names keyed(name) {
+      Text("{{ index + 1 }}. {{ name }}")
+    } empty {
+      Text("Nobody yet")
+    }
+  }
+
+  @list { flow: vertical gap: sm }
+#end view`
+
+  const code4: String = "" + `#script
+  state plan: String = "pro"
+#end script
+
+#view
+  when plan {
+    is "free" { Text("Free plan") }
+    is "pro" { Text("Pro plan") }
+    else { Text("Unknown plan") }
+  }
+#end view`
+
+  const rows5: Any = [
+    { name: "Text, number, true, false, null", text: "Matches that exact value." },
+    { name: "_", text: "Matches anything." },
+    { name: "else", text: "Runs when no option matched. It must be the last one." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/language/control-flow"
+
+    DocHead { eyebrow: "The .vx language" title: "Conditions and lists" lead: "Three structures decide what appears: if for conditions, for to repeat, and when to choose by value." }
+
+    DocSection { anchor: "if" title: "if, else if, else"
+      CodeBlock { title: "page.vx" code: code1 }
+      DocText { text: "Only the branch that matches exists on screen. When the condition changes, the old branch is removed and the new one is created." }
+    }
+
+    DocSection { anchor: "for" title: "for with a key"
+      DocText { text: "A list always needs a key: a value that identifies each item, such as an id. The key lets VX move, add and remove items without rebuilding the list." }
+      CodeBlock { title: "page.vx" code: code2 }
+      DocText { text: "You can also receive the position of the item, and say what to show when the list is empty." }
+      CodeBlock { title: "page.vx" code: code3 }
+      DocNote { title: "The key must change when the item changes" text: "If the content of an item changes but its key stays the same, the item on screen is kept as it is. Use a key that identifies the item, not its position." }
+    }
+
+    DocSection { anchor: "when" title: "when and is"
+      DocText { text: "when compares one value against several options. Use else for everything that did not match." }
+      CodeBlock { title: "page.vx" code: code4 }
+      DocTable { rows: rows5 wide: true }
+    }
+
+    DocNext { label: "Components and content" href: "/language/components" text: "Split the screen into reusable files." }
+    content toc {
+      DocTocLink { label: "if, else if, else" href: "#if" }
+      DocTocLink { label: "for with a key" href: "#for" }
+      DocTocLink { label: "when and is" href: "#when" }
+    }
+  }
+#end view

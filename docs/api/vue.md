@@ -2,7 +2,7 @@
 
 Official optional Vue external-island integration for VX.
 
-Current package line: `0.3.0`.
+Current package line: `0.3.1`.
 
 ## Public entries
 

@@ -1,0 +1,126 @@
+#meta
+  title: "Sessions and security — VX documentation"
+  description: "What the VX server protects by default, and the pieces it gives you to build sign-in."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocHead from "../../../components/DocHead.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocNote from "../../../components/DocNote.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+
+  const rows1: Any = [
+    { name: "X-Content-Type-Options", text: "nosniff" },
+    { name: "Referrer-Policy", text: "strict-origin-when-cross-origin" },
+    { name: "X-Frame-Options", text: "DENY" },
+    { name: "Cross-Origin-Opener-Policy", text: "same-origin" },
+    { name: "Cross-Origin-Resource-Policy", text: "same-origin" },
+    { name: "Content-Security-Policy", text: "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'" }
+  ]
+
+  const rows2: Any = [
+    { name: "Secret", text: "At least 32 bytes. Use the same value on every instance." },
+    { name: "Lifetime", text: "A token is valid for two hours." },
+    { name: "Without the secret", text: "The server starts with a warning, and requests that need a token are rejected." }
+  ]
+
+  const rows3: Any = [
+    { name: "Cookie name", text: "__Host-vx-session" },
+    { name: "Flags", text: "HttpOnly, Secure, SameSite Lax, path /" },
+    { name: "Lifetime", text: "7 days. With rolling enabled, it is renewed on use." },
+    { name: "Secret", text: "At least 32 bytes." },
+    { name: "Storage", text: "MemorySessionStore keeps sessions in the memory of one process. Use a shared store when you run more than one instance." }
+  ]
+
+  const code4: String = "" + `session.principal = {
+  id: "user-42",
+  roles: ["admin"],
+  permissions: ["billing:read"]
+};`
+
+  const code5: String = "" + `#script
+  state mode: String = ""
+
+  server action readMode(): String {
+    return process.env.NODE_ENV ?? "unknown"
+  }
+
+  action load() {
+    mode = await readMode()
+  }
+#end script
+
+#view
+  Button("Show mode: {{ mode }}") { click => load() }
+#end view`
+
+  const code6: String = "" + `const limiter = createMemoryRateLimiter({
+  limit: 100,
+  windowMs: 60_000,
+  maxEntries: 10_000
+});`
+
+  const rows7: Any = [
+    { name: "Sign-in", text: "Checking a password or a token and creating the session is your code." },
+    { name: "Permissions on data", text: "A valid token does not mean the person may do something. Check it where the data is read or changed." },
+    { name: "Shared stores", text: "Sessions and rate limits in memory only work for a single process." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/server/security"
+
+    DocHead { eyebrow: "Server" title: "Sessions and security" lead: "What the VX server protects by default, and the pieces it gives you to build sign-in." }
+
+    DocSection { anchor: "headers" title: "Security headers"
+      DocText { text: "The server platform adds these headers to responses, keeping any header your application already set." }
+      DocTable { rows: rows1 wide: true }
+      DocText { text: "The generated Node server also sends Strict-Transport-Security when NODE_ENV is production." }
+    }
+
+    DocSection { anchor: "csrf" title: "Protection against forged requests"
+      DocText { text: "Server actions and server forms carry a signed token that ties the request to the session. The server signs it with the VX_CSRF_SECRET environment variable." }
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "sessions" title: "Sessions"
+      DocText { text: "createSessionManager, from @vx-foundation/server, keeps the session on the server. The cookie only carries a random id and a signature." }
+      DocTable { rows: rows3 wide: true }
+      DocText { text: "The signed-in person is the principal of the session. Access rules and server actions are checked against it." }
+      CodeBlock { title: "sign-in code on the server" code: code4 }
+      DocNote { title: "Local development over plain HTTP" text: "The session cookie is Secure by default, so a browser does not keep it on plain HTTP. Local development needs a development cookie setting on purpose." tone: "warning" }
+    }
+
+    DocSection { anchor: "secrets" title: "Secrets stay on the server"
+      DocText { text: "Code that runs in the browser cannot read environment variables. The compiler rejects it." }
+      CodeBlock { title: "page.vx" code: code5 }
+      DocText { text: "readServerEnvironment, from @vx-foundation/server, reads and checks the variables your server needs in one place, and reports everything that is missing at once." }
+    }
+
+    DocSection { anchor: "limits" title: "Rate limiting"
+      DocText { text: "createMemoryRateLimiter limits how many requests a visitor can make in a period. Blocked requests receive status 429." }
+      CodeBlock { title: "server code" code: code6 }
+      DocText { text: "The limiter lives in the memory of one process. With several instances, provide a shared one." }
+    }
+
+    DocSection { anchor: "yours" title: "What stays with you"
+      DocTable { rows: rows7 wide: true }
+    }
+
+    DocNext { label: "Build targets" href: "/deploy/build-targets" text: "What vx build produces." }
+    content toc {
+      DocTocLink { label: "Security headers" href: "#headers" }
+      DocTocLink { label: "Protection against forged requests" href: "#csrf" }
+      DocTocLink { label: "Sessions" href: "#sessions" }
+      DocTocLink { label: "Secrets stay on the server" href: "#secrets" }
+      DocTocLink { label: "Rate limiting" href: "#limits" }
+      DocTocLink { label: "What stays with you" href: "#yours" }
+    }
+  }
+#end view

@@ -1,0 +1,154 @@
+#meta
+  title: "Actions and events — VX documentation"
+  description: "Actions are the place where state changes. Events connect what the person does on screen to an action."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocHead from "../../../components/DocHead.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocNote from "../../../components/DocNote.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+
+  const code1: String = "" + `#script
+  state count: Int = 0
+
+  action add(amount: Int) {
+    count = count + amount
+  }
+
+  action reset() {
+    count = 0
+  }
+#end script
+
+#view
+  View @box {
+    Text("Count: {{ count }}")
+    Button("Add 1") { click => add(1) }
+    Button("Add 10") { click => add(10) }
+    Button("Reset") { click => reset() }
+  }
+
+  @box { flow: vertical gap: sm }
+#end view`
+
+  const code2: String = "" + `#script
+  state saving: Bool = false
+
+  action save() {
+    saving = true
+  }
+#end script
+
+#view
+  Button("Save") {
+    disabled: saving
+    click => save()
+  }
+#end view`
+
+  const code3: String = "" + `#script
+  state open: Bool = false
+#end script
+
+#view
+  Button("Toggle") { click => open = !open }
+#end view`
+
+  const code4: String = "" + `#script
+  state name: String = ""
+#end script
+
+#view
+  View @box {
+    Input(name) {
+      ariaLabel: "Name"
+      change => name = $event
+    }
+    Text("Hello {{ name }}")
+  }
+
+  @box { flow: vertical gap: sm }
+#end view`
+
+  const code5: String = "" + `#script
+  state seconds: Int = 0
+  state timer: Any = null
+
+  action tick() {
+    seconds = seconds + 1
+  }
+
+  action start() {
+    timer = setInterval(() => tick(), 1000)
+  }
+
+  @mount
+    start()
+  @end mount
+
+  @unmount
+    clearInterval(timer)
+  @end unmount
+#end script
+
+#view
+  Text("{{ seconds }} seconds on this page")
+#end view`
+
+  const rows6: Any = [
+    { name: "@mount", text: "Runs once, when the component appears on screen." },
+    { name: "@update", text: "Runs when the component updates." },
+    { name: "@unmount", text: "Runs when the component leaves. Use it to stop timers and listeners." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/language/actions"
+
+    DocHead { eyebrow: "The .vx language" title: "Actions and events" lead: "Actions are the place where state changes. Events connect what the person does on screen to an action." }
+
+    DocSection { anchor: "actions" title: "Actions"
+      DocText { text: "An action has a name, optional parameters with types, and a body." }
+      CodeBlock { title: "page.vx" code: code1 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocText { text: "Inside a widget, a name followed by an arrow listens to an event. A name followed by a colon sets a property." }
+      CodeBlock { title: "page.vx" code: code2 }
+      DocText { text: "For a simple change you can write the assignment directly after the arrow, without creating an action." }
+      CodeBlock { title: "page.vx" code: code3 }
+    }
+
+    DocSection { anchor: "payload" title: "The value of an event"
+      DocText { text: "Events that carry a value make it available as $event. A text field sends the new text." }
+      CodeBlock { title: "page.vx" code: code4 }
+    }
+
+    DocSection { anchor: "lifecycle" title: "When the component appears and leaves"
+      DocText { text: "Three blocks run at fixed moments in the browser: when the component appears, when it updates and when it leaves." }
+      CodeBlock { title: "Clock.vx" code: code5 }
+      DocTable { rows: rows6 }
+      DocNote { title: "State only changes inside actions" text: "Changing state directly inside @mount is a compiler error. Put the change in an action and call the action." }
+    }
+
+    DocSection { anchor: "server" title: "Actions that run on the server"
+      DocText { text: "Writing server before action makes it run on the server. The browser calls it like any other action. See the Server section for details." }
+    }
+
+    DocNext { label: "Conditions and lists" href: "/language/control-flow" text: "Show or repeat parts of the screen." }
+    content toc {
+      DocTocLink { label: "Actions" href: "#actions" }
+      DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "The value of an event" href: "#payload" }
+      DocTocLink { label: "When the component appears and leaves" href: "#lifecycle" }
+      DocTocLink { label: "Actions that run on the server" href: "#server" }
+    }
+  }
+#end view

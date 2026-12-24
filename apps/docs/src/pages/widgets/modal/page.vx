@@ -1,0 +1,122 @@
+#meta
+  title: "Modal widget — VX documentation"
+  description: "A dialog in the middle of the screen that asks for attention."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  state confirmOpen: Bool = false
+
+  const code1: String = "" + `#script
+  state confirmOpen: Bool = false
+#end script
+
+#view
+  Button("Delete project") { variant: "danger" click => confirmOpen = true }
+
+  Modal {
+    open: confirmOpen
+    title: "Delete project?"
+    onClose => confirmOpen = false
+
+    Text("This cannot be undone.")
+
+    content footer {
+      Button("Cancel") { variant: "secondary" click => confirmOpen = false }
+      Button("Delete") { variant: "danger" click => confirmOpen = false }
+    }
+  }
+#end view`
+
+  const rows2: Any = [
+    { name: "open", text: "true shows the dialog." },
+    { name: "title", text: "The text at the top of the dialog." },
+    { name: "closeable", text: "false hides the close button." },
+    { name: "dismissOnBackdrop", text: "false stops a click outside the dialog from closing it." },
+    { name: "dismissOnEscape", text: "false stops the Escape key from closing it." },
+    { name: "onClose", text: "Sent when the person asks to close. Set your value to false here." }
+  ]
+
+  const props3: Any = [
+    { name: "open", type: "Bool", value: "false" },
+    { name: "title", type: "String", value: "\"\"" },
+    { name: "closeable", type: "Bool", value: "true" },
+    { name: "dismissOnBackdrop", type: "Bool", value: "true" },
+    { name: "dismissOnEscape", type: "Bool", value: "true" },
+    { name: "ariaLabel", type: "Optional<String>", value: "—" },
+    { name: "ariaDescribedBy", type: "Optional<String>", value: "—" },
+    { name: "slot", type: "String", value: "\"modal\"" }
+  ]
+
+  const rows4: Any = [
+    { name: "onClose", text: "Sends no value." }
+  ]
+
+  const rows5: Any = [
+    { name: "default", text: "The widgets written directly inside the braces." },
+    { name: "content header", text: "A named area. Write content header and braces inside the widget." },
+    { name: "content footer", text: "A named area. Write content footer and braces inside the widget." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Modal" group: "Overlays" element: "<dialog>" summary: "A dialog in the middle of the screen that asks for attention." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocText { text: "You keep a true or false value that says whether it is open." }
+      DocDemo { title: "page.vx" code: code1
+        Button("Delete project") { variant: "danger" click => confirmOpen = true }
+
+        Modal {
+          open: confirmOpen
+          title: "Delete project?"
+          onClose => confirmOpen = false
+
+          Text("This cannot be undone.")
+
+          content footer {
+            Button("Cancel") { variant: "secondary" click => confirmOpen = false }
+            Button("Delete") { variant: "danger" click => confirmOpen = false }
+          }
+        }
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows4 }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocTable { rows: rows5 }
+    }
+
+    DocNext { label: "Drawer" href: "/widgets/drawer" text: "A panel that slides in from the side of the screen." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+    }
+  }
+#end view

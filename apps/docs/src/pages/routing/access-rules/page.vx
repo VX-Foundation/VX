@@ -1,0 +1,111 @@
+#meta
+  title: "Access rules — VX documentation"
+  description: "Say who can open a page or a whole folder: anyone, signed-in people, or people with a given role or permission. The rule is enforced on the server."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocHead from "../../../components/DocHead.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocNote from "../../../components/DocNote.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+
+  const code1: String = "" + `{
+  "access": {
+    "auth": "authenticated",
+    "roles": ["admin"],
+    "redirectTo": "/login"
+  }
+}`
+
+  const rows2: Any = [
+    { name: "auth", text: "public or authenticated." },
+    { name: "roles", text: "A list of roles accepted for the folder." },
+    { name: "permissions", text: "A list of permissions required for the folder." },
+    { name: "redirectTo", text: "Where to send a person who is not signed in. Without it, the answer is 401." }
+  ]
+
+  const code3: String = "" + `#script
+  @auth
+    auth: "authenticated"
+    permissions: ["billing:read"]
+    redirectTo: "/login"
+  @end auth
+#end script
+
+#view
+  Title("Billing")
+#end view`
+
+  const rows4: Any = [
+    { name: "Not signed in, redirectTo set", text: "A redirect to that address. The original address is added as returnTo, so you can send the person back after sign-in." },
+    { name: "Not signed in, no redirectTo", text: "Status 401." },
+    { name: "Signed in, missing role or permission", text: "Status 403." }
+  ]
+
+  const code5: String = "" + `session.principal = {
+  id: "user-42",
+  roles: ["admin"],
+  permissions: ["billing:read"]
+};`
+
+  const code6: String = "" + `export async function middleware(context, next) {
+  if (!context.locals?.user) return { redirect: "/login", status: 302 };
+  return next();
+}`
+#end script
+
+#view
+  DocsShell {
+    current: "/routing/access-rules"
+
+    DocHead { eyebrow: "Routing" title: "Access rules" lead: "Say who can open a page or a whole folder: anyone, signed-in people, or people with a given role or permission. The rule is enforced on the server." }
+
+    DocSection { anchor: "folder" title: "Protecting a folder"
+      DocText { text: "Put the rule in the route.json of the folder. It applies to every page below it." }
+      CodeBlock { title: "src/pages/admin/route.json" code: code1 }
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "page" title: "Protecting one page or layout"
+      DocText { text: "The same rule can be written inside a page or a layout, in the #script block. Use one entry per line, with literal values." }
+      CodeBlock { title: "src/pages/billing/page.vx" code: code3 }
+      DocNote { title: "A rule that cannot be read keeps the page closed" text: "If the compiler does not understand an @auth block, it reports an error and treats the page as requiring sign-in. A mistake never leaves a page open." }
+    }
+
+    DocSection { anchor: "result" title: "What the visitor gets"
+      DocTable { rows: rows4 wide: true }
+      DocText { text: "Pages with an access rule are answered with a private, no-store cache header." }
+    }
+
+    DocSection { anchor: "scope" title: "The rule covers more than the page"
+      DocText { text: "The rule of a folder also applies to the endpoint files in it and to the server actions and forms declared by its pages and layouts. An endpoint or a server action answers 401 or 403 instead of redirecting." }
+    }
+
+    DocSection { anchor: "principal" title: "Who is the person"
+      DocText { text: "VX checks the rule against the principal of the request: an id, with optional roles and permissions. Your sign-in code is what sets it on the session." }
+      CodeBlock { title: "sign-in code on the server" code: code5 }
+      DocNote { title: "VX does not sign people in for you" text: "Access rules decide who passes. Checking a password or a token and creating the session is code you write on the server." tone: "warning" }
+    }
+
+    DocSection { anchor: "middleware" title: "Custom checks"
+      DocText { text: "For anything the fields above do not cover, a middleware.ts in the folder runs before its pages and can redirect." }
+      CodeBlock { title: "src/pages/app/middleware.ts" code: code6 }
+      DocText { text: "Middleware protects navigation. Data and actions must still be protected where they are served, which is what the access rule does." }
+    }
+
+    DocNext { label: "Server actions" href: "/server/actions" text: "Run code on the server from a page." }
+    content toc {
+      DocTocLink { label: "Protecting a folder" href: "#folder" }
+      DocTocLink { label: "Protecting one page or layout" href: "#page" }
+      DocTocLink { label: "What the visitor gets" href: "#result" }
+      DocTocLink { label: "The rule covers more than the page" href: "#scope" }
+      DocTocLink { label: "Who is the person" href: "#principal" }
+      DocTocLink { label: "Custom checks" href: "#middleware" }
+    }
+  }
+#end view

@@ -38,17 +38,24 @@
   @tabsWrapper {
     flow: vertical
     gap: md
+    width: fill
   }
 
   @tabsHeader {
     flow: horizontal
-    gap: sm
-    borderBottom: steel-800
-    inset: sm
+    items: center
+    gap: xs
+    padding: 4px
+    corner: lg
+    surface: cloud-100
+    border: subtle
+    width: fit
   }
 
   @tabsPanels {
     flow: vertical
-    tone: cloud-200
+    gap: sm
+    tone: body
+    typography: body.md
   }
 #end view

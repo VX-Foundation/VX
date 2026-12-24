@@ -18,9 +18,11 @@
   }
 
   @spinnerRing {
+    display: inlineBlock
     corner: round
-    border: steel-700
-    borderTop: cherry-500
-    motion: smooth
+    border: "3px solid cloud-200"
+    borderTop: "3px solid sapphire-600"
+    animation: "vx-spin 0.75s linear infinite"
+    flexShrink: 0
   }
 #end view

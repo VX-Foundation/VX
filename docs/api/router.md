@@ -2,7 +2,7 @@
 
 VX file-based router and client navigation engine.
 
-Current package line: `0.3.0`.
+Current package line: `0.3.1`.
 
 ## Public entries
 

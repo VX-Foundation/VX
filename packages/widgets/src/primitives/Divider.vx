@@ -4,4 +4,32 @@
   prop color: Optional<String>
   prop margin: Optional<String>
   prop variant: Optional<String> = "solid"
+
+  part root: container
+  forward attributes
+  forward class
+
+  derive isVertical: Bool = orientation == "vertical"
+  derive lineThickness: String = thickness ?? "1px"
+  derive isGradient: Bool = variant == "gradient"
+  derive lineBackground: String = isGradient ? (isVertical ? "linear-gradient(to bottom, transparent, #2563eb, transparent)" : "linear-gradient(to right, transparent, #2563eb, transparent)") : (color ?? "")
 #end script
+
+#view
+  View @forward @part(name: root) @dividerLine {
+    role: "separator"
+    ariaOrientation: orientation ?? "horizontal"
+    dataOrientation: orientation ?? "horizontal"
+    dataVariant: variant ?? "solid"
+    width: isVertical ? lineThickness : "100%"
+    height: isVertical ? "100%" : lineThickness
+    margin: margin
+    background: lineBackground != "" ? lineBackground : null
+  }
+
+  @dividerLine {
+    surface: cloud-200
+    corner: pill
+    flexShrink: 0
+  }
+#end view

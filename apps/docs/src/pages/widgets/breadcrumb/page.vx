@@ -1,0 +1,74 @@
+#meta
+  title: "Breadcrumb widget — VX documentation"
+  description: "Shows where the page is inside the site, as a path of links."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  const code1: String = "" + `Breadcrumb {
+  separator: "/"
+  Link("Home") { href: "/" }
+  Link("Widgets") { href: "/widgets" }
+  Text("Breadcrumb")
+}`
+
+  const rows2: Any = [
+    { name: "separator", text: "The character shown between the items." },
+    { name: "Content", text: "The links of the path, in order. The last item is usually plain text." }
+  ]
+
+  const props3: Any = [
+    { name: "separator", type: "String", value: "\"/\"" }
+  ]
+
+  const rows4: Any = [
+    { name: "default", text: "The widgets written directly inside the braces." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Breadcrumb" group: "Navigation" element: "<nav>" summary: "Shows where the page is inside the site, as a path of links." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1
+        Breadcrumb {
+          separator: "/"
+          Link("Home") { href: "/" }
+          Link("Widgets") { href: "/widgets" }
+          Text("Breadcrumb")
+        }
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocTable { rows: rows4 }
+    }
+
+    DocNext { label: "Accordion" href: "/widgets/accordion" text: "A title that opens and closes a block of content." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Content areas" href: "#content" }
+    }
+  }
+#end view

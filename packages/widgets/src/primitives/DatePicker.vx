@@ -24,10 +24,18 @@
   }
 
   @dateInput {
-    surface: steel-900
-    border: steel-800
-    tone: cloud-50
+    surface: white
+    border: input
+    tone: strong
     corner: md
     inset: control.md
+    transition: colors
+    when hover {
+      borderColor: sapphire-400
+    }
+    when focusVisible {
+      outline: focus
+      outlineOffset: 2px
+    }
   }
 #end view

@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/pwa",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Optional, policy-driven Progressive Web App integration for Foundation VX.",
   "type": "module",
   "main": "./dist/index.js",

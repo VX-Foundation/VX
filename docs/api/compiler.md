@@ -2,7 +2,7 @@
 
 Compiler core: Reactive graph, type checking, lowering.
 
-Current package line: `0.3.0`.
+Current package line: `0.3.1`.
 
 ## Public entries
 
@@ -119,6 +119,7 @@ Current package line: `0.3.0`.
 - `emitClientForms` - function in `forms/codegen.ts`
 - `emitMetadataObject` - function in `codegen/metadata.ts`
 - `emitPartOverride` - function in `codegen/component-module.ts`
+- `emitPrimitiveWidgetCss` - function in `visual/primitive-styles.ts`
 - `emitPseudoRules` - function in `visual/resolver-css.ts`
 - `emitSchemas` - function in `forms/codegen.ts`
 - `emitSelectorRules` - function in `visual/resolver-css.ts`
@@ -235,6 +236,7 @@ Current package line: `0.3.0`.
 - `SPECIAL_COMPONENT_WIDGETS` - const in `components/validation-constants.ts`
 - `staticHeadingTag` - function in `codegen/dom-helpers.ts`
 - `STRUCTURAL_ROLE_NAMES` - const in `visual/catalog.ts`
+- `STYLED_PRIMITIVE_WIDGETS` - const in `visual/primitive-styles.ts`
 - `SUPPORTED_VISUAL_PROPERTIES` - const in `visual/properties.ts`
 - `TEXT_WIDGETS` - const in `components/validation-constants.generated.ts`
 - `TransformJavaScriptOptions` - interface in `codegen/javascript.ts`

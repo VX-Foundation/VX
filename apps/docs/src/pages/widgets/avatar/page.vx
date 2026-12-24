@@ -1,0 +1,64 @@
+#meta
+  title: "Avatar widget — VX documentation"
+  description: "The picture of a person. Without a picture it shows the first two letters of the name."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  const code1: String = "" + `Avatar { name: "Ana Lima" size: "sm" }
+Avatar { name: "Bruno Reis" }
+Avatar { name: "Carla Dias" size: "lg" }
+Avatar { name: "Diego Melo" size: "xl" }`
+
+  const rows2: Any = [
+    { name: "name", text: "The name of the person. It gives the letters shown and the description of the picture." },
+    { name: "src", text: "The address of the picture." },
+    { name: "size", text: "sm, lg or xl. Without it the avatar has the medium size." }
+  ]
+
+  const props3: Any = [
+    { name: "name", type: "String", value: "\"User\"" },
+    { name: "src", type: "String", value: "\"\"" },
+    { name: "size", type: "String", value: "\"md\"" }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Avatar" group: "Data display" element: "<span>" summary: "The picture of a person. Without a picture it shows the first two letters of the name." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1 row: true
+        Avatar { name: "Ana Lima" size: "sm" }
+        Avatar { name: "Bruno Reis" }
+        Avatar { name: "Carla Dias" size: "lg" }
+        Avatar { name: "Diego Melo" size: "xl" }
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocNext { label: "Badge" href: "/widgets/badge" text: "A short label that marks a state or a count." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+    }
+  }
+#end view

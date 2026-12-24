@@ -1,0 +1,57 @@
+#meta
+  title: "FieldGroup widget — VX documentation"
+  description: "Groups related fields of a form under one title."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocNote from "../../../components/DocNote.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  const code1: String = "" + `Form {
+  controller: registration
+
+  FieldGroup {
+    label: "Account"
+    description: "Used to sign in."
+  }
+
+  Input { field: "email" ariaLabel: "Email" }
+  FieldError { field: "email" }
+}`
+
+  const props2: Any = [
+    { name: "label", type: "Optional<String>", value: "—" },
+    { name: "description", type: "Optional<String>", value: "—" },
+    { name: "required", type: "Optional<Bool>", value: "false" }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "FieldGroup" group: "Forms" element: "<fieldset>" summary: "Groups related fields of a form under one title." }
+
+    DocSection { anchor: "example" title: "Example"
+      CodeBlock { title: "page.vx" code: code1 }
+      DocNote { title: "Known limitation in 0.3" text: "A field placed inside a FieldGroup loses its link to the form. Keep the fields directly inside Form for now." tone: "warning" }
+      DocNote { title: "Forms need one package" text: "The form widgets work together with the @vx-foundation/forms package. Projects created with the default template already have it." }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props2 }
+    }
+
+    DocNext { label: "FieldError" href: "/widgets/fielderror" text: "Shows the error message of one field of a form." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "All properties" href: "#properties" }
+    }
+  }
+#end view

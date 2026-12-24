@@ -28,6 +28,7 @@ import { resolveCondition } from './resolver-media.js';
 import { isSupportedVisualProperty, visualPropertyToCss, UNSAFE_VALUE_SENTINEL } from './properties.js';
 import { inspectVisualAssetReference, inspectVisualThemeToken } from './token-contract.js';
 import { collectKeyframeBlocks, emitPseudoRules, emitSelectorRules, emitThemeCss, emitVisualCss, registerKeyframes, resetKeyframesForScope } from './resolver-css.js';
+import { emitPrimitiveWidgetCss } from './primitive-styles.js';
 
 interface RoleMaterial {
   name: string;
@@ -134,7 +135,7 @@ export function resolveVisualProgram(
   };
   view.children.forEach(walk);
 
-  const cssText = [emitThemeCss(designSystem), emitVisualCss(scopeId, nodes, diagnostics)].filter(Boolean).join('\n');
+  const cssText = [emitThemeCss(designSystem), emitPrimitiveWidgetCss(nodes), emitVisualCss(scopeId, nodes, diagnostics)].filter(Boolean).join('\n');
   const keyframeBlocks = collectKeyframeBlocks(scopeId, nodes);
   const roleNames = Array.from(new Set(nodes.flatMap((node) => [
     node.structural?.name,

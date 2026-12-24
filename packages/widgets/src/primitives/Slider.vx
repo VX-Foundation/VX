@@ -1,6 +1,6 @@
 #script
   prop field: Optional<String>
-  prop value: Optional<Float>
+  prop value: Optional<Float> = 0
   prop min: Optional<Float> = 0
   prop max: Optional<Float> = 100
   prop step: Optional<Float> = 1
@@ -12,7 +12,139 @@
   prop ariaLabel: Optional<String>
   prop ariaLabelledBy: Optional<String>
 
-  prop change: Optional<Event<Float>>
-  prop dragStart: Optional<Event<Void>>
-  prop dragEnd: Optional<Event<Float>>
+  output change: Float
+  output dragStart: Void
+  output dragEnd: Float
+  part root: container
+  forward attributes
+  forward class
+
+  derive safeMin: Float = min ?? 0
+  derive safeMax: Float = max ?? 100
+  derive safeValue: Float = value ?? safeMin
+  derive span: Float = safeMax > safeMin ? safeMax - safeMin : 1
+  derive rawPercent: Float = ((safeValue - safeMin) / span) * 100
+  derive clampedPercent: Float = rawPercent < 0 ? 0 : rawPercent > 100 ? 100 : rawPercent
+  derive fillWidth: String = String(clampedPercent) + "%"
+  derive fillBackground: String = color == "success" ? "linear-gradient(to right, #059669, #10b981)" : color == "danger" ? "linear-gradient(to right, #dc2626, #f43f5e)" : color == "warning" ? "linear-gradient(to right, #d97706, #f59e0b)" : "linear-gradient(to right, #2563eb, #07b6d5)"
+
+  action handleChange(nextValue: Float) {
+    if !(disabled ?? false) {
+      emit("change", nextValue)
+    }
+  }
 #end script
+
+#view
+  View @forward @part(name: root) @sliderRoot {
+    dataOrientation: orientation
+    dataDisabled: disabled ?? false
+    dataColor: color
+
+    View @sliderRailWrap {
+      View @sliderTrack {
+        View @sliderFill {
+          width: fillWidth
+          background: fillBackground
+        }
+        View @sliderThumb {}
+      }
+
+      Slider @sliderNative {
+        value: safeValue
+        min: safeMin
+        max: safeMax
+        step: step ?? 1
+        disabled: disabled ?? false
+        name: name
+        ariaLabel: ariaLabel ?? name ?? "Slider"
+        ariaLabelledBy: ariaLabelledBy
+        change => handleChange($event)
+      }
+    }
+
+    if marks ?? false {
+      View @sliderMarks {
+        View @sliderMark {}
+        View @sliderMark {}
+        View @sliderMark {}
+        View @sliderMark {}
+        View @sliderMark {}
+      }
+    }
+  }
+
+  @sliderRoot {
+    flow: vertical
+    gap: xs
+    width: fill
+    userSelect: none
+  }
+
+  @sliderRailWrap {
+    position: relative
+    flow: horizontal
+    items: center
+    width: fill
+    height: 24px
+  }
+
+  @sliderTrack {
+    flow: horizontal
+    items: center
+    width: fill
+    height: 6px
+    corner: pill
+    surface: cloud-200
+    border: subtle
+    elevation: inner
+  }
+
+  @sliderFill {
+    height: 100%
+    corner: pill
+    transition: fast
+    flexShrink: 0
+  }
+
+  @sliderThumb {
+    width: 18px
+    height: 18px
+    corner: round
+    surface: white
+    border: "2px solid sapphire-600"
+    shadow: "0 2px 6px rgba(15, 23, 42, 0.24)"
+    marginLeft: -9px
+    flexShrink: 0
+    transition: fast
+    pointerEvents: none
+  }
+
+  @sliderNative {
+    position: absolute
+    top: 0
+    left: 0
+    width: fill
+    height: fill
+    opacity: hidden
+    cursor: pointer
+    z: raised
+    when disabled {
+      cursor: blocked
+    }
+  }
+
+  @sliderMarks {
+    flow: horizontal
+    content: space-between
+    width: fill
+    insetX: 2px
+  }
+
+  @sliderMark {
+    width: 4px
+    height: 4px
+    corner: round
+    surface: cloud-300
+  }
+#end view

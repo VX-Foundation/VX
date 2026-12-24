@@ -1,6 +1,6 @@
 #script
   prop field: Optional<String>
-  prop checked: Optional<Bool>
+  prop checked: Optional<Bool> = false
   prop label: Optional<String>
   prop disabled: Optional<Bool> = false
   prop required: Optional<Bool> = false
@@ -9,10 +9,151 @@
   prop value: Optional<String>
   prop size: Optional<String> = "medium"
   prop color: Optional<String> = "primary"
-
   prop error: Optional<String>
 
-  prop change: Optional<Event<Bool>>
-  prop focus: Optional<Event<Void>>
-  prop blur: Optional<Event<Void>>
+  output change: Bool
+  output focus: Void
+  output blur: Void
+  part root: container
+  forward attributes
+  forward class
+
+  derive isChecked: Bool = checked ?? false
+  derive isIndeterminate: Bool = indeterminate ?? false
+  derive isActive: Bool = isChecked || isIndeterminate
+  derive isDisabled: Bool = disabled ?? false
+  derive hasError: Bool = error != null && error != ""
+  derive boxSize: String = size == "small" ? "16px" : size == "large" ? "24px" : "20px"
+  derive activeBg: String = !isActive ? "" : color == "success" ? "linear-gradient(135deg, #059669, #10b981)" : color == "danger" ? "linear-gradient(135deg, #dc2626, #f43f5e)" : color == "warning" ? "linear-gradient(135deg, #d97706, #f59e0b)" : "linear-gradient(135deg, #2563eb, #07b6d5)"
+
+  action toggle() {
+    if !isDisabled {
+      emit("change", !isChecked)
+    }
+  }
+
+  action handleFocus() {
+    emit("focus")
+  }
+
+  action handleBlur() {
+    emit("blur")
+  }
 #end script
+
+#view
+  View @forward @part(name: root) @checkboxWrapper {
+    dataChecked: isChecked
+    dataDisabled: isDisabled
+    dataSize: size
+    dataColor: color
+
+    View @checkboxRow {
+      Button @checkboxTrigger {
+        role: "checkbox"
+        type: "button"
+        ariaChecked: isIndeterminate ? "mixed" : isChecked
+        ariaLabel: label ?? name ?? "Checkbox"
+        ariaRequired: required ?? false
+        ariaInvalid: hasError
+        disabled: isDisabled
+        click => toggle()
+        focus => handleFocus()
+        blur => handleBlur()
+
+        View @checkboxBox {
+          width: boxSize
+          height: boxSize
+          background: activeBg != "" ? activeBg : null
+
+          if isIndeterminate {
+            Text("−") @checkboxGlyph
+          } else if isChecked {
+            Text("✓") @checkboxGlyph
+          }
+        }
+      }
+
+      if label != null && label != "" {
+        View @checkboxLabelWrap {
+          click => toggle()
+          Text(label) @checkboxLabel
+        }
+      }
+    }
+
+    if hasError {
+      Text(error) @checkboxError {
+        role: "alert"
+      }
+    }
+  }
+
+  @checkboxWrapper {
+    display: inlineFlex
+    flow: vertical
+    gap: xs
+    userSelect: none
+  }
+
+  @checkboxRow {
+    flow: horizontal
+    items: center
+    gap: sm
+  }
+
+  @checkboxTrigger {
+    display: inlineFlex
+    padding: none
+    surface: transparent
+    border: none
+    corner: sm
+    cursor: pointer
+    flexShrink: 0
+    when focusVisible {
+      outline: focus
+      outlineOffset: 2px
+    }
+    when disabled {
+      opacity: 0.5
+      cursor: blocked
+    }
+  }
+
+  @checkboxBox {
+    flow: horizontal
+    items: center
+    content: center
+    corner: sm
+    surface: white
+    border: input
+    transition: all
+    when hover {
+      borderColor: sapphire-500
+    }
+  }
+
+  @checkboxGlyph {
+    typography: label.sm
+    weight: 700
+    lineHeight: 1
+    tone: white
+  }
+
+  @checkboxLabelWrap {
+    display: inlineFlex
+    items: center
+    cursor: pointer
+  }
+
+  @checkboxLabel {
+    typography: label.md
+    weight: 500
+    tone: strong
+  }
+
+  @checkboxError {
+    typography: body.xs
+    tone: danger
+  }
+#end view

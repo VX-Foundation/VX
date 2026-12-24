@@ -1,0 +1,94 @@
+#meta
+  title: "Image widget — VX documentation"
+  description: "Shows a picture."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  const code1: String = "" + `Image @logo {
+  src: "/vx.svg"
+  alt: "VX logo"
+}
+
+@logo { width: 9rem }`
+
+  const rows2: Any = [
+    { name: "src", text: "The address of the picture." },
+    { name: "alt", text: "A description of the picture for people who cannot see it." },
+    { name: "decorative", text: "true says the picture is only decoration, so it needs no description." },
+    { name: "fallbackSrc", text: "Another picture, used when the first one fails to load." },
+    { name: "loading", text: "lazy waits until the picture is near the screen. eager loads it at once." },
+    { name: "load, error", text: "Sent when the picture loads, or fails to load." }
+  ]
+
+  const props3: Any = [
+    { name: "src", type: "String", value: "—" },
+    { name: "alt", type: "Optional<String>", value: "\"\"" },
+    { name: "decorative", type: "Optional<Bool>", value: "false" },
+    { name: "intrinsicWidth", type: "Optional<Int>", value: "—" },
+    { name: "intrinsicHeight", type: "Optional<Int>", value: "—" },
+    { name: "optimize", type: "Optional<Bool>", value: "false" },
+    { name: "quality", type: "Optional<Int>", value: "75" },
+    { name: "responsive", type: "Optional<Bool>", value: "false" },
+    { name: "sizes", type: "Optional<String>", value: "—" },
+    { name: "placeholder", type: "Optional<String>", value: "\"none\"" },
+    { name: "loading", type: "Optional<String>", value: "\"lazy\"" },
+    { name: "decoding", type: "Optional<String>", value: "\"async\"" },
+    { name: "priority", type: "Optional<String>", value: "\"auto\"" },
+    { name: "crossOrigin", type: "Optional<String>", value: "—" },
+    { name: "referrerPolicy", type: "Optional<String>", value: "—" },
+    { name: "fallbackSrc", type: "Optional<String>", value: "—" }
+  ]
+
+  const rows4: Any = [
+    { name: "load", text: "Sends no value." },
+    { name: "error", text: "Sends no value." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Image" group: "Media" element: "<img>" summary: "Shows a picture." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1
+        Image @logo {
+          src: "/vx.svg"
+          alt: "VX logo"
+        }
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows4 }
+    }
+
+    DocNext { label: "Video" href: "/widgets/video" text: "Plays a video file." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+    }
+  }
+
+  @logo { width: 9rem }
+#end view

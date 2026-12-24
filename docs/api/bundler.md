@@ -2,7 +2,7 @@
 
 VX deterministic asset pipeline, multi-target build system, and official deployment adapters
 
-Current package line: `0.3.0`.
+Current package line: `0.3.1`.
 
 ## Public entries
 

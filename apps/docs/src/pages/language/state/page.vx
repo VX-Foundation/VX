@@ -1,0 +1,115 @@
+#meta
+  title: "State and derived values — VX documentation"
+  description: "Four declarations hold the data of a component: prop, const, state and derive."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocHead from "../../../components/DocHead.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+
+  const code1: String = "" + `#script
+  prop label: String = "Count"
+  const step: Int = 1
+  state count: Int = 0
+  derive doubled: Int = count * 2
+
+  action add() {
+    count = count + step
+  }
+#end script
+
+#view
+  View @box {
+    Text("{{ label }}: {{ count }}")
+    Text("Doubled: {{ doubled }}")
+    Button("Add") { click => add() }
+  }
+
+  @box { flow: vertical gap: sm }
+#end view`
+
+  const rows2: Any = [
+    { name: "prop", text: "A value received from the parent. Without a default it is required, unless its type is Optional." },
+    { name: "const", text: "A fixed value. It never changes and cannot depend on state." },
+    { name: "state", text: "A value that changes. When it changes, every place that uses it is updated." },
+    { name: "derive", text: "A value calculated from others. It is read-only and recalculated when what it uses changes." }
+  ]
+
+  const rows3: Any = [
+    { name: "String", text: "Text." },
+    { name: "Int, Float", text: "Whole numbers and numbers with decimals. An Int is accepted where a Float is expected." },
+    { name: "Bool", text: "true or false." },
+    { name: "List<T>", text: "A list of values of type T." },
+    { name: "Optional<T>", text: "A value of type T, or nothing." },
+    { name: "Any", text: "Any value. Checks are skipped." },
+    { name: "Void", text: "No value. Used for events without data." }
+  ]
+
+  const code4: String = "" + `#script
+  state name: String = "Ana"
+  state items: Int = 3
+#end script
+
+#view
+  Text("Hello {{ name }}, you have {{ items }} items")
+#end view`
+
+  const rows5: Any = [
+    { name: "One line", text: "Write the whole expression on a single line." },
+    { name: "No side effects", text: "A derive only calculates. It cannot change state." },
+    { name: "No cycles", text: "Two derived values cannot depend on each other." }
+  ]
+
+  const code6: String = "" + `#script
+  state price: Float = 20
+  state quantity: Int = 2
+  derive total = price * quantity
+  derive label = total > 100 ? "Large order" : "Small order"
+#end script
+
+#view
+  Text("{{ label }}: {{ total }}")
+#end view`
+#end script
+
+#view
+  DocsShell {
+    current: "/language/state"
+
+    DocHead { eyebrow: "The .vx language" title: "State and derived values" lead: "Four declarations hold the data of a component: prop, const, state and derive." }
+
+    DocSection { anchor: "overview" title: "The four declarations"
+      CodeBlock { title: "Counter.vx" code: code1 }
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "types" title: "Types"
+      DocText { text: "Declarations are written as name, colon, type, and an optional default after the equals sign." }
+      DocTable { rows: rows3 }
+    }
+
+    DocSection { anchor: "interpolation" title: "Showing values in text"
+      DocText { text: "Inside a text in quotes, double braces insert the value of an expression. Only that piece of the screen is updated when the value changes." }
+      CodeBlock { title: "page.vx" code: code4 }
+    }
+
+    DocSection { anchor: "derive" title: "Rules for derive"
+      DocTable { rows: rows5 }
+      CodeBlock { title: "page.vx" code: code6 }
+    }
+
+    DocNext { label: "Actions and events" href: "/language/actions" text: "Change state when something happens." }
+    content toc {
+      DocTocLink { label: "The four declarations" href: "#overview" }
+      DocTocLink { label: "Types" href: "#types" }
+      DocTocLink { label: "Showing values in text" href: "#interpolation" }
+      DocTocLink { label: "Rules for derive" href: "#derive" }
+    }
+  }
+#end view

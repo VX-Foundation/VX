@@ -1,0 +1,113 @@
+#meta
+  title: "Adapters — VX documentation"
+  description: "An adapter prepares the build for one platform. Choose it in vx.config.ts and the files for that platform appear in dist/deploy."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocHead from "../../../components/DocHead.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocNote from "../../../components/DocNote.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+
+  const code1: String = "" + `import { defineConfig } from "@vx-foundation/core";
+
+export default defineConfig({
+  adapter: "static"
+});`
+
+  const code2: String = "" + `npx vx build --adapter node`
+
+  const rows3: Any = [
+    { name: "node", text: "A standalone Node server. Start it with node dist/server/server.mjs." },
+    { name: "docker", text: "A Dockerfile, .dockerignore and compose.yaml around the Node server." },
+    { name: "static", text: "Plain HTML files and a _headers file with cache rules, for any static host." },
+    { name: "vercel", text: "The .vercel/output folder with a function." },
+    { name: "netlify", text: "A function and netlify.toml." },
+    { name: "aws-lambda", text: "A lambda.mjs handler and a template.yaml." },
+    { name: "serverless", text: "A generic handler.mjs for other function platforms." },
+    { name: "bun", text: "A server.mjs for Bun." },
+    { name: "cloudflare-workers", text: "A worker with wrangler.jsonc." },
+    { name: "cloudflare-pages", text: "The same, for Cloudflare Pages." },
+    { name: "deno", text: "A server.ts and deno.json." },
+    { name: "edge", text: "A generic worker.mjs for other edge runtimes." }
+  ]
+
+  const rows4: Any = [
+    { name: "browser + server", text: "node, docker, vercel, netlify, aws-lambda, serverless, bun" },
+    { name: "browser + edge", text: "cloudflare-workers, cloudflare-pages, deno, edge" },
+    { name: "browser + server + static", text: "static" }
+  ]
+
+  const code5: String = "" + `node dist/server/server.mjs`
+
+  const rows6: Any = [
+    { name: "PORT, HOST", text: "Where the server listens." },
+    { name: "VX_CSRF_SECRET", text: "Signs the tokens of server actions and forms. At least 32 bytes, the same on every instance." },
+    { name: "NODE_ENV", text: "With production, the server also sends Strict-Transport-Security." },
+    { name: "VX_REQUEST_TIMEOUT_MS", text: "Time limit of a request. The default is 120000." },
+    { name: "VX_REQUEST_BODY_LIMIT, VX_SHUTDOWN_TIMEOUT_MS, VX_COMPRESSION", text: "Body size limit, shutdown wait and compression." }
+  ]
+
+  const code7: String = "" + `import { defineConfig } from "@vx-foundation/core";
+
+export default defineConfig({
+  adapter: {
+    name: "company-platform",
+    options: {
+      module: "./build/company-adapter.mjs"
+    }
+  }
+});`
+#end script
+
+#view
+  DocsShell {
+    current: "/deploy/adapters"
+
+    DocHead { eyebrow: "Build and deploy" title: "Adapters" lead: "An adapter prepares the build for one platform. Choose it in vx.config.ts and the files for that platform appear in dist/deploy." }
+
+    DocSection { anchor: "choose" title: "Choosing an adapter"
+      CodeBlock { title: "vx.config.ts" code: code1 }
+      DocText { text: "You can also choose it for a single build with --adapter." }
+      CodeBlock { title: "Terminal" code: code2 tone: "shell" }
+    }
+
+    DocSection { anchor: "list" title: "The twelve official adapters"
+      DocTable { rows: rows3 wide: true }
+    }
+
+    DocSection { anchor: "targets" title: "Targets of each adapter"
+      DocTable { rows: rows4 wide: true }
+      DocNote { title: "Edge adapters do not have Node" text: "Code that depends on Node APIs does not run on the edge adapters. The build checks this and fails with the reason." tone: "warning" }
+    }
+
+    DocSection { anchor: "node" title: "Running the Node server"
+      CodeBlock { title: "Terminal" code: code5 tone: "shell" }
+      DocTable { rows: rows6 wide: true }
+    }
+
+    DocSection { anchor: "static" title: "Publishing a static site"
+      DocText { text: "With the static adapter, upload the content of dist/client to any static host. Pages that need a server at request time, such as server actions, are not available on a static site." }
+    }
+
+    DocSection { anchor: "custom" title: "Your own adapter"
+      DocText { text: "The adapter field also accepts a name of yours with the path of a module. The module exports a deploy function that receives the build folders and returns the files it wrote. Every file must stay inside the output folder." }
+      CodeBlock { title: "vx.config.ts" code: code7 }
+    }
+
+    DocNext { label: "SEO" href: "/deploy/seo" text: "Titles, descriptions, sitemap and robots." }
+    content toc {
+      DocTocLink { label: "Choosing an adapter" href: "#choose" }
+      DocTocLink { label: "The twelve official adapters" href: "#list" }
+      DocTocLink { label: "Targets of each adapter" href: "#targets" }
+      DocTocLink { label: "Running the Node server" href: "#node" }
+      DocTocLink { label: "Publishing a static site" href: "#static" }
+      DocTocLink { label: "Your own adapter" href: "#custom" }
+    }
+  }
+#end view

@@ -1,0 +1,138 @@
+#meta
+  title: "Pages and layouts — VX documentation"
+  description: "The folders inside src/pages are the addresses of your site. There is no route table to maintain."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocHead from "../../../components/DocHead.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+
+  const code1: String = "" + `src/pages/
+  page.vx              /
+  about.vx             /about
+  products/
+    page.vx            /products
+    featured.vx        /products/featured`
+
+  const rows2: Any = [
+    { name: "page.vx", text: "The page of the folder it is in." },
+    { name: "name.vx", text: "A page at the address of the folder plus the file name." },
+    { name: "Folders starting with . or _", text: "Ignored. Use them for files that are not pages." }
+  ]
+
+  const code3: String = "" + `#script
+  content route: required
+#end script
+
+#view
+  View @shell {
+    View @topbar {
+      Link("Home") { href: "/" }
+      Link("About") { href: "/about" }
+    }
+    Content(route)
+  }
+
+  @shell { flow: vertical gap: lg inset: lg }
+  @topbar { flow: horizontal gap: md }
+#end view`
+
+  const rows4: Any = [
+    { name: "loading.vx", text: "Shown while the next page is being prepared." },
+    { name: "error.vx", text: "Shown when a page fails. It receives the error as a prop." },
+    { name: "not-found.vx", text: "Shown for an address that does not exist. It is never listed by search engines." },
+    { name: "route.json", text: "Settings for the folder: how it is rendered, cached, redirected and who can open it." },
+    { name: "loader.ts", text: "Loads data before the page is shown." },
+    { name: "middleware.ts", text: "Runs before the pages of the folder." },
+    { name: "endpoint.ts", text: "An HTTP endpoint at the address of the folder." }
+  ]
+
+  const code5: String = "" + `src/pages/
+  (marketing)/
+    layout.vx
+    pricing/
+      page.vx          /pricing
+    about/
+      page.vx          /about`
+
+  const code6: String = "" + `#view
+  View @nav {
+    Link("Reports") { href: "/reports" }
+    Link("VX on GitHub") { href: "https://github.com/VX-Foundation/VX" }
+  }
+
+  @nav { flow: horizontal gap: md }
+#end view`
+
+  const code7: String = "" + `{
+  "render": "server",
+  "hydration": "full",
+  "preload": "intent"
+}`
+
+  const rows8: Any = [
+    { name: "render", text: "client, server or static: where the page is built." },
+    { name: "hydration", text: "full, islands or none: how much of the page becomes interactive in the browser." },
+    { name: "streaming", text: "blocking or stream: send the page at once or in pieces." },
+    { name: "preload", text: "none, intent, visible or eager: when to prepare the next page in advance." },
+    { name: "generation", text: "dynamic, static or incremental: build the page on each request or ahead of time." },
+    { name: "redirect", text: "Send the address somewhere else, with status 301, 302, 303, 307 or 308." },
+    { name: "cache, metadata, search, navigation, preserve, name", text: "Cache rules, page information, typed query parameters and navigation behaviour." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/routing/pages-and-layouts"
+
+    DocHead { eyebrow: "Routing" title: "Pages and layouts" lead: "The folders inside src/pages are the addresses of your site. There is no route table to maintain." }
+
+    DocSection { anchor: "pages" title: "Files become addresses"
+      CodeBlock { title: "src/pages" code: code1 tone: "shell" }
+      DocTable { rows: rows2 wide: true }
+    }
+
+    DocSection { anchor: "layouts" title: "Layouts"
+      DocText { text: "A layout.vx wraps every page of its folder and of the folders below it. It declares where the page goes with content route and Content(route)." }
+      CodeBlock { title: "src/pages/layout.vx" code: code3 }
+      DocText { text: "Layouts are nested from the outermost folder to the innermost. A layout that forgets the declaration or the Content(route) is a build error." }
+    }
+
+    DocSection { anchor: "special" title: "Special files"
+      DocTable { rows: rows4 wide: true }
+      DocText { text: "The three screen files apply to their folder and everything below it, until a closer folder provides its own." }
+    }
+
+    DocSection { anchor: "groups" title: "Groups without an address"
+      DocText { text: "A folder with its name in parentheses organises files without adding a piece to the address. It is the way to give some pages a shared layout." }
+      CodeBlock { title: "src/pages" code: code5 tone: "shell" }
+    }
+
+    DocSection { anchor: "links" title: "Links between pages"
+      DocText { text: "Use the Link widget. Links to the same site change the page without reloading the browser. External links, downloads and links that open in a new tab behave as usual." }
+      CodeBlock { title: "page.vx" code: code6 }
+    }
+
+    DocSection { anchor: "settings" title: "Settings of a folder"
+      DocText { text: "route.json holds plain data. Unknown fields are rejected. The settings of a folder are inherited by the folders below it." }
+      CodeBlock { title: "src/pages/route.json" code: code7 }
+      DocTable { rows: rows8 wide: true }
+    }
+
+    DocNext { label: "Dynamic routes" href: "/routing/dynamic-routes" text: "Addresses with a variable part." }
+    content toc {
+      DocTocLink { label: "Files become addresses" href: "#pages" }
+      DocTocLink { label: "Layouts" href: "#layouts" }
+      DocTocLink { label: "Special files" href: "#special" }
+      DocTocLink { label: "Groups without an address" href: "#groups" }
+      DocTocLink { label: "Links between pages" href: "#links" }
+      DocTocLink { label: "Settings of a folder" href: "#settings" }
+    }
+  }
+#end view

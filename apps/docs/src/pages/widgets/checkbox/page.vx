@@ -1,0 +1,108 @@
+#meta
+  title: "Checkbox widget — VX documentation"
+  description: "A box the person ticks to say yes or no."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  state accepted: Bool = false
+
+  const code1: String = "" + `#script
+  state accepted: Bool = false
+#end script
+
+#view
+  Checkbox {
+    label: "I accept the terms"
+    checked: accepted
+    change => accepted = $event
+  }
+  Text(accepted ? "Accepted" : "Not accepted yet")
+#end view`
+
+  const code2: String = "" + `Checkbox { label: "Small" size: "small" checked: true }
+Checkbox { label: "Success" color: "success" checked: true }
+Checkbox { label: "Danger" color: "danger" checked: true }
+Checkbox { label: "Disabled" disabled: true }`
+
+  const rows3: Any = [
+    { name: "label", text: "The text shown beside the box." },
+    { name: "checked", text: "true when the box is ticked." },
+    { name: "indeterminate", text: "true shows a dash, for a group that is only partly ticked." },
+    { name: "size", text: "small or large." },
+    { name: "color", text: "success or danger changes the colour used when it is ticked." }
+  ]
+
+  const props4: Any = [
+    { name: "field", type: "Optional<String>", value: "—" },
+    { name: "checked", type: "Optional<Bool>", value: "false" },
+    { name: "label", type: "Optional<String>", value: "—" },
+    { name: "disabled", type: "Optional<Bool>", value: "false" },
+    { name: "required", type: "Optional<Bool>", value: "false" },
+    { name: "indeterminate", type: "Optional<Bool>", value: "false" },
+    { name: "name", type: "Optional<String>", value: "—" },
+    { name: "value", type: "Optional<String>", value: "—" },
+    { name: "size", type: "Optional<String>", value: "\"medium\"" },
+    { name: "color", type: "Optional<String>", value: "\"primary\"" },
+    { name: "error", type: "Optional<String>", value: "—" }
+  ]
+
+  const rows5: Any = [
+    { name: "change", text: "Sends a value of type Bool, available as $event." },
+    { name: "focus", text: "Sends no value." },
+    { name: "blur", text: "Sends no value." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Checkbox" group: "Buttons and inputs" element: "<input>" summary: "A box the person ticks to say yes or no." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1
+        Checkbox {
+          label: "I accept the terms"
+          checked: accepted
+          change => accepted = $event
+        }
+        Text(accepted ? "Accepted" : "Not accepted yet")
+      }
+      DocDemo { title: "Sizes and colours" code: code2
+        Checkbox { label: "Small" size: "small" checked: true }
+        Checkbox { label: "Success" color: "success" checked: true }
+        Checkbox { label: "Danger" color: "danger" checked: true }
+        Checkbox { label: "Disabled" disabled: true }
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows3 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props4 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows5 }
+    }
+
+    DocNext { label: "Radio" href: "/widgets/radio" text: "One option of a group where only one can be chosen." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+    }
+  }
+#end view

@@ -1,0 +1,134 @@
+#meta
+  title: "Input widget — VX documentation"
+  description: "A field for one line of text."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  state name: String = ""
+  state email: String = "ana@"
+
+  const code1: String = "" + `#script
+  state name: String = ""
+#end script
+
+#view
+  Input(name) {
+    ariaLabel: "Your name"
+    placeholder: "Type your name"
+    helperText: "Shown on your profile."
+    change => name = $event
+  }
+  Text("Hello, {{ name }}")
+#end view`
+
+  const code2: String = "" + `#script
+  state email: String = "ana@"
+#end script
+
+#view
+  Input(email) {
+    ariaLabel: "Email"
+    type: "email"
+    error: "Enter a valid email address."
+    change => email = $event
+  }
+#end view`
+
+  const rows3: Any = [
+    { name: "value", text: "The current text. It is the value in parentheses." },
+    { name: "type", text: "The kind of field: text, email, password, number and the others the browser knows." },
+    { name: "placeholder", text: "Grey text shown while the field is empty." },
+    { name: "helperText", text: "A short explanation shown under the field." },
+    { name: "error", text: "An error message shown under the field. The border turns red." },
+    { name: "ariaLabel", text: "The name of the field for screen readers. Every field needs a name." },
+    { name: "field", text: "The name of a form field. Used when the Input is inside a Form." }
+  ]
+
+  const props4: Any = [
+    { name: "field", type: "Optional<String>", value: "—" },
+    { name: "value", type: "Optional<String>", value: "—" },
+    { name: "type", type: "Optional<String>", value: "\"text\"" },
+    { name: "placeholder", type: "Optional<String>", value: "\"\"" },
+    { name: "label", type: "Optional<String>", value: "—" },
+    { name: "disabled", type: "Optional<Bool>", value: "false" },
+    { name: "readonly", type: "Optional<Bool>", value: "false" },
+    { name: "required", type: "Optional<Bool>", value: "false" },
+    { name: "name", type: "Optional<String>", value: "—" },
+    { name: "autoComplete", type: "Optional<String>", value: "—" },
+    { name: "autoFocus", type: "Optional<Bool>", value: "false" },
+    { name: "accept", type: "Optional<String>", value: "—" },
+    { name: "ariaLabel", type: "Optional<String>", value: "—" },
+    { name: "maxLength", type: "Optional<Int>", value: "—" },
+    { name: "minLength", type: "Optional<Int>", value: "—" },
+    { name: "pattern", type: "Optional<String>", value: "—" },
+    { name: "error", type: "Optional<String>", value: "—" },
+    { name: "helperText", type: "Optional<String>", value: "—" }
+  ]
+
+  const rows5: Any = [
+    { name: "change", text: "Sends a value of type String, available as $event." },
+    { name: "focus", text: "Sends no value." },
+    { name: "blur", text: "Sends no value." },
+    { name: "keyDown", text: "Sends a value of type String, available as $event." },
+    { name: "keyUp", text: "Sends a value of type String, available as $event." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Input" group: "Buttons and inputs" element: "<input>" summary: "A field for one line of text." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1
+        Input(name) {
+          ariaLabel: "Your name"
+          placeholder: "Type your name"
+          helperText: "Shown on your profile."
+          change => name = $event
+        }
+        Text("Hello, {{ name }}")
+      }
+      DocDemo { title: "With an error" code: code2
+        Input(email) {
+          ariaLabel: "Email"
+          type: "email"
+          error: "Enter a valid email address."
+          change => email = $event
+        }
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows3 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocText { text: "The value written in parentheses is the value property." }
+      DocProps { rows: props4 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows5 }
+    }
+
+    DocNext { label: "TextArea" href: "/widgets/textarea" text: "A field for several lines of text." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+    }
+  }
+#end view

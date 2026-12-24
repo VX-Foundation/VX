@@ -2,7 +2,7 @@
 
 Framework-neutral benchmark protocol, statistics, and comparable results for VX public performance comparisons.
 
-Current package line: `0.3.0`.
+Current package line: `0.3.1`.
 
 ## Public entries
 

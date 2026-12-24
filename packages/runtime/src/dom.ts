@@ -181,6 +181,70 @@ export function setWidgetProperty(
     return;
   }
 
+  if (widgetName === 'Button' && (property === 'iconLeft' || property === 'iconRight')) {
+    const side = property === 'iconLeft' ? 'left' : 'right';
+    const iconName = value == null ? '' : String(value).trim();
+    const existing = node.querySelector<HTMLElement>(`:scope > [data-vx-btn-icon="${side}"]`);
+    if (!iconName) {
+      existing?.remove();
+      return;
+    }
+    const slot = existing ?? node.ownerDocument.createElement('span');
+    slot.dataset['vxBtnIcon'] = side;
+    slot.setAttribute('data-icon', iconName);
+    slot.setAttribute('aria-hidden', 'true');
+    renderClientIcon(slot, iconName, { size: '1em', color: 'currentColor' });
+    if (!existing) {
+      if (side === 'left') node.prepend(slot);
+      else node.append(slot);
+    }
+    return;
+  }
+
+  if (widgetName === 'Select' && node instanceof HTMLSelectElement && (property === 'options' || property === 'placeholder')) {
+    const state = selectStates.get(node) ?? { options: [], placeholder: '' };
+    if (property === 'options') state.options = Array.isArray(value) ? value : [];
+    else state.placeholder = value == null ? '' : String(value);
+    selectStates.set(node, state);
+    syncSelectOptions(node, state);
+    return;
+  }
+
+  if (widgetName === 'List' && (property === 'items' || property === 'emptyText')) {
+    const state = listStates.get(node) ?? { items: [], emptyText: '' };
+    if (property === 'items') state.items = Array.isArray(value) ? value : [];
+    else state.emptyText = value == null ? '' : String(value);
+    listStates.set(node, state);
+    syncListItems(node, state);
+    return;
+  }
+
+  if ((widgetName === 'Input' || widgetName === 'TextArea' || widgetName === 'Select') && (property === 'label' || property === 'helperText' || property === 'error')) {
+    const state = fieldMetaStates.get(node) ?? { label: '', helperText: '', error: '' };
+    const text = value == null ? '' : String(value);
+    if (property === 'label') {
+      state.label = text;
+      if (text && !node.hasAttribute('aria-label')) node.setAttribute('aria-label', text);
+    } else if (property === 'helperText') {
+      state.helperText = text;
+    } else {
+      state.error = text;
+      if (text) node.setAttribute('aria-invalid', 'true');
+      else node.removeAttribute('aria-invalid');
+    }
+    fieldMetaStates.set(node, state);
+    scheduleFieldMetaSync(node, state);
+    return;
+  }
+
+  if (property === 'background') {
+    const raw = value == null || value === false ? '' : String(value).trim();
+    if (!raw || !/\b(?:url|expression)\s*\(/i.test(raw)) {
+      node.style.setProperty('background', raw);
+    }
+    return;
+  }
+
   const normalizedAttribute = normalizeAttribute(property);
   if (isURLAttribute(normalizedAttribute)) {
     const safe = sanitizeURLAttribute(value, { attribute: normalizedAttribute, tagName: node.tagName.toLowerCase() });
@@ -623,4 +687,153 @@ function resolveStyleProperty(widgetName: string, property: string, value: unkno
 
 function toCssProperty(property: string): string {
   return property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}
+
+interface SelectRenderState {
+  options: readonly unknown[];
+  placeholder: string;
+}
+const selectStates = new WeakMap<HTMLSelectElement, SelectRenderState>();
+
+function syncSelectOptions(node: HTMLSelectElement, state: SelectRenderState): void {
+  const doc = node.ownerDocument;
+  const currentValue = node.value || node.getAttribute('value') || '';
+  const generated = [...node.querySelectorAll('option[data-vx-option="true"]')];
+  if (generated.length === 0 && node.options.length > 0) return;
+  for (const el of generated) el.remove();
+
+  if (state.placeholder) {
+    const placeholderOption = doc.createElement('option');
+    placeholderOption.dataset['vxOption'] = 'true';
+    placeholderOption.value = '';
+    placeholderOption.disabled = true;
+    placeholderOption.hidden = true;
+    placeholderOption.textContent = state.placeholder;
+    node.appendChild(placeholderOption);
+  }
+
+  for (const item of state.options) {
+    const option = doc.createElement('option');
+    option.dataset['vxOption'] = 'true';
+    if (item !== null && typeof item === 'object') {
+      const rec = item as Record<string, unknown>;
+      const optValue = rec['value'] ?? rec['id'] ?? rec['label'] ?? '';
+      const optLabel = rec['label'] ?? rec['text'] ?? rec['name'] ?? optValue;
+      option.value = String(optValue);
+      option.textContent = String(optLabel);
+      if (rec['disabled'] === true) option.disabled = true;
+    } else {
+      option.value = String(item ?? '');
+      option.textContent = String(item ?? '');
+    }
+    node.appendChild(option);
+  }
+  if (currentValue) node.value = currentValue;
+}
+
+interface ListRenderState {
+  items: readonly unknown[];
+  emptyText: string;
+}
+const listStates = new WeakMap<HTMLElement, ListRenderState>();
+
+function syncListItems(node: HTMLElement, state: ListRenderState): void {
+  const doc = node.ownerDocument;
+  const hasManualChildren = [...node.children].some((child) => !(child instanceof HTMLElement && child.dataset['vxListAuto'] === 'true'));
+  if (hasManualChildren) return;
+  for (const child of [...node.children]) child.remove();
+
+  if (state.items.length === 0) {
+    if (state.emptyText) {
+      const li = doc.createElement('li');
+      li.dataset['vxListAuto'] = 'true';
+      li.textContent = state.emptyText;
+      node.appendChild(li);
+    }
+    return;
+  }
+
+  for (const item of state.items) {
+    const li = doc.createElement('li');
+    li.dataset['vxListAuto'] = 'true';
+    if (item !== null && typeof item === 'object') {
+      const rec = item as Record<string, unknown>;
+      li.textContent = String(rec['label'] ?? rec['text'] ?? rec['title'] ?? rec['name'] ?? rec['value'] ?? '');
+    } else {
+      li.textContent = String(item ?? '');
+    }
+    node.appendChild(li);
+  }
+}
+
+interface FieldMetaState {
+  label: string;
+  helperText: string;
+  error: string;
+  labelEl?: HTMLLabelElement;
+  helperEl?: HTMLSpanElement;
+  errorEl?: HTMLSpanElement;
+  scheduled?: boolean;
+}
+const fieldMetaStates = new WeakMap<HTMLElement, FieldMetaState>();
+
+function scheduleFieldMetaSync(node: HTMLElement, state: FieldMetaState): void {
+  if (node.parentNode) {
+    syncFieldMeta(node, state);
+    return;
+  }
+  if (state.scheduled) return;
+  state.scheduled = true;
+  queueMicrotask(() => {
+    state.scheduled = false;
+    if (node.parentNode) syncFieldMeta(node, state);
+  });
+}
+
+function syncFieldMeta(node: HTMLElement, state: FieldMetaState): void {
+  const parent = node.parentNode;
+  if (!parent) return;
+  const doc = node.ownerDocument;
+
+  if (state.label) {
+    if (!state.labelEl) {
+      state.labelEl = doc.createElement('label');
+      state.labelEl.className = 'vx-field-label';
+      state.labelEl.dataset['vxFieldMeta'] = 'label';
+    }
+    state.labelEl.textContent = state.label;
+    if (node.id) state.labelEl.htmlFor = node.id;
+    if (state.labelEl.parentNode !== parent) parent.insertBefore(state.labelEl, node);
+  } else if (state.labelEl) {
+    state.labelEl.remove();
+    delete state.labelEl;
+  }
+
+  if (state.helperText) {
+    if (!state.helperEl) {
+      state.helperEl = doc.createElement('span');
+      state.helperEl.className = 'vx-field-helper';
+      state.helperEl.dataset['vxFieldMeta'] = 'helper';
+    }
+    state.helperEl.textContent = state.helperText;
+    if (state.helperEl.parentNode !== parent) parent.insertBefore(state.helperEl, node.nextSibling);
+  } else if (state.helperEl) {
+    state.helperEl.remove();
+    delete state.helperEl;
+  }
+
+  if (state.error) {
+    if (!state.errorEl) {
+      state.errorEl = doc.createElement('span');
+      state.errorEl.className = 'vx-field-error';
+      state.errorEl.setAttribute('role', 'alert');
+      state.errorEl.dataset['vxFieldMeta'] = 'error';
+    }
+    state.errorEl.textContent = state.error;
+    const anchor = state.helperEl?.parentNode === parent ? state.helperEl.nextSibling : node.nextSibling;
+    if (state.errorEl.parentNode !== parent) parent.insertBefore(state.errorEl, anchor);
+  } else if (state.errorEl) {
+    state.errorEl.remove();
+    delete state.errorEl;
+  }
 }

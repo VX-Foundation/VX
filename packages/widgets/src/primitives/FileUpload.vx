@@ -26,21 +26,37 @@
   }
 
   @uploadZone {
+    position: relative
     flow: vertical
     items: center
     content: center
+    gap: sm
     inset: xl
-    corner: lg
-    surface: steel-900
-    border: steel-700
-    borderStyle: dashed
+    corner: xl
+    surface: cloud-50
+    border: "2px dashed cloud-300"
+    cursor: pointer
+    transition: colors
+    when hover {
+      surface: sapphire-50
+      borderColor: sapphire-500
+    }
   }
 
   @uploadLabel {
-    tone: cloud-300
+    typography: label.md
+    weight: 500
+    tone: body
+    textAlign: center
   }
 
   @fileInput {
+    position: absolute
+    top: 0
+    left: 0
+    width: fill
+    height: fill
     opacity: hidden
+    cursor: pointer
   }
 #end view

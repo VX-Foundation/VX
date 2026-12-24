@@ -1,0 +1,69 @@
+#meta
+  title: "VirtualList widget — VX documentation"
+  description: "A scrolling box made for long lists of rows with the same height."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocNote from "../../../components/DocNote.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  const code1: String = "" + `VirtualList {
+  itemHeight: 32
+
+  for row in rows keyed(row.id) {
+    Text(row.title)
+  }
+}`
+
+  const rows2: Any = [
+    { name: "itemHeight", text: "The height of each row, in pixels." }
+  ]
+
+  const props3: Any = [
+    { name: "itemHeight", type: "Int", value: "40" }
+  ]
+
+  const rows4: Any = [
+    { name: "default", text: "The widgets written directly inside the braces." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "VirtualList" group: "Data display" element: "<div>" summary: "A scrolling box made for long lists of rows with the same height." }
+
+    DocSection { anchor: "example" title: "Example"
+      CodeBlock { title: "page.vx" code: code1 }
+      DocNote { title: "Known limitation in 0.3" text: "Every row is still drawn at once. For very long lists, show the data in pages with DataTable for now." tone: "warning" }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocTable { rows: rows4 }
+    }
+
+    DocNext { label: "Avatar" href: "/widgets/avatar" text: "The picture of a person. Without a picture it shows the first two letters of the name." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Content areas" href: "#content" }
+    }
+  }
+#end view

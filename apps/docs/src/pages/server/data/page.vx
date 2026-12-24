@@ -1,0 +1,134 @@
+#meta
+  title: "Data and queries — VX documentation"
+  description: "A query reads data from an address and keeps the result in the page: loading, error, cached data and refresh are handled for you."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocHead from "../../../components/DocHead.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+
+  const code1: String = "" + `#script
+  query clock from "/api/time" {
+    policy {
+      stale: 30s
+    }
+  }
+#end script
+
+#view
+  View @box {
+    if clock.loading {
+      Text("Loading")
+    } else if clock.error {
+      Text("Could not load the time")
+    } else {
+      Text("Time: {{ clock.data?.now ?? '' }}")
+    }
+    Button("Refresh") { click => clock.refetch() }
+  }
+
+  @box { flow: vertical gap: sm }
+#end view`
+
+  const rows2: Any = [
+    { name: "data", text: "The result, or nothing while it has not arrived." },
+    { name: "loading", text: "True during the first load." },
+    { name: "refreshing", text: "True while reloading data that is already shown." },
+    { name: "error", text: "The failure, when there is one." },
+    { name: "stale", text: "True when the data is older than the policy allows." },
+    { name: "refetch()", text: "Loads again now." },
+    { name: "invalidate()", text: "Marks the data as old, so it is loaded again when needed." }
+  ]
+
+  const rows3: Any = [
+    { name: "stale", text: "For how long the data is considered fresh." },
+    { name: "retain", text: "For how long unused data is kept." },
+    { name: "retry, retryDelay, backoff", text: "How many times to try again after a failure, and how long to wait." },
+    { name: "refreshOnFocus, refreshOnReconnect, refreshInterval", text: "When to refresh on its own." },
+    { name: "enabled", text: "A condition. The query only runs while it is true." },
+    { name: "tags", text: "Names used to invalidate several queries together." },
+    { name: "execute, network, deduplicate, structuralSharing, persist", text: "Where it runs, offline behaviour and cache details." }
+  ]
+
+  const code4: String = "" + `export async function GET() {
+  return Response.json({ now: "12:00", zone: "UTC" });
+}`
+
+  const code5: String = "" + `import { json } from "@vx-foundation/server";
+import { defineController, defineRoute } from "@vx-foundation/server/modules";
+import { SystemStatusSchema } from "./status.dto.js";
+import { StatusServiceToken } from "./status.service.js";
+
+export const StatusController = defineController({
+  id: "status.controller",
+  prefix: "/api/status",
+  tags: ["Status"],
+  routes: [
+    defineRoute({
+      id: "getStatus",
+      method: "GET",
+      path: "/",
+      inject: [StatusServiceToken] as const,
+      response: SystemStatusSchema,
+      handler: async ({ deps: [statusService] }) => {
+        return json(await statusService.getStatus());
+      },
+    }),
+  ],
+});`
+
+  const code6: String = "" + `export async function load({ params, signal }) {
+  const response = await fetch("https://example.com/products/" + params.id, { signal });
+  return { product: await response.json() };
+}`
+#end script
+
+#view
+  DocsShell {
+    current: "/server/data"
+
+    DocHead { eyebrow: "Server" title: "Data and queries" lead: "A query reads data from an address and keeps the result in the page: loading, error, cached data and refresh are handled for you." }
+
+    DocSection { anchor: "query" title: "Declaring a query"
+      CodeBlock { title: "src/pages/page.vx" code: code1 }
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "policy" title: "The policy"
+      DocText { text: "The policy block says how the query behaves. Times use ms, s, m or h." }
+      DocTable { rows: rows3 wide: true }
+    }
+
+    DocSection { anchor: "endpoint" title: "Endpoints"
+      DocText { text: "An endpoint.ts file inside src/pages answers HTTP requests at the address of its folder. Export one function per method." }
+      CodeBlock { title: "src/pages/api/time/endpoint.ts" code: code4 }
+      DocText { text: "The supported names are GET, POST, PUT, PATCH, DELETE, HEAD and OPTIONS. A flat file such as api/time.endpoint.ts works the same way." }
+    }
+
+    DocSection { anchor: "modules" title: "Controllers and services"
+      DocText { text: "For a larger API, the fullstack template organises the server in modules under src/server: a controller declares the routes, a service holds the logic and a schema describes the response." }
+      CodeBlock { title: "src/server/modules/status/status.controller.ts" code: code5 }
+      DocText { text: "The template also serves the description of the API, generated from the schemas, at /api/docs." }
+    }
+
+    DocSection { anchor: "loader" title: "Loading before the page"
+      DocText { text: "A loader.ts in a folder runs before its pages and passes data to them. Loaders of parent folders run first." }
+      CodeBlock { title: "src/pages/products/[id]/loader.ts" code: code6 }
+    }
+
+    DocNext { label: "Sessions and security" href: "/server/security" text: "What VX protects and what you configure." }
+    content toc {
+      DocTocLink { label: "Declaring a query" href: "#query" }
+      DocTocLink { label: "The policy" href: "#policy" }
+      DocTocLink { label: "Endpoints" href: "#endpoint" }
+      DocTocLink { label: "Controllers and services" href: "#modules" }
+      DocTocLink { label: "Loading before the page" href: "#loader" }
+    }
+  }
+#end view

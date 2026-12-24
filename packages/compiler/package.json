@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/compiler",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "type": "module",
   "description": "Compiler core: Reactive graph, type checking, lowering.",
   "main": "./dist/index.js",

@@ -62,11 +62,13 @@
 
       View @paginationControls {
         Button("Previous") @prevBtn {
+          type: "button"
           disabled: page <= 1
           click => prevPage()
         }
         Text("Page " + String(page) + " of " + String(pageCount)) @pageIndicator
         Button("Next") @nextBtn {
+          type: "button"
           disabled: page >= pageCount
           click => nextPage()
         }
@@ -77,32 +79,38 @@
   @tableContainer {
     flow: vertical
     width: fill
-    surface: steel-900
-    border: steel-800
-    corner: lg
-    inset: md
-    gap: md
+    surface: white
+    border: subtle
+    corner: xl
+    elevation: xs
+    overflow: hidden
   }
 
   @tableHeader {
     flow: horizontal
     content: space-between
     items: center
-    borderBottom: steel-800
-    inset: sm
+    borderBottom: subtle
+    insetX: md
+    insetY: sm
+    surface: cloud-50
   }
 
   @tableBody {
     flow: vertical
     width: fill
+    inset: md
+    tone: body
   }
 
   @tablePagination {
     flow: horizontal
     content: space-between
     items: center
-    borderTop: steel-800
-    inset: sm
+    borderTop: subtle
+    insetX: md
+    insetY: sm
+    surface: cloud-50
   }
 
   @paginationControls {
@@ -112,20 +120,47 @@
   }
 
   @prevBtn {
-    surface: steel-800
-    tone: cloud-100
+    surface: white
+    tone: strong
+    border: input
+    shadow: none
+    corner: md
+    insetX: sm
+    insetY: xs
+    typography: label.sm
+    weight: 600
+    cursor: pointer
+    when hover {
+      surface: cloud-100
+    }
   }
 
   @pageIndicator {
-    tone: cloud-400
+    typography: body.sm
+    weight: 500
+    tone: muted
   }
 
   @nextBtn {
-    surface: steel-800
-    tone: cloud-100
+    surface: white
+    tone: strong
+    border: input
+    shadow: none
+    corner: md
+    insetX: sm
+    insetY: xs
+    typography: label.sm
+    weight: 600
+    cursor: pointer
+    when hover {
+      surface: cloud-100
+    }
   }
 
   @tableEmpty {
-    tone: cloud-400
+    typography: body.md
+    tone: muted
+    textAlign: center
+    insetY: lg
   }
 #end view

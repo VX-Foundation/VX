@@ -1,0 +1,19 @@
+#script
+  prop label: String = ""
+  prop href: String = ""
+  prop text: String = ""
+#end script
+
+#view
+  Link @next {
+    href: href
+    Text("Next") @nextTag
+    Text(label) @nextLabel
+    Text(text) @nextText
+  }
+
+  @next { flow: vertical gap: xs inset: lg surface: white border: subtle corner: lg decoration: none when hover { elevation: sm } when focusVisible { outline: focus } }
+  @nextTag { typography: label.sm weight: 700 color: sapphire-700 }
+  @nextLabel { typography: heading.sm weight: 700 color: steel-950 }
+  @nextText { typography: body.sm color: steel-600 lineHeight: 1.6 }
+#end view

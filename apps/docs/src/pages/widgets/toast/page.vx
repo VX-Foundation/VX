@@ -1,0 +1,103 @@
+#meta
+  title: "Toast widget — VX documentation"
+  description: "A short message that goes away by itself."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  state saved: Bool = false
+
+  const code1: String = "" + `#script
+  state saved: Bool = false
+#end script
+
+#view
+  Button("Save changes") { click => saved = true }
+
+  if saved {
+    Toast {
+      title: "Saved"
+      message: "Your changes are safe."
+      variant: "success"
+      duration: 3000
+      onDismiss => saved = false
+    }
+  }
+#end view`
+
+  const rows2: Any = [
+    { name: "title, message", text: "The two lines of text of the message." },
+    { name: "variant", text: "success, warning or danger. Without it the message is an informative one." },
+    { name: "duration", text: "How long it stays, in milliseconds." },
+    { name: "dismissible", text: "false hides the close button." },
+    { name: "onDismiss", text: "Sent when the time ends or the close button is clicked. Set your value to false here." }
+  ]
+
+  const props3: Any = [
+    { name: "title", type: "String", value: "\"\"" },
+    { name: "message", type: "String", value: "\"\"" },
+    { name: "variant", type: "String", value: "\"info\"" },
+    { name: "visible", type: "Bool", value: "true" },
+    { name: "duration", type: "Optional<Number>", value: "5000" },
+    { name: "dismissible", type: "Bool", value: "true" },
+    { name: "ariaLive", type: "String", value: "\"polite\"" }
+  ]
+
+  const rows4: Any = [
+    { name: "onDismiss", text: "Sends no value." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Toast" group: "Feedback" element: "<div>" summary: "A short message that goes away by itself." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocText { text: "Show it with an if block: the time starts to count when the message appears." }
+      DocDemo { title: "page.vx" code: code1
+        Button("Save changes") { click => saved = true }
+
+        if saved {
+          Toast {
+            title: "Saved"
+            message: "Your changes are safe."
+            variant: "success"
+            duration: 3000
+            onDismiss => saved = false
+          }
+        }
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows4 }
+    }
+
+    DocNext { label: "ProgressBar" href: "/widgets/progressbar" text: "Shows how much of a task is done." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+    }
+  }
+#end view

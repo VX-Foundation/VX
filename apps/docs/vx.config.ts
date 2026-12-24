@@ -4,9 +4,9 @@ export default defineConfig({
   site: 'https://vx.veellv.tech',
   adapter: 'static',
   seo: {
-    title: 'VX Framework · The Reactive, Compiler-Owned Platform',
+    title: 'VX — the compiler-first web framework',
     titleTemplate: '{title} · VX',
-    description: 'Official documentation for VX, the zero-VDOM, compiler-owned full-stack web framework with unified reactive language, built-in Visual IR styling, and first-party enterprise capabilities.',
+    description: 'Documentation for VX, a compiler-first, full-stack web framework. State, markup, styling and server code live in a single .vx file.',
     language: 'en'
   },
   build: {

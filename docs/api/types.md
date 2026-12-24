@@ -2,7 +2,7 @@
 
 Public TypeScript contracts for the VX language, compiler, runtime, and platform.
 
-Current package line: `0.3.0`.
+Current package line: `0.3.1`.
 
 ## Public entries
 

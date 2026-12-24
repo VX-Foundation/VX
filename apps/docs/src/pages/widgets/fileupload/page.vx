@@ -1,0 +1,84 @@
+#meta
+  title: "FileUpload widget — VX documentation"
+  description: "An area where the person drops files, or clicks to choose them."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  state chosen: Bool = false
+
+  const code1: String = "" + `#script
+  state chosen: Bool = false
+#end script
+
+#view
+  FileUpload {
+    label: "Drop an image here, or click to browse"
+    accept: "image/*"
+    onSelect => chosen = true
+  }
+  Text(chosen ? "A file was chosen" : "No file yet")
+#end view`
+
+  const rows2: Any = [
+    { name: "label", text: "The text shown inside the area." },
+    { name: "accept", text: "The kinds of file allowed, for example image/* or .pdf." }
+  ]
+
+  const props3: Any = [
+    { name: "field", type: "Optional<String>", value: "—" },
+    { name: "accept", type: "String", value: "\"*/*\"" },
+    { name: "label", type: "String", value: "\"Drag and drop files here, or click to browse\"" }
+  ]
+
+  const rows4: Any = [
+    { name: "onSelect", text: "Sends no value." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "FileUpload" group: "Buttons and inputs" element: "<input>" summary: "An area where the person drops files, or clicks to choose them." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1
+        FileUpload {
+          label: "Drop an image here, or click to browse"
+          accept: "image/*"
+          onSelect => chosen = true
+        }
+        Text(chosen ? "A file was chosen" : "No file yet")
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows4 }
+    }
+
+    DocNext { label: "Form" href: "/widgets/form" text: "The frame of a form. It links the fields to a form controller that validates and sends the data." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+    }
+  }
+#end view

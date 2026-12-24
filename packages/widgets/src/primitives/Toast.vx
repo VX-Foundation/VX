@@ -14,6 +14,8 @@
   forward attributes
   forward class
 
+  derive accentBg: String = variant == "success" ? "#10b981" : variant == "danger" || variant == "error" ? "#ef4444" : variant == "warning" ? "#f59e0b" : "#2563eb"
+
   action dismiss() {
     emit("onDismiss")
   }
@@ -42,6 +44,10 @@
         ariaAtomic: true
         dataVariant: variant
 
+        View @toastAccent {
+          background: accentBg
+        }
+
         View @toastContent {
           if title != "" {
             Text(title) @toastTitle
@@ -53,6 +59,7 @@
 
         if dismissible {
           Button("✕") @dismissBtn {
+            type: "button"
             ariaLabel: "Dismiss"
             click => dismiss()
           }
@@ -65,7 +72,7 @@
     flow: horizontal
     items: center
     content: end
-    inset: md
+    inset: sm
     z: toast
   }
 
@@ -74,32 +81,55 @@
     items: center
     content: space-between
     gap: md
-    inset: md
+    insetX: md
+    insetY: sm
     corner: lg
     elevation: md
-    surface: steel-900
-    border: steel-800
+    surface: white
+    border: subtle
+  }
+
+  @toastAccent {
+    width: 4px
+    height: 28px
+    corner: pill
+    flexShrink: 0
   }
 
   @toastContent {
     flow: vertical
-    gap: xs
+    gap: 2px
+    flexGrow: 1
   }
 
   @toastTitle {
-    tone: cloud-50
+    typography: label.md
+    weight: 600
+    tone: strong
   }
 
   @toastMessage {
-    tone: cloud-300
+    typography: body.sm
+    tone: muted
   }
 
   @dismissBtn {
     surface: transparent
-    tone: cloud-400
+    border: none
+    shadow: none
+    tone: muted
+    corner: md
+    insetX: xs
+    insetY: xs
+    cursor: pointer
+    transition: colors
     when hover {
-      tone: cloud-50
-      surface: steel-800
+      tone: strong
+      surface: cloud-100
+    }
+    when focusVisible {
+      outline: focus
+      outlineOffset: 2px
     }
   }
 #end view

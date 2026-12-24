@@ -1,6 +1,7 @@
 #script
   prop contentText: String = ""
   prop position: String = "top"
+  prop trigger: String = "hover"
 
   state shown: Bool = false
 
@@ -9,12 +10,28 @@
   forward attributes
   forward class
 
-  action show() {
-    shown = true
+  action handleMouseEnter() {
+    if trigger == "hover" || trigger == "both" {
+      shown = true
+    }
   }
 
-  action hide() {
-    shown = false
+  action handleMouseLeave() {
+    if trigger == "hover" || trigger == "both" {
+      shown = false
+    }
+  }
+
+  action handleClick() {
+    if trigger == "click" || trigger == "both" {
+      shown = !shown
+    }
+  }
+
+  action handleKeyUp() {
+    if trigger == "hover" || trigger == "both" {
+      shown = true
+    }
   }
 
   action hideOnEscape(key: String) {
@@ -27,9 +44,11 @@
 #view
   View @forward @part(name: root) @tooltipContainer {
     dataPosition: position
-    mouseEnter => show()
-    mouseLeave => hide()
-    keyUp => show()
+    dataTrigger: trigger
+    mouseEnter => handleMouseEnter()
+    mouseLeave => handleMouseLeave()
+    click => handleClick()
+    keyUp => handleKeyUp()
     keyDown => hideOnEscape($event)
 
     Content(default)
@@ -44,20 +63,27 @@
   }
 
   @tooltipContainer {
-    display: inline-flex
-    stack: true
+    position: relative
+    display: inlineFlex
+    items: center
+    content: center
   }
 
   @tooltipBubble {
-    inset: badge
-    corner: sm
-    surface: rock-950
-    border: steel-800
-    elevation: xs
+    position: absolute
+    insetX: 0.625rem
+    insetY: 0.375rem
+    corner: md
+    surface: "#0f172a"
+    shadow: "0 6px 18px rgba(15, 23, 42, 0.22)"
     z: toast
+    whiteSpace: nowrap
+    pointerEvents: none
   }
 
   @tooltipText {
-    tone: cloud-50
+    typography: body.xs
+    weight: 500
+    tone: white
   }
 #end view

@@ -1,6 +1,6 @@
 #script
   prop field: Optional<String>
-  prop selected: Optional<Bool>
+  prop selected: Optional<Bool> = false
   prop label: Optional<String>
   prop value: Optional<String>
   prop name: String
@@ -8,8 +8,138 @@
   prop required: Optional<Bool> = false
   prop size: Optional<String> = "medium"
   prop color: Optional<String> = "primary"
-
   prop error: Optional<String>
 
-  prop change: Optional<Event<String>>
+  output change: String
+  part root: container
+  forward attributes
+  forward class
+
+  derive isSelected: Bool = selected ?? false
+  derive isDisabled: Bool = disabled ?? false
+  derive hasError: Bool = error != null && error != ""
+  derive outerSize: String = size == "small" ? "16px" : size == "large" ? "24px" : "20px"
+  derive dotSize: String = size == "small" ? "6px" : size == "large" ? "10px" : "8px"
+  derive activeBg: String = !isSelected ? "" : color == "success" ? "linear-gradient(135deg, #059669, #10b981)" : color == "danger" ? "linear-gradient(135deg, #dc2626, #f43f5e)" : color == "warning" ? "linear-gradient(135deg, #d97706, #f59e0b)" : "linear-gradient(135deg, #2563eb, #07b6d5)"
+
+  action selectOption() {
+    if !isDisabled {
+      emit("change", value ?? name)
+    }
+  }
 #end script
+
+#view
+  View @forward @part(name: root) @radioWrapper {
+    dataSelected: isSelected
+    dataDisabled: isDisabled
+    dataSize: size
+    dataColor: color
+
+    View @radioRow {
+      Button @radioTrigger {
+        role: "radio"
+        type: "button"
+        ariaChecked: isSelected
+        ariaLabel: label ?? value ?? name
+        ariaRequired: required ?? false
+        ariaInvalid: hasError
+        disabled: isDisabled
+        click => selectOption()
+
+        View @radioRing {
+          width: outerSize
+          height: outerSize
+          background: activeBg != "" ? activeBg : null
+
+          if isSelected {
+            View @radioDot {
+              width: dotSize
+              height: dotSize
+            }
+          }
+        }
+      }
+
+      if label != null && label != "" {
+        View @radioLabelWrap {
+          click => selectOption()
+          Text(label) @radioLabel
+        }
+      }
+    }
+
+    if hasError {
+      Text(error) @radioError {
+        role: "alert"
+      }
+    }
+  }
+
+  @radioWrapper {
+    display: inlineFlex
+    flow: vertical
+    gap: xs
+    userSelect: none
+  }
+
+  @radioRow {
+    flow: horizontal
+    items: center
+    gap: sm
+  }
+
+  @radioTrigger {
+    display: inlineFlex
+    padding: none
+    surface: transparent
+    border: none
+    corner: round
+    cursor: pointer
+    flexShrink: 0
+    when focusVisible {
+      outline: focus
+      outlineOffset: 2px
+    }
+    when disabled {
+      opacity: 0.5
+      cursor: blocked
+    }
+  }
+
+  @radioRing {
+    flow: horizontal
+    items: center
+    content: center
+    corner: round
+    surface: white
+    border: input
+    transition: all
+    when hover {
+      borderColor: sapphire-500
+    }
+  }
+
+  @radioDot {
+    corner: round
+    surface: white
+    shadow: "0 1px 2px rgba(15, 23, 42, 0.25)"
+  }
+
+  @radioLabelWrap {
+    display: inlineFlex
+    items: center
+    cursor: pointer
+  }
+
+  @radioLabel {
+    typography: label.md
+    weight: 500
+    tone: strong
+  }
+
+  @radioError {
+    typography: body.xs
+    tone: danger
+  }
+#end view

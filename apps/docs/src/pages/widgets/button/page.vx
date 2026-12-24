@@ -1,0 +1,118 @@
+#meta
+  title: "Button widget — VX documentation"
+  description: "Starts an action when clicked."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  state clicks: Int = 0
+
+  const code1: String = "" + `Button("Primary")
+Button("Secondary") { variant: "secondary" }
+Button("Outline") { variant: "outline" }
+Button("Ghost") { variant: "ghost" }
+Button("Danger") { variant: "danger" }`
+
+  const code2: String = "" + `Button("Small") { size: "small" }
+Button("Large") { size: "large" }
+Button("Save") { iconLeft: "check" }
+Button("Disabled") { disabled: true }`
+
+  const code3: String = "" + `#script
+  state clicks: Int = 0
+#end script
+
+#view
+  Button("Clicked {{ clicks }} times") {
+    variant: "secondary"
+    click => clicks = clicks + 1
+  }
+#end view`
+
+  const rows4: Any = [
+    { name: "variant", text: "secondary, outline, ghost or danger. Without it the button is the primary one." },
+    { name: "size", text: "small or large. Without it the button has the medium size." },
+    { name: "iconLeft, iconRight", text: "The name of an icon shown before or after the text." },
+    { name: "disabled", text: "true blocks clicks." },
+    { name: "type", text: "submit sends the form the button is in." }
+  ]
+
+  const props5: Any = [
+    { name: "label", type: "Optional<String>", value: "—" },
+    { name: "variant", type: "Optional<String>", value: "\"primary\"" },
+    { name: "size", type: "Optional<String>", value: "\"medium\"" },
+    { name: "disabled", type: "Optional<Bool>", value: "false" },
+    { name: "loading", type: "Optional<Bool>", value: "false" },
+    { name: "fullWidth", type: "Optional<Bool>", value: "false" },
+    { name: "type", type: "Optional<String>", value: "\"button\"" },
+    { name: "iconLeft", type: "Optional<String>", value: "—" },
+    { name: "iconRight", type: "Optional<String>", value: "—" },
+    { name: "form", type: "Optional<String>", value: "—" }
+  ]
+
+  const rows6: Any = [
+    { name: "click", text: "Sends no value." },
+    { name: "focus", text: "Sends no value." },
+    { name: "blur", text: "Sends no value." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Button" group: "Buttons and inputs" element: "<button>" summary: "Starts an action when clicked." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "Variants" code: code1 row: true
+        Button("Primary")
+        Button("Secondary") { variant: "secondary" }
+        Button("Outline") { variant: "outline" }
+        Button("Ghost") { variant: "ghost" }
+        Button("Danger") { variant: "danger" }
+      }
+      DocDemo { title: "Sizes, icon and disabled" code: code2 row: true
+        Button("Small") { size: "small" }
+        Button("Large") { size: "large" }
+        Button("Save") { iconLeft: "check" }
+        Button("Disabled") { disabled: true }
+      }
+      DocDemo { title: "Reacting to a click" code: code3
+        Button("Clicked {{ clicks }} times") {
+          variant: "secondary"
+          click => clicks = clicks + 1
+        }
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows4 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocText { text: "The value written in parentheses is the label property." }
+      DocProps { rows: props5 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows6 }
+    }
+
+    DocNext { label: "Input" href: "/widgets/input" text: "A field for one line of text." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+    }
+  }
+#end view

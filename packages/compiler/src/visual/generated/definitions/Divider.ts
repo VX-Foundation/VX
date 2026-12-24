@@ -11,7 +11,7 @@ export const definition = Object.freeze({
     "groups": [],
     "callProperty": null,
     "defaults": {},
-    "contractSource": "#script\n  prop orientation: Optional<String> = \"horizontal\"\n  prop thickness: Optional<String> = \"1px\"\n  prop color: Optional<String>\n  prop margin: Optional<String>\n  prop variant: Optional<String> = \"solid\"\n#end script\n",
+    "contractSource": "#script\n  prop orientation: Optional<String> = \"horizontal\"\n  prop thickness: Optional<String> = \"1px\"\n  prop color: Optional<String>\n  prop margin: Optional<String>\n  prop variant: Optional<String> = \"solid\"\n  prop class: Optional<String>\n#end script\n",
     "properties": [
       {
         "name": "orientation",
@@ -39,6 +39,12 @@ export const definition = Object.freeze({
       },
       {
         "name": "variant",
+        "type": "Optional<String>",
+        "required": false,
+        "event": false
+      },
+      {
+        "name": "class",
         "type": "Optional<String>",
         "required": false,
         "event": false

@@ -1,0 +1,180 @@
+#script
+  import Icon from "@vx-foundation/icons"
+  import CodeBlock from "./CodeBlock.vx"
+
+  prop code: String = ""
+  prop fileName: String = ""
+
+  state shown: Int = 0
+  state count: Int = 0
+  state idle: Int = 0
+  state pressing: Bool = false
+  state pointing: Bool = false
+  state timer: Any = null
+
+  derive totalLines = code.split("\n").length
+  derive typedText = code.slice(0, shown)
+  derive typing = shown < code.length
+  derive visibleCode = (typing ? typedText + "▍" : typedText) + "\n".repeat(totalLines - typedText.split("\n").length)
+
+  derive hasCard = shown >= code.indexOf("View @card {") + 12
+  derive hasTotal = shown >= code.indexOf("@total\n")
+  derive hasHint = shown >= code.indexOf("@hint\n")
+  derive hasButton = shown >= code.indexOf("add() }")
+  derive cardStyled = shown >= code.indexOf("@total { typography")
+  derive totalStyled = shown >= code.indexOf("@hint { typography")
+  derive hintStyled = shown >= code.indexOf("@button {")
+  derive buttonStyled = shown >= code.length
+
+  action add() {
+    count = count + 1
+  }
+
+  action restart() {
+    shown = 0
+    count = 0
+    idle = 0
+    pressing = false
+    pointing = false
+  }
+
+  action tick() {
+    if shown < code.length {
+      shown = shown + 1
+    } else {
+      idle = idle + 1
+      pointing = idle > 25 && idle < 300
+      if idle > 60 && idle < 280 && idle % 50 == 0 {
+        pressing = true
+        count = count + 1
+      }
+      if idle % 50 == 9 {
+        pressing = false
+      }
+      if idle > 450 {
+        restart()
+      }
+    }
+  }
+
+  action start() {
+    if window.matchMedia("(prefers-reduced-motion: reduce)").matches {
+      shown = code.length
+    } else {
+      timer = setInterval(() => tick(), 32)
+    }
+  }
+
+  @mount
+    start()
+  @end mount
+
+  @unmount
+    clearInterval(timer)
+  @end unmount
+#end script
+
+#view
+  View @frame {
+    View @bar {
+      View @dots {
+        View @dot {}
+        View @dot {}
+        View @dot {}
+      }
+      Text(typing ? "Typing " + fileName + " — the result updates as the code is written" : fileName + " — compiled and running") @barTitle
+      Button("Replay") @replay { click => restart() }
+    }
+    View @panes {
+      View @codePane {
+        CodeBlock { title: fileName code: visibleCode }
+      }
+      View @resultPane {
+        View @resultHead {
+          View @liveDot {}
+          Text("Live result") @liveTag
+        }
+        View @canvas {
+          if !hasCard {
+            Text("Waiting for the first element…") @placeholder
+          } else if cardStyled {
+            View @cardOn {
+              if hasTotal {
+                if totalStyled {
+                  Text("Clicked {{ count }} times") @totalOn
+                } else {
+                  Text("Clicked {{ count }} times") @rawText
+                }
+              }
+              if hasHint {
+                if hintStyled {
+                  Text("Doubled: {{ count * 2 }}") @hintOn
+                } else {
+                  Text("Doubled: {{ count * 2 }}") @rawText
+                }
+              }
+              if hasButton {
+                View @buttonSlot {
+                  if !buttonStyled {
+                    Button("Add one") @rawButton { click => add() }
+                  } else if pressing {
+                    Button("Add one") @buttonDown { click => add() }
+                  } else {
+                    Button("Add one") @buttonOn { click => add() }
+                  }
+                  if pointing {
+                    if pressing {
+                      View @pointerDown { Icon { name: "arrow-pointer" size: "22px" } }
+                    } else {
+                      View @pointerUp { Icon { name: "arrow-pointer" size: "22px" } }
+                    }
+                  }
+                }
+              }
+            }
+          } else {
+            View @cardRaw {
+              if hasTotal {
+                Text("Clicked {{ count }} times") @rawText
+              }
+              if hasHint {
+                Text("Doubled: {{ count * 2 }}") @rawText
+              }
+              if hasButton {
+                Button("Add one") @rawButton { click => add() }
+              }
+            }
+          }
+        }
+        Text("Each binding updates its own element directly. No virtual DOM is involved.") @note
+      }
+    }
+  }
+
+  @frame { flow: vertical width: fill maxWidth: 72rem surface: white border: subtle corner: xl overflow: hidden shadow: lg }
+  @bar { flow: horizontal align: items.center gap: md insetX: lg insetY: sm surface: cloud-50 borderBottom: subtle }
+  @dots { flow: horizontal gap: xs flexShrink: 0 }
+  @dot { width: 0.7rem height: 0.7rem corner: pill surface: cloud-300 }
+  @barTitle { typography: mono.sm color: steel-500 flexGrow: 1 minWidth: 0 textAlign: left whiteSpace: nowrap overflow: hidden textOverflow: ellipsis }
+  @replay { typography: label.sm weight: 700 color: steel-700 surface: white border: subtle corner: md insetX: md insetY: xs cursor: pointer flexShrink: 0 when hover { color: sapphire-700 } when focusVisible { outline: focus } }
+  @panes { display: grid columns: 1 when viewport(min: lg) { columns: 2 } }
+  @codePane { flow: vertical minWidth: 0 surface: steel-950 }
+  @resultPane { flow: vertical justify: content.center gap: lg inset: xl minWidth: 0 }
+  @resultHead { flow: horizontal align: items.center gap: sm }
+  @liveDot { width: 0.55rem height: 0.55rem corner: pill surface: emerald-500 }
+  @liveTag { typography: mono.sm weight: 700 color: emerald-700 textTransform: uppercase letterSpacing: 0.08rem }
+  @canvas { flow: vertical justify: content.center minHeight: 15rem }
+  @placeholder { typography: body.md color: steel-400 }
+  @cardRaw { flow: vertical align: items.start gap: xs }
+  @cardOn { flow: vertical gap: md inset: xl surface: white border: subtle corner: xl elevation: sm transition: "all 240ms ease" }
+  @rawText { typography: body.md color: steel-900 }
+  @totalOn { typography: heading.md weight: 700 color: steel-950 }
+  @hintOn { typography: body.sm color: steel-500 }
+  @buttonSlot { flow: vertical position: relative align: items.start }
+  @rawButton { typography: body.md color: steel-900 surface: cloud-100 border: subtle corner: sm insetX: sm insetY: xs cursor: pointer }
+  @buttonOn { typography: label.lg weight: 700 color: white surface: sapphire-600 border: none corner: md insetX: lg insetY: sm width: fill cursor: pointer transition: "all 120ms ease" when hover { surface: sapphire-700 } when focusVisible { outline: focus } }
+  @buttonDown { typography: label.lg weight: 700 color: white surface: sapphire-800 border: none corner: md insetX: lg insetY: sm width: fill cursor: pointer scale: 0.98 transition: "all 120ms ease" }
+  @pointerUp { position: absolute right: 2.5rem top: 1.1rem color: steel-950 pointerEvents: none transition: "all 160ms ease" }
+  @pointerDown { position: absolute right: 2.7rem top: 0.9rem color: steel-950 pointerEvents: none scale: 0.88 transition: "all 160ms ease" }
+  @note { typography: body.sm color: steel-600 lineHeight: 1.6 }
+#end view

@@ -2,6 +2,30 @@
 
 All notable VX changes are documented here. The project follows Semantic Versioning and uses Changesets for package-level release notes.
 
+## [0.3.1] - 2026-12-24
+
+### Added
+
+- **Widgets (`@vx-foundation/widgets`)**: Built full `#view` UI implementations with VX styling, size/color variants, and WAI-ARIA semantics for `Switch`, `Slider`, `ProgressBar`, `Checkbox`, `Radio`, and `Divider`.
+- **Widgets (`@vx-foundation/compiler`)**: Added tree-shaken, zero-specificity (`:where([data-vx-widget="..."])`) default VX base styles for all 21 atomic primitive widgets (`Button`, `Input`, `TextArea`, `Select`, `Link`, `Form`, `FieldGroup`, `FieldError`, `FormError`, `ErrorSummary`, `Title`, `Text`, `List`, `ScrollView`, `Image`, `Video`, `Audio`, `Canvas`, `IFrame`, `View`, `External`).
+- **Tooltip (`@vx-foundation/widgets`)**: Added `trigger` modes (`"hover"`, `"click"`, `"both"`), 4-way positioning (`"top"`, `"bottom"`, `"left"`, `"right"`), directional arrows, and entrance animations.
+- **Runtime & SSR (`@vx-foundation/runtime`)**: Added automatic client and SSR rendering for `Select` (`options`, `placeholder`), `List` (`items`, `emptyText`), `Button` (`iconLeft`, `iconRight`), and `Input` / `TextArea` / `Select` companion `label`, `helperText`, and `error` elements.
+
+### Changed
+
+- **Composite Widgets (`@vx-foundation/widgets`)**: Standardized all 17 existing composite widgets (`Accordion`, `Avatar`, `Badge`, `Breadcrumb`, `Combobox`, `DataTable`, `DatePicker`, `Drawer`, `FileUpload`, `Modal`, `Popover`, `Skeleton`, `Spinner`, `Tabs`, `Toast`, `Tooltip`, `VirtualList`) with a cohesive light-first VX visual identity and explicit `[data-vx-mode="dark"]` support.
+- **Accordion (`@vx-foundation/widgets`)**: Upgraded opening transitions to smooth grid-height expansion (`grid-template-rows: 0fr` → `1fr`) with an animated chevron indicator.
+- **Badge & Toast (`@vx-foundation/widgets`)**: Wired `variant` styling (`default`, `success`, `warning`, `danger`, `neutral`) to visible visual tokens.
+- **Spinner, Skeleton, Breadcrumb & VirtualList**: Added `@keyframes` animations for `Spinner` and `Skeleton`, CSS `data-separator` rendering for `Breadcrumb`, and `content-visibility: auto` rendering optimization for `VirtualList`.
+
+### Fixed
+
+- **Compiler (`@vx-foundation/compiler`)**: Fixed `borderToken()` failing to resolve VX palette tokens, `theme.*` tokens, raw CSS colors, and multi-token shorthands, which previously emitted invalid CSS `border` values.
+- **Bundler (`@vx-foundation/bundler`)**: Wrapped foundation `a` and `button, input, textarea, select` resets in `:where(...)` so `color: inherit` no longer overrides `Button` text color or `Link` color.
+- **Button styling (`@vx-foundation/compiler`)**: Replaced `background` gradient shorthand with `background-color` so user `surface:` overrides and transparent buttons inside composite widgets (`Accordion`, `Modal`, `Drawer`, `Toast`, `Combobox`) work cleanly, and matched normalized `full-width` attributes.
+- **Dark mode isolation**: Scoped dark-mode widget overrides to explicit `[data-vx-mode="dark"]` instead of unconditional `@media (prefers-color-scheme: dark)` so OS dark mode no longer breaks light-themed pages.
+- **Runtime & SSR (`@vx-foundation/runtime`)**: Fixed `View` `background` style props being blocked by URL attribute sanitization (preserving `url()`/`expression()` XSS protection), restoring dynamic fills on `Badge`, `ProgressBar`, `Slider`, `Switch`, `Checkbox`, `Radio`, `Toast`, and `Divider`.
+
 ## 0.3.0 - Unreleased
 
 ### Framework audit

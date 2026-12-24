@@ -1,0 +1,1370 @@
+#meta
+  title: "Widgets — VX documentation"
+  description: "The 44 widgets that are part of the VX language, with a live example and the full list of options for each one."
+#end meta
+
+#script
+  import DocHead from "../../components/DocHead.vx"
+  import DocsShell from "../../components/DocsShell.vx"
+
+  state search: String = ""
+
+  const pvPlans: Any = [{ label: "Free plan", value: "free" }, { label: "Pro plan", value: "pro" }]
+  const pvSteps: Any = ["Create the project", "Write the first page", "Run the build"]
+  const keys: Any = [
+    "view layout the basic box. it groups other widgets, and a role says how they are arranged.",
+    "scrollview layout a box with a limited size that scrolls when its content is larger.",
+    "divider layout a thin line that separates two pieces of content.",
+    "text text a piece of text. double braces inside the quotes insert a value.",
+    "title text a heading. the level says how important it is, from 1 to 6.",
+    "button buttons and inputs starts an action when clicked.",
+    "input buttons and inputs a field for one line of text.",
+    "textarea buttons and inputs a field for several lines of text.",
+    "select buttons and inputs a list that opens for the person to choose one option.",
+    "checkbox buttons and inputs a box the person ticks to say yes or no.",
+    "radio buttons and inputs one option of a group where only one can be chosen.",
+    "switch buttons and inputs an on and off control for a setting that takes effect at once.",
+    "slider buttons and inputs a bar the person drags to choose a number.",
+    "combobox buttons and inputs a field with a list of options that opens under it.",
+    "datepicker buttons and inputs a field that opens the calendar of the browser to choose a date.",
+    "fileupload buttons and inputs an area where the person drops files, or clicks to choose them.",
+    "form forms the frame of a form. it links the fields to a form controller that validates and sends the data.",
+    "fieldgroup forms groups related fields of a form under one title.",
+    "fielderror forms shows the error message of one field of a form.",
+    "formerror forms shows an error that belongs to the whole form, not to one field.",
+    "errorsummary forms lists every error of a form in one place, with a link to each field.",
+    "modal overlays a dialog in the middle of the screen that asks for attention.",
+    "drawer overlays a panel that slides in from the side of the screen.",
+    "popover overlays a small panel attached to a button.",
+    "tooltip overlays a short text that appears when the pointer is over a widget.",
+    "link navigation takes the person to another page.",
+    "tabs navigation buttons that switch between panels of content.",
+    "breadcrumb navigation shows where the page is inside the site, as a path of links.",
+    "accordion navigation a title that opens and closes a block of content.",
+    "list data display shows the values of a list, one per line.",
+    "datatable data display a table frame with paging.",
+    "virtuallist data display a scrolling box made for long lists of rows with the same height.",
+    "avatar data display the picture of a person. without a picture it shows the first two letters of the name.",
+    "badge data display a short label that marks a state or a count.",
+    "toast feedback a short message that goes away by itself.",
+    "progressbar feedback shows how much of a task is done.",
+    "spinner feedback a turning circle that says something is loading.",
+    "skeleton feedback a grey block that holds the place of content that is still loading.",
+    "image media shows a picture.",
+    "video media plays a video file.",
+    "audio media plays a sound file.",
+    "canvas media an empty drawing area, for charts and graphics you draw with code.",
+    "iframe media shows another page inside a frame.",
+    "external media shows a component written in react, vue or svelte inside a vx page."
+  ]
+
+  derive term = search.trim().toLowerCase()
+  derive total = keys.filter((item) => item.includes(term)).length
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+    wide: true
+
+    DocHead { eyebrow: "Widgets" title: "44 widgets, ready to use" lead: "Everything below is part of the language. Nothing to install, nothing to import. Pick a widget to try it live, copy the code and see every option." }
+
+    View @tools {
+      Input(search) @searchField {
+        ariaLabel: "Search widgets"
+        type: "search"
+        placeholder: "Search: button, date, dialog..."
+        change => search = $event
+      }
+      Text("Showing {{ total }} of 44") @count
+    }
+
+    View @jump {
+      Link("Layout") @jumpLink { href: "#layout" }
+      Link("Text") @jumpLink { href: "#text" }
+      Link("Buttons and inputs") @jumpLink { href: "#buttons-and-inputs" }
+      Link("Forms") @jumpLink { href: "#forms" }
+      Link("Overlays") @jumpLink { href: "#overlays" }
+      Link("Navigation") @jumpLink { href: "#navigation" }
+      Link("Data display") @jumpLink { href: "#data-display" }
+      Link("Feedback") @jumpLink { href: "#feedback" }
+      Link("Media") @jumpLink { href: "#media" }
+    }
+
+    if total == 0 {
+      View @none {
+        Text("No widget matches this search.") @noneTitle
+        Button("Clear search") { variant: "secondary" click => search = "" }
+      }
+    }
+
+    if term == "" || "view layout the basic box. it groups other widgets, and a role says how they are arranged. | scrollview layout a box with a limited size that scrolls when its content is larger. | divider layout a thin line that separates two pieces of content.".includes(term) {
+      View @band {
+        id: "layout"
+        View @sectionHead {
+          Title("Layout") @sectionTitle { level: 2 }
+          Text("3") @sectionCount
+        }
+        View @cards {
+          if term == "" || "view layout the basic box. it groups other widgets, and a role says how they are arranged.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvRow {
+                  View @pvBoxA {}
+                  View @pvBoxB {}
+                  View @pvBoxC {}
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("View") @cardName
+                  Text("<div>") @cardElement
+                }
+                Text("The basic box. It groups other widgets, and a role says how they are arranged.") @cardText
+                Text("Explore View →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/view"
+                ariaLabel: "Explore the View widget"
+              }
+            }
+          }
+          if term == "" || "scrollview layout a box with a limited size that scrolls when its content is larger.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvScroll {
+                  Text("Line 1") @pvSmall
+                  Text("Line 2") @pvSmall
+                  Text("Line 3") @pvSmall
+                  Text("Line 4") @pvSmall
+                  Text("Line 5") @pvSmall
+                  View @pvScrollThumb {}
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("ScrollView") @cardName
+                  Text("<div>") @cardElement
+                }
+                Text("A box with a limited size that scrolls when its content is larger.") @cardText
+                Text("Explore ScrollView →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/scrollview"
+                ariaLabel: "Explore the ScrollView widget"
+              }
+            }
+          }
+          if term == "" || "divider layout a thin line that separates two pieces of content.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvNarrow {
+                  Text("Section one") @pvSmall
+                  Divider {}
+                  Text("Section two") @pvSmall
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Divider") @cardName
+                  Text("<hr>") @cardElement
+                }
+                Text("A thin line that separates two pieces of content.") @cardText
+                Text("Explore Divider →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/divider"
+                ariaLabel: "Explore the Divider widget"
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if term == "" || "text text a piece of text. double braces inside the quotes insert a value. | title text a heading. the level says how important it is, from 1 to 6.".includes(term) {
+      View @band {
+        id: "text"
+        View @sectionHead {
+          Title("Text") @sectionTitle { level: 2 }
+          Text("2") @sectionCount
+        }
+        View @cards {
+          if term == "" || "text text a piece of text. double braces inside the quotes insert a value.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvNarrow {
+                  Text("The quick brown fox") @pvStrong
+                  Text("jumps over the lazy dog.") @pvSmall
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Text") @cardName
+                  Text("<span>") @cardElement
+                }
+                Text("A piece of text. Double braces inside the quotes insert a value.") @cardText
+                Text("Explore Text →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/text"
+                ariaLabel: "Explore the Text widget"
+              }
+            }
+          }
+          if term == "" || "title text a heading. the level says how important it is, from 1 to 6.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                Title("Heading") @pvHeading { level: 3 }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Title") @cardName
+                  Text("<h1>") @cardElement
+                }
+                Text("A heading. The level says how important it is, from 1 to 6.") @cardText
+                Text("Explore Title →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/title"
+                ariaLabel: "Explore the Title widget"
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if term == "" || "button buttons and inputs starts an action when clicked. | input buttons and inputs a field for one line of text. | textarea buttons and inputs a field for several lines of text. | select buttons and inputs a list that opens for the person to choose one option. | checkbox buttons and inputs a box the person ticks to say yes or no. | radio buttons and inputs one option of a group where only one can be chosen. | switch buttons and inputs an on and off control for a setting that takes effect at once. | slider buttons and inputs a bar the person drags to choose a number. | combobox buttons and inputs a field with a list of options that opens under it. | datepicker buttons and inputs a field that opens the calendar of the browser to choose a date. | fileupload buttons and inputs an area where the person drops files, or clicks to choose them.".includes(term) {
+      View @band {
+        id: "buttons-and-inputs"
+        View @sectionHead {
+          Title("Buttons and inputs") @sectionTitle { level: 2 }
+          Text("11") @sectionCount
+        }
+        View @cards {
+          if term == "" || "button buttons and inputs starts an action when clicked.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvRow {
+                  Button("Save")
+                  Button("Cancel") { variant: "secondary" }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Button") @cardName
+                  Text("<button>") @cardElement
+                }
+                Text("Starts an action when clicked.") @cardText
+                Text("Explore Button →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/button"
+                ariaLabel: "Explore the Button widget"
+              }
+            }
+          }
+          if term == "" || "input buttons and inputs a field for one line of text.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvNarrow {
+                  Input("Ana Lima") { ariaLabel: "Preview" }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Input") @cardName
+                  Text("<input>") @cardElement
+                }
+                Text("A field for one line of text.") @cardText
+                Text("Explore Input →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/input"
+                ariaLabel: "Explore the Input widget"
+              }
+            }
+          }
+          if term == "" || "textarea buttons and inputs a field for several lines of text.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvNarrow {
+                  TextArea("Thanks for the quick reply!") { ariaLabel: "Preview" rows: 3 }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("TextArea") @cardName
+                  Text("<textarea>") @cardElement
+                }
+                Text("A field for several lines of text.") @cardText
+                Text("Explore TextArea →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/textarea"
+                ariaLabel: "Explore the TextArea widget"
+              }
+            }
+          }
+          if term == "" || "select buttons and inputs a list that opens for the person to choose one option.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvNarrow {
+                  Select("pro") { ariaLabel: "Preview" options: pvPlans }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Select") @cardName
+                  Text("<select>") @cardElement
+                }
+                Text("A list that opens for the person to choose one option.") @cardText
+                Text("Explore Select →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/select"
+                ariaLabel: "Explore the Select widget"
+              }
+            }
+          }
+          if term == "" || "checkbox buttons and inputs a box the person ticks to say yes or no.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvList {
+                  Checkbox { label: "Remember me" checked: true }
+                  Checkbox { label: "Send me updates" }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Checkbox") @cardName
+                  Text("<input>") @cardElement
+                }
+                Text("A box the person ticks to say yes or no.") @cardText
+                Text("Explore Checkbox →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/checkbox"
+                ariaLabel: "Explore the Checkbox widget"
+              }
+            }
+          }
+          if term == "" || "radio buttons and inputs one option of a group where only one can be chosen.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvList {
+                  Radio { name: "pv-plan" value: "month" label: "Monthly" selected: true }
+                  Radio { name: "pv-plan" value: "year" label: "Yearly" }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Radio") @cardName
+                  Text("<input>") @cardElement
+                }
+                Text("One option of a group where only one can be chosen.") @cardText
+                Text("Explore Radio →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/radio"
+                ariaLabel: "Explore the Radio widget"
+              }
+            }
+          }
+          if term == "" || "switch buttons and inputs an on and off control for a setting that takes effect at once.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvList {
+                  Switch { label: "Dark mode" checked: true }
+                  Switch { label: "Sounds" }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Switch") @cardName
+                  Text("<input>") @cardElement
+                }
+                Text("An on and off control for a setting that takes effect at once.") @cardText
+                Text("Explore Switch →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/switch"
+                ariaLabel: "Explore the Switch widget"
+              }
+            }
+          }
+          if term == "" || "slider buttons and inputs a bar the person drags to choose a number.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvNarrow {
+                  Slider { ariaLabel: "Preview" value: 60 }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Slider") @cardName
+                  Text("<input>") @cardElement
+                }
+                Text("A bar the person drags to choose a number.") @cardText
+                Text("Explore Slider →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/slider"
+                ariaLabel: "Explore the Slider widget"
+              }
+            }
+          }
+          if term == "" || "combobox buttons and inputs a field with a list of options that opens under it.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvNarrow {
+                  Input("Ban") { ariaLabel: "Preview" }
+                  View @pvMenu {
+                    Text("Banana") @pvMenuOn
+                    Text("Banana bread") @pvMenuItem
+                  }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Combobox") @cardName
+                  Text("<div>") @cardElement
+                }
+                Text("A field with a list of options that opens under it.") @cardText
+                Text("Explore Combobox →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/combobox"
+                ariaLabel: "Explore the Combobox widget"
+              }
+            }
+          }
+          if term == "" || "datepicker buttons and inputs a field that opens the calendar of the browser to choose a date.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvNarrow {
+                  DatePicker { label: "Preview" value: "2026-01-15" }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("DatePicker") @cardName
+                  Text("<input>") @cardElement
+                }
+                Text("A field that opens the calendar of the browser to choose a date.") @cardText
+                Text("Explore DatePicker →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/datepicker"
+                ariaLabel: "Explore the DatePicker widget"
+              }
+            }
+          }
+          if term == "" || "fileupload buttons and inputs an area where the person drops files, or clicks to choose them.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvDrop {
+                  Text("↑") @pvDropIcon
+                  Text("Drop a file here") @pvSmall
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("FileUpload") @cardName
+                  Text("<input>") @cardElement
+                }
+                Text("An area where the person drops files, or clicks to choose them.") @cardText
+                Text("Explore FileUpload →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/fileupload"
+                ariaLabel: "Explore the FileUpload widget"
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if term == "" || "form forms the frame of a form. it links the fields to a form controller that validates and sends the data. | fieldgroup forms groups related fields of a form under one title. | fielderror forms shows the error message of one field of a form. | formerror forms shows an error that belongs to the whole form, not to one field. | errorsummary forms lists every error of a form in one place, with a link to each field.".includes(term) {
+      View @band {
+        id: "forms"
+        View @sectionHead {
+          Title("Forms") @sectionTitle { level: 2 }
+          Text("5") @sectionCount
+        }
+        View @cards {
+          if term == "" || "form forms the frame of a form. it links the fields to a form controller that validates and sends the data.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvForm {
+                  Input { ariaLabel: "Preview" placeholder: "Email" }
+                  Button("Create account") { size: "small" }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Form") @cardName
+                  Text("<form>") @cardElement
+                }
+                Text("The frame of a form. It links the fields to a form controller that validates and sends the data.") @cardText
+                Text("Explore Form →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/form"
+                ariaLabel: "Explore the Form widget"
+              }
+            }
+          }
+          if term == "" || "fieldgroup forms groups related fields of a form under one title.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvGroup {
+                  Text("Account") @pvLegend
+                  Input { ariaLabel: "Preview" placeholder: "Email" }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("FieldGroup") @cardName
+                  Text("<fieldset>") @cardElement
+                }
+                Text("Groups related fields of a form under one title.") @cardText
+                Text("Explore FieldGroup →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/fieldgroup"
+                ariaLabel: "Explore the FieldGroup widget"
+              }
+            }
+          }
+          if term == "" || "fielderror forms shows the error message of one field of a form.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvNarrow {
+                  Input("ana@") { ariaLabel: "Preview" error: "Enter a valid email address." }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("FieldError") @cardName
+                  Text("<span>") @cardElement
+                }
+                Text("Shows the error message of one field of a form.") @cardText
+                Text("Explore FieldError →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/fielderror"
+                ariaLabel: "Explore the FieldError widget"
+              }
+            }
+          }
+          if term == "" || "formerror forms shows an error that belongs to the whole form, not to one field.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvAlert {
+                  Text("Wrong email or password.") @pvAlertText
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("FormError") @cardName
+                  Text("<div>") @cardElement
+                }
+                Text("Shows an error that belongs to the whole form, not to one field.") @cardText
+                Text("Explore FormError →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/formerror"
+                ariaLabel: "Explore the FormError widget"
+              }
+            }
+          }
+          if term == "" || "errorsummary forms lists every error of a form in one place, with a link to each field.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvAlert {
+                  Text("There are 2 problems") @pvAlertTitle
+                  Text("• Name is required") @pvAlertText
+                  Text("• Enter a valid email") @pvAlertText
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("ErrorSummary") @cardName
+                  Text("<div>") @cardElement
+                }
+                Text("Lists every error of a form in one place, with a link to each field.") @cardText
+                Text("Explore ErrorSummary →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/errorsummary"
+                ariaLabel: "Explore the ErrorSummary widget"
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if term == "" || "modal overlays a dialog in the middle of the screen that asks for attention. | drawer overlays a panel that slides in from the side of the screen. | popover overlays a small panel attached to a button. | tooltip overlays a short text that appears when the pointer is over a widget.".includes(term) {
+      View @band {
+        id: "overlays"
+        View @sectionHead {
+          Title("Overlays") @sectionTitle { level: 2 }
+          Text("4") @sectionCount
+        }
+        View @cards {
+          if term == "" || "modal overlays a dialog in the middle of the screen that asks for attention.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvDialog {
+                  Text("Delete project?") @pvStrong
+                  Text("This cannot be undone.") @pvSmall
+                  View @pvRowEnd {
+                    Button("Cancel") { variant: "secondary" size: "small" }
+                    Button("Delete") { variant: "danger" size: "small" }
+                  }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Modal") @cardName
+                  Text("<dialog>") @cardElement
+                }
+                Text("A dialog in the middle of the screen that asks for attention.") @cardText
+                Text("Explore Modal →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/modal"
+                ariaLabel: "Explore the Modal widget"
+              }
+            }
+          }
+          if term == "" || "drawer overlays a panel that slides in from the side of the screen.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvScreen {
+                  View @pvScreenMain {
+                    View @pvBar {}
+                    View @pvBarShort {}
+                  }
+                  View @pvPanel {
+                    Text("Filters") @pvStrong
+                    View @pvBar {}
+                    View @pvBarShort {}
+                  }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Drawer") @cardName
+                  Text("<aside>") @cardElement
+                }
+                Text("A panel that slides in from the side of the screen.") @cardText
+                Text("Explore Drawer →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/drawer"
+                ariaLabel: "Explore the Drawer widget"
+              }
+            }
+          }
+          if term == "" || "popover overlays a small panel attached to a button.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvAnchor {
+                  Button("Options") { variant: "outline" size: "small" }
+                  View @pvMenu {
+                    Text("Rename") @pvMenuItem
+                    Text("Duplicate") @pvMenuOn
+                    Text("Delete") @pvMenuItem
+                  }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Popover") @cardName
+                  Text("<div>") @cardElement
+                }
+                Text("A small panel attached to a button.") @cardText
+                Text("Explore Popover →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/popover"
+                ariaLabel: "Explore the Popover widget"
+              }
+            }
+          }
+          if term == "" || "tooltip overlays a short text that appears when the pointer is over a widget.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvCenter {
+                  Text("Saved 2 minutes ago") @pvTip
+                  Button("Hover me") { variant: "secondary" size: "small" }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Tooltip") @cardName
+                  Text("<span>") @cardElement
+                }
+                Text("A short text that appears when the pointer is over a widget.") @cardText
+                Text("Explore Tooltip →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/tooltip"
+                ariaLabel: "Explore the Tooltip widget"
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if term == "" || "link navigation takes the person to another page. | tabs navigation buttons that switch between panels of content. | breadcrumb navigation shows where the page is inside the site, as a path of links. | accordion navigation a title that opens and closes a block of content.".includes(term) {
+      View @band {
+        id: "navigation"
+        View @sectionHead {
+          Title("Navigation") @sectionTitle { level: 2 }
+          Text("4") @sectionCount
+        }
+        View @cards {
+          if term == "" || "link navigation takes the person to another page.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvList {
+                  Text("Read the installation guide") @pvLink
+                  Text("VX on GitHub ↗") @pvLink
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Link") @cardName
+                  Text("<a>") @cardElement
+                }
+                Text("Takes the person to another page.") @cardText
+                Text("Explore Link →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/link"
+                ariaLabel: "Explore the Link widget"
+              }
+            }
+          }
+          if term == "" || "tabs navigation buttons that switch between panels of content.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvCenter {
+                  View @pvTabs {
+                    Text("Profile") @pvTabOn
+                    Text("Billing") @pvTab
+                    Text("Team") @pvTab
+                  }
+                  Text("Your name and photo.") @pvSmall
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Tabs") @cardName
+                  Text("<div>") @cardElement
+                }
+                Text("Buttons that switch between panels of content.") @cardText
+                Text("Explore Tabs →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/tabs"
+                ariaLabel: "Explore the Tabs widget"
+              }
+            }
+          }
+          if term == "" || "breadcrumb navigation shows where the page is inside the site, as a path of links.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvRowTight {
+                  Text("Home") @pvLink
+                  Text("/") @pvSmall
+                  Text("Widgets") @pvLink
+                  Text("/") @pvSmall
+                  Text("Breadcrumb") @pvSmall
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Breadcrumb") @cardName
+                  Text("<nav>") @cardElement
+                }
+                Text("Shows where the page is inside the site, as a path of links.") @cardText
+                Text("Explore Breadcrumb →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/breadcrumb"
+                ariaLabel: "Explore the Breadcrumb widget"
+              }
+            }
+          }
+          if term == "" || "accordion navigation a title that opens and closes a block of content.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvNarrow {
+                  View @pvAccordion {
+                    View @pvAccordionHead {
+                      Text("Is VX stable?") @pvStrong
+                      Text("−") @pvStrong
+                    }
+                    Text("Not yet. 0.3 is on the next channel.") @pvSmall
+                  }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Accordion") @cardName
+                  Text("<details>") @cardElement
+                }
+                Text("A title that opens and closes a block of content.") @cardText
+                Text("Explore Accordion →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/accordion"
+                ariaLabel: "Explore the Accordion widget"
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if term == "" || "list data display shows the values of a list, one per line. | datatable data display a table frame with paging. | virtuallist data display a scrolling box made for long lists of rows with the same height. | avatar data display the picture of a person. without a picture it shows the first two letters of the name. | badge data display a short label that marks a state or a count.".includes(term) {
+      View @band {
+        id: "data-display"
+        View @sectionHead {
+          Title("Data display") @sectionTitle { level: 2 }
+          Text("5") @sectionCount
+        }
+        View @cards {
+          if term == "" || "list data display shows the values of a list, one per line.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                List { items: pvSteps }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("List") @cardName
+                  Text("<ul>") @cardElement
+                }
+                Text("Shows the values of a list, one per line.") @cardText
+                Text("Explore List →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/list"
+                ariaLabel: "Explore the List widget"
+              }
+            }
+          }
+          if term == "" || "datatable data display a table frame with paging.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvTable {
+                  View @pvTrHead {
+                    Text("Name") @pvTh
+                    Text("Role") @pvTh
+                  }
+                  View @pvTr {
+                    Text("Ana Lima") @pvTd
+                    Text("Designer") @pvTd
+                  }
+                  View @pvTr {
+                    Text("Bruno Reis") @pvTd
+                    Text("Developer") @pvTd
+                  }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("DataTable") @cardName
+                  Text("<table>") @cardElement
+                }
+                Text("A table frame with paging.") @cardText
+                Text("Explore DataTable →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/datatable"
+                ariaLabel: "Explore the DataTable widget"
+              }
+            }
+          }
+          if term == "" || "virtuallist data display a scrolling box made for long lists of rows with the same height.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvRowsBox {
+                  View @pvRowLine { Text("Row 1 204") @pvTd }
+                  View @pvRowLine { Text("Row 1 205") @pvTd }
+                  View @pvRowLine { Text("Row 1 206") @pvTd }
+                  View @pvRowLine { Text("Row 1 207") @pvTd }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("VirtualList") @cardName
+                  Text("<div>") @cardElement
+                }
+                Text("A scrolling box made for long lists of rows with the same height.") @cardText
+                Text("Explore VirtualList →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/virtuallist"
+                ariaLabel: "Explore the VirtualList widget"
+              }
+            }
+          }
+          if term == "" || "avatar data display the picture of a person. without a picture it shows the first two letters of the name.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvRow {
+                  Avatar { name: "Ana Lima" size: "sm" }
+                  Avatar { name: "Bruno Reis" }
+                  Avatar { name: "Carla Dias" size: "lg" }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Avatar") @cardName
+                  Text("<span>") @cardElement
+                }
+                Text("The picture of a person. Without a picture it shows the first two letters of the name.") @cardText
+                Text("Explore Avatar →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/avatar"
+                ariaLabel: "Explore the Avatar widget"
+              }
+            }
+          }
+          if term == "" || "badge data display a short label that marks a state or a count.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvRow {
+                  Badge("New")
+                  Badge("Paid") { variant: "success" }
+                  Badge("Late") { variant: "danger" }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Badge") @cardName
+                  Text("<span>") @cardElement
+                }
+                Text("A short label that marks a state or a count.") @cardText
+                Text("Explore Badge →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/badge"
+                ariaLabel: "Explore the Badge widget"
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if term == "" || "toast feedback a short message that goes away by itself. | progressbar feedback shows how much of a task is done. | spinner feedback a turning circle that says something is loading. | skeleton feedback a grey block that holds the place of content that is still loading.".includes(term) {
+      View @band {
+        id: "feedback"
+        View @sectionHead {
+          Title("Feedback") @sectionTitle { level: 2 }
+          Text("4") @sectionCount
+        }
+        View @cards {
+          if term == "" || "toast feedback a short message that goes away by itself.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvToast {
+                  View @pvToastMark {}
+                  View @pvToastBody {
+                    Text("Saved") @pvStrong
+                    Text("Your changes are safe.") @pvSmall
+                  }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Toast") @cardName
+                  Text("<div>") @cardElement
+                }
+                Text("A short message that goes away by itself.") @cardText
+                Text("Explore Toast →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/toast"
+                ariaLabel: "Explore the Toast widget"
+              }
+            }
+          }
+          if term == "" || "progressbar feedback shows how much of a task is done.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvNarrow {
+                  ProgressBar { value: 65 }
+                  Text("65% complete") @pvSmall
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("ProgressBar") @cardName
+                  Text("<progress>") @cardElement
+                }
+                Text("Shows how much of a task is done.") @cardText
+                Text("Explore ProgressBar →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/progressbar"
+                ariaLabel: "Explore the ProgressBar widget"
+              }
+            }
+          }
+          if term == "" || "spinner feedback a turning circle that says something is loading.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvRow {
+                  Spinner { size: "sm" }
+                  Spinner {}
+                  Spinner { size: "lg" }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Spinner") @cardName
+                  Text("<span>") @cardElement
+                }
+                Text("A turning circle that says something is loading.") @cardText
+                Text("Explore Spinner →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/spinner"
+                ariaLabel: "Explore the Spinner widget"
+              }
+            }
+          }
+          if term == "" || "skeleton feedback a grey block that holds the place of content that is still loading.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvNarrow {
+                  Skeleton { height: "lg" }
+                  Skeleton {}
+                  Skeleton { width: "60%" height: "sm" }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Skeleton") @cardName
+                  Text("<div>") @cardElement
+                }
+                Text("A grey block that holds the place of content that is still loading.") @cardText
+                Text("Explore Skeleton →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/skeleton"
+                ariaLabel: "Explore the Skeleton widget"
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if term == "" || "image media shows a picture. | video media plays a video file. | audio media plays a sound file. | canvas media an empty drawing area, for charts and graphics you draw with code. | iframe media shows another page inside a frame. | external media shows a component written in react, vue or svelte inside a vx page.".includes(term) {
+      View @band {
+        id: "media"
+        View @sectionHead {
+          Title("Media") @sectionTitle { level: 2 }
+          Text("6") @sectionCount
+        }
+        View @cards {
+          if term == "" || "image media shows a picture.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                Image @pvImage { src: "/vx.svg" alt: "" decorative: true }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Image") @cardName
+                  Text("<img>") @cardElement
+                }
+                Text("Shows a picture.") @cardText
+                Text("Explore Image →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/image"
+                ariaLabel: "Explore the Image widget"
+              }
+            }
+          }
+          if term == "" || "video media plays a video file.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvVideo {
+                  Text("▶") @pvPlay
+                  View @pvVideoBar {
+                    View @pvVideoFill {}
+                  }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Video") @cardName
+                  Text("<video>") @cardElement
+                }
+                Text("Plays a video file.") @cardText
+                Text("Explore Video →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/video"
+                ariaLabel: "Explore the Video widget"
+              }
+            }
+          }
+          if term == "" || "audio media plays a sound file.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvAudio {
+                  Text("▶") @pvPlaySmall
+                  View @pvTrack {
+                    View @pvTrackFill {}
+                  }
+                  Text("1:24") @pvSmall
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Audio") @cardName
+                  Text("<audio>") @cardElement
+                }
+                Text("Plays a sound file.") @cardText
+                Text("Explore Audio →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/audio"
+                ariaLabel: "Explore the Audio widget"
+              }
+            }
+          }
+          if term == "" || "canvas media an empty drawing area, for charts and graphics you draw with code.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvChart {
+                  View @pvCol1 {}
+                  View @pvCol2 {}
+                  View @pvCol3 {}
+                  View @pvCol4 {}
+                  View @pvCol5 {}
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("Canvas") @cardName
+                  Text("<canvas>") @cardElement
+                }
+                Text("An empty drawing area, for charts and graphics you draw with code.") @cardText
+                Text("Explore Canvas →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/canvas"
+                ariaLabel: "Explore the Canvas widget"
+              }
+            }
+          }
+          if term == "" || "iframe media shows another page inside a frame.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvBrowser {
+                  View @pvBrowserBar {
+                    View @pvDot {}
+                    View @pvDot {}
+                    View @pvDot {}
+                  }
+                  View @pvBrowserBody {
+                    View @pvBar {}
+                    View @pvBarShort {}
+                  }
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("IFrame") @cardName
+                  Text("<iframe>") @cardElement
+                }
+                Text("Shows another page inside a frame.") @cardText
+                Text("Explore IFrame →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/iframe"
+                ariaLabel: "Explore the IFrame widget"
+              }
+            }
+          }
+          if term == "" || "external media shows a component written in react, vue or svelte inside a vx page.".includes(term) {
+            View @tile {
+              View @shot {
+                ariaHidden: "true"
+                View @pvRow {
+                  Text("React") @pvChip
+                  Text("Vue") @pvChip
+                  Text("Svelte") @pvChip
+                }
+              }
+              View @cardBody {
+                View @cardTop {
+                  Text("External") @cardName
+                  Text("<div>") @cardElement
+                }
+                Text("Shows a component written in React, Vue or Svelte inside a VX page.") @cardText
+                Text("Explore External →") @cardMore
+              }
+              Link @cover {
+                href: "/widgets/external"
+                ariaLabel: "Explore the External widget"
+              }
+            }
+          }
+        }
+      }
+    }
+
+  }
+
+  @jump { flow: horizontal gap: sm wrap: wrap }
+  @jumpLink { typography: label.sm weight: 600 color: steel-700 surface: white border: subtle corner: pill insetX: md insetY: xs decoration: none when hover { color: sapphire-800 borderColor: sapphire-300 surface: sapphire-50 } when focusVisible { outline: focus } }
+  @tools { flow: horizontal align: items.center gap: md wrap: wrap }
+  @searchField { width: fill maxWidth: 24rem }
+  @count { typography: label.sm weight: 600 color: steel-500 }
+  @band { flow: vertical gap: lg }
+  @sectionHead { flow: horizontal align: items.center gap: sm }
+  @sectionTitle { typography: heading.md weight: 700 color: steel-950 }
+  @sectionCount { typography: label.sm weight: 700 color: steel-500 surface: cloud-100 corner: pill insetX: sm insetY: 0.125rem }
+  @cards { display: grid columns: 1 gap: lg when viewport(min: sm) { columns: 2 } when viewport(min: xl) { columns: 3 } }
+  @tile { flow: vertical surface: white border: subtle corner: xl overflow: hidden position: relative color: steel-950 minWidth: 0 elevation: sm transition: "translate 180ms ease, box-shadow 180ms ease, border-color 180ms ease" when hover { borderColor: sapphire-400 shadow: lg translate: "0 -0.2rem" } }
+  @cover { position: absolute top: 0 left: 0 right: 0 bottom: 0 corner: xl when focusVisible { outline: focus } }
+  @shot { flow: vertical align: items.center justify: content.center height: 11rem inset: lg overflow: hidden pointerEvents: none userSelect: none surface: cloud-50 borderBottom: subtle }
+  @cardBody { flow: vertical gap: xs inset: lg flexGrow: 1 }
+  @cardTop { flow: horizontal align: items.center justify: content.between gap: sm }
+  @cardName { typography: heading.sm weight: 700 color: steel-950 }
+  @cardElement { typography: mono.sm color: steel-500 }
+  @cardText { typography: body.sm color: steel-600 lineHeight: 1.55 flexGrow: 1 }
+  @cardMore { typography: label.sm weight: 700 color: sapphire-700 paddingTop: xs }
+  @none { flow: vertical align: items.start gap: md inset: xl surface: white border: subtle corner: xl }
+  @noneTitle { typography: body.md color: steel-600 }
+
+  @pvRow { flow: horizontal align: items.center justify: content.center gap: md wrap: wrap }
+  @pvRowTight { flow: horizontal align: items.center justify: content.center gap: sm }
+  @pvRowEnd { flow: horizontal align: items.center justify: content.end gap: sm width: fill }
+  @pvList { flow: vertical align: items.start gap: md }
+  @pvCenter { flow: vertical align: items.center gap: sm }
+  @pvNarrow { flow: vertical gap: sm width: fill maxWidth: 14rem }
+  @pvSmall { typography: body.sm color: steel-600 }
+  @pvStrong { typography: label.md weight: 700 color: steel-950 }
+  @pvHeading { typography: heading.lg weight: 800 color: steel-950 letterSpacing: -0.02rem }
+  @pvLink { typography: body.sm weight: 600 color: sapphire-700 decoration: underline }
+  @pvBoxA { width: 3rem height: 3rem corner: lg surface: sapphire-600 }
+  @pvBoxB { width: 3rem height: 3rem corner: lg surface: sapphire-300 }
+  @pvBoxC { width: 3rem height: 3rem corner: lg surface: sapphire-100 }
+  @pvScroll { flow: vertical gap: xs position: relative width: fill maxWidth: 12rem height: 5.5rem overflow: hidden inset: md surface: white border: subtle corner: lg }
+  @pvScrollThumb { position: absolute right: 0.3rem top: 0.5rem width: 0.3rem height: 2rem corner: pill surface: steel-300 }
+  @pvMenu { flow: vertical width: fill inset: xs surface: white border: subtle corner: lg shadow: md }
+  @pvMenuItem { typography: body.sm color: steel-700 insetX: sm insetY: xs corner: md }
+  @pvMenuOn { typography: body.sm weight: 600 color: sapphire-800 surface: sapphire-50 insetX: sm insetY: xs corner: md }
+  @pvAnchor { flow: vertical align: items.start gap: xs width: 9rem }
+  @pvDrop { flow: vertical align: items.center justify: content.center gap: xs width: fill maxWidth: 14rem height: 5.5rem corner: lg surface: white border: "2px dashed #cbd5e1" }
+  @pvDropIcon { typography: heading.md weight: 700 color: sapphire-600 }
+  @pvForm { flow: vertical gap: sm width: fill maxWidth: 13rem }
+  @pvGroup { flow: vertical gap: sm width: fill maxWidth: 13rem inset: md surface: white border: subtle corner: lg }
+  @pvLegend { typography: label.sm weight: 700 color: steel-950 }
+  @pvAlert { flow: vertical gap: xs width: fill maxWidth: 14rem inset: md surface: ruby-50 border: "1px solid #fecaca" corner: lg }
+  @pvAlertTitle { typography: label.md weight: 700 color: ruby-800 }
+  @pvAlertText { typography: body.sm color: ruby-700 }
+  @pvDialog { flow: vertical gap: sm width: fill maxWidth: 14rem inset: md surface: white corner: xl shadow: lg }
+  @pvScreen { flow: horizontal width: fill maxWidth: 14rem height: 6rem surface: steel-200 corner: lg overflow: hidden }
+  @pvScreenMain { flow: vertical gap: sm inset: md flexGrow: 1 opacity: 0.5 }
+  @pvPanel { flow: vertical gap: sm inset: md width: 7rem surface: white shadow: lg }
+  @pvBar { height: 0.5rem width: fill corner: pill surface: steel-300 }
+  @pvBarShort { height: 0.5rem width: 60% corner: pill surface: steel-200 }
+  @pvTip { typography: label.sm weight: 600 color: white surface: steel-900 corner: md insetX: sm insetY: xs }
+  @pvTabs { flow: horizontal gap: xs inset: xs surface: cloud-100 corner: lg }
+  @pvTabOn { typography: label.sm weight: 700 color: steel-950 surface: white corner: md insetX: md insetY: xs shadow: sm }
+  @pvTab { typography: label.sm weight: 600 color: steel-500 insetX: md insetY: xs }
+  @pvAccordion { flow: vertical gap: sm inset: md surface: white border: subtle corner: lg }
+  @pvAccordionHead { flow: horizontal align: items.center justify: content.between gap: md }
+  @pvTable { flow: vertical width: fill maxWidth: 14rem surface: white border: subtle corner: lg overflow: hidden }
+  @pvTrHead { display: grid columns: 2 insetX: md insetY: xs surface: cloud-100 }
+  @pvTr { display: grid columns: 2 insetX: md insetY: xs borderTop: subtle }
+  @pvTh { typography: label.sm weight: 700 color: steel-500 }
+  @pvTd { typography: body.sm color: steel-800 }
+  @pvRowsBox { flow: vertical width: fill maxWidth: 12rem height: 5.5rem overflow: hidden surface: white border: subtle corner: lg }
+  @pvRowLine { flow: horizontal align: items.center insetX: md insetY: xs borderBottom: subtle }
+  @pvToast { flow: horizontal align: items.center gap: md inset: md surface: white corner: lg shadow: lg }
+  @pvToastMark { width: 0.25rem height: 2.25rem corner: pill surface: emerald-500 }
+  @pvToastBody { flow: vertical }
+  @pvImage { width: 7rem }
+  @pvVideo { flow: vertical align: items.center justify: content.center position: relative width: fill maxWidth: 12rem height: 6rem corner: lg surface: steel-900 }
+  @pvPlay { typography: heading.lg color: white }
+  @pvVideoBar { position: absolute left: 0.75rem right: 0.75rem bottom: 0.6rem height: 0.2rem corner: pill surface: steel-600 }
+  @pvVideoFill { width: 40% height: 0.2rem corner: pill surface: white }
+  @pvAudio { flow: horizontal align: items.center gap: md width: fill maxWidth: 14rem insetX: md insetY: sm surface: white border: subtle corner: pill }
+  @pvPlaySmall { typography: label.md color: sapphire-700 }
+  @pvTrack { flexGrow: 1 height: 0.3rem corner: pill surface: steel-200 }
+  @pvTrackFill { width: 45% height: 0.3rem corner: pill surface: sapphire-600 }
+  @pvChart { flow: horizontal align: items.end justify: content.center gap: sm height: 5.5rem }
+  @pvCol1 { width: 1.25rem height: 2rem corner: sm surface: sapphire-200 }
+  @pvCol2 { width: 1.25rem height: 3.5rem corner: sm surface: sapphire-400 }
+  @pvCol3 { width: 1.25rem height: 2.75rem corner: sm surface: sapphire-300 }
+  @pvCol4 { width: 1.25rem height: 5rem corner: sm surface: sapphire-600 }
+  @pvCol5 { width: 1.25rem height: 4rem corner: sm surface: sapphire-500 }
+  @pvBrowser { flow: vertical width: fill maxWidth: 13rem surface: white border: subtle corner: lg overflow: hidden shadow: sm }
+  @pvBrowserBar { flow: horizontal align: items.center gap: xs insetX: sm insetY: xs surface: cloud-100 }
+  @pvDot { width: 0.45rem height: 0.45rem corner: pill surface: steel-300 }
+  @pvBrowserBody { flow: vertical gap: sm inset: md height: 3.5rem }
+  @pvChip { typography: label.sm weight: 700 color: steel-800 surface: white border: subtle corner: pill insetX: md insetY: xs }
+#end view

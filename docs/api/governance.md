@@ -2,7 +2,7 @@
 
 Managed enterprise governance with federated trust, recoverable authority, replicated transparency, signed gossip, managed HSM/KMS custody, operational audit, evidence, and release attestation for VX.
 
-Current package line: `0.3.0`.
+Current package line: `0.3.1`.
 
 ## Public entries
 

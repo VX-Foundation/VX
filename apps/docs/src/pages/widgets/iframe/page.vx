@@ -1,0 +1,87 @@
+#meta
+  title: "IFrame widget — VX documentation"
+  description: "Shows another page inside a frame."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocNote from "../../../components/DocNote.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  const code1: String = "" + `IFrame {
+  src: "/vx.svg"
+  title: "VX logo file"
+  height: "220px"
+}`
+
+  const rows2: Any = [
+    { name: "src", text: "The address of the page shown." },
+    { name: "title", text: "The name of the frame for screen readers." },
+    { name: "width, height", text: "The size of the frame." },
+    { name: "sandbox", text: "The permissions given to the page inside. With nothing written, the page inside is fully restricted." },
+    { name: "load", text: "Sent when the page inside finishes loading." }
+  ]
+
+  const props3: Any = [
+    { name: "src", type: "String", value: "—" },
+    { name: "title", type: "Optional<String>", value: "—" },
+    { name: "width", type: "Optional<String>", value: "\"100%\"" },
+    { name: "height", type: "Optional<String>", value: "\"100%\"" },
+    { name: "loading", type: "Optional<String>", value: "\"lazy\"" },
+    { name: "allowFullScreen", type: "Optional<Bool>", value: "false" },
+    { name: "allow", type: "Optional<String>", value: "—" },
+    { name: "referrerPolicy", type: "Optional<String>", value: "—" },
+    { name: "sandbox", type: "Optional<String>", value: "—" },
+    { name: "trusted", type: "Optional<Bool>", value: "false" }
+  ]
+
+  const rows4: Any = [
+    { name: "load", text: "Sends no value." },
+    { name: "error", text: "Sends a value of type String, available as $event." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "IFrame" group: "Media" element: "<iframe>" summary: "Shows another page inside a frame." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1
+        IFrame {
+          src: "/vx.svg"
+          title: "VX logo file"
+          height: "220px"
+        }
+      }
+      DocNote { title: "Not every page accepts a frame" text: "Many sites refuse to be shown inside a frame, and VX pages refuse it too. Use an address made for embedding, such as a map, a video player or a file." }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows4 }
+    }
+
+    DocNext { label: "External" href: "/widgets/external" text: "Shows a component written in React, Vue or Svelte inside a VX page." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+    }
+  }
+#end view

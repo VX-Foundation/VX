@@ -1,0 +1,125 @@
+#meta
+  title: "Visual properties — VX documentation"
+  description: "The properties accepted inside a role, grouped by what they control. Anything outside this list is a compiler error."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocHead from "../../../components/DocHead.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocNote from "../../../components/DocNote.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+
+  const rows1: Any = [
+    { name: "Flow", text: "display, flow, reverse, wrap, gap, space, items, content, place, align, justify, flexDirection, flexGrow, flexShrink, order, basis" },
+    { name: "Grid", text: "columns, minColumn, dense, autoColumns, autoRows, autoFlow, gridRows, gridAreas, gridColumn, gridRow, gridArea" },
+    { name: "Size", text: "width, height, minWidth, minHeight, maxWidth, maxHeight, aspect" },
+    { name: "Spacing", text: "inset, insetX, insetY, padding, paddingTop, paddingRight, paddingBottom, paddingLeft, margin, marginX, marginY, marginTop, marginRight, marginBottom, marginLeft" },
+    { name: "Position", text: "position, top, right, bottom, left, stack, z, layer" },
+    { name: "Helpers", text: "center, cluster, sidebar, side, split, collapse, control, controlSize, density" }
+  ]
+
+  const code2: String = "" + `#view
+  View @bar {
+    Text("Left")
+    Text("Right")
+  }
+
+  @bar {
+    flow: horizontal
+    align: items.center
+    justify: content.between
+    gap: md
+    inset: lg
+    width: fill
+  }
+#end view`
+
+  const rows3: Any = [
+    { name: "Preset", text: "typography sets size, weight and line height in one go, for example heading.lg or body.sm." },
+    { name: "Fine control", text: "size, weight, lineHeight, letterSpacing, wordSpacing, fontFamily, fontStyle, fontVariant" },
+    { name: "Behaviour", text: "textAlign, decoration, textTransform, textOverflow, whiteSpace, hyphens" },
+    { name: "Direction", text: "direction, writingMode, textOrientation" }
+  ]
+
+  const rows4: Any = [
+    { name: "Color", text: "surface is the background, color and tone are the text color. Also accentColor, caretColor, colorScheme." },
+    { name: "Border", text: "border, borderTop, borderRight, borderBottom, borderLeft, borderColor, borderStyle, borderWidth, corner" },
+    { name: "Focus", text: "outline, outlineOffset, ring" },
+    { name: "Background", text: "background, backgroundImage, backgroundSize, backgroundPosition, backgroundRepeat, backgroundAttachment, backgroundClip, backgroundOrigin, backgroundBlend, gradient" }
+  ]
+
+  const code5: String = "" + `#view
+  Text("Saved") @pill
+
+  @pill {
+    surface: emerald-50
+    color: emerald-800
+    border: subtle
+    corner: pill
+    insetX: md
+    insetY: xs
+  }
+#end view`
+
+  const rows6: Any = [
+    { name: "Depth", text: "elevation, shadow, opacity" },
+    { name: "Filters", text: "blur, brightness, contrast, saturate, grayscale, sepia, invert, hueRotate, filter" },
+    { name: "Backdrop", text: "backdropBlur, backdropBrightness, backdropContrast, backdropSaturate, backdropFilter" },
+    { name: "Transform", text: "transform, transformOrigin, rotate, scale, translate, skew, perspective, perspectiveOrigin, backfaceVisibility" },
+    { name: "Motion", text: "transition, motion, animation, animationName, animationDuration, animationEasing, animationDelay, animationFill, animationIterations, animationDirection, animationPlay" },
+    { name: "Mask", text: "mask, maskSize, maskPosition, maskRepeat, clip, clipPath" }
+  ]
+
+  const rows7: Any = [
+    { name: "Overflow", text: "overflow, overflowX, overflowY, scrollbar" },
+    { name: "Scrolling", text: "scrollAxis, snap, snapAlign, snapStop, overscroll, scrollBehavior, scrollPadding, scrollMargin" },
+    { name: "Pointer", text: "cursor, pointerEvents, touchAction, userSelect, resize" },
+    { name: "Media", text: "objectFit, objectPosition" },
+    { name: "Context", text: "containerType, containerName, contain, isolation, visibility, overlayBehavior" }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/styling/properties"
+
+    DocHead { eyebrow: "Styling" title: "Visual properties" lead: "The properties accepted inside a role, grouped by what they control. Anything outside this list is a compiler error." }
+
+    DocSection { anchor: "layout" title: "Layout"
+      DocTable { rows: rows1 }
+      CodeBlock { title: "page.vx" code: code2 }
+      DocNote { title: "inset is the inner spacing" text: "In VX, inset, insetX and insetY set the space inside the element. They are the short form of padding." }
+    }
+
+    DocSection { anchor: "text" title: "Text"
+      DocTable { rows: rows3 }
+    }
+
+    DocSection { anchor: "color" title: "Color and borders"
+      DocTable { rows: rows4 }
+      CodeBlock { title: "page.vx" code: code5 }
+      DocNote { title: "border takes a preset, not a color" text: "Write border: subtle for a thin neutral line. For another color, use borderColor together with borderWidth and borderStyle." }
+    }
+
+    DocSection { anchor: "effects" title: "Effects and motion"
+      DocTable { rows: rows6 }
+    }
+
+    DocSection { anchor: "behaviour" title: "Scrolling and interaction"
+      DocTable { rows: rows7 }
+    }
+
+    DocNext { label: "Tokens and colors" href: "/styling/tokens" text: "The named values you can give to properties." }
+    content toc {
+      DocTocLink { label: "Layout" href: "#layout" }
+      DocTocLink { label: "Text" href: "#text" }
+      DocTocLink { label: "Color and borders" href: "#color" }
+      DocTocLink { label: "Effects and motion" href: "#effects" }
+      DocTocLink { label: "Scrolling and interaction" href: "#behaviour" }
+    }
+  }
+#end view

@@ -2,7 +2,7 @@
 
 VX Render Fabric distributed cache backends and platform cache bridges.
 
-Current package line: `0.3.0`.
+Current package line: `0.3.1`.
 
 ## Public entries
 

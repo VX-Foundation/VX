@@ -1,0 +1,89 @@
+#meta
+  title: "Radio widget — VX documentation"
+  description: "One option of a group where only one can be chosen."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  state shirt: String = "m"
+
+  const code1: String = "" + `#script
+  state shirt: String = "m"
+#end script
+
+#view
+  Radio { name: "size" value: "s" label: "Small" selected: shirt == "s" change => shirt = $event }
+  Radio { name: "size" value: "m" label: "Medium" selected: shirt == "m" change => shirt = $event }
+  Radio { name: "size" value: "l" label: "Large" selected: shirt == "l" change => shirt = $event }
+  Text("Size: {{ shirt }}")
+#end view`
+
+  const rows2: Any = [
+    { name: "name", text: "Options with the same name form one group." },
+    { name: "value", text: "The value this option sends when chosen." },
+    { name: "selected", text: "true when this option is the chosen one." },
+    { name: "label", text: "The text shown beside the option." }
+  ]
+
+  const props3: Any = [
+    { name: "field", type: "Optional<String>", value: "—" },
+    { name: "selected", type: "Optional<Bool>", value: "false" },
+    { name: "label", type: "Optional<String>", value: "—" },
+    { name: "value", type: "Optional<String>", value: "—" },
+    { name: "name", type: "String", value: "—" },
+    { name: "disabled", type: "Optional<Bool>", value: "false" },
+    { name: "required", type: "Optional<Bool>", value: "false" },
+    { name: "size", type: "Optional<String>", value: "\"medium\"" },
+    { name: "color", type: "Optional<String>", value: "\"primary\"" },
+    { name: "error", type: "Optional<String>", value: "—" }
+  ]
+
+  const rows4: Any = [
+    { name: "change", text: "Sends a value of type String, available as $event." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Radio" group: "Buttons and inputs" element: "<input>" summary: "One option of a group where only one can be chosen." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1
+        Radio { name: "size" value: "s" label: "Small" selected: shirt == "s" change => shirt = $event }
+        Radio { name: "size" value: "m" label: "Medium" selected: shirt == "m" change => shirt = $event }
+        Radio { name: "size" value: "l" label: "Large" selected: shirt == "l" change => shirt = $event }
+        Text("Size: {{ shirt }}")
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows4 }
+    }
+
+    DocNext { label: "Switch" href: "/widgets/switch" text: "An on and off control for a setting that takes effect at once." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+    }
+  }
+#end view

@@ -1,0 +1,58 @@
+#meta
+  title: "Spinner widget — VX documentation"
+  description: "A turning circle that says something is loading."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  const code1: String = "" + `Spinner { size: "sm" }
+Spinner {}
+Spinner { size: "lg" }`
+
+  const rows2: Any = [
+    { name: "size", text: "sm or lg. Without it the spinner has the medium size." }
+  ]
+
+  const props3: Any = [
+    { name: "size", type: "String", value: "\"md\"" }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Spinner" group: "Feedback" element: "<span>" summary: "A turning circle that says something is loading." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1 row: true
+        Spinner { size: "sm" }
+        Spinner {}
+        Spinner { size: "lg" }
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocNext { label: "Skeleton" href: "/widgets/skeleton" text: "A grey block that holds the place of content that is still loading." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+    }
+  }
+#end view

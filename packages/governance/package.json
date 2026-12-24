@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/governance",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "type": "module",
   "description": "Managed enterprise governance with federated trust, recoverable authority, replicated transparency, signed gossip, managed HSM/KMS custody, operational audit, evidence, and release attestation for VX.",
   "main": "./dist/index.js",

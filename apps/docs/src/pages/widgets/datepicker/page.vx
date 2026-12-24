@@ -1,0 +1,87 @@
+#meta
+  title: "DatePicker widget — VX documentation"
+  description: "A field that opens the calendar of the browser to choose a date."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  state start: String = "2026-01-15"
+
+  const code1: String = "" + `#script
+  state start: String = "2026-01-15"
+#end script
+
+#view
+  DatePicker {
+    label: "Start date"
+    value: start
+    onChange => start = $event
+  }
+  Text("Start: {{ start }}")
+#end view`
+
+  const rows2: Any = [
+    { name: "value", text: "The date as text, in the year-month-day form." },
+    { name: "label", text: "The name of the field. It is required." }
+  ]
+
+  const props3: Any = [
+    { name: "field", type: "Optional<String>", value: "—" },
+    { name: "value", type: "String", value: "\"\"" },
+    { name: "placeholder", type: "String", value: "\"Select date...\"" },
+    { name: "label", type: "String", value: "\"Select date\"" }
+  ]
+
+  const rows4: Any = [
+    { name: "onChange", text: "Sends a value of type String, available as $event." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "DatePicker" group: "Buttons and inputs" element: "<input>" summary: "A field that opens the calendar of the browser to choose a date." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1
+        DatePicker {
+          label: "Start date"
+          value: start
+          onChange => start = $event
+        }
+        Text("Start: {{ start }}")
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocText { text: "The value written in parentheses is the value property." }
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows4 }
+    }
+
+    DocNext { label: "FileUpload" href: "/widgets/fileupload" text: "An area where the person drops files, or clicks to choose them." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+    }
+  }
+#end view

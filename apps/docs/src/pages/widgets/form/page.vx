@@ -1,0 +1,107 @@
+#meta
+  title: "Form widget — VX documentation"
+  description: "The frame of a form. It links the fields to a form controller that validates and sends the data."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocNote from "../../../components/DocNote.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  const code1: String = "" + `#script
+  schema Registration {
+    name: String | min(2) | max(80)
+    email: Email
+  }
+
+  server action register(input: Registration): Any {
+    return { ok: true, status: 200 }
+  }
+
+  form registration: Registration {
+    initial: { name: "", email: "" }
+    action: register
+    method: "post"
+    enhance: true
+    validateOn: ["blur", "submit"]
+    focusErrors: true
+    authorization: "public"
+    csrf: "same-origin"
+  }
+#end script
+
+#view
+  Form {
+    controller: registration
+
+    ErrorSummary { controller: registration }
+    FormError { controller: registration }
+
+    Input { field: "name" ariaLabel: "Name" }
+    FieldError { field: "name" }
+
+    Input { field: "email" ariaLabel: "Email" }
+    FieldError { field: "email" }
+
+    Button("Create account") { type: "submit" }
+  }
+#end view`
+
+  const rows2: Any = [
+    { name: "controller", text: "The form declared in the script. It holds the values, the rules and the errors." },
+    { name: "field", text: "On each Input, the name of the field of the schema it belongs to." },
+    { name: "submit", text: "A Button with type submit sends the form." }
+  ]
+
+  const props3: Any = [
+    { name: "controller", type: "Optional<Any>", value: "—" },
+    { name: "action", type: "Optional<String>", value: "—" },
+    { name: "method", type: "Optional<String>", value: "\"post\"" },
+    { name: "autocomplete", type: "Optional<String>", value: "—" },
+    { name: "noValidate", type: "Optional<Bool>", value: "false" }
+  ]
+
+  const rows4: Any = [
+    { name: "submit", text: "Sends a value of type Any, available as $event." },
+    { name: "reset", text: "Sends no value." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Form" group: "Forms" element: "<form>" summary: "The frame of a form. It links the fields to a form controller that validates and sends the data." }
+
+    DocSection { anchor: "example" title: "Example"
+      CodeBlock { title: "page.vx" code: code1 }
+      DocNote { title: "Forms need one package" text: "The form widgets work together with the @vx-foundation/forms package. Projects created with the default template already have it." }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows4 }
+    }
+
+    DocNext { label: "FieldGroup" href: "/widgets/fieldgroup" text: "Groups related fields of a form under one title." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+    }
+  }
+#end view

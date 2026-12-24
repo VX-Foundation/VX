@@ -1,0 +1,66 @@
+#meta
+  title: "Divider widget — VX documentation"
+  description: "A thin line that separates two pieces of content."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  const code1: String = "" + `Text("Above the line")
+Divider {}
+Text("Below the line")
+Divider { variant: "gradient" }`
+
+  const rows2: Any = [
+    { name: "orientation", text: "vertical draws the line standing up, between items side by side." },
+    { name: "thickness", text: "The thickness of the line, for example 2px." },
+    { name: "variant", text: "gradient fades the line at both ends." }
+  ]
+
+  const props3: Any = [
+    { name: "orientation", type: "Optional<String>", value: "\"horizontal\"" },
+    { name: "thickness", type: "Optional<String>", value: "\"1px\"" },
+    { name: "color", type: "Optional<String>", value: "—" },
+    { name: "margin", type: "Optional<String>", value: "—" },
+    { name: "variant", type: "Optional<String>", value: "\"solid\"" }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Divider" group: "Layout" element: "<hr>" summary: "A thin line that separates two pieces of content." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1
+        Text("Above the line")
+        Divider {}
+        Text("Below the line")
+        Divider { variant: "gradient" }
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocNext { label: "Text" href: "/widgets/text" text: "A piece of text. Double braces inside the quotes insert a value." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+    }
+  }
+#end view

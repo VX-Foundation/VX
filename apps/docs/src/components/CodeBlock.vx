@@ -1,0 +1,75 @@
+#script
+  prop title: String = ""
+  prop code: String = ""
+  prop tone: String = "code"
+  prop flush: Bool = false
+
+  state copied: Bool = false
+
+  derive lines = code.split("\n").map((text, index) => ({
+    index,
+    text: text.length > 0 ? text : " ",
+    kind: /^\s*(#|\/\/)\s/.test(text) || /^\s*\/\//.test(text)
+      ? "comment"
+      : /^\s*#(end\s+)?(meta|script|view)\b/.test(text)
+        ? "section"
+        : /^\s*@[A-Za-z]/.test(text)
+          ? "role"
+          : /^\s*(import|state|derive|prop|action|server|query|form|schema|effect|output|content|const)\b/.test(text)
+            ? "keyword"
+            : tone == "shell" && /^\s*(npm|pnpm|yarn|bun|npx|vx|cd)\b/.test(text)
+              ? "command"
+              : "plain"
+  }))
+
+  action reset() {
+    copied = false
+  }
+
+  action copy() {
+    navigator.clipboard.writeText(code).catch(() => undefined)
+    copied = true
+    setTimeout(reset, 1800)
+  }
+#end script
+
+#view
+  View @frame {
+    View @bar {
+      Text(title) @name
+      Button(copied ? "Copied" : "Copy") @copyButton {
+        ariaLabel: "Copy code"
+        click => copy()
+      }
+    }
+    View @codeArea {
+      for line in lines keyed(line.index + ":" + line.text) {
+        if line.kind == "comment" {
+          Text(line.text) @lineComment
+        } else if line.kind == "section" {
+          Text(line.text) @lineSection
+        } else if line.kind == "role" {
+          Text(line.text) @lineRole
+        } else if line.kind == "keyword" {
+          Text(line.text) @lineKeyword
+        } else if line.kind == "command" {
+          Text(line.text) @lineCommand
+        } else {
+          Text(line.text) @line
+        }
+      }
+    }
+  }
+
+  @frame { flow: vertical surface: steel-950 corner: xl overflow: hidden width: fill textAlign: left }
+  @bar { flow: horizontal align: items.center justify: content.between gap: md insetX: lg insetY: sm surface: steel-900 }
+  @name { typography: mono.sm color: cloud-400 }
+  @copyButton { typography: label.sm weight: 600 color: cloud-200 surface: steel-800 border: none corner: md insetX: md insetY: xs cursor: pointer when hover { surface: steel-700 color: white } when focusVisible { outline: focus } }
+  @codeArea { flow: vertical inset: lg overflowX: auto }
+  @line { typography: mono.sm whiteSpace: pre lineHeight: 1.7 display: block color: cloud-100 }
+  @lineComment { typography: mono.sm whiteSpace: pre lineHeight: 1.7 display: block color: steel-400 fontStyle: italic }
+  @lineSection { typography: mono.sm whiteSpace: pre lineHeight: 1.7 display: block color: sunset-300 weight: 700 }
+  @lineRole { typography: mono.sm whiteSpace: pre lineHeight: 1.7 display: block color: emerald-300 }
+  @lineKeyword { typography: mono.sm whiteSpace: pre lineHeight: 1.7 display: block color: sky-300 }
+  @lineCommand { typography: mono.sm whiteSpace: pre lineHeight: 1.7 display: block color: emerald-300 }
+#end view

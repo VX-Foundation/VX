@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/benchmark",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Framework-neutral benchmark protocol, statistics, and comparable results for VX public performance comparisons.",
   "type": "module",
   "main": "./dist/index.js",

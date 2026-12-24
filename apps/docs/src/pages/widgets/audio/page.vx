@@ -1,0 +1,76 @@
+#meta
+  title: "Audio widget — VX documentation"
+  description: "Plays a sound file."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocNote from "../../../components/DocNote.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  const code1: String = "" + `Audio {
+  src: "/media/episode-1.mp3"
+  controls: true
+}`
+
+  const rows2: Any = [
+    { name: "src", text: "The address of the sound file." },
+    { name: "controls", text: "true shows the play, pause and volume buttons." },
+    { name: "autoPlay, loop, muted", text: "true turns each one on." }
+  ]
+
+  const props3: Any = [
+    { name: "src", type: "String", value: "—" },
+    { name: "autoPlay", type: "Optional<Bool>", value: "false" },
+    { name: "controls", type: "Optional<Bool>", value: "true" },
+    { name: "loop", type: "Optional<Bool>", value: "false" },
+    { name: "muted", type: "Optional<Bool>", value: "false" },
+    { name: "preload", type: "Optional<String>", value: "\"metadata\"" }
+  ]
+
+  const rows4: Any = [
+    { name: "play", text: "Sends no value." },
+    { name: "pause", text: "Sends no value." },
+    { name: "end", text: "Sends no value." },
+    { name: "timeUpdate", text: "Sends a value of type Float, available as $event." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Audio" group: "Media" element: "<audio>" summary: "Plays a sound file." }
+
+    DocSection { anchor: "example" title: "Example"
+      CodeBlock { title: "page.vx" code: code1 }
+      DocNote { title: "Write controls: true" text: "In 0.3 the player only appears when controls: true is written in the widget. Without it the sound has nothing to click." tone: "warning" }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows4 }
+    }
+
+    DocNext { label: "Canvas" href: "/widgets/canvas" text: "An empty drawing area, for charts and graphics you draw with code." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+    }
+  }
+#end view

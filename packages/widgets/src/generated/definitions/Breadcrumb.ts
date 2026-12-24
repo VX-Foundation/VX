@@ -13,7 +13,7 @@ export const definition = Object.freeze({
     ],
     "callProperty": null,
     "defaults": {},
-    "source": "#script\n  prop separator: String = \"/\"\n\n  content default: optional\n  part root: container\n  forward attributes\n  forward class\n#end script\n\n#view\n  View @forward @part(name: root) @breadcrumbPath {\n    role: \"navigation\"\n    ariaLabel: \"Breadcrumb\"\n    dataSeparator: separator\n\n    Content(default)\n  }\n\n  @breadcrumbPath {\n    flow: horizontal\n    items: center\n    gap: sm\n    tone: cloud-400\n  }\n#end view\n",
+    "source": "#script\n  prop separator: String = \"/\"\n\n  content default: optional\n  part root: container\n  forward attributes\n  forward class\n#end script\n\n#view\n  View @forward @part(name: root) @breadcrumbPath {\n    role: \"navigation\"\n    ariaLabel: \"Breadcrumb\"\n    dataSeparator: separator\n\n    Content(default)\n  }\n\n  @breadcrumbPath {\n    flow: horizontal\n    items: center\n    wrap: true\n    gap: sm\n    typography: body.sm\n    weight: 500\n    tone: muted\n  }\n#end view\n",
     "contractSource": "#script\n  prop separator: String = \"/\"\n  content default: optional\n  prop class: Optional<String>\n#end script\n",
     "properties": [
       {

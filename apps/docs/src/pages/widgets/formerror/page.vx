@@ -1,0 +1,94 @@
+#meta
+  title: "FormError widget — VX documentation"
+  description: "Shows an error that belongs to the whole form, not to one field."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocNote from "../../../components/DocNote.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  const code1: String = "" + `#script
+  schema Registration {
+    name: String | min(2) | max(80)
+    email: Email
+  }
+
+  server action register(input: Registration): Any {
+    return { ok: true, status: 200 }
+  }
+
+  form registration: Registration {
+    initial: { name: "", email: "" }
+    action: register
+    method: "post"
+    enhance: true
+    validateOn: ["blur", "submit"]
+    focusErrors: true
+    authorization: "public"
+    csrf: "same-origin"
+  }
+#end script
+
+#view
+  Form {
+    controller: registration
+
+    ErrorSummary { controller: registration }
+    FormError { controller: registration }
+
+    Input { field: "name" ariaLabel: "Name" }
+    FieldError { field: "name" }
+
+    Input { field: "email" ariaLabel: "Email" }
+    FieldError { field: "email" }
+
+    Button("Create account") { type: "submit" }
+  }
+#end view`
+
+  const rows2: Any = [
+    { name: "controller", text: "The form whose error is shown." }
+  ]
+
+  const props3: Any = [
+    { name: "controller", type: "Any", value: "—" },
+    { name: "role", type: "Optional<String>", value: "\"alert\"" }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "FormError" group: "Forms" element: "<div>" summary: "Shows an error that belongs to the whole form, not to one field." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocText { text: "Use it for messages such as a failed sign in, which the server sends back for the form as a whole." }
+      CodeBlock { title: "page.vx" code: code1 }
+      DocNote { title: "Forms need one package" text: "The form widgets work together with the @vx-foundation/forms package. Projects created with the default template already have it." }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocNext { label: "ErrorSummary" href: "/widgets/errorsummary" text: "Lists every error of a form in one place, with a link to each field." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+    }
+  }
+#end view

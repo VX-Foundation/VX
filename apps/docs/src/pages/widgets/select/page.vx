@@ -1,0 +1,104 @@
+#meta
+  title: "Select widget — VX documentation"
+  description: "A list that opens for the person to choose one option."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  state plan: String = "pro"
+  const plans: Any = [{ label: "Free", value: "free" }, { label: "Pro", value: "pro" }, { label: "Team", value: "team" }]
+
+  const code1: String = "" + `#script
+  state plan: String = "pro"
+  const plans: Any = [{ label: "Free", value: "free" }, { label: "Pro", value: "pro" }, { label: "Team", value: "team" }]
+#end script
+
+#view
+  Select(plan) {
+    ariaLabel: "Plan"
+    placeholder: "Choose a plan"
+    options: plans
+    change => plan = $event
+  }
+  Text("Selected: {{ plan }}")
+#end view`
+
+  const rows2: Any = [
+    { name: "value", text: "The value of the selected option. It is the value in parentheses." },
+    { name: "options", text: "A list of items with label, the text shown, and value, the value sent." },
+    { name: "placeholder", text: "Text shown while nothing is selected." },
+    { name: "ariaLabel", text: "The name of the field for screen readers." }
+  ]
+
+  const props3: Any = [
+    { name: "field", type: "Optional<String>", value: "—" },
+    { name: "value", type: "Optional<String>", value: "—" },
+    { name: "options", type: "List<Any>", value: "—" },
+    { name: "placeholder", type: "Optional<String>", value: "—" },
+    { name: "disabled", type: "Optional<Bool>", value: "false" },
+    { name: "required", type: "Optional<Bool>", value: "false" },
+    { name: "multiple", type: "Optional<Bool>", value: "false" },
+    { name: "name", type: "Optional<String>", value: "—" },
+    { name: "size", type: "Optional<String>", value: "\"medium\"" },
+    { name: "ariaLabel", type: "Optional<String>", value: "—" },
+    { name: "ariaLabelledBy", type: "Optional<String>", value: "—" },
+    { name: "error", type: "Optional<String>", value: "—" },
+    { name: "helperText", type: "Optional<String>", value: "—" }
+  ]
+
+  const rows4: Any = [
+    { name: "change", text: "Sends a value of type String, available as $event." },
+    { name: "focus", text: "Sends no value." },
+    { name: "blur", text: "Sends no value." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Select" group: "Buttons and inputs" element: "<select>" summary: "A list that opens for the person to choose one option." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1
+        Select(plan) {
+          ariaLabel: "Plan"
+          placeholder: "Choose a plan"
+          options: plans
+          change => plan = $event
+        }
+        Text("Selected: {{ plan }}")
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocText { text: "The value written in parentheses is the value property." }
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows4 }
+    }
+
+    DocNext { label: "Checkbox" href: "/widgets/checkbox" text: "A box the person ticks to say yes or no." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+    }
+  }
+#end view

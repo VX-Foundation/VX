@@ -1,0 +1,33 @@
+#script
+  import CodeBlock from "./CodeBlock.vx"
+
+  prop title: String = ""
+  prop code: String = ""
+  prop row: Bool = false
+
+  content default: optional
+#end script
+
+#view
+  View @demo {
+    View @stageHead {
+      Text("Live preview") @stageLabel
+    }
+    if row {
+      View @stageRow {
+        Content(default)
+      }
+    } else {
+      View @stage {
+        Content(default)
+      }
+    }
+    CodeBlock { title: title code: code }
+  }
+
+  @demo { flow: vertical width: fill minWidth: 0 surface: white border: subtle corner: xl overflow: hidden }
+  @stageHead { flow: horizontal align: items.center insetX: lg insetY: sm borderBottom: subtle surface: cloud-50 }
+  @stageLabel { typography: label.sm weight: 600 color: steel-500 }
+  @stage { flow: vertical align: items.start gap: md inset: xl minWidth: 0 color: steel-950 }
+  @stageRow { flow: horizontal align: items.center gap: md wrap: wrap inset: xl minWidth: 0 color: steel-950 }
+#end view

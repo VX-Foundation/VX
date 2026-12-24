@@ -1,0 +1,80 @@
+#script
+  import Icon from "@vx-foundation/icons"
+  import DocsSidebar from "./DocsSidebar.vx"
+
+  prop current: String = ""
+  prop wide: Bool = false
+
+  content default: optional
+  content toc: optional
+
+  state menuOpen: Bool = false
+#end script
+
+#view
+  View @docsRoot {
+    View @docsInner {
+      View @mobileBar {
+        Button @mobileToggle {
+          ariaExpanded: menuOpen
+          click => menuOpen = !menuOpen
+          Icon { name: "bars" size: "14px" }
+          Text(menuOpen ? "Close menu" : "Menu") @mobileToggleText
+        }
+      }
+
+      if menuOpen {
+        View @mobileMenu {
+          DocsSidebar { current: current }
+        }
+      }
+
+      View @sideNav {
+        DocsSidebar { current: current }
+      }
+
+      if wide {
+        View @article {
+          Content(default)
+        }
+      } else {
+        View @main {
+          View @article {
+            Content(default)
+          }
+          View @toc {
+            Text("On this page") @tocTitle
+            Content(toc)
+          }
+        }
+      }
+    }
+
+    View @footer {
+      View @footerInner {
+        Text("© 2026 VX Foundation. MIT licensed.") @footerText
+        Link("Edit on GitHub") @footerLink {
+          href: "https://github.com/VX-Foundation/VX/tree/main/apps/docs"
+          rel: "noopener"
+          target: "_blank"
+        }
+      }
+    }
+  }
+
+  @docsRoot { flow: vertical align: items.center width: fill insetX: xl }
+  @docsInner { display: grid align: items.start columns: 1 gap: lg width: fill maxWidth: 72rem paddingTop: lg paddingBottom: 5rem when viewport(min: lg) { columns: "14rem minmax(0, 1fr)" gap: 3rem paddingTop: 2xl } }
+  @mobileBar { flow: horizontal when viewport(min: lg) { display: none } }
+  @mobileToggle { flow: horizontal align: items.center gap: sm typography: label.md weight: 600 color: steel-800 surface: white border: subtle corner: md insetX: md insetY: sm cursor: pointer when focusVisible { outline: focus } }
+  @mobileToggleText { lineHeight: 1 }
+  @mobileMenu { flow: vertical surface: white border: subtle corner: lg inset: lg when viewport(min: lg) { display: none } }
+  @sideNav { display: none when viewport(min: lg) { display: flex flow: vertical position: sticky top: 1.5rem maxHeight: "calc(100vh - 3rem)" overflowY: auto scrollbar: none paddingBottom: xl } }
+  @main { display: grid align: items.start columns: 1 gap: 3rem minWidth: 0 when viewport(min: xl) { columns: "minmax(0, 1fr) 11rem" } }
+  @article { flow: vertical gap: 3rem minWidth: 0 color: steel-950 }
+  @toc { display: none when viewport(min: xl) { display: flex flow: vertical gap: sm position: sticky top: 1.5rem } }
+  @tocTitle { typography: label.sm weight: 700 color: steel-950 paddingBottom: xs }
+  @footer { flow: horizontal justify: content.center width: fill borderTop: subtle }
+  @footerInner { flow: horizontal align: items.center justify: content.between gap: lg wrap: wrap width: fill maxWidth: 72rem insetY: xl }
+  @footerText { typography: body.sm color: steel-500 }
+  @footerLink { typography: body.sm weight: 600 color: steel-700 decoration: none when hover { color: sapphire-700 } }
+#end view

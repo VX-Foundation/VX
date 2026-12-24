@@ -2,7 +2,7 @@
 
 Controlled remote acquisition for VX Design Systems with SSRF defenses, isolated credentials, bounded HTTPS, and offline response cache.
 
-Current package line: `0.3.0`.
+Current package line: `0.3.1`.
 
 ## Public entries
 

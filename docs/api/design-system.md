@@ -2,7 +2,7 @@
 
 VX declarative Design System IR, validation, resolution, compatibility analysis, and compiler projection.
 
-Current package line: `0.3.0`.
+Current package line: `0.3.1`.
 
 ## Public entries
 

@@ -1,0 +1,89 @@
+#meta
+  title: "ScrollView widget — VX documentation"
+  description: "A box with a limited size that scrolls when its content is larger."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  const lines: Any = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+
+  const code1: String = "" + `#script
+  const lines: Any = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+#end script
+
+#view
+  ScrollView @lines {
+    for line in lines keyed(line) {
+      Text("Line {{ line }}")
+    }
+  }
+
+  @lines { flow: vertical gap: xs width: fill maxHeight: 8rem inset: md border: subtle corner: lg }
+#end view`
+
+  const props2: Any = [
+    { name: "direction", type: "Optional<String>", value: "\"vertical\"" },
+    { name: "showsIndicators", type: "Optional<Bool>", value: "true" },
+    { name: "padding", type: "Optional<String>", value: "—" },
+    { name: "margin", type: "Optional<String>", value: "—" },
+    { name: "background", type: "Optional<String>", value: "—" },
+    { name: "width", type: "Optional<String>", value: "—" },
+    { name: "height", type: "Optional<String>", value: "—" },
+    { name: "maxHeight", type: "Optional<String>", value: "—" },
+    { name: "maxWidth", type: "Optional<String>", value: "—" },
+    { name: "contentContainerStyle", type: "Optional<String>", value: "—" },
+    { name: "scrollEventThrottle", type: "Optional<Int>", value: "16" },
+    { name: "bounces", type: "Optional<Bool>", value: "true" }
+  ]
+
+  const rows3: Any = [
+    { name: "scroll", text: "Sends a value of type Any, available as $event." },
+    { name: "scrollBeginDrag", text: "Sends no value." },
+    { name: "scrollEndDrag", text: "Sends no value." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "ScrollView" group: "Layout" element: "<div>" summary: "A box with a limited size that scrolls when its content is larger." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1
+        ScrollView @lines {
+          for line in lines keyed(line) {
+            Text("Line {{ line }}")
+          }
+        }
+      }
+      DocText { text: "Give the ScrollView a role with a maximum height or width. When the content is larger than that, it scrolls." }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props2 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows3 }
+    }
+
+    DocNext { label: "Divider" href: "/widgets/divider" text: "A thin line that separates two pieces of content." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+    }
+  }
+
+  @lines { flow: vertical gap: xs width: fill maxHeight: 8rem inset: md border: subtle corner: lg }
+#end view

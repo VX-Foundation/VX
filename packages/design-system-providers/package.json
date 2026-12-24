@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/design-system-providers",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "type": "module",
   "description": "Secure declarative import providers, component mappings, and hot-reload sessions for VX Design System IR.",
   "main": "./dist/index.js",

@@ -53,20 +53,25 @@
   }
 
   @popoverWrapper {
-    display: inline-flex
+    position: relative
+    display: inlineFlex
     stack: true
   }
 
   @popoverTrigger {
     flow: horizontal
+    items: center
+    cursor: pointer
   }
 
   @popoverPanel {
     flow: vertical
+    gap: sm
     inset: md
     corner: lg
-    surface: steel-900
-    border: steel-800
+    surface: white
+    border: subtle
+    tone: body
     elevation: md
     z: overlay
   }

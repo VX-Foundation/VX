@@ -1,0 +1,108 @@
+#meta
+  title: "Tabs widget — VX documentation"
+  description: "Buttons that switch between panels of content."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  state tab: String = "profile"
+
+  const code1: String = "" + `#script
+  state tab: String = "profile"
+#end script
+
+#view
+  Tabs {
+    activeTab: tab
+    ariaLabel: "Account sections"
+
+    Button("Profile") { variant: tab == "profile" ? "secondary" : "ghost" click => tab = "profile" }
+    Button("Billing") { variant: tab == "billing" ? "secondary" : "ghost" click => tab = "billing" }
+
+    content panels {
+      Text(tab == "profile" ? "Your name and photo." : "Your plan and invoices.")
+    }
+  }
+#end view`
+
+  const rows2: Any = [
+    { name: "activeTab", text: "The name of the tab that is active." },
+    { name: "ariaLabel", text: "The name of the group of tabs for screen readers." },
+    { name: "orientation", text: "vertical places the tabs in a column." },
+    { name: "content panels", text: "The area shown under the tabs." }
+  ]
+
+  const props3: Any = [
+    { name: "activeTab", type: "String", value: "\"\"" },
+    { name: "orientation", type: "String", value: "\"horizontal\"" },
+    { name: "ariaLabel", type: "Optional<String>", value: "—" }
+  ]
+
+  const rows4: Any = [
+    { name: "onTabChange", text: "Sends a value of type String, available as $event." }
+  ]
+
+  const rows5: Any = [
+    { name: "default", text: "The widgets written directly inside the braces." },
+    { name: "content panels", text: "A named area. Write content panels and braces inside the widget." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Tabs" group: "Navigation" element: "<div>" summary: "Buttons that switch between panels of content." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocText { text: "You keep the name of the active tab. The buttons change it, and the panels area shows what belongs to it." }
+      DocDemo { title: "page.vx" code: code1
+        Tabs {
+          activeTab: tab
+          ariaLabel: "Account sections"
+
+          Button("Profile") { variant: tab == "profile" ? "secondary" : "ghost" click => tab = "profile" }
+          Button("Billing") { variant: tab == "billing" ? "secondary" : "ghost" click => tab = "billing" }
+
+          content panels {
+            Text(tab == "profile" ? "Your name and photo." : "Your plan and invoices.")
+          }
+        }
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows4 }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocTable { rows: rows5 }
+    }
+
+    DocNext { label: "Breadcrumb" href: "/widgets/breadcrumb" text: "Shows where the page is inside the site, as a path of links." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+    }
+  }
+#end view

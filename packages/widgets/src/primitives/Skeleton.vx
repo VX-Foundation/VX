@@ -18,9 +18,10 @@
   }
 
   @skeletonBox {
-    surface: steel-800
+    surface: cloud-200
     corner: md
-    motion: smooth
     opacity: loading
+    animation: "vx-pulse 1.5s ease-in-out infinite"
+    transition: opacity
   }
 #end view

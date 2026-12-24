@@ -1,0 +1,95 @@
+#meta
+  title: "Accordion widget — VX documentation"
+  description: "A title that opens and closes a block of content."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  state faqOpen: Bool = false
+
+  const code1: String = "" + `#script
+  state faqOpen: Bool = false
+#end script
+
+#view
+  Accordion("Is VX stable?") {
+    expanded: faqOpen
+    onToggle => faqOpen = !faqOpen
+
+    Text("Not yet. VX 0.3 is an unstable release on the next channel.")
+  }
+#end view`
+
+  const rows2: Any = [
+    { name: "title", text: "The text that is always visible. It is the value in parentheses." },
+    { name: "expanded", text: "true shows the content." },
+    { name: "onToggle", text: "Sent when the title is clicked." }
+  ]
+
+  const props3: Any = [
+    { name: "title", type: "String", value: "\"\"" },
+    { name: "expanded", type: "Bool", value: "false" }
+  ]
+
+  const rows4: Any = [
+    { name: "onToggle", text: "Sends no value." }
+  ]
+
+  const rows5: Any = [
+    { name: "default", text: "The widgets written directly inside the braces." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Accordion" group: "Navigation" element: "<details>" summary: "A title that opens and closes a block of content." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1
+        Accordion("Is VX stable?") {
+          expanded: faqOpen
+          onToggle => faqOpen = !faqOpen
+
+          Text("Not yet. VX 0.3 is an unstable release on the next channel.")
+        }
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocText { text: "The value written in parentheses is the title property." }
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows4 }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocTable { rows: rows5 }
+    }
+
+    DocNext { label: "List" href: "/widgets/list" text: "Shows the values of a list, one per line." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+    }
+  }
+#end view

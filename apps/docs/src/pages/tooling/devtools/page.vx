@@ -1,0 +1,85 @@
+#meta
+  title: "Browser DevTools — VX documentation"
+  description: "While vx dev is running, the page shows a small VX indicator. It opens a panel to inspect the application without leaving the browser."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocHead from "../../../components/DocHead.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocNote from "../../../components/DocNote.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+
+  const code1: String = "" + `npm run dev`
+
+  const rows2: Any = [
+    { name: "Click the indicator", text: "The pill at the corner of the page opens the panel." },
+    { name: "Ctrl or Cmd + Shift + .", text: "Opens and closes the panel from the keyboard." },
+    { name: "Escape", text: "Cancels the element picker." }
+  ]
+
+  const rows3: Any = [
+    { name: "ready", text: "No errors and no update in progress." },
+    { name: "building", text: "An update is being applied." },
+    { name: "N errors", text: "There are build errors, runtime errors or audit issues." }
+  ]
+
+  const rows4: Any = [
+    { name: "Overview", text: "A summary of the application." },
+    { name: "Components", text: "The component tree, linked to the source files." },
+    { name: "Reactivity", text: "State, derived values and what depends on what." },
+    { name: "Data", text: "Queries and their cache." },
+    { name: "Route", text: "The current route, its layouts and settings." },
+    { name: "SEO", text: "The title, description and tags of the page." },
+    { name: "Hydration", text: "What became interactive in the browser." },
+    { name: "Visual", text: "The style roles and tokens applied to an element." },
+    { name: "A11y", text: "Accessibility issues found on the page." },
+    { name: "Bundle", text: "The scripts loaded." },
+    { name: "Problems", text: "Errors and warnings from the build and the runtime." }
+  ]
+
+  const rows5: Any = [
+    { name: "Isolated styles", text: "The panel lives in its own shadow root. Your styles do not change it and it does not change yours." },
+    { name: "Development only", text: "The panel is part of vx dev. It is not included in a production build." },
+    { name: "Secrets hidden", text: "Values under keys such as password, secret, token, cookie and authorization are replaced by [redacted]." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/tooling/devtools"
+
+    DocHead { eyebrow: "Tooling" title: "Browser DevTools" lead: "While vx dev is running, the page shows a small VX indicator. It opens a panel to inspect the application without leaving the browser." }
+
+    DocSection { anchor: "open" title: "Opening the panel"
+      DocText { text: "There is nothing to install or configure. Start the development server and open the application." }
+      CodeBlock { title: "Terminal" code: code1 tone: "shell" }
+      DocTable { rows: rows2 wide: true }
+    }
+
+    DocSection { anchor: "status" title: "What the indicator says"
+      DocTable { rows: rows3 }
+    }
+
+    DocSection { anchor: "tabs" title: "The tabs"
+      DocTable { rows: rows4 }
+    }
+
+    DocSection { anchor: "isolation" title: "It does not interfere with your page"
+      DocTable { rows: rows5 wide: true }
+      DocNote { title: "Custom servers" text: "The panel is added by vx dev. If your dev script starts another server, the panel does not appear." tone: "warning" }
+    }
+
+    DocNext { label: "Testing" href: "/tooling/testing" text: "Check a project before publishing." }
+    content toc {
+      DocTocLink { label: "Opening the panel" href: "#open" }
+      DocTocLink { label: "What the indicator says" href: "#status" }
+      DocTocLink { label: "The tabs" href: "#tabs" }
+      DocTocLink { label: "It does not interfere with your page" href: "#isolation" }
+    }
+  }
+#end view

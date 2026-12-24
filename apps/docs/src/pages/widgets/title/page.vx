@@ -1,0 +1,61 @@
+#meta
+  title: "Title widget — VX documentation"
+  description: "A heading. The level says how important it is, from 1 to 6."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  const code1: String = "" + `Title("Monthly report") { level: 2 }
+Title("Sales by region") { level: 3 }`
+
+  const rows2: Any = [
+    { name: "text", text: "The text of the heading. It is the value in parentheses." },
+    { name: "level", text: "A number from 1 to 6. It chooses the heading element, from h1 to h6." }
+  ]
+
+  const props3: Any = [
+    { name: "text", type: "String", value: "—" },
+    { name: "level", type: "Optional<Int>", value: "1" },
+    { name: "id", type: "Optional<String>", value: "—" }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Title" group: "Text" element: "<h1>" summary: "A heading. The level says how important it is, from 1 to 6." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1
+        Title("Monthly report") { level: 2 }
+        Title("Sales by region") { level: 3 }
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocText { text: "The value written in parentheses is the text property." }
+      DocProps { rows: props3 }
+    }
+
+    DocNext { label: "Button" href: "/widgets/button" text: "Starts an action when clicked." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+    }
+  }
+#end view

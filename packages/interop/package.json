@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/interop",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Typed JavaScript and TypeScript interoperability contracts for VX.",
   "type": "module",
   "main": "./dist/index.js",

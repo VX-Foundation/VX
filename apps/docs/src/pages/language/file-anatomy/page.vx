@@ -1,0 +1,121 @@
+#meta
+  title: "File anatomy — VX documentation"
+  description: "A .vx file has up to three blocks: one for page information, one for logic and one for what appears on screen."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocHead from "../../../components/DocHead.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocNote from "../../../components/DocNote.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+
+  const code1: String = "" + `#meta
+  title: "Profile"
+  description: "Your public profile."
+#end meta
+
+#script
+  state name: String = "Ana"
+#end script
+
+#view
+  View @card {
+    Title("Hello, {{ name }}") @heading
+  }
+
+  @card { flow: vertical gap: md inset: xl }
+  @heading { typography: heading.lg }
+#end view`
+
+  const rows2: Any = [
+    { name: "#meta", text: "Information about the page: title, description and other search and sharing data." },
+    { name: "#script", text: "Data and behaviour: props, state, derived values, actions and imports." },
+    { name: "#view", text: "The tree of widgets and components, followed by the style of each role." }
+  ]
+
+  const rows3: Any = [
+    { name: "One of each", text: "A file can have at most one #script, one #meta and one #view." },
+    { name: "Always closed", text: "Every block ends with the matching #end line: #end script, #end meta, #end view." },
+    { name: "Only these three", text: "Any other block name is an error. The old names #data, #state, #logic and #style are reported as replaced." },
+    { name: "Order is free", text: "The compiler finds each block by its kind, so the order in the file does not change the result." },
+    { name: "No #view", text: "A file without #view has no screen. It is used to share logic." }
+  ]
+
+  const code4: String = "" + `#meta
+  title: "Pricing"
+  description: "Plans and prices."
+  canonical: "/pricing"
+  index: true
+#end meta
+
+#view
+  Title("Pricing")
+#end view`
+
+  const rows5: Any = [
+    { name: "title", text: "The title of the browser tab." },
+    { name: "titleTemplate", text: "A pattern for the title, used by layouts. {title} is replaced by the page title." },
+    { name: "description", text: "The description shown by search engines." },
+    { name: "canonical", text: "The official address of the page." },
+    { name: "index", text: "Set to false to ask search engines not to list the page." },
+    { name: "image", text: "The image used when the page is shared." },
+    { name: "language, locale", text: "The language of the page." },
+    { name: "robots, type, siteName, twitterCard", text: "Other search and sharing fields." },
+    { name: "alternates, openGraph, twitter, structuredData, custom", text: "Structured values for advanced cases." }
+  ]
+
+  const code6: String = "" + `model Product {
+  id: Int
+  name: String
+}
+
+#script
+  state products: List<Product> = []
+#end script
+
+#view
+  Text("{{ products.length }} products")
+#end view`
+#end script
+
+#view
+  DocsShell {
+    current: "/language/file-anatomy"
+
+    DocHead { eyebrow: "The .vx language" title: "File anatomy" lead: "A .vx file has up to three blocks: one for page information, one for logic and one for what appears on screen." }
+
+    DocSection { anchor: "blocks" title: "The three blocks"
+      CodeBlock { title: "page.vx" code: code1 }
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "rules" title: "Rules"
+      DocTable { rows: rows3 wide: true }
+    }
+
+    DocSection { anchor: "meta" title: "The #meta block"
+      DocText { text: "Each line is a field name, a colon and an expression. The value can use data from #script. Repeated or unknown fields are errors." }
+      CodeBlock { title: "page.vx" code: code4 }
+      DocTable { rows: rows5 wide: true }
+      DocNote { title: "The title in #meta is not the heading on screen" text: "A Title widget in #view is visible content. The title in #meta only sets the browser tab and the search result." }
+    }
+
+    DocSection { anchor: "models" title: "Models"
+      DocText { text: "A file can also declare the shape of its data outside the three blocks, with model. The name can then be used as a type." }
+      CodeBlock { title: "page.vx" code: code6 }
+    }
+
+    DocNext { label: "State and derived values" href: "/language/state" text: "Declare data and values that follow it." }
+    content toc {
+      DocTocLink { label: "The three blocks" href: "#blocks" }
+      DocTocLink { label: "Rules" href: "#rules" }
+      DocTocLink { label: "The #meta block" href: "#meta" }
+      DocTocLink { label: "Models" href: "#models" }
+    }
+  }
+#end view

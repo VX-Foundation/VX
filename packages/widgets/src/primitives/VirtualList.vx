@@ -18,5 +18,8 @@
     flow: vertical
     height: fill
     width: fill
+    corner: lg
+    border: subtle
+    surface: white
   }
 #end view

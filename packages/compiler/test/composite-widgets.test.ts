@@ -27,7 +27,17 @@ afterEach(() => {
 describe('built-in composite widgets', () => {
   it('compiles every composite widget source on its own', () => {
     for (const name of Object.keys(COMPOSITE_WIDGET_SOURCES)) {
-      const label = ['Modal', 'Drawer'].includes(name) ? 'title: "Name"' : ['Combobox', 'DatePicker', 'FileUpload'].includes(name) ? 'ariaLabel: "Name"' : '';
+      const label = ['Modal', 'Drawer'].includes(name)
+        ? 'title: "Name"'
+        : ['Combobox', 'DatePicker', 'FileUpload', 'Slider'].includes(name)
+          ? 'ariaLabel: "Name"'
+          : ['Checkbox', 'Switch'].includes(name)
+            ? 'label: "Name"'
+            : name === 'Radio'
+              ? 'name: "group" label: "Name"'
+              : name === 'ProgressBar'
+                ? 'value: 50'
+                : '';
       const { errors, artifact } = project({ 'App.vx': `#view\n  ${name} { ${label} }\n#end view\n` });
       expect(errors, name).toEqual([]);
       expect(artifact(`primitives/${name}.vx`)?.contract.kind, name).toBe('component');

@@ -1,0 +1,111 @@
+#meta
+  title: "Popover widget — VX documentation"
+  description: "A small panel attached to a button."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  state menuOpen: Bool = false
+
+  const code1: String = "" + `#script
+  state menuOpen: Bool = false
+#end script
+
+#view
+  Popover {
+    open: menuOpen
+    ariaLabel: "Options"
+    onOpen => menuOpen = true
+    onClose => menuOpen = false
+
+    content trigger {
+      Button("Options") { variant: "outline" }
+    }
+
+    Text("Popover content")
+  }
+#end view`
+
+  const rows2: Any = [
+    { name: "open", text: "true shows the panel." },
+    { name: "content trigger", text: "The widget that opens and closes the panel when clicked." },
+    { name: "dismissOnEscape", text: "false stops the Escape key from closing it." }
+  ]
+
+  const props3: Any = [
+    { name: "open", type: "Bool", value: "false" },
+    { name: "placement", type: "String", value: "\"bottom-start\"" },
+    { name: "dismissOnEscape", type: "Bool", value: "true" },
+    { name: "ariaLabel", type: "Optional<String>", value: "—" }
+  ]
+
+  const rows4: Any = [
+    { name: "onClose", text: "Sends no value." },
+    { name: "onOpen", text: "Sends no value." }
+  ]
+
+  const rows5: Any = [
+    { name: "default", text: "The widgets written directly inside the braces." },
+    { name: "content trigger", text: "A named area. Write content trigger and braces inside the widget." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Popover" group: "Overlays" element: "<div>" summary: "A small panel attached to a button." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocText { text: "The button goes in the trigger area, and the widget tells you when to open and close." }
+      DocDemo { title: "page.vx" code: code1
+        Popover {
+          open: menuOpen
+          ariaLabel: "Options"
+          onOpen => menuOpen = true
+          onClose => menuOpen = false
+
+          content trigger {
+            Button("Options") { variant: "outline" }
+          }
+
+          Text("Popover content")
+        }
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows4 }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocTable { rows: rows5 }
+    }
+
+    DocNext { label: "Tooltip" href: "/widgets/tooltip" text: "A short text that appears when the pointer is over a widget." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+      DocTocLink { label: "Content areas" href: "#content" }
+    }
+  }
+#end view

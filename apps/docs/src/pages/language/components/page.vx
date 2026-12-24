@@ -1,0 +1,154 @@
+#meta
+  title: "Components and content — VX documentation"
+  description: "Any .vx file with a #view is a component. Import it, pass values in, listen to what it sends out and place content inside it."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocHead from "../../../components/DocHead.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+
+  const code1: String = "" + `#script
+  prop name: String = "there"
+#end script
+
+#view
+  Text("Hello, {{ name }}") @hello
+
+  @hello { typography: heading.md }
+#end view`
+
+  const code2: String = "" + `#script
+  import Greeting from "./Greeting.vx"
+#end script
+
+#view
+  View @box {
+    Greeting { name: "Ana" }
+    Greeting { name: "Bia" }
+  }
+
+  @box { flow: vertical gap: sm }
+#end view`
+
+  const code3: String = "" + `#script
+  output onRate: Int
+
+  action rate(stars: Int) {
+    emit("onRate", stars)
+  }
+#end script
+
+#view
+  View @stars {
+    Button("1 star") { click => rate(1) }
+    Button("2 stars") { click => rate(2) }
+    Button("3 stars") { click => rate(3) }
+  }
+
+  @stars { flow: horizontal gap: sm }
+#end view`
+
+  const code4: String = "" + `#script
+  import Rating from "./Rating.vx"
+
+  state stars: Int = 0
+#end script
+
+#view
+  View @box {
+    Rating { onRate => stars = $event }
+    Text("You chose {{ stars }}")
+  }
+
+  @box { flow: vertical gap: sm }
+#end view`
+
+  const code5: String = "" + `#script
+  prop title: String = ""
+
+  content default: optional
+  content footer: optional
+#end script
+
+#view
+  View @panel {
+    Title(title) @heading { level: 2 }
+    Content(default)
+    View @foot {
+      Content(footer)
+    }
+  }
+
+  @panel { flow: vertical gap: md inset: lg border: subtle corner: lg }
+  @heading { typography: heading.md }
+  @foot { flow: horizontal gap: sm }
+#end view`
+
+  const code6: String = "" + `#script
+  import Panel from "./Panel.vx"
+#end script
+
+#view
+  Panel {
+    title: "Delete project?"
+
+    Text("This cannot be undone.")
+
+    content footer {
+      Button("Cancel")
+      Button("Delete")
+    }
+  }
+#end view`
+
+  const rows7: Any = [
+    { name: "required", text: "The parent must provide this content." },
+    { name: "optional", text: "The parent may leave it out." },
+    { name: "multiple", text: "The parent may provide it more than once." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/language/components"
+
+    DocHead { eyebrow: "The .vx language" title: "Components and content" lead: "Any .vx file with a #view is a component. Import it, pass values in, listen to what it sends out and place content inside it." }
+
+    DocSection { anchor: "use" title: "Creating and using a component"
+      CodeBlock { title: "Greeting.vx" code: code1 }
+      CodeBlock { title: "page.vx" code: code2 }
+      DocText { text: "The import path is relative and ends in .vx. The name you give in the import is the name you use in #view." }
+    }
+
+    DocSection { anchor: "output" title: "Sending events to the parent"
+      DocText { text: "A component declares what it can send with output, and sends it with emit. The parent listens with the same arrow used for widget events." }
+      CodeBlock { title: "Rating.vx" code: code3 }
+      CodeBlock { title: "page.vx" code: code4 }
+    }
+
+    DocSection { anchor: "content" title: "Placing content inside a component"
+      DocText { text: "A component marks where the content of the parent goes with a content declaration and the Content widget." }
+      CodeBlock { title: "Panel.vx" code: code5 }
+      CodeBlock { title: "page.vx" code: code6 }
+      DocTable { rows: rows7 }
+    }
+
+    DocSection { anchor: "layouts" title: "Layouts use the same idea"
+      DocText { text: "A layout.vx file declares content route: required and renders Content(route). The page of each address is placed there." }
+    }
+
+    DocNext { label: "Roles" href: "/styling/roles" text: "Give a name to an element and style it." }
+    content toc {
+      DocTocLink { label: "Creating and using a component" href: "#use" }
+      DocTocLink { label: "Sending events to the parent" href: "#output" }
+      DocTocLink { label: "Placing content inside a component" href: "#content" }
+      DocTocLink { label: "Layouts use the same idea" href: "#layouts" }
+    }
+  }
+#end view

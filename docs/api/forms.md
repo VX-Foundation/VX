@@ -2,7 +2,7 @@
 
 Typed VX forms, schema validation, progressive enhancement, and multipart handling.
 
-Current package line: `0.3.0`.
+Current package line: `0.3.1`.
 
 ## Public entries
 

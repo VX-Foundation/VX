@@ -32,6 +32,9 @@ release-artifacts/
 .DS_Store
 Thumbs.db
 .idea/
+.beon/
+.claude/
+artifacts/
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json

@@ -2,7 +2,7 @@
 
 Tokenizer, parser and AST for the VX .vx single-file component language.
 
-Current package line: `0.3.0`.
+Current package line: `0.3.1`.
 
 ## Public entries
 

@@ -45,6 +45,7 @@
             level: 2
           }
           Button("✕") @closeBtn {
+            type: "button"
             ariaLabel: "Close"
             click => close()
           }
@@ -58,9 +59,15 @@
   }
 
   @drawerOverlay {
+    position: fixed
+    top: 0
+    left: 0
+    right: 0
+    bottom: 0
     flow: horizontal
     content: end
-    surface: rock-950
+    surface: "rgba(15, 23, 42, 0.48)"
+    backdropBlur: 4px
     z: modal
   }
 
@@ -68,10 +75,11 @@
     flow: vertical
     gap: md
     inset: xl
-    surface: steel-900
-    border: steel-800
+    surface: white
+    border: subtle
     height: fill
     width: dialog
+    maxWidth: "90vw"
     elevation: lg
   }
 
@@ -79,23 +87,41 @@
     flow: horizontal
     content: space-between
     items: center
+    paddingBottom: sm
+    borderBottom: subtle
   }
 
   @drawerTitle {
-    tone: cloud-50
+    typography: heading.md
+    weight: 700
+    tone: strong
   }
 
   @closeBtn {
     surface: transparent
-    tone: cloud-400
+    tone: muted
+    border: none
+    shadow: none
+    corner: md
+    insetX: sm
+    insetY: xs
+    cursor: pointer
+    transition: colors
     when hover {
-      tone: cloud-50
+      tone: strong
+      surface: cloud-100
+    }
+    when focusVisible {
+      outline: focus
+      outlineOffset: 2px
     }
   }
 
   @drawerBody {
     flow: vertical
     gap: md
-    tone: cloud-200
+    tone: body
+    typography: body.md
+    overflowY: auto
   }
 #end view

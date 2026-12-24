@@ -18,40 +18,75 @@
     dataExpanded: expanded
 
     Button(title) @accordionHeader {
+      type: "button"
       ariaExpanded: expanded
       click => toggle()
     }
 
     if expanded {
-      View @accordionBody {
-        role: "region"
-        ariaLabel: title
+      View @accordionPanel {
+        View @accordionBody {
+          role: "region"
+          ariaLabel: title
 
-        Content(default)
+          Content(default)
+        }
       }
     }
   }
 
   @accordionCard {
     flow: vertical
-    surface: steel-900
-    border: steel-800
+    width: fill
+    surface: white
+    border: subtle
     corner: lg
-    inset: md
+    overflow: hidden
+    transition: colors
   }
 
   @accordionHeader {
     flow: horizontal
     content: space-between
     items: center
+    gap: md
     width: fill
+    insetX: 1rem
+    insetY: 0.875rem
     surface: transparent
-    tone: cloud-50
+    tone: strong
+    border: none
+    shadow: none
+    corner: none
+    typography: label.lg
+    weight: 600
+    textAlign: left
+    cursor: pointer
+    transition: colors
+    when hover {
+      surface: cloud-50
+    }
+    when focusVisible {
+      outline: focus
+      outlineOffset: -2px
+    }
+  }
+
+  @accordionPanel {
+    display: grid
+    overflow: hidden
   }
 
   @accordionBody {
     flow: vertical
-    inset: md
-    tone: cloud-200
+    gap: sm
+    minHeight: 0
+    overflow: hidden
+    insetX: 1rem
+    insetY: 0.875rem
+    borderTop: subtle
+    tone: body
+    typography: body.md
+    lineHeight: 1.6
   }
 #end view

@@ -1,0 +1,75 @@
+#meta
+  title: "ProgressBar widget — VX documentation"
+  description: "Shows how much of a task is done."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  state done: Float = 30
+
+  const code1: String = "" + `#script
+  state done: Float = 30
+#end script
+
+#view
+  ProgressBar { value: done }
+  Button("Add 10%") { variant: "secondary" click => done = done >= 100 ? 0 : done + 10 }
+  Text("{{ done }}% complete")
+#end view`
+
+  const rows2: Any = [
+    { name: "value", text: "How much is done." },
+    { name: "max", text: "The value that means finished." },
+    { name: "size", text: "small or large changes the height of the bar." },
+    { name: "color", text: "success or danger changes the colour of the bar." },
+    { name: "variant", text: "indeterminate shows a bar without a known amount." }
+  ]
+
+  const props3: Any = [
+    { name: "value", type: "Float", value: "—" },
+    { name: "max", type: "Optional<Float>", value: "100" },
+    { name: "variant", type: "Optional<String>", value: "\"determinate\"" },
+    { name: "size", type: "Optional<String>", value: "\"medium\"" },
+    { name: "color", type: "Optional<String>", value: "\"primary\"" },
+    { name: "showLabel", type: "Optional<Bool>", value: "false" }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "ProgressBar" group: "Feedback" element: "<progress>" summary: "Shows how much of a task is done." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1
+        ProgressBar { value: done }
+        Button("Add 10%") { variant: "secondary" click => done = done >= 100 ? 0 : done + 10 }
+        Text("{{ done }}% complete")
+      }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocNext { label: "Spinner" href: "/widgets/spinner" text: "A turning circle that says something is loading." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+    }
+  }
+#end view

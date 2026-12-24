@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/runtime",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "type": "module",
   "description": "VX direct-DOM client runtime and request-scoped SSR server platform.",
   "main": "./dist/index.js",

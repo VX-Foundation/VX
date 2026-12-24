@@ -1,0 +1,72 @@
+#meta
+  title: "Text widget — VX documentation"
+  description: "A piece of text. Double braces inside the quotes insert a value."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  const person: String = "Ana"
+  const unread: Int = 3
+
+  const code1: String = "" + `#script
+  const person: String = "Ana"
+  const unread: Int = 3
+#end script
+
+#view
+  Text("Hello, {{ person }}.")
+  Text("You have {{ unread }} unread messages.")
+#end view`
+
+  const props2: Any = [
+    { name: "text", type: "String", value: "—" },
+    { name: "size", type: "Optional<String>", value: "—" },
+    { name: "weight", type: "Optional<String>", value: "\"normal\"" },
+    { name: "color", type: "Optional<String>", value: "—" },
+    { name: "align", type: "Optional<String>", value: "\"left\"" },
+    { name: "lineHeight", type: "Optional<String>", value: "—" },
+    { name: "letterSpacing", type: "Optional<String>", value: "—" },
+    { name: "textDecoration", type: "Optional<String>", value: "—" },
+    { name: "textTransform", type: "Optional<String>", value: "—" },
+    { name: "fontFamily", type: "Optional<String>", value: "—" },
+    { name: "maxLines", type: "Optional<Int>", value: "—" },
+    { name: "truncate", type: "Optional<Bool>", value: "false" },
+    { name: "selectable", type: "Optional<Bool>", value: "true" },
+    { name: "margin", type: "Optional<String>", value: "—" }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "Text" group: "Text" element: "<span>" summary: "A piece of text. Double braces inside the quotes insert a value." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1
+        Text("Hello, {{ person }}.")
+        Text("You have {{ unread }} unread messages.")
+      }
+      DocText { text: "Size, weight and colour are set with a role, using the typography, weight and color properties." }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocText { text: "The value written in parentheses is the text property." }
+      DocProps { rows: props2 }
+    }
+
+    DocNext { label: "Title" href: "/widgets/title" text: "A heading. The level says how important it is, from 1 to 6." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "All properties" href: "#properties" }
+    }
+  }
+#end view

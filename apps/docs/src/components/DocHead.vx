@@ -1,0 +1,18 @@
+#script
+  prop eyebrow: String = ""
+  prop title: String = ""
+  prop lead: String = ""
+#end script
+
+#view
+  View @head {
+    Text(eyebrow) @eyebrow
+    Title(title) @title { level: 1 }
+    Text(lead) @lead
+  }
+
+  @head { flow: vertical gap: md }
+  @eyebrow { typography: label.sm weight: 700 color: sapphire-700 }
+  @title { typography: display.md weight: 800 color: steel-950 letterSpacing: -0.03rem }
+  @lead { typography: body.lg color: steel-600 lineHeight: 1.65 }
+#end view

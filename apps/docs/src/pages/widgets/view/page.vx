@@ -1,0 +1,93 @@
+#meta
+  title: "View widget — VX documentation"
+  description: "The basic box. It groups other widgets, and a role says how they are arranged."
+#end meta
+
+#script
+  import DocDemo from "../../../components/DocDemo.vx"
+  import DocNext from "../../../components/DocNext.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocText from "../../../components/DocText.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  const code1: String = "" + `View @card {
+  Text("First")
+  Text("Second")
+  Text("Third")
+}
+
+@card { flow: horizontal gap: md inset: md surface: cloud-100 corner: lg }`
+
+  const props2: Any = [
+    { name: "layout", type: "Optional<String>", value: "\"column\"" },
+    { name: "align", type: "Optional<String>", value: "\"stretch\"" },
+    { name: "justify", type: "Optional<String>", value: "\"start\"" },
+    { name: "spacing", type: "Optional<Int>", value: "0" },
+    { name: "wrap", type: "Optional<Bool>", value: "false" },
+    { name: "width", type: "Optional<String>", value: "—" },
+    { name: "height", type: "Optional<String>", value: "—" },
+    { name: "minWidth", type: "Optional<String>", value: "—" },
+    { name: "minHeight", type: "Optional<String>", value: "—" },
+    { name: "maxWidth", type: "Optional<String>", value: "—" },
+    { name: "maxHeight", type: "Optional<String>", value: "—" },
+    { name: "padding", type: "Optional<String>", value: "—" },
+    { name: "margin", type: "Optional<String>", value: "—" },
+    { name: "background", type: "Optional<String>", value: "—" },
+    { name: "cornerRadius", type: "Optional<String>", value: "—" },
+    { name: "border", type: "Optional<String>", value: "—" },
+    { name: "shadow", type: "Optional<String>", value: "—" },
+    { name: "opacity", type: "Optional<Float>", value: "—" },
+    { name: "overflow", type: "Optional<String>", value: "—" },
+    { name: "position", type: "Optional<String>", value: "—" },
+    { name: "zIndex", type: "Optional<Int>", value: "—" },
+    { name: "cursor", type: "Optional<String>", value: "—" }
+  ]
+
+  const rows3: Any = [
+    { name: "click", text: "Sends no value." },
+    { name: "mouseEnter", text: "Sends no value." },
+    { name: "mouseLeave", text: "Sends no value." },
+    { name: "keyDown", text: "Sends a value of type String, available as $event." },
+    { name: "keyUp", text: "Sends a value of type String, available as $event." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "View" group: "Layout" element: "<div>" summary: "The basic box. It groups other widgets, and a role says how they are arranged." }
+
+    DocSection { anchor: "example" title: "Example"
+      DocDemo { title: "page.vx" code: code1
+        View @card {
+          Text("First")
+          Text("Second")
+          Text("Third")
+        }
+      }
+      DocText { text: "A View has no look of its own. Give it a role to set direction, spacing, colour and size." }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props2 }
+    }
+
+    DocSection { anchor: "events" title: "Events"
+      DocTable { rows: rows3 }
+    }
+
+    DocNext { label: "ScrollView" href: "/widgets/scrollview" text: "A box with a limited size that scrolls when its content is larger." }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Events" href: "#events" }
+    }
+  }
+
+  @card { flow: horizontal gap: md inset: md surface: cloud-100 corner: lg }
+#end view

@@ -2,7 +2,7 @@
 
 Compiler-backed formatter, language intelligence, inspection, HMR, testing, and migration tools for VX.
 
-Current package line: `0.3.0`.
+Current package line: `0.3.1`.
 
 ## Public entries
 

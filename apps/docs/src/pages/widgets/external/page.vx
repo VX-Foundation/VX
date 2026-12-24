@@ -1,0 +1,81 @@
+#meta
+  title: "External widget — VX documentation"
+  description: "Shows a component written in React, Vue or Svelte inside a VX page."
+#end meta
+
+#script
+  import CodeBlock from "../../../components/CodeBlock.vx"
+  import DocNote from "../../../components/DocNote.vx"
+  import DocProps from "../../../components/DocProps.vx"
+  import DocSection from "../../../components/DocSection.vx"
+  import DocTable from "../../../components/DocTable.vx"
+  import DocTocLink from "../../../components/DocTocLink.vx"
+  import DocsShell from "../../../components/DocsShell.vx"
+  import WidgetHead from "../../../components/WidgetHead.vx"
+
+  const code1: String = "" + `#script
+  import Chart from "./Chart.tsx"
+
+  const sales: Any = [12, 18, 9, 24]
+#end script
+
+#view
+  External {
+    component: Chart
+    props: {
+      series: sales
+    }
+    client: "visible"
+
+    Text("Loading chart...")
+  }
+#end view`
+
+  const rows2: Any = [
+    { name: "component", text: "The component imported in the script. Write the import with the file ending: .tsx or .jsx for React, .vue for Vue, .svelte for Svelte." },
+    { name: "props", text: "The values given to the component." },
+    { name: "client", text: "When the component starts in the browser, for example visible, idle or interaction." },
+    { name: "Content", text: "What is shown while the component is not ready." }
+  ]
+
+  const props3: Any = [
+    { name: "component", type: "Any", value: "—" },
+    { name: "props", type: "Optional<Any>", value: "{}" },
+    { name: "client", type: "Optional<String>", value: "\"visible\"" }
+  ]
+
+  const rows4: Any = [
+    { name: "default", text: "The widgets written directly inside the braces." }
+  ]
+#end script
+
+#view
+  DocsShell {
+    current: "/widgets"
+
+    WidgetHead { name: "External" group: "Media" element: "<div>" summary: "Shows a component written in React, Vue or Svelte inside a VX page." }
+
+    DocSection { anchor: "example" title: "Example"
+      CodeBlock { title: "page.vx" code: code1 }
+      DocNote { title: "The framework is not included" text: "The project needs the package of the framework used: @vx-foundation/react for React, vue for Vue, or svelte for Svelte." }
+    }
+
+    DocSection { anchor: "options" title: "Main options"
+      DocTable { rows: rows2 }
+    }
+
+    DocSection { anchor: "properties" title: "All properties"
+      DocProps { rows: props3 }
+    }
+
+    DocSection { anchor: "content" title: "Content areas"
+      DocTable { rows: rows4 }
+    }
+    content toc {
+      DocTocLink { label: "Example" href: "#example" }
+      DocTocLink { label: "Main options" href: "#options" }
+      DocTocLink { label: "All properties" href: "#properties" }
+      DocTocLink { label: "Content areas" href: "#content" }
+    }
+  }
+#end view
