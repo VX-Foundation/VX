@@ -68,10 +68,23 @@ describe('parser resource bounds', () => {
   });
 
   it('does not rescan the rest of the file at every slash', () => {
-    const started = Date.now();
-    parse(`#script\n  const value = ${'=/['.repeat(40_000)}\n#end script\n`, 'slashes.vx');
-    expect(Date.now() - started).toBeLessThan(3_000);
-  });
+    // Compare two sizes instead of a wall-clock limit, which depends on how busy the machine is:
+    // a linear scan takes about 4x longer for a 4x larger input, a rescan at every slash about 16x.
+    const measure = (repeats: number): number => {
+      const source = `#script\n  const value = ${'=/['.repeat(repeats)}\n#end script\n`;
+      let best = Number.POSITIVE_INFINITY;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const started = performance.now();
+        parse(source, 'slashes.vx');
+        best = Math.min(best, performance.now() - started);
+      }
+      return best;
+    };
+    measure(2_000);
+    const small = measure(10_000);
+    const large = measure(40_000);
+    expect(large).toBeLessThan(Math.max(small, 1) * 10);
+  }, 120_000);
 });
 
 describe('text outside blocks', () => {
