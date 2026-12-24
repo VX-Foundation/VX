@@ -29,7 +29,7 @@ describe('built-in composite widgets', () => {
     for (const name of Object.keys(COMPOSITE_WIDGET_SOURCES)) {
       const label = ['Modal', 'Drawer'].includes(name)
         ? 'title: "Name"'
-        : ['Combobox', 'DatePicker', 'FileUpload', 'Slider'].includes(name)
+        : ['Combobox', 'DatePicker', 'FileUpload', 'Slider', 'Select'].includes(name)
           ? 'ariaLabel: "Name"'
           : ['Checkbox', 'Switch'].includes(name)
             ? 'label: "Name"'

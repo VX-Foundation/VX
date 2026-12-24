@@ -15,6 +15,8 @@
   forward attributes
   forward class
 
+  derive displayValue: String = String((options.find((option) => String(option.value ?? option) == value) ?? {}).label ?? value ?? "")
+
   action search(text: String) {
     emit("onSearch", text)
     if !open {
@@ -33,21 +35,55 @@
     emit("onOpenChange", false)
   }
 
-  action handleKey(key: String) {
+  action closeOutside() {
+    if open {
+      emit("onOpenChange", false)
+    }
+  }
+
+  action handleKey(key: String, native: Any) {
     if key == "Escape" && open {
       emit("onOpenChange", false)
     }
-    if key == "ArrowDown" && !open && !disabled {
-      emit("onOpenChange", true)
+    if key == "ArrowDown" {
+      native.preventDefault()
+      if !open && !disabled {
+        emit("onOpenChange", true)
+      }
+      if open && native.target.parentElement.querySelector("[role=option]") != null {
+        native.target.parentElement.querySelector("[role=option]").focus()
+      }
+    }
+  }
+
+  action optionKey(key: String, native: Any) {
+    if key == "ArrowDown" {
+      native.preventDefault()
+      if native.target.nextElementSibling != null {
+        native.target.nextElementSibling.focus()
+      }
+    }
+    if key == "ArrowUp" {
+      native.preventDefault()
+      if native.target.previousElementSibling != null {
+        native.target.previousElementSibling.focus()
+      } else {
+        native.target.closest("[role=listbox]").parentElement.querySelector("input").focus()
+      }
+    }
+    if key == "Escape" {
+      native.target.closest("[role=listbox]").parentElement.querySelector("input").focus()
+      emit("onOpenChange", false)
     }
   }
 #end script
 
 #view
   View @forward @part(name: root) @comboboxWrapper {
+    pressOutside => closeOutside()
     Input @comboboxInput {
       role: "combobox"
-      value: value
+      value: displayValue
       placeholder: placeholder
       ariaLabel: ariaLabel
       ariaExpanded: open
@@ -57,7 +93,7 @@
       autoComplete: "off"
       change => search($event)
       focus => openList()
-      keyDown => handleKey($event)
+      keyDown => handleKey($event, $nativeEvent)
     }
 
     if open {
@@ -71,6 +107,7 @@
             role: "option"
             ariaSelected: String(option.value ?? option) == value
             click => choose(String(option.value ?? option))
+            keyDown => optionKey($event, $nativeEvent)
           }
         }
 
@@ -100,6 +137,10 @@
   }
 
   @comboboxDropdown {
+    position: absolute
+    top: "calc(100% + 4px)"
+    left: 0
+    right: 0
     flow: vertical
     surface: white
     border: subtle

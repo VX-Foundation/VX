@@ -238,10 +238,38 @@ export function bindFormElement<T extends Record<string, unknown>, R>(element: H
   };
 }
 
+type BoundForm = HTMLFormElement & Record<PropertyKey, unknown>;
+
+/**
+ * Runs `bind` once the element sits inside a VX Form. A field written inside a wrapper (a View, a FieldGroup)
+ * is bound before that wrapper is attached to the form, so the lookup is retried when the current render ends.
+ */
+function whenInsideForm(
+  element: HTMLElement,
+  describe: () => string,
+  bind: (form: BoundForm, controller: FormController<Record<string, unknown>, unknown>) => () => void
+): () => void {
+  const resolve = (): (() => void) | undefined => {
+    const form = element.closest('form') as BoundForm | null;
+    const controller = form?.[VX_FORM_CONTROLLER];
+    return form && isFormController(controller) ? bind(form, controller) : undefined;
+  };
+  let cleanup = resolve();
+  if (cleanup) return cleanup;
+  let cancelled = false;
+  queueMicrotask(() => {
+    if (cancelled) return;
+    cleanup = resolve();
+    if (!cleanup) throw new Error(`${describe()} must be nested under a VX Form with a controller.`);
+  });
+  return () => { cancelled = true; cleanup?.(); };
+}
+
 export function bindFormField(element: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement, path: string): () => void {
-  const form = element.closest('form') as (HTMLFormElement & Record<PropertyKey, unknown>) | null;
-  const controller = form?.[VX_FORM_CONTROLLER];
-  if (!isFormController(controller)) throw new Error(`Field '${path}' must be nested under a VX Form with a controller.`);
+  return whenInsideForm(element, () => `Field '${path}'`, (form, controller) => bindFormFieldInside(element, path, form, controller));
+}
+
+function bindFormFieldInside(element: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement, path: string, form: BoundForm, controller: FormController<Record<string, unknown>, unknown>): () => void {
   element.name ||= path;
   element.id ||= fieldControlId(form?.id || controller.config.id || 'vx-form', path);
   const sync = (snapshot: ReturnType<typeof controller.field>): void => {
@@ -258,9 +286,12 @@ export function bindFormField(element: HTMLInputElement | HTMLSelectElement | HT
 }
 
 export function bindFieldError(element: HTMLElement, path: string): () => void {
-  const form = element.closest('form') as (HTMLFormElement & Record<PropertyKey, unknown>) | null;
-  const controller = form?.[VX_FORM_CONTROLLER];
-  if (!isFormController(controller)) throw new Error(`Field error '${path}' must be nested under a VX Form with a controller.`);
+  // Hidden until the form reports an error, also while the lookup of the form is pending.
+  element.hidden = true;
+  return whenInsideForm(element, () => `Field error '${path}'`, (form, controller) => bindFieldErrorInside(element, path, form, controller));
+}
+
+function bindFieldErrorInside(element: HTMLElement, path: string, form: BoundForm, controller: FormController<Record<string, unknown>, unknown>): () => void {
   element.id ||= fieldErrorId(form?.id || controller.config.id || 'vx-form', path);
   element.setAttribute('role', element.getAttribute('role') ?? 'alert');
   return controller.subscribeField(path, (field) => {
@@ -294,6 +325,13 @@ export function bindErrorSummary<T extends Record<string, unknown>>(element: HTM
     element.replaceChildren();
     if (snapshot.errors.length === 0) { element.hidden = true; return; }
     element.hidden = false;
+    const heading = element.dataset['vxSummaryTitle'] ?? 'Please correct the following errors.';
+    if (heading) {
+      const title = element.ownerDocument.createElement('p');
+      title.className = 'vx-error-summary-title';
+      title.textContent = heading;
+      element.appendChild(title);
+    }
     const list = element.ownerDocument.createElement('ul');
     for (const issue of snapshot.errors) {
       const item = element.ownerDocument.createElement('li');
@@ -302,9 +340,11 @@ export function bindErrorSummary<T extends Record<string, unknown>>(element: HTM
       link.textContent = issue.message;
       link.addEventListener('click', (event) => {
         event.preventDefault();
-        const control = element.closest('form')?.elements.namedItem(issue.path);
+        // The summary may sit outside the form element: fall back to the id the link points to.
+        const named = element.closest('form')?.elements.namedItem(issue.path);
+        const control = named instanceof HTMLElement ? named : element.ownerDocument.getElementById(link.hash.slice(1));
         if (control instanceof HTMLElement) control.focus();
-      }, { once: true });
+      });
       item.appendChild(link);
       list.appendChild(item);
     }

@@ -204,6 +204,10 @@ export function foundationStylesheet(): string {
     '.vx-icon { display: inline-block; overflow: visible; box-sizing: content-box; vertical-align: middle; }',
     '[data-icon] { display: inline-flex; align-items: center; justify-content: center; line-height: 1; flex-shrink: 0; vertical-align: middle; }',
     '[data-icon] > svg.vx-icon { display: block; vertical-align: middle; margin: auto; }',
+    // The drawing always fills the icon box: the box (the Icon size) is the single source of the size,
+    // so an icon never overflows it and stays centred next to text.
+    ':where([data-icon]:not([data-vx-btn-icon]):not(svg)) { width: 1.5rem; height: 1.5rem; }',
+    '[data-icon]:not([data-vx-btn-icon]) > svg.vx-icon { width: 100%; height: 100%; max-width: none; }',
     'img[data-vx-image-placeholder="blur"][data-vx-image-status="loading"] { background-image: var(--vx-image-placeholder-image); background-size: cover; background-position: center; filter: blur(12px); }',
     'img[data-vx-image-placeholder="blur"] { transition: filter 160ms ease-out; }'
   ].join('\n');

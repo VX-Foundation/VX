@@ -13,7 +13,7 @@ export function defineWidgetRegistry(definitions) {
 
 export const widgets = defineWidgetRegistry({
   Accordion: widget('composite', 'details', ['container', 'interactive'], { callProperty: 'title' }),
-  Audio: widget('media', 'audio', ['media', 'interactive']),
+  Audio: widget('media', 'audio', ['media', 'interactive'], { defaults: { controls: '', preload: 'metadata' } }),
   Avatar: widget('display', 'span', ['text']),
   Badge: widget('display', 'span', ['text'], { callProperty: 'label' }),
   Breadcrumb: widget('navigation', 'nav', ['container']),
@@ -49,11 +49,11 @@ export const widgets = defineWidgetRegistry({
   Switch: widget('control', 'input', ['control', 'formControl', 'interactive'], { defaults: { type: 'checkbox', role: 'switch' } }),
   Tabs: widget('navigation', 'div', ['container', 'interactive']),
   Text: widget('text', 'span', ['text'], { callProperty: 'text' }),
-  TextArea: widget('control', 'textarea', ['control', 'formControl', 'interactive'], { callProperty: 'value' }),
+  TextArea: widget('control', 'textarea', ['control', 'formControl', 'interactive'], { callProperty: 'value', defaults: { rows: '3' } }),
   Title: widget('text', 'h1', ['text'], { callProperty: 'text' }),
   Toast: widget('feedback', 'div', ['container']),
   Tooltip: widget('feedback', 'span', ['container']),
-  Video: widget('media', 'video', ['media', 'interactive']),
+  Video: widget('media', 'video', ['media', 'interactive'], { defaults: { controls: '', playsInline: '', preload: 'metadata' } }),
   View: widget('layout', 'div', ['container']),
   VirtualList: widget('data', 'div', ['container'])
 });

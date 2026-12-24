@@ -307,7 +307,8 @@ export class DomEmitter {
       : undefined;
     for (const property of node.properties) {
       if (property.kind === 'PropBinding') {
-        if (property === formControllerBinding || property === formFieldBinding) continue;
+        // A composite control receives `field` as an ordinary prop and names its own inner control with it.
+        if (property === formControllerBinding || (property === formFieldBinding && !propNames.has(property.name))) continue;
         if (property.name === 'ref') {
           refExpression = this.expression(property.expression.text, context, scope);
         } else if (propNames.has(property.name)) {

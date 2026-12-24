@@ -30,7 +30,19 @@
 
   action handleChange(nextValue: Float) {
     if !(disabled ?? false) {
-      emit("change", nextValue)
+      emit("change", Number(nextValue))
+    }
+  }
+
+  action handleDragStart() {
+    if !(disabled ?? false) {
+      emit("dragStart")
+    }
+  }
+
+  action handleDragEnd() {
+    if !(disabled ?? false) {
+      emit("dragEnd", safeValue)
     }
   }
 #end script
@@ -40,6 +52,7 @@
     dataOrientation: orientation
     dataDisabled: disabled ?? false
     dataColor: color
+    opacity: (disabled ?? false) ? 0.55 : 1
 
     View @sliderRailWrap {
       View @sliderTrack {
@@ -56,10 +69,12 @@
         max: safeMax
         step: step ?? 1
         disabled: disabled ?? false
-        name: name
+        name: field ?? name
         ariaLabel: ariaLabel ?? name ?? "Slider"
         ariaLabelledBy: ariaLabelledBy
         change => handleChange($event)
+        dragStart => handleDragStart()
+        dragEnd => handleDragEnd()
       }
     }
 

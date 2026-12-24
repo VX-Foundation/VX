@@ -2,6 +2,7 @@
   prop field: Optional<String>
   prop value: Optional<String>
   prop placeholder: Optional<String> = ""
+  prop label: Optional<String>
   prop rows: Optional<Int> = 3
   prop minRows: Optional<Int>
   prop maxRows: Optional<Int>

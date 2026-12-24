@@ -1,5 +1,6 @@
 import ts from 'typescript';
 import { isFunctionScope, isShadowed, withNodeScope } from '../javascript-scopes.js';
+import { normalizeControlFlow } from '../javascript-control.js';
 
 export interface JavaScriptBinding {
   root: string;
@@ -34,7 +35,7 @@ export function lowerExpression(source: string, options: TransformJavaScriptOpti
 
 /** Lowers a VX action/reaction/lifecycle body into executable JavaScript. */
 export function lowerBody(source: string, options: TransformJavaScriptOptions): string {
-  const wrapped = `function __vx_body(${(options.locals ?? []).join(', ')}) {\n${source}\n}`;
+  const wrapped = `function __vx_body(${(options.locals ?? []).join(', ')}) {\n${normalizeControlFlow(source)}\n}`;
   const output = transformAndTranspile(wrapped, options);
   const sourceFile = ts.createSourceFile('vx-body.js', output, ts.ScriptTarget.ES2022, true, ts.ScriptKind.JS);
   const fn = sourceFile.statements.find(ts.isFunctionDeclaration);
@@ -47,7 +48,7 @@ export function lowerBody(source: string, options: TransformJavaScriptOptions): 
 export function bodyContainsAwait(source: string): boolean {
   const sourceFile = ts.createSourceFile(
     'vx-await-check.ts',
-    `function __vx_body() {\n${source}\n}`,
+    `function __vx_body() {\n${normalizeControlFlow(source)}\n}`,
     ts.ScriptTarget.Latest,
     true,
     ts.ScriptKind.TS

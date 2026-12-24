@@ -33,8 +33,16 @@
     }
   }
 
-  action sort(column: String) {
-    emit("onSortChange", column)
+  action sort(native: Any) {
+    if native.target.closest("[data-sort]") != null {
+      emit("onSortChange", native.target.closest("[data-sort]").getAttribute("data-sort"))
+    }
+  }
+
+  action rowClick(native: Any) {
+    if native.target.closest("[data-row]") != null {
+      emit("onRowClick", native.target.closest("[data-row]").getAttribute("data-row"))
+    }
   }
 #end script
 
@@ -46,10 +54,12 @@
     dataSortDirection: sortDirection
 
     View @tableHeader {
+      click => sort($nativeEvent)
       Content(header)
     }
 
     View @tableBody {
+      click => rowClick($nativeEvent)
       if total == 0 {
         Text(emptyMessage) @tableEmpty
       } else {

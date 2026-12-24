@@ -2,26 +2,32 @@
   prop field: Optional<String>
   prop accept: String = "*/*"
   prop label: String = "Drag and drop files here, or click to browse"
+  prop multiple: Bool = false
 
-  output onSelect: Void
+  state chosen: String = ""
+
+  output onSelect: Any
   part root: container
   forward attributes
   forward class
 
-  action selectFiles() {
-    emit("onSelect")
+  action selectFiles(files: Any) {
+    chosen = files == null || files.length == 0 ? "" : files.length == 1 ? files[0].name : String(files.length) + " files selected"
+    emit("onSelect", files)
   }
 #end script
 
 #view
   View @forward @part(name: root) @uploadZone {
-    Text(label) @uploadLabel
+    Text(chosen != "" ? chosen : label) @uploadLabel
 
     Input @fileInput {
       type: "file"
       accept: accept
       ariaLabel: label
-      change => selectFiles()
+      name: field
+      multiple: multiple
+      change => selectFiles($event)
     }
   }
 

@@ -13,7 +13,11 @@ export const definition = Object.freeze({
       "interactive"
     ],
     "callProperty": null,
-    "defaults": {},
+    "defaults": {
+      "controls": "",
+      "playsInline": "",
+      "preload": "metadata"
+    },
     "source": "#script\n  prop src: String\n  prop poster: Optional<String>\n  prop autoPlay: Optional<Bool> = false\n  prop controls: Optional<Bool> = true\n  prop loop: Optional<Bool> = false\n  prop muted: Optional<Bool> = false\n  prop playsInline: Optional<Bool> = true\n  prop preload: Optional<String> = \"metadata\"\n  prop width: Optional<String>\n  prop height: Optional<String>\n  prop objectFit: Optional<String> = \"cover\"\n  prop cornerRadius: Optional<String>\n\n  prop play: Optional<Event<Void>>\n  prop pause: Optional<Event<Void>>\n  prop end: Optional<Event<Void>>\n  prop timeUpdate: Optional<Event<Float>>\n  prop error: Optional<Event<String>>\n#end script\n",
     "contractSource": "#script\n  prop src: String\n  prop poster: Optional<String>\n  prop autoPlay: Optional<Bool> = false\n  prop controls: Optional<Bool> = true\n  prop loop: Optional<Bool> = false\n  prop muted: Optional<Bool> = false\n  prop playsInline: Optional<Bool> = true\n  prop preload: Optional<String> = \"metadata\"\n  prop width: Optional<String>\n  prop height: Optional<String>\n  prop objectFit: Optional<String> = \"cover\"\n  prop cornerRadius: Optional<String>\n  prop play: Optional<Event<Void>>\n  prop pause: Optional<Event<Void>>\n  prop end: Optional<Event<Void>>\n  prop timeUpdate: Optional<Event<Float>>\n  prop error: Optional<Event<String>>\n#end script\n",
     "properties": [

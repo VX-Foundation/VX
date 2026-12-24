@@ -17,7 +17,7 @@ export const definition = Object.freeze({
     "defaults": {
       "type": "button"
     },
-    "contractSource": "#script\n  prop label: Optional<String>\n  prop variant: Optional<String> = \"primary\"\n  prop size: Optional<String> = \"medium\"\n  prop disabled: Optional<Bool> = false\n  prop loading: Optional<Bool> = false\n  prop fullWidth: Optional<Bool> = false\n  prop type: Optional<String> = \"button\"\n  prop iconLeft: Optional<String>\n  prop iconRight: Optional<String>\n  prop form: Optional<String>\n  prop click: Optional<Event<Void>>\n  prop focus: Optional<Event<Void>>\n  prop blur: Optional<Event<Void>>\n#end script\n",
+    "contractSource": "#script\n  prop label: Optional<String>\n  prop variant: Optional<String> = \"primary\"\n  prop size: Optional<String> = \"medium\"\n  prop disabled: Optional<Bool> = false\n  prop loading: Optional<Bool> = false\n  prop fullWidth: Optional<Bool> = false\n  prop type: Optional<String> = \"button\"\n  prop iconLeft: Optional<String>\n  prop iconRight: Optional<String>\n  prop form: Optional<String>\n  prop click: Optional<Event<Void>>\n  prop focus: Optional<Event<Void>>\n  prop blur: Optional<Event<Void>>\n  prop keyDown: Optional<Event<String>>\n#end script\n",
     "properties": [
       {
         "name": "label",
@@ -96,6 +96,12 @@ export const definition = Object.freeze({
         "type": "Optional<Event<Void>>",
         "required": false,
         "event": true
+      },
+      {
+        "name": "keyDown",
+        "type": "Optional<Event<String>>",
+        "required": false,
+        "event": true
       }
     ],
     "events": [
@@ -110,6 +116,10 @@ export const definition = Object.freeze({
       {
         "name": "blur",
         "payloadType": "Void"
+      },
+      {
+        "name": "keyDown",
+        "payloadType": "String"
       }
     ],
     "content": []

@@ -50,6 +50,27 @@ export function renderElement(
       children = `${children}<span data-vx-btn-icon="right" data-icon="${escapeAttribute(rightIcon)}" aria-hidden="true">${svg}</span>`;
     }
   }
+  if (widgetName === 'FieldGroup') {
+    // Same structure the client runtime builds: a legend, then an optional description.
+    const legend = merged['label'] == null ? '' : String(merged['label']);
+    const description = merged['description'] == null ? '' : String(merged['description']);
+    delete merged['label'];
+    delete merged['description'];
+    const parts: string[] = [];
+    if (legend) parts.push(`<legend class="vx-fieldgroup-legend" data-vx-field-meta="legend">${escapeHtml(legend)}</legend>`);
+    if (description) parts.push(`<p class="vx-fieldgroup-description" data-vx-field-meta="description">${escapeHtml(description)}</p>`);
+    children = `${parts.join('')}${children}`;
+  }
+  if ((widgetName === 'Input' || widgetName === 'TextArea' || widgetName === 'Select') && merged['label'] !== undefined) {
+    // The visible label is added next to the field by the client runtime; the name is available at once.
+    const label = merged['label'] == null ? '' : String(merged['label']);
+    delete merged['label'];
+    if (label && merged['ariaLabel'] === undefined && merged['aria-label'] === undefined) merged['ariaLabel'] = label;
+  }
+  if (widgetName === 'Select' && merged['size'] !== undefined) {
+    merged['data-size'] = merged['size'];
+    delete merged['size'];
+  }
   if (widgetName === 'Select' && Array.isArray(merged['options'])) {
     const options = merged['options'] as readonly unknown[];
     const placeholder = merged['placeholder'] == null ? '' : String(merged['placeholder']);
@@ -58,7 +79,7 @@ export function renderElement(
     if (!children) {
       const parts: string[] = [];
       if (placeholder) {
-        parts.push(`<option data-vx-option="true" value="" disabled hidden>${escapeHtml(placeholder)}</option>`);
+        parts.push(`<option data-vx-option="true" data-vx-placeholder="true" value="" disabled hidden${selectedValue ? '' : ' selected'}>${escapeHtml(placeholder)}</option>`);
       }
       for (const item of options) {
         let optValue = '';
@@ -355,7 +376,8 @@ function isIterable(value: unknown): value is Iterable<unknown> {
 function normalizeAttributeName(name: string): string | undefined {
   if (BLOCKED_ATTRIBUTES.has(name.toLowerCase())) return undefined;
   const map: Record<string, string> = { className: 'class', htmlFor: 'for', tabIndex: 'tabindex', readOnly: 'readonly', dataTestId: 'data-testid', autoComplete: 'autocomplete', autoFocus: 'autofocus', crossOrigin: 'crossorigin', referrerPolicy: 'referrerpolicy', allowFullScreen: 'allowfullscreen', autoPlay: 'autoplay', playsInline: 'playsinline', fetchPriority: 'fetchpriority', maxLength: 'maxlength', minLength: 'minlength' };
-  const normalized = map[name] ?? name.replace(/[A-Z]/g, (character) => `-${character.toLowerCase()}`);
+  const normalized = map[name]
+    ?? (/^aria[A-Z]/.test(name) ? `aria-${name.slice(4).toLowerCase()}` : name === 'noValidate' ? 'novalidate' : name.replace(/[A-Z]/g, (character) => `-${character.toLowerCase()}`));
   if (!/^[A-Za-z_:][A-Za-z0-9:._-]*$/.test(normalized) || /^on/i.test(normalized) || BLOCKED_ATTRIBUTES.has(normalized.toLowerCase())) return undefined;
   return normalized;
 }

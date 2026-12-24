@@ -537,5 +537,5 @@ function callProperty(widgetName: string): string {
 }
 
 function isTextProperty(widgetName: string, property: string): boolean {
-  return property === 'text' || property === 'label' || (property === 'value' && widgetName === 'TextArea');
+  return property === 'text' || (property === 'label' && widgetName === 'Button') || (property === 'value' && widgetName === 'TextArea');
 }

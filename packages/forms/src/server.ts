@@ -335,7 +335,7 @@ export function renderErrorSummary(
 ): string {
   if (controller.snapshot.errors.length === 0) return '';
   const formId = controller.config.id ?? 'vx-form';
-  return `<ul>${controller.snapshot.errors.map((issue) => `<li><a href="#${escapeHtmlAttribute(fieldControlId(formId, issue.path))}">${escapeHtmlText(issue.message)}</a></li>`).join('')}</ul>`;
+  return `<p class="vx-error-summary-title">Please correct the following errors.</p><ul>${controller.snapshot.errors.map((issue) => `<li><a href="#${escapeHtmlAttribute(fieldControlId(formId, issue.path))}">${escapeHtmlText(issue.message)}</a></li>`).join('')}</ul>`;
 }
 
 export function renderMethodOverride(method: string | undefined): string {

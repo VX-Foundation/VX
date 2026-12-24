@@ -1,6 +1,7 @@
 import { createLogger, createServer, normalizePath, type InlineConfig, type Logger, type LogOptions } from 'vite';
 import { loadExternalFrameworkPlugins, resolveSiteIcons, vitePluginVX, VX_DEV_STYLES_PATH, VX_FOUNDATION_STYLES_PATH, type VXPluginOptions } from '@vx-foundation/bundler';
 import basicSsl from '@vitejs/plugin-basic-ssl';
+import { createRequire } from 'node:module';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { relative, resolve } from 'node:path';
@@ -8,6 +9,9 @@ import { performance } from 'node:perf_hooks';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { measureDevtools } from '@vx-foundation/runtime/devtools';
 import type { DocumentLinkDescriptor, FaviconOption } from '@vx-foundation/types';
+
+/** The version shown in the startup banner: always the one of the installed package. */
+const VX_VERSION = (createRequire(import.meta.url)('../package.json') as { version: string }).version;
 
 export interface DevServerOptions {
   root: string;
@@ -173,7 +177,7 @@ export async function startDevServer(options: DevServerOptions) {
     https: Boolean(options.https)
   });
   const localURL = server.resolvedUrls?.local?.[0] ?? `${options.https ? 'https' : 'http'}://localhost:${options.port ?? 4000}/`;
-  console.log(`VX 0.2.0
+  console.log(`VX ${VX_VERSION}
   Local     ${localURL}
   Routes    ${routeCount}
   Ready     ${Math.round(readyMs)}ms`);

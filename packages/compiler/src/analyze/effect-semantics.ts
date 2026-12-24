@@ -1,6 +1,7 @@
 import ts from 'typescript';
 import type { EffectDeclaration } from '@vx-foundation/types';
 import type { DiagnosticCollector } from './diagnostics.js';
+import { normalizeControlFlow } from '../javascript-control.js';
 
 export function validateEffectDeclaration(effect: EffectDeclaration, diagnostics: DiagnosticCollector): void {
   if (effect.side === 'server') {
@@ -26,7 +27,7 @@ export function validateEffectDeclaration(effect: EffectDeclaration, diagnostics
 function analyzeEffectBody(body: string): { subscription: boolean; cleanup: boolean } {
   const source = ts.createSourceFile(
     'vx-effect.ts',
-    `function __vx($effect) {\n${body}\n}`,
+    `function __vx($effect) {\n${normalizeControlFlow(body)}\n}`,
     ts.ScriptTarget.Latest,
     true,
     ts.ScriptKind.TS

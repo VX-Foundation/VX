@@ -1,8 +1,9 @@
 #script
   prop field: Optional<String>
   prop value: Optional<String>
-  prop options: List<Any>
-  prop placeholder: Optional<String>
+  prop options: List<Any> = []
+  prop placeholder: Optional<String> = "Select an option..."
+  prop label: Optional<String>
   prop disabled: Optional<Bool> = false
   prop required: Optional<Bool> = false
   prop multiple: Optional<Bool> = false
@@ -10,11 +11,247 @@
   prop size: Optional<String> = "medium"
   prop ariaLabel: Optional<String>
   prop ariaLabelledBy: Optional<String>
-
   prop error: Optional<String>
   prop helperText: Optional<String>
 
-  prop change: Optional<Event<String>>
-  prop focus: Optional<Event<Void>>
-  prop blur: Optional<Event<Void>>
+  state open: Bool = false
+
+  output change: String
+  output focus: Void
+  output blur: Void
+  part root: container
+  forward attributes
+  forward class
+
+  derive isDisabled: Bool = disabled ?? false
+  derive hasError: Bool = error != null && error != ""
+  derive hasValue: Bool = value != null && value != ""
+  derive selectedOption: Any = options.find((opt) => String(opt.value ?? opt) == String(value ?? ""))
+  derive displayText: String = selectedOption != null ? String(selectedOption.label ?? selectedOption.text ?? selectedOption.name ?? selectedOption.value ?? selectedOption) : (placeholder ?? "Select an option...")
+
+  action toggleOpen() {
+    if !isDisabled {
+      open = !open
+    }
+  }
+
+  action pickOption(nextValue: String) {
+    if !isDisabled {
+      emit("change", nextValue)
+      if !(multiple ?? false) {
+        open = false
+      }
+    }
+  }
+
+  action handleKey(key: String) {
+    if key == "Escape" && open {
+      open = false
+    }
+    if !open && !isDisabled && (key == "ArrowDown" || key == "Enter" || key == " ") {
+      open = true
+    }
+  }
+
+  action handleFocus() {
+    emit("focus")
+  }
+
+  action handleBlur() {
+    emit("blur")
+  }
 #end script
+
+#view
+  View @forward @part(name: root) @selectRoot {
+    dataSelectOpen: open
+    dataSize: size ?? "medium"
+    dataHasValue: hasValue
+    dataInvalid: hasError
+    dataDisabled: isDisabled
+
+    if label != null && label != "" {
+      Text(label) @selectLabel
+    }
+
+    View @selectControl {
+      keyDown => handleKey($event)
+
+      Button @selectTrigger {
+        type: "button"
+        role: "combobox"
+        ariaExpanded: open
+        ariaHaspopup: "listbox"
+        ariaLabel: ariaLabel ?? label ?? name ?? "Select"
+        ariaLabelledBy: ariaLabelledBy
+        ariaRequired: required ?? false
+        ariaInvalid: hasError
+        disabled: isDisabled
+        click => toggleOpen()
+        focus => handleFocus()
+        blur => handleBlur()
+
+        Text(displayText) @selectValue
+      }
+
+      if open {
+        View @selectDropdown {
+          role: "listbox"
+          ariaLabel: ariaLabel ?? label ?? "Options"
+
+          if options.length == 0 {
+            Text("No options available") @selectEmpty
+          } else {
+            for option in options keyed(String(option.value ?? option)) {
+              Button(String(option.label ?? option.text ?? option.name ?? option.value ?? option)) @selectOption {
+                type: "button"
+                role: "option"
+                ariaSelected: String(option.value ?? option) == String(value ?? "")
+                disabled: option.disabled == true
+                click => pickOption(String(option.value ?? option))
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if helperText != null && helperText != "" {
+      Text(helperText) @selectHelper
+    }
+
+    if hasError {
+      Text(error) @selectError {
+        role: "alert"
+      }
+    }
+  }
+
+  @selectRoot {
+    flow: vertical
+    gap: xs
+    width: fill
+  }
+
+  @selectLabel {
+    typography: label.md
+    weight: 500
+    tone: strong
+  }
+
+  @selectControl {
+    position: relative
+    width: fill
+  }
+
+  @selectTrigger {
+    flow: horizontal
+    content: space-between
+    items: center
+    gap: sm
+    width: fill
+    insetX: 0.875rem
+    insetY: 0.5625rem
+    surface: white
+    border: input
+    corner: md
+    shadow: "0 1px 2px rgba(15, 23, 42, 0.05)"
+    tone: strong
+    typography: body.md
+    weight: 500
+    textAlign: left
+    cursor: pointer
+    transition: all
+    when hover {
+      borderColor: steel-400
+      surface: cloud-50
+    }
+    when focusVisible {
+      outline: focus
+      outlineOffset: 2px
+    }
+    when disabled {
+      opacity: 0.55
+      cursor: blocked
+    }
+  }
+
+  @selectValue {
+    flexGrow: 1
+    overflow: hidden
+    textOverflow: ellipsis
+    whiteSpace: nowrap
+  }
+
+  @selectDropdown {
+    position: absolute
+    top: "calc(100% + 6px)"
+    left: 0
+    right: 0
+    flow: vertical
+    gap: 2px
+    padding: 0.375rem
+    maxHeight: 240px
+    overflowY: auto
+    surface: white
+    border: subtle
+    corner: lg
+    shadow: "0 12px 32px -4px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.06)"
+    z: overlay
+  }
+
+  @selectOption {
+    flow: horizontal
+    content: space-between
+    items: center
+    gap: sm
+    width: fill
+    insetX: 0.625rem
+    insetY: 0.5rem
+    surface: transparent
+    border: none
+    shadow: none
+    corner: md
+    tone: body
+    typography: label.md
+    weight: 500
+    textAlign: left
+    cursor: pointer
+    transition: colors
+    when hover {
+      surface: cloud-100
+      tone: strong
+    }
+    when selected {
+      surface: sapphire-50
+      tone: sapphire-700
+    }
+    when focusVisible {
+      outline: focus
+      outlineOffset: -2px
+    }
+    when disabled {
+      opacity: 0.45
+      cursor: blocked
+    }
+  }
+
+  @selectEmpty {
+    insetX: sm
+    insetY: md
+    typography: body.sm
+    tone: muted
+    textAlign: center
+  }
+
+  @selectHelper {
+    typography: body.xs
+    tone: muted
+  }
+
+  @selectError {
+    typography: body.xs
+    weight: 500
+    tone: danger
+  }
+#end view

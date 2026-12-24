@@ -46,3 +46,23 @@ it('updates every bound field on validation, server failure and reset', async ()
     element.remove();
   }
 });
+
+it('binds a field that sits inside a wrapper attached to the form afterwards', async () => {
+  const form = createForm({ schema: schema.object({ name: schema.string() }), initialValues: { name: 'Ana' } });
+  const element = document.createElement('form');
+  document.body.appendChild(element);
+  const cleanups = [bindFormElement(element, form)];
+  const wrapper = document.createElement('fieldset');
+  const input = document.createElement('input');
+  const error = document.createElement('p');
+  wrapper.append(input, error);
+  // The compiled view binds children before their wrapper joins the form.
+  cleanups.push(bindFormField(input, 'name'), bindFieldError(error, 'name'));
+  expect(error.hidden).toBe(true);
+  element.appendChild(wrapper);
+  await Promise.resolve();
+  expect(input.name).toBe('name');
+  expect(input.value).toBe('Ana');
+  for (const cleanup of cleanups) cleanup();
+  element.remove();
+});

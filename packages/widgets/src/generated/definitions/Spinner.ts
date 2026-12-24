@@ -11,14 +11,21 @@ export const definition = Object.freeze({
     "groups": [],
     "callProperty": null,
     "defaults": {},
-    "source": "#script\n  prop size: String = \"md\"\n\n  derive dimension: String = size == \"sm\" ? \"16px\" : size == \"lg\" ? \"40px\" : \"24px\"\n\n  part root: container\n  forward attributes\n  forward class\n#end script\n\n#view\n  View @forward @part(name: root) @spinnerRing {\n    role: \"status\"\n    ariaLabel: \"Loading\"\n    width: dimension\n    height: dimension\n    dataSize: size\n  }\n\n  @spinnerRing {\n    display: inlineBlock\n    corner: round\n    border: \"3px solid cloud-200\"\n    borderTop: \"3px solid sapphire-600\"\n    animation: \"vx-spin 0.75s linear infinite\"\n    flexShrink: 0\n  }\n#end view\n",
-    "contractSource": "#script\n  prop size: String = \"md\"\n  prop class: Optional<String>\n#end script\n",
+    "source": "#script\n  prop size: String = \"md\"\n  prop label: String = \"Loading\"\n\n  derive dimension: String = size == \"sm\" ? \"16px\" : size == \"lg\" ? \"40px\" : \"24px\"\n\n  part root: container\n  forward attributes\n  forward class\n#end script\n\n#view\n  View @forward @part(name: root) @spinnerRing {\n    role: \"status\"\n    ariaLabel: label\n    width: dimension\n    height: dimension\n    dataSize: size\n  }\n\n  @spinnerRing {\n    display: inlineBlock\n    corner: round\n    border: \"3px solid cloud-200\"\n    borderTop: \"3px solid sapphire-600\"\n    animation: \"vx-spin 0.75s linear infinite\"\n    flexShrink: 0\n  }\n#end view\n",
+    "contractSource": "#script\n  prop size: String = \"md\"\n  prop label: String = \"Loading\"\n  prop class: Optional<String>\n#end script\n",
     "properties": [
       {
         "name": "size",
         "type": "String",
         "required": false,
         "defaultValue": "\"md\"",
+        "event": false
+      },
+      {
+        "name": "label",
+        "type": "String",
+        "required": false,
+        "defaultValue": "\"Loading\"",
         "event": false
       },
       {

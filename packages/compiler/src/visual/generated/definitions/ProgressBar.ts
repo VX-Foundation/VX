@@ -11,7 +11,7 @@ export const definition = Object.freeze({
     "groups": [],
     "callProperty": null,
     "defaults": {},
-    "contractSource": "#script\n  prop value: Float\n  prop max: Optional<Float> = 100\n  prop variant: Optional<String> = \"determinate\"\n  prop size: Optional<String> = \"medium\"\n  prop color: Optional<String> = \"primary\"\n  prop showLabel: Optional<Bool> = false\n  prop class: Optional<String>\n#end script\n",
+    "contractSource": "#script\n  prop value: Float\n  prop max: Optional<Float> = 100\n  prop variant: Optional<String> = \"determinate\"\n  prop size: Optional<String> = \"medium\"\n  prop color: Optional<String> = \"primary\"\n  prop showLabel: Optional<Bool> = false\n  prop ariaLabel: Optional<String>\n  prop class: Optional<String>\n#end script\n",
     "properties": [
       {
         "name": "value",
@@ -46,6 +46,12 @@ export const definition = Object.freeze({
       {
         "name": "showLabel",
         "type": "Optional<Bool>",
+        "required": false,
+        "event": false
+      },
+      {
+        "name": "ariaLabel",
+        "type": "Optional<String>",
         "required": false,
         "event": false
       },

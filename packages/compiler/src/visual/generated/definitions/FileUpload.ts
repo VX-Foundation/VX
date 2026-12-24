@@ -17,7 +17,7 @@ export const definition = Object.freeze({
     "defaults": {
       "type": "file"
     },
-    "contractSource": "#script\n  prop field: Optional<String>\n  prop accept: String = \"*/*\"\n  prop label: String = \"Drag and drop files here, or click to browse\"\n  output onSelect: Void\n  prop class: Optional<String>\n#end script\n",
+    "contractSource": "#script\n  prop field: Optional<String>\n  prop accept: String = \"*/*\"\n  prop label: String = \"Drag and drop files here, or click to browse\"\n  prop multiple: Bool = false\n  output onSelect: Any\n  prop class: Optional<String>\n#end script\n",
     "properties": [
       {
         "name": "field",
@@ -38,8 +38,14 @@ export const definition = Object.freeze({
         "event": false
       },
       {
+        "name": "multiple",
+        "type": "Bool",
+        "required": false,
+        "event": false
+      },
+      {
         "name": "onSelect",
-        "type": "Optional<Event<Void>>",
+        "type": "Optional<Event<Any>>",
         "required": false,
         "event": true
       },
@@ -53,7 +59,7 @@ export const definition = Object.freeze({
     "events": [
       {
         "name": "onSelect",
-        "payloadType": "Void"
+        "payloadType": "Any"
       }
     ],
     "content": []

@@ -13,4 +13,5 @@
   prop click: Optional<Event<Void>>
   prop focus: Optional<Event<Void>>
   prop blur: Optional<Event<Void>>
+  prop keyDown: Optional<Event<String>>
 #end script

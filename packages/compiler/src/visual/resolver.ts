@@ -452,8 +452,10 @@ function mergeResolvedProperties(
   const map = new Map<string, VisualResolvedProperty>();
   for (const property of properties) {
     const references = collectReferencedIdentifiers(property.expression.text);
-    const mode = !CATALOG_PROPERTIES.has(property) && [...references].some((reference) => graph.nodes.has(reference)) ? 'dynamic' : 'static';
     const css = visualPropertyToCss(property.name, property.expression.text);
+    // `typography: label.md` names a type scale. It stays a token even when the component has a prop called `label`.
+    const typographyToken = property.name === 'typography' && /^[a-z]+\.[a-z0-9]+$/.test(property.expression.text.trim()) && Boolean(css?.length);
+    const mode = !typographyToken && !CATALOG_PROPERTIES.has(property) && [...references].some((reference) => graph.nodes.has(reference)) ? 'dynamic' : 'static';
     const cssName = css?.[0]?.name ?? property.name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
     const tokenContract = inspectVisualThemeToken(property.name, property.expression.text, designSystem);
     const assetContract = inspectVisualAssetReference(property.name, property.expression.text, designSystem);

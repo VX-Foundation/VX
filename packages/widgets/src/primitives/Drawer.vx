@@ -78,7 +78,7 @@
     surface: white
     border: subtle
     height: fill
-    width: dialog
+    width: "26rem"
     maxWidth: "90vw"
     elevation: lg
   }

@@ -10,8 +10,21 @@
   forward attributes
   forward class
 
-  action selectTab(id: String) {
-    emit("onTabChange", id)
+  action moveTab(key: String, native: Any) {
+    if native.target.closest("[data-tab]") != null && (key == "ArrowRight" || key == "ArrowDown" || key == "ArrowLeft" || key == "ArrowUp" || key == "Home" || key == "End") {
+      native.preventDefault()
+      const tabs = Array.prototype.slice.call(native.currentTarget.querySelectorAll("[data-tab]"))
+      const current = tabs.indexOf(native.target.closest("[data-tab]"))
+      const next = key == "Home" ? 0 : key == "End" ? tabs.length - 1 : key == "ArrowRight" || key == "ArrowDown" ? (current + 1) % tabs.length : (current - 1 + tabs.length) % tabs.length
+      tabs[next].focus()
+      emit("onTabChange", tabs[next].getAttribute("data-tab"))
+    }
+  }
+
+  action selectTab(native: Any) {
+    if native.target.closest("[data-tab]") != null {
+      emit("onTabChange", native.target.closest("[data-tab]").getAttribute("data-tab"))
+    }
   }
 #end script
 
@@ -26,6 +39,8 @@
       ariaLabel: ariaLabel
       ariaOrientation: orientation
       layout: orientation == "vertical" ? "column" : "row"
+      click => selectTab($nativeEvent)
+      keyDown => moveTab($event, $nativeEvent)
 
       Content(default)
     }

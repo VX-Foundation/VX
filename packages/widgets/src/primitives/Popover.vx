@@ -16,6 +16,12 @@
     emit("onClose")
   }
 
+  action closeOutside() {
+    if open {
+      emit("onClose")
+    }
+  }
+
   action toggle() {
     if open {
       emit("onClose")
@@ -35,6 +41,7 @@
   View @forward @part(name: root) @popoverWrapper {
     dataPlacement: placement
     keyDown => closeOnEscape($event)
+    pressOutside => closeOutside()
 
     View @popoverTrigger {
       ariaExpanded: open

@@ -11,6 +11,8 @@ import {
 } from './image.js';
 export { conditionalMount, collectionMount, listMount, matchViewPattern, matchesPattern, selectPatternBranch, structuralMount } from './structural.js';
 export type { Cleanup, CollectionFallbackRenderers, CollectionInput, CollectionResource, MountBlock, MountOutput, StructuralKey, StructuralScope, StructuralSelection, StructuralTransition, StructuralTransitionInput, ViewPatternDescriptor } from './structural.js';
+import { installOverlayPanel, lockPageScroll, whenRemoved } from './dom-overlay.js';
+import { TEXT_BEHAVIOUR_PROPERTIES, fieldMetaStates, scheduleFieldMetaSync, setButtonLabel, setFieldGroupMeta, setTextBehaviour } from './dom-field-meta.js';
 
 
 const unitlessStyleProperties = new Set([
@@ -54,8 +56,15 @@ export function markWidget(node: HTMLElement, widgetName: string, scope?: string
   node.dataset['vxWidget'] = widgetName;
   if (scope) node.dataset['vxScope'] = scope;
   applyWidgetDefaults(node, widgetName);
+  if (widgetName === 'Canvas') {
+    // Tells the application the element exists and can be drawn on: `ready => draw($event)`.
+    queueMicrotask(() => node.dispatchEvent(new Event('ready')));
+  }
   if (widgetName === 'Image' && node instanceof HTMLImageElement) ensureImageRuntime(node);
+  if (widgetName === 'Drawer') queueMicrotask(() => installOverlayPanel(node));
 }
+
+const dialogScrollUnlocks = new WeakMap<HTMLElement, () => void>();
 
 type ClientIconProps = Readonly<{ size?: string; color?: string }>;
 type ClientIconResolver = (name: string, props?: Record<string, unknown>) => string | null;
@@ -104,8 +113,56 @@ export function setWidgetProperty(
   property: string,
   value: unknown
 ): void {
-  if (property === 'text' || property === 'label') {
+  if (property === 'text') {
     setText(node, value);
+    return;
+  }
+
+  if (property === 'label' && widgetName === 'Button') {
+    setButtonLabel(node, value);
+    return;
+  }
+
+  if (widgetName === 'FieldGroup' && (property === 'label' || property === 'description')) {
+    setFieldGroupMeta(node, property, value);
+    return;
+  }
+
+  if (widgetName === 'ErrorSummary' && property === 'title') {
+    // The heading shown above the list of errors, read by the form binding; not a tooltip.
+    node.dataset['vxSummaryTitle'] = value == null ? '' : String(value);
+    return;
+  }
+
+  if (widgetName === 'Canvas' && (property === 'width' || property === 'height')) {
+    // The drawing surface is sized by the element attributes; a CSS size would only stretch it.
+    const pixels = typeof value === 'number' ? value : Number.parseFloat(String(value ?? ''));
+    if (Number.isFinite(pixels) && pixels > 0) node.setAttribute(property, String(Math.round(pixels)));
+    else node.removeAttribute(property);
+    return;
+  }
+
+  if (widgetName === 'Text' && TEXT_BEHAVIOUR_PROPERTIES.has(property)) {
+    setTextBehaviour(node, property, value);
+    return;
+  }
+
+  if (widgetName === 'ScrollView' && (property === 'direction' || property === 'showsIndicators')) {
+    if (property === 'direction') {
+      const horizontal = value === 'horizontal';
+      const both = value === 'both';
+      node.style.setProperty('overflow-x', horizontal || both ? 'auto' : 'hidden');
+      node.style.setProperty('overflow-y', horizontal ? 'hidden' : 'auto');
+      setAttribute(node, 'data-direction', value == null ? undefined : String(value));
+    } else {
+      node.style.setProperty('scrollbar-width', value === false ? 'none' : '');
+    }
+    return;
+  }
+
+  if (property === 'size' && (widgetName === 'Button' || widgetName === 'Select')) {
+    // A size variant, matched by the base styles; never a font size.
+    setAttribute(node, widgetName === 'Button' ? 'size' : 'data-size', value == null ? undefined : String(value));
     return;
   }
 
@@ -201,8 +258,14 @@ export function setWidgetProperty(
     return;
   }
 
-  if (widgetName === 'Select' && node instanceof HTMLSelectElement && (property === 'options' || property === 'placeholder')) {
+  if (widgetName === 'Select' && node instanceof HTMLSelectElement && (property === 'options' || property === 'placeholder' || property === 'value')) {
     const state = selectStates.get(node) ?? { options: [], placeholder: '' };
+    if (property === 'value') {
+      state.value = value == null ? '' : String(value);
+      selectStates.set(node, state);
+      applySelectValue(node, state);
+      return;
+    }
     if (property === 'options') state.options = Array.isArray(value) ? value : [];
     else state.placeholder = value == null ? '' : String(value);
     selectStates.set(node, state);
@@ -339,6 +402,15 @@ export function onWidgetEvent(
   eventName: string,
   handler: (eventValue: unknown, nativeEvent: Event) => void
 ): Cleanup {
+  if (eventName === 'pressOutside') {
+    // A press anywhere on the page that is not inside this element: how floating panels close.
+    const doc = node.ownerDocument;
+    const listener = (event: Event): void => {
+      if (event.target instanceof Node && !node.contains(event.target)) handler(undefined, event);
+    };
+    doc.addEventListener('pointerdown', listener, true);
+    return () => doc.removeEventListener('pointerdown', listener, true);
+  }
   const nativeName = normalizeEventName(widgetName, eventName);
   const outputName = widgetOutputBaseName(eventName);
   return on(node, nativeName, (event) => {
@@ -361,13 +433,19 @@ export function onWidgetEvent(
     }
 
     if (eventName === 'change' && target instanceof HTMLInputElement) {
-      value = target.type === 'checkbox' || target.type === 'radio' ? target.checked : target.value;
+      value = target.type === 'checkbox' || target.type === 'radio' ? target.checked : target.type === 'range' ? target.valueAsNumber : target.type === 'file' ? target.files : target.value;
+    } else if (eventName === 'change' && target instanceof HTMLSelectElement && target.multiple) {
+      value = [...target.selectedOptions].map((option) => option.value);
     } else if (eventName === 'change' && (target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement)) {
       value = target.value;
     } else if (eventName === 'keyDown' || eventName === 'keyUp') {
       value = event instanceof KeyboardEvent ? event.key : event;
     } else if (eventName === 'timeUpdate' && target instanceof HTMLMediaElement) {
       value = target.currentTime;
+    } else if (eventName === 'error' && target instanceof HTMLMediaElement) {
+      value = target.error?.message || 'The media could not be played.';
+    } else if (eventName === 'ready' && widgetName === 'Canvas') {
+      value = target;
     }
 
     handler(value, event);
@@ -579,8 +657,16 @@ function setDialogOpen(node: HTMLDialogElement, open: boolean): void {
       if (node.hasAttribute('open')) node.removeAttribute('open');
       node.showModal();
       node.dataset['vxModal'] = 'true';
+      // The page behind a modal window does not scroll; any way of closing it gives the scrolling back.
+      const unlock = lockPageScroll(node.ownerDocument);
+      dialogScrollUnlocks.set(node, unlock);
+      node.addEventListener('close', unlock, { once: true });
+      // A window written inside an `if` leaves the page without a close event.
+      whenRemoved(node, unlock);
       return;
     }
+    dialogScrollUnlocks.get(node)?.();
+    dialogScrollUnlocks.delete(node);
     const wasModal = node.dataset['vxModal'] === 'true';
     delete node.dataset['vxModal'];
     if (wasModal && node.open && typeof node.close === 'function') {
@@ -609,6 +695,8 @@ function normalizeEventName(widgetName: string, eventName: string): string {
     timeUpdate: 'timeupdate',
     dragStart: 'pointerdown',
     dragEnd: 'pointerup',
+    scrollBeginDrag: 'pointerdown',
+    scrollEndDrag: 'pointerup',
     end: 'ended'
   };
   return aliases[eventName] ?? eventName.toLowerCase();
@@ -638,7 +726,10 @@ function normalizeAttribute(property: string): string {
     readOnly: 'readonly',
     dataTestId: 'data-testid'
   };
-  return aliases[property] ?? property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+  if (aliases[property]) return aliases[property];
+  if (/^aria[A-Z]/.test(property)) return `aria-${property.slice(4).toLowerCase()}`;
+  if (property === 'noValidate') return 'novalidate';
+  return property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 }
 
 
@@ -692,12 +783,24 @@ function toCssProperty(property: string): string {
 interface SelectRenderState {
   options: readonly unknown[];
   placeholder: string;
+  /** The value the application asked for; kept so it can be applied once the options exist. */
+  value?: string;
+}
+
+function applySelectValue(node: HTMLSelectElement, state: SelectRenderState): void {
+  if (state.value === undefined) return;
+  if (node.multiple) return;
+  const wanted = state.value;
+  const match = [...node.options].find((option) => option.value === wanted && !(option.dataset['vxPlaceholder'] === 'true' && wanted !== ''));
+  if (match) { node.value = wanted; return; }
+  const placeholder = [...node.options].find((option) => option.dataset['vxPlaceholder'] === 'true');
+  if (placeholder && wanted === '') placeholder.selected = true;
 }
 const selectStates = new WeakMap<HTMLSelectElement, SelectRenderState>();
 
 function syncSelectOptions(node: HTMLSelectElement, state: SelectRenderState): void {
   const doc = node.ownerDocument;
-  const currentValue = node.value || node.getAttribute('value') || '';
+  const currentValue = state.value ?? (node.value || node.getAttribute('value') || '');
   const generated = [...node.querySelectorAll('option[data-vx-option="true"]')];
   if (generated.length === 0 && node.options.length > 0) return;
   for (const el of generated) el.remove();
@@ -705,6 +808,7 @@ function syncSelectOptions(node: HTMLSelectElement, state: SelectRenderState): v
   if (state.placeholder) {
     const placeholderOption = doc.createElement('option');
     placeholderOption.dataset['vxOption'] = 'true';
+    placeholderOption.dataset['vxPlaceholder'] = 'true';
     placeholderOption.value = '';
     placeholderOption.disabled = true;
     placeholderOption.hidden = true;
@@ -728,7 +832,12 @@ function syncSelectOptions(node: HTMLSelectElement, state: SelectRenderState): v
     }
     node.appendChild(option);
   }
-  if (currentValue) node.value = currentValue;
+  if (state.value !== undefined) applySelectValue(node, state);
+  else if (currentValue) node.value = currentValue;
+  else if (state.placeholder) {
+    const placeholder = node.options[0];
+    if (placeholder) placeholder.selected = true;
+  }
 }
 
 interface ListRenderState {
@@ -763,77 +872,5 @@ function syncListItems(node: HTMLElement, state: ListRenderState): void {
       li.textContent = String(item ?? '');
     }
     node.appendChild(li);
-  }
-}
-
-interface FieldMetaState {
-  label: string;
-  helperText: string;
-  error: string;
-  labelEl?: HTMLLabelElement;
-  helperEl?: HTMLSpanElement;
-  errorEl?: HTMLSpanElement;
-  scheduled?: boolean;
-}
-const fieldMetaStates = new WeakMap<HTMLElement, FieldMetaState>();
-
-function scheduleFieldMetaSync(node: HTMLElement, state: FieldMetaState): void {
-  if (node.parentNode) {
-    syncFieldMeta(node, state);
-    return;
-  }
-  if (state.scheduled) return;
-  state.scheduled = true;
-  queueMicrotask(() => {
-    state.scheduled = false;
-    if (node.parentNode) syncFieldMeta(node, state);
-  });
-}
-
-function syncFieldMeta(node: HTMLElement, state: FieldMetaState): void {
-  const parent = node.parentNode;
-  if (!parent) return;
-  const doc = node.ownerDocument;
-
-  if (state.label) {
-    if (!state.labelEl) {
-      state.labelEl = doc.createElement('label');
-      state.labelEl.className = 'vx-field-label';
-      state.labelEl.dataset['vxFieldMeta'] = 'label';
-    }
-    state.labelEl.textContent = state.label;
-    if (node.id) state.labelEl.htmlFor = node.id;
-    if (state.labelEl.parentNode !== parent) parent.insertBefore(state.labelEl, node);
-  } else if (state.labelEl) {
-    state.labelEl.remove();
-    delete state.labelEl;
-  }
-
-  if (state.helperText) {
-    if (!state.helperEl) {
-      state.helperEl = doc.createElement('span');
-      state.helperEl.className = 'vx-field-helper';
-      state.helperEl.dataset['vxFieldMeta'] = 'helper';
-    }
-    state.helperEl.textContent = state.helperText;
-    if (state.helperEl.parentNode !== parent) parent.insertBefore(state.helperEl, node.nextSibling);
-  } else if (state.helperEl) {
-    state.helperEl.remove();
-    delete state.helperEl;
-  }
-
-  if (state.error) {
-    if (!state.errorEl) {
-      state.errorEl = doc.createElement('span');
-      state.errorEl.className = 'vx-field-error';
-      state.errorEl.setAttribute('role', 'alert');
-      state.errorEl.dataset['vxFieldMeta'] = 'error';
-    }
-    state.errorEl.textContent = state.error;
-    const anchor = state.helperEl?.parentNode === parent ? state.helperEl.nextSibling : node.nextSibling;
-    if (state.errorEl.parentNode !== parent) parent.insertBefore(state.errorEl, anchor);
-  } else if (state.errorEl) {
-    state.errorEl.remove();
-    delete state.errorEl;
   }
 }

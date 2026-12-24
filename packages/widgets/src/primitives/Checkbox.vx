@@ -10,6 +10,7 @@
   prop size: Optional<String> = "medium"
   prop color: Optional<String> = "primary"
   prop error: Optional<String>
+  prop ariaLabel: Optional<String>
 
   output change: Bool
   output focus: Void
@@ -48,12 +49,20 @@
     dataSize: size
     dataColor: color
 
+    if isChecked && (field ?? name) != null {
+      Input {
+        type: "hidden"
+        name: field ?? name
+        value: value ?? "on"
+      }
+    }
+
     View @checkboxRow {
       Button @checkboxTrigger {
         role: "checkbox"
         type: "button"
         ariaChecked: isIndeterminate ? "mixed" : isChecked
-        ariaLabel: label ?? name ?? "Checkbox"
+        ariaLabel: ariaLabel ?? label ?? name ?? "Checkbox"
         ariaRequired: required ?? false
         ariaInvalid: hasError
         disabled: isDisabled

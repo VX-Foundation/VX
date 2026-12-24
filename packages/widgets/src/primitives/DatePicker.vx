@@ -20,6 +20,7 @@
     placeholder: placeholder
     ariaLabel: label
     type: "date"
+    name: field
     change => notifyChange($event)
   }
 

@@ -49,7 +49,7 @@ describe('Dev Server', () => {
     const startupLog = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     const server = await startDevServer({ root, port: 0, styles: { mode: 'static', files: ['global.css'] } });
     try {
-      expect(startupLog).toHaveBeenCalledWith(expect.stringContaining('VX 0.2.0'));
+      expect(startupLog).toHaveBeenCalledWith(expect.stringMatching(/^VX \d+\.\d+\.\d+/));
       expect(startupLog).toHaveBeenCalledWith(expect.stringContaining('Routes'));
       expect(startupLog).toHaveBeenCalledWith(expect.stringContaining('Ready'));
       const address = server.httpServer?.address();

@@ -11,6 +11,7 @@
   prop autoComplete: Optional<String>
   prop autoFocus: Optional<Bool> = false
   prop accept: Optional<String>
+  prop multiple: Optional<Bool> = false
   prop ariaLabel: Optional<String>
   prop maxLength: Optional<Int>
   prop minLength: Optional<Int>

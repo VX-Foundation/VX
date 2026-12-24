@@ -3,6 +3,8 @@
   prop src: String = ""
   prop size: String = "md"
 
+  state failedSrc: String = ""
+
   derive dimension: String = size == "sm" ? "28px" : size == "lg" ? "56px" : size == "xl" ? "72px" : "40px"
 
   part root: container
@@ -16,10 +18,11 @@
     height: dimension
     dataSize: size
 
-    if src != "" {
+    if src != "" && failedSrc != src {
       Image @avatarImage {
         src: src
         alt: name
+        error => failedSrc = src
       }
     } else {
       Text(name.slice(0, 2).toUpperCase()) @avatarInitials {

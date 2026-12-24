@@ -13,14 +13,21 @@ export const definition = Object.freeze({
     ],
     "callProperty": null,
     "defaults": {},
-    "source": "#script\n  prop separator: String = \"/\"\n\n  content default: optional\n  part root: container\n  forward attributes\n  forward class\n#end script\n\n#view\n  View @forward @part(name: root) @breadcrumbPath {\n    role: \"navigation\"\n    ariaLabel: \"Breadcrumb\"\n    dataSeparator: separator\n\n    Content(default)\n  }\n\n  @breadcrumbPath {\n    flow: horizontal\n    items: center\n    wrap: true\n    gap: sm\n    typography: body.sm\n    weight: 500\n    tone: muted\n  }\n#end view\n",
-    "contractSource": "#script\n  prop separator: String = \"/\"\n  content default: optional\n  prop class: Optional<String>\n#end script\n",
+    "source": "#script\n  prop separator: String = \"/\"\n  prop ariaLabel: String = \"Breadcrumb\"\n\n  content default: optional\n  part root: container\n  forward attributes\n  forward class\n#end script\n\n#view\n  View @forward @part(name: root) @breadcrumbPath {\n    role: \"navigation\"\n    ariaLabel: ariaLabel\n    dataSeparator: separator\n\n    Content(default)\n  }\n\n  @breadcrumbPath {\n    flow: horizontal\n    items: center\n    wrap: true\n    gap: sm\n    typography: body.sm\n    weight: 500\n    tone: muted\n  }\n#end view\n",
+    "contractSource": "#script\n  prop separator: String = \"/\"\n  prop ariaLabel: String = \"Breadcrumb\"\n  content default: optional\n  prop class: Optional<String>\n#end script\n",
     "properties": [
       {
         "name": "separator",
         "type": "String",
         "required": false,
         "defaultValue": "\"/\"",
+        "event": false
+      },
+      {
+        "name": "ariaLabel",
+        "type": "String",
+        "required": false,
+        "defaultValue": "\"Breadcrumb\"",
         "event": false
       },
       {

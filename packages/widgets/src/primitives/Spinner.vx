@@ -1,5 +1,6 @@
 #script
   prop size: String = "md"
+  prop label: String = "Loading"
 
   derive dimension: String = size == "sm" ? "16px" : size == "lg" ? "40px" : "24px"
 
@@ -11,7 +12,7 @@
 #view
   View @forward @part(name: root) @spinnerRing {
     role: "status"
-    ariaLabel: "Loading"
+    ariaLabel: label
     width: dimension
     height: dimension
     dataSize: size

@@ -3,6 +3,10 @@
  * DO NOT EDIT: run `pnpm widgets:generate`.
  */
 export const WIDGET_DEFAULT_ATTRIBUTES: Readonly<Record<string, Readonly<Record<string, string>>>> = Object.freeze({
+  Audio: Object.freeze({
+    "controls": "",
+    "preload": "metadata"
+  }),
   Button: Object.freeze({
     "type": "button"
   }),
@@ -36,5 +40,13 @@ export const WIDGET_DEFAULT_ATTRIBUTES: Readonly<Record<string, Readonly<Record<
   Switch: Object.freeze({
     "type": "checkbox",
     "role": "switch"
+  }),
+  TextArea: Object.freeze({
+    "rows": "3"
+  }),
+  Video: Object.freeze({
+    "controls": "",
+    "playsInline": "",
+    "preload": "metadata"
   }),
 });

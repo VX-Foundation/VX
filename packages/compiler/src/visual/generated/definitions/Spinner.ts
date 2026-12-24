@@ -11,10 +11,16 @@ export const definition = Object.freeze({
     "groups": [],
     "callProperty": null,
     "defaults": {},
-    "contractSource": "#script\n  prop size: String = \"md\"\n  prop class: Optional<String>\n#end script\n",
+    "contractSource": "#script\n  prop size: String = \"md\"\n  prop label: String = \"Loading\"\n  prop class: Optional<String>\n#end script\n",
     "properties": [
       {
         "name": "size",
+        "type": "String",
+        "required": false,
+        "event": false
+      },
+      {
+        "name": "label",
         "type": "String",
         "required": false,
         "event": false

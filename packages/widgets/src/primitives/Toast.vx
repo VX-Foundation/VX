@@ -7,7 +7,6 @@
   prop dismissible: Bool = true
   prop ariaLive: String = "polite"
 
-  state timer: Any = null
 
   output onDismiss: Void
   part root: container
@@ -20,19 +19,12 @@
     emit("onDismiss")
   }
 
-  action schedule() {
-    if duration != null && duration > 0 {
-      timer = setTimeout(() => dismiss(), duration)
+  effect autoDismiss {
+    if visible && duration != null && duration > 0 {
+      const pending = setTimeout(() => dismiss(), duration)
+      $effect.onCleanup(() => clearTimeout(pending))
     }
   }
-
-  @mount
-    schedule()
-  @end mount
-
-  @unmount
-    clearTimeout(timer)
-  @end unmount
 #end script
 
 #view

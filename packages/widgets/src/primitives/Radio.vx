@@ -9,6 +9,7 @@
   prop size: Optional<String> = "medium"
   prop color: Optional<String> = "primary"
   prop error: Optional<String>
+  prop ariaLabel: Optional<String>
 
   output change: String
   part root: container
@@ -21,6 +22,17 @@
   derive outerSize: String = size == "small" ? "16px" : size == "large" ? "24px" : "20px"
   derive dotSize: String = size == "small" ? "6px" : size == "large" ? "10px" : "8px"
   derive activeBg: String = !isSelected ? "" : color == "success" ? "linear-gradient(135deg, #059669, #10b981)" : color == "danger" ? "linear-gradient(135deg, #dc2626, #f43f5e)" : color == "warning" ? "linear-gradient(135deg, #d97706, #f59e0b)" : "linear-gradient(135deg, #2563eb, #07b6d5)"
+
+  action moveOption(key: String, native: Any) {
+    if key == "ArrowRight" || key == "ArrowDown" || key == "ArrowLeft" || key == "ArrowUp" {
+      native.preventDefault()
+      const group = Array.prototype.slice.call(native.target.ownerDocument.querySelectorAll("[role=radio][data-radio-name]")).filter((item) => item.getAttribute("data-radio-name") == name && !item.disabled)
+      const current = group.indexOf(native.currentTarget)
+      const next = key == "ArrowRight" || key == "ArrowDown" ? (current + 1) % group.length : (current - 1 + group.length) % group.length
+      group[next].focus()
+      group[next].click()
+    }
+  }
 
   action selectOption() {
     if !isDisabled {
@@ -36,16 +48,26 @@
     dataSize: size
     dataColor: color
 
+    if isSelected && (field ?? name) != null {
+      Input {
+        type: "hidden"
+        name: field ?? name
+        value: value ?? name
+      }
+    }
+
     View @radioRow {
       Button @radioTrigger {
         role: "radio"
         type: "button"
         ariaChecked: isSelected
-        ariaLabel: label ?? value ?? name
+        ariaLabel: ariaLabel ?? label ?? value ?? name
         ariaRequired: required ?? false
         ariaInvalid: hasError
         disabled: isDisabled
+        dataRadioName: name
         click => selectOption()
+        keyDown => moveOption($event, $nativeEvent)
 
         View @radioRing {
           width: outerSize

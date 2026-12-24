@@ -1,3 +1,4 @@
+import { normalizeControlFlow } from '../javascript-control.js';
 import type { ScriptBlockNode, MetaBlockNode, ModelDeclaration, SourceSpan, ComponentContract } from '@vx-foundation/types';
 import { generateContractDTS } from './contract-dts.js';
 import { primitiveTypeDeclarations } from './primitive-types.js';
@@ -177,19 +178,19 @@ export function generateVirtualTS(
             statement.span
           );
           append(
-            `async function __vx_stream_${statement.name}(emit: (chunk: ${chunkType}) => void, emitChunk: (chunk: ${chunkType}) => void, ${params}): Promise<void> {\n${statement.body}\n}`,
+            `async function __vx_stream_${statement.name}(emit: (chunk: ${chunkType}) => void, emitChunk: (chunk: ${chunkType}) => void, ${params}): Promise<void> {\n${normalizeControlFlow(statement.body)}\n}`,
             statement.span
           );
           break;
         }
         // Without a declared return type the body decides it; annotating `void` would reject every `return value`.
         const ret = retType !== 'any' ? `: Promise<${retType}>` : '';
-        append(`export async function ${statement.name}(${params})${ret} {\n${statement.body}\n}`, statement.span);
+        append(`export async function ${statement.name}(${params})${ret} {\n${normalizeControlFlow(statement.body)}\n}`, statement.span);
         break;
       }
       case 'EffectDeclaration': {
         effectCount += 1;
-        append(`function __vx_effect_${effectCount}($effect: any) {\n${statement.body}\n}`, statement.span);
+        append(`function __vx_effect_${effectCount}($effect: any) {\n${normalizeControlFlow(statement.body)}\n}`, statement.span);
         break;
       }
       case 'QueryDeclaration':

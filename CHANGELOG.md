@@ -17,6 +17,7 @@ All notable VX changes are documented here. The project follows Semantic Version
 - **Accordion (`@vx-foundation/widgets`)**: Upgraded opening transitions to smooth grid-height expansion (`grid-template-rows: 0fr` → `1fr`) with an animated chevron indicator.
 - **Badge & Toast (`@vx-foundation/widgets`)**: Wired `variant` styling (`default`, `success`, `warning`, `danger`, `neutral`) to visible visual tokens.
 - **Spinner, Skeleton, Breadcrumb & VirtualList**: Added `@keyframes` animations for `Spinner` and `Skeleton`, CSS `data-separator` rendering for `Breadcrumb`, and `content-visibility: auto` rendering optimization for `VirtualList`.
+- **Select (`@vx-foundation/widgets`)**: `Select` is now a built-in component with its own trigger and floating list (`role="combobox"` / `listbox`) instead of the native `<select>`; `options` must be declared as `List<Any>`.
 
 ### Fixed
 
@@ -25,6 +26,18 @@ All notable VX changes are documented here. The project follows Semantic Version
 - **Button styling (`@vx-foundation/compiler`)**: Replaced `background` gradient shorthand with `background-color` so user `surface:` overrides and transparent buttons inside composite widgets (`Accordion`, `Modal`, `Drawer`, `Toast`, `Combobox`) work cleanly, and matched normalized `full-width` attributes.
 - **Dark mode isolation**: Scoped dark-mode widget overrides to explicit `[data-vx-mode="dark"]` instead of unconditional `@media (prefers-color-scheme: dark)` so OS dark mode no longer breaks light-themed pages.
 - **Runtime & SSR (`@vx-foundation/runtime`)**: Fixed `View` `background` style props being blocked by URL attribute sanitization (preserving `url()`/`expression()` XSS protection), restoring dynamic fills on `Badge`, `ProgressBar`, `Slider`, `Switch`, `Checkbox`, `Radio`, `Toast`, and `Divider`.
+- **Field labels (`@vx-foundation/runtime`)**: `label` no longer replaces the content of every widget. On `Input`, `TextArea` and `Select` it renders a linked `<label>`; on `Button` it keeps icons and children; on `FieldGroup` it renders a `<legend>` and `description` a linked paragraph. Field errors are linked with `aria-describedby`.
+- **Accessibility attributes (`@vx-foundation/runtime`)**: Compound `aria*` properties (`ariaDescribedBy`, `ariaLabelledBy`) and `noValidate` are written with their correct attribute names on the client and on the server.
+- **Forms (`@vx-foundation/forms`)**: A field or `FieldError` inside a wrapper (`View`, `FieldGroup`) no longer throws "must be nested under a VX Form with a controller". `FieldError`, `FormError` and `ErrorSummary` take no space while empty, and `ErrorSummary` shows a heading.
+- **Event values (`@vx-foundation/runtime`)**: `Slider` reports a number, file inputs report the chosen files, a multiple `Select` reports every chosen value, media `error` reports a message, and `Canvas` fires `ready` with the element. `Canvas` `width`/`height` set the drawing surface.
+- **Text and ScrollView (`@vx-foundation/runtime`)**: `Text` `align`, `maxLines`, `truncate` and `selectable`, and `ScrollView` `direction` and `showsIndicators`, now take effect.
+- **Widget defaults (`@vx-foundation/widgets`)**: `Video` and `Audio` show their controls by default and `TextArea` defaults to three rows.
+- **Button (`@vx-foundation/compiler`)**: `loading` shows a spinner and ignores clicks, `size` is applied consistently, and `Link` `underline` is honoured.
+- **Keyboard and focus (`@vx-foundation/widgets`, `@vx-foundation/runtime`)**: Arrow keys move between `Tabs`, `Radio` options and `Combobox` options; `Popover` and `Combobox` close on a press outside (new `pressOutside` event on `View`); `Drawer` takes and traps the focus and returns it on close; `Modal` and `Drawer` stop the page behind from scrolling; `Tooltip` hides on Tab; `Slider` shows a focus outline.
+- **Composite widgets (`@vx-foundation/widgets`)**: `Checkbox`, `Radio` and `Switch` accept `ariaLabel` and submit their value through a hidden input; `Slider` emits `dragStart`/`dragEnd`; `Tabs` emits `onTabChange` and `DataTable` emits `onSortChange`/`onRowClick` from `dataTab`, `dataSort` and `dataRow` elements; `Toast` restarts its timer each time it becomes visible; `Avatar` falls back to initials when the image fails; `FileUpload` reports its files and supports `multiple`; `ProgressBar` animates the indeterminate variant and accepts `ariaLabel`; `Popover` and the `Combobox` list float over the page; `Accordion` chevron and animation follow `expanded`.
+- **Icons (`@vx-foundation/bundler`)**: An icon drawing now fills its icon box, so the requested `size` is the real size and icons stay centred next to text.
+- **Compiler (`@vx-foundation/compiler`)**: `typography: label.md` stays a type token in components that declare a `label` prop, and `field` reaches composite controls as a prop.
+- **Dev server (`@vx-foundation/dev-server`)**: The startup banner prints the installed version instead of a fixed `0.2.0`.
 
 ## 0.3.0 - Unreleased
 

@@ -5,6 +5,7 @@
   prop size: Optional<String> = "medium"
   prop color: Optional<String> = "primary"
   prop showLabel: Optional<Bool> = false
+  prop ariaLabel: Optional<String>
 
   part root: container
   forward attributes
@@ -26,7 +27,8 @@
 
     View @progressTrack {
       role: "progressbar"
-      ariaValuenow: value
+      ariaValuenow: variant == "indeterminate" ? null : value
+      ariaLabel: ariaLabel
       ariaValuemin: 0
       ariaValuemax: safeMax
       height: trackHeight

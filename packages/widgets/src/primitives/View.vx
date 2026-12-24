@@ -27,4 +27,5 @@
   prop mouseLeave: Optional<Event<Void>>
   prop keyDown: Optional<Event<String>>
   prop keyUp: Optional<Event<String>>
+  prop pressOutside: Optional<Event<Void>>
 #end script
