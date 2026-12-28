@@ -440,12 +440,15 @@ export function vitePluginVX(options: VXPluginOptions = {}): Plugin {
       const designSystem = await synchronizeDesignSystem();
       const affected = [];
       const normalizedFile = context.file.replace(/\\/g, '/');
-      const componentId = sourceToComponentId.get(normalizedFile) ?? sourceToComponentId.get(context.file);
-      const entryPath = sourceToEntryPath.get(normalizedFile) ?? sourceToEntryPath.get(context.file);
+      // Components are recorded by real path; the watcher reports the path as the project was opened,
+      // which differs when a folder above it is a symbolic link (the temporary folder on macOS, a linked workspace).
+      const realFile = realSourcePath(context.file);
+      const componentId = sourceToComponentId.get(normalizedFile) ?? sourceToComponentId.get(context.file) ?? sourceToComponentId.get(realFile);
+      const entryPath = sourceToEntryPath.get(normalizedFile) ?? sourceToEntryPath.get(context.file) ?? sourceToEntryPath.get(realFile);
 
       // Only invalidate the full application router graph if a route file was newly added or removed.
       // If the file is an already-known component, only invalidate its own component module and styles!
-      if (!componentId && (application?.files.has(context.file) || application?.files.has(normalizedFile) || isInsidePages(context.file))) {
+      if (!componentId && (application?.files.has(context.file) || application?.files.has(normalizedFile) || application?.files.has(realFile) || isInsidePages(context.file))) {
         application = undefined;
         for (const virtualId of [INTERNAL_APP_ID, INTERNAL_BROWSER_APP_ID, INTERNAL_SERVER_APP_ID, INTERNAL_EDGE_APP_ID, INTERNAL_NODE_APP_ID, INTERNAL_ENDPOINTS_ID, INTERNAL_MANIFEST_ID, INTERNAL_FOUNDATION_STYLES_ID, INTERNAL_DEV_STYLES_ID]) {
           const module = context.server.moduleGraph.getModuleById(virtualId);
@@ -753,4 +756,9 @@ export function vitePluginVX(options: VXPluginOptions = {}): Plugin {
     if (!clientCode.includes('export const __vxHot = ')) return '';
     return `\nif (import.meta.hot) {\n  import.meta.hot.accept();\n  __vxHot.replace();\n}\n`;
   }
+}
+
+/** The path with symbolic links resolved and forward slashes; the path itself when the file is gone. */
+function realSourcePath(file: string): string {
+  try { return fs.realpathSync(file).replace(/\\/g, '/'); } catch { return file.replace(/\\/g, '/'); }
 }

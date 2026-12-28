@@ -131,6 +131,29 @@ describe('Vite Plugin VX', () => {
     expect(recovered.code).toContain('After');
   }, 15_000);
 
+  it('recognises a saved file when the project was opened through a linked folder', async () => {
+    // The temporary folder on macOS and a linked workspace are reached through a symbolic link:
+    // the watcher reports the linked path while components are recorded by their real path.
+    const real = createTestRoot();
+    const root = `${real}-link`;
+    fs.symlinkSync(real, root, 'junction');
+    const plugin = vitePluginVX({ root }) as VXPlugin & { handleHotUpdate(context: unknown): Promise<unknown> };
+    const filePath = path.join(root, 'src', 'pages', 'index.vx');
+    const valid = '#view\nText("Before")\n#end view\n';
+    fs.writeFileSync(filePath, valid);
+    await plugin.transform.call({} as any, valid, filePath, { ssr: false });
+
+    const sent: Array<{ type: string; err?: { message: string } }> = [];
+    const server = {
+      ws: { send: (message: { type: string; err?: { message: string } }) => { sent.push(message); } },
+      moduleGraph: { getModulesByFile: () => [], getModuleById: () => undefined, invalidateModule: () => undefined }
+    };
+    fs.writeFileSync(filePath, '#script\n  action foo( {\n#end script\n#view\nText("After")\n#end view\n');
+    await plugin.handleHotUpdate({ file: filePath, server, modules: [] });
+    expect(sent.some((message) => message.type === 'error' && Boolean(message.err?.message))).toBe(true);
+    expect(sent.some((message) => message.type === 'full-reload')).toBe(false);
+  }, 15_000);
+
   it('throws on compilation error', async () => {
     const root = createTestRoot();
     const plugin = vitePluginVX({ root }) as VXPlugin;
