@@ -13,7 +13,7 @@
   action moveTab(key: String, native: Any) {
     if native.target.closest("[data-tab]") != null && (key == "ArrowRight" || key == "ArrowDown" || key == "ArrowLeft" || key == "ArrowUp" || key == "Home" || key == "End") {
       native.preventDefault()
-      const tabs = Array.prototype.slice.call(native.currentTarget.querySelectorAll("[data-tab]"))
+      const tabs = Array.prototype.slice.call(native.target.closest("[role=tablist]").querySelectorAll("[data-tab]"))
       const current = tabs.indexOf(native.target.closest("[data-tab]"))
       const next = key == "Home" ? 0 : key == "End" ? tabs.length - 1 : key == "ArrowRight" || key == "ArrowDown" ? (current + 1) % tabs.length : (current - 1 + tabs.length) % tabs.length
       tabs[next].focus()
@@ -23,6 +23,8 @@
 
   action selectTab(native: Any) {
     if native.target.closest("[data-tab]") != null {
+      // A click does not focus a button in every browser, and the arrow keys need the focus here.
+      native.target.closest("[data-tab]").focus()
       emit("onTabChange", native.target.closest("[data-tab]").getAttribute("data-tab"))
     }
   }

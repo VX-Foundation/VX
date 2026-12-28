@@ -1,10 +1,10 @@
 {
   "schema": "https://vx.veellv.tech/schemas/api-freeze/v1",
   "version": 1,
-  "frameworkVersion": "0.3.1",
+  "frameworkVersion": "0.4.0",
   "frozenAt": "2026-08-06",
   "path": "release/api-baseline.json",
-  "packages": 37,
-  "entrypoints": 169,
-  "sha256": "d5d7af3045012ef374468445f9fa29aded4e2d4ac8789685544bc0460b602f4c"
+  "packages": 34,
+  "entrypoints": 166,
+  "sha256": "8cf5ce341dd4bca7f4a9cc5de1ad0b970a1be54f3cf85d97f9c1b574d79935e5"
 }

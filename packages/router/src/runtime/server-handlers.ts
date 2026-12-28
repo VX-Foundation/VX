@@ -12,7 +12,7 @@ import type { RouteLocation, RuntimeServerEndpointRecord, RuntimeServerRouteReco
 import { createRouteLocation, matchRoute } from './matcher.js';
 import { authenticatingSessionId, evaluateRouteAccess, withoutSignInRedirect } from './server-access.js';
 import { composeMiddleware, isRedirectResult } from './lifecycle.js';
-import { renderRobotsTxt, renderSitemapXml, resolveSEOMetadata, searchEngineHeaders, type SitemapEntry } from '@vx-foundation/seo';
+import { renderRobotsTxt, renderSitemapXml, resolveSEOMetadata, searchEngineHeaders, type SitemapEntry } from '../seo.js';
 import type { SEOMetadata } from '@vx-foundation/types';
 import { buildRoutePath } from './params.js';
 import type { RenderFragmentCacheStore } from './fragment-cache.js';

@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/vue",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Official optional Vue external-island integration for VX.",
   "type": "module",
   "main": "./dist/index.js",

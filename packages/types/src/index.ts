@@ -32,3 +32,9 @@ export type {
 export type * from './render-ir.js';
 
 export type * from './design-system-ir.js';
+
+// Small runtime contracts shared by the server and the browser: content hashes, the mutation
+// protocol and render invalidation.
+export * from './hash.js';
+export * from './mutation.js';
+export * from './render-coordination.js';

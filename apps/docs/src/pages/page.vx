@@ -115,7 +115,8 @@ Modal {
   Text("This cannot be undone.")
 
   content footer {
-    Button("Cancel") { click => dialogOpen = false }
+    Button("Cancel") { variant: "ghost" click => dialogOpen = false }
+    Button("Delete") { variant: "danger" click => dialogOpen = false }
   }
 }`
 
@@ -139,7 +140,7 @@ Avatar { name: "Ana Lima" }`
           target: "_blank"
           rel: "noopener"
           Text("New") @releaseTag
-          Text("VX 0.3.1 is out on the next channel") @releaseText
+          Text("VX 0.4.0 is out on the next channel") @releaseText
         }
         Title("Build the whole web app in one language.") @headline
         Text("VX is a compiler-first, full-stack framework. State, markup, styling and server code live in a single .vx file, and the compiler checks all of it before anything reaches the browser.") @lead
@@ -248,13 +249,15 @@ Avatar { name: "Ana Lima" }`
           View @viewer {
             View @stage {
               if demo == "tabs" {
-                Tabs {
-                  activeTab: tab
-                  ariaLabel: "Sections"
-                  Button("Overview") @stageTab { role: "tab" ariaSelected: tab == "overview" click => tab = "overview" }
-                  Button("Details") @stageTab { role: "tab" ariaSelected: tab == "details" click => tab = "details" }
-                  content panels {
-                    Text(tab == "overview" ? "The overview panel." : "The details panel.") @stageText
+                View @stageNarrow {
+                  Tabs {
+                    activeTab: tab
+                    ariaLabel: "Sections"
+                    Button("Overview") @stageTab { role: "tab" ariaSelected: tab == "overview" click => tab = "overview" }
+                    Button("Details") @stageTab { role: "tab" ariaSelected: tab == "details" click => tab = "details" }
+                    content panels {
+                      Text(tab == "overview" ? "The overview panel." : "The details panel.") @stageText
+                    }
                   }
                 }
               } else if demo == "accordion" {
@@ -273,7 +276,8 @@ Avatar { name: "Ana Lima" }`
                   onClose => dialogOpen = false
                   Text("This cannot be undone.")
                   content footer {
-                    Button("Cancel") @stageButton { click => dialogOpen = false }
+                    Button("Cancel") { variant: "ghost" click => dialogOpen = false }
+                    Button("Delete") { variant: "danger" click => dialogOpen = false }
                   }
                 }
               } else if demo == "slider" {
@@ -409,11 +413,11 @@ Avatar { name: "Ana Lima" }`
   @picker { flow: horizontal gap: xs wrap: true when viewport(min: lg) { flow: vertical wrap: false } }
   @pick { typography: label.lg weight: 600 color: steel-600 surface: transparent border: none corner: lg insetX: lg insetY: md textAlign: left cursor: pointer when hover { surface: cloud-100 color: steel-950 } when selected { surface: white color: sapphire-700 elevation: sm } when focusVisible { outline: focus } }
   @viewer { flow: vertical gap: md minWidth: 0 }
-  @stage { flow: vertical align: items.center justify: content.center gap: lg inset: 2xl minHeight: 16rem surface: steel-950 corner: xl color: cloud-100 }
+  @stage { flow: vertical align: items.center justify: content.center gap: lg inset: 2xl minHeight: 16rem surface: cloud-50 border: subtle corner: xl color: steel-900 }
   @stageNarrow { flow: vertical gap: lg width: fill maxWidth: 26rem }
   @stageRow { flow: horizontal align: items.center gap: xl }
-  @stageText { typography: body.md color: cloud-200 }
-  @stageTab { typography: label.md weight: 600 color: cloud-300 surface: transparent border: none corner: md insetX: md insetY: xs cursor: pointer when hover { color: white } when selected { surface: sapphire-600 color: white } when focusVisible { outline: focus } }
+  @stageText { typography: body.md color: steel-700 }
+  @stageTab { typography: label.md weight: 600 color: steel-600 surface: transparent border: none corner: md insetX: md insetY: xs cursor: pointer when hover { color: steel-950 } when selected { surface: sapphire-600 color: white } when focusVisible { outline: focus } }
   @stageButton { typography: label.md weight: 700 color: white surface: sapphire-600 border: none corner: md insetX: lg insetY: sm cursor: pointer when hover { surface: sapphire-500 } when focusVisible { outline: focus } }
   @allWidgets { typography: label.lg weight: 700 color: sapphire-700 decoration: none when hover { color: sapphire-900 } when focusVisible { outline: focus } }
 

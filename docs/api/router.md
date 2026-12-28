@@ -2,12 +2,13 @@
 
 VX file-based router and client navigation engine.
 
-Current package line: `0.3.1`.
+Current package line: `0.4.0`.
 
 ## Public entries
 
 - `.` -> `./dist/index.d.ts`
 - `./matcher` -> `./dist/runtime/matcher.d.ts`
+- `./seo` -> `./dist/seo.d.ts`
 - `./server` -> `./dist/server.d.ts`
 
 ## Exported symbols
@@ -209,6 +210,7 @@ Current package line: `0.3.1`.
 - `normalizeEndpointResponse` - function in `runtime/server-http.ts`
 - `normalizeRoutePathname` - function in `runtime/search.ts`
 - `normalizeRoutePolicyV2` - function in `policy-v2.ts`
+- `normalizeSEOConfig` - function in `seo.ts`
 - `OperationAccessEvaluationContext` - interface in `runtime/server-access.ts`
 - `parentPath` - function in `runtime/server-http.ts`
 - `ParsedInterceptSegment` - interface in `build/slots-interception.ts`
@@ -224,6 +226,7 @@ Current package line: `0.3.1`.
 - `PreloadEntry` - interface in `runtime/client-dom.ts`
 - `PreparedInterceptedMount` - interface in `runtime/client-navigation.ts`
 - `PreservedRoute` - interface in `runtime/client-dom.ts`
+- `PRIVATE_ROBOTS_DIRECTIVE` - const in `seo.ts`
 - `publicRouteError` - function in `runtime/server-http.ts`
 - `readRouteConfig` - function in `build/config.ts`
 - `readSource` - function in `build/scanner-analysis.ts`
@@ -255,13 +258,16 @@ Current package line: `0.3.1`.
 - `RenderInvalidationCoordinator` - class in `runtime/invalidation.ts`
 - `RenderInvalidationCoordinatorOptions` - interface in `runtime/invalidation.ts`
 - `RenderInvalidationResult` - interface in `runtime/dependency-graph.ts`
+- `renderRobotsTxt` - function in `seo.ts`
 - `renderRouteMetadata` - function in `runtime/metadata.ts`
+- `renderSitemapXml` - function in `seo.ts`
 - `requestCookie` - function in `runtime/server-http.ts`
 - `requestId` - function in `runtime/server-http.ts`
 - `reserveGraphEntry` - function in `build/scanner-analysis.ts`
 - `ResolvedCsrfContext` - type in `runtime/server-handlers.ts`
 - `resolveDraftModeStatus` - function in `runtime/draft-mode.ts`
 - `ResolvedRequestLocale` - interface in `runtime/i18n.ts`
+- `ResolvedSEOConfig` - interface in `seo.ts`
 - `resolveFormReturnURL` - function in `runtime/server-handlers.ts`
 - `resolveInterceptTargetParts` - function in `build/slots-interception.ts`
 - `resolveMaxEntries` - function in `runtime/memory-bounds.ts`
@@ -271,9 +277,11 @@ Current package line: `0.3.1`.
 - `resolveRequestLocale` - function in `runtime/i18n.ts`
 - `resolveRouteCachePolicy` - function in `runtime/cache.ts`
 - `resolveRouteTitle` - function in `runtime/metadata.ts`
+- `resolveSEOMetadata` - function in `seo.ts`
 - `resolveURL` - function in `runtime/client-navigation.ts`
 - `restoreBlockedHistoryState` - function in `runtime/client-dom.ts`
 - `restoreRouteNavigation` - function in `runtime/client-dom.ts`
+- `robotsDirective` - function in `seo.ts`
 - `RouteAccessEvaluationContext` - interface in `runtime/server-access.ts`
 - `RouteAccessPolicy` - interface in `types.ts`
 - `RouteActionDeclaration` - interface in `types.ts`
@@ -357,6 +365,7 @@ Current package line: `0.3.1`.
 - `ScannerOptions` - interface in `build/scanner.ts`
 - `scanRoutes` - function in `build/scanner.ts`
 - `scheduleEagerRoutePreloads` - function in `runtime/client-dom.ts`
+- `searchEngineHeaders` - function in `seo.ts`
 - `securityHeaders` - function in `runtime/server-http.ts`
 - `selectNotFoundRoute` - function in `runtime/client-navigation.ts`
 - `selectNotFoundRoute` - function in `runtime/server-http.ts`
@@ -377,6 +386,7 @@ Current package line: `0.3.1`.
 - `SharedRenderFragmentCacheStore` - class in `runtime/shared-cache.ts`
 - `shouldBypassSpeculativePreload` - function in `runtime/client-dom.ts`
 - `shouldHandleAnchor` - function in `runtime/client-navigation.ts`
+- `SitemapEntry` - interface in `seo.ts`
 - `StaticGenerationEntry` - interface in `build/static-generation.ts`
 - `staticPrefixLength` - function in `runtime/client-navigation.ts`
 - `stripBasePath` - function in `runtime/client-navigation.ts`

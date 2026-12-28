@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/security-testing",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Deterministic fuzzing, secret scanning, and supply-chain policy primitives for VX.",
   "type": "module",
   "main": "./dist/index.js",

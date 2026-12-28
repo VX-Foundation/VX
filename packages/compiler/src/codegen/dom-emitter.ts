@@ -1,5 +1,5 @@
 import type { ComponentContract, ViewNode, ViewSourceMapEntry, VisualProgramIR, VisualResolvedNode, WidgetNode } from '@vx-foundation/types';
-import { lowerExpression } from './javascript.js';
+import { lowerBody, lowerExpression } from './javascript.js';
 import { expandInterpolatedExpression } from '../interpolation.js';
 import { normalizeVisualExpression } from '../visual/expression.js';
 import type { ComponentCodegenContext } from '../components/codegen-context.js';
@@ -148,7 +148,7 @@ export class DomEmitter {
           this.emitReactiveProperty(element, node.tagName, property.name, property.expression.text, indentLevel, context, cleanupTarget, scope);
         }
       } else {
-        const expression = this.expression(property.expression.text, context, {
+        const expression = this.handler(property.expression.text, context, {
           ...scope,
           $event: { root: '__vxEvent' },
           $nativeEvent: { root: '__vxNativeEvent' }
@@ -232,7 +232,7 @@ export class DomEmitter {
     this.line(indentLevel, `const ${handlers} = Object.create(null);`);
     for (const property of node.properties) {
       if (property.kind !== 'EventBinding') continue;
-      const expression = this.expression(property.expression.text, context, {
+      const expression = this.handler(property.expression.text, context, {
         ...scope,
         $event: { root: '__vxEvent' },
         $nativeEvent: { root: '__vxEvent' }
@@ -321,7 +321,7 @@ export class DomEmitter {
           this.emitComponentProp(`${forwarded}.attributes`, property.name, property.expression.text, indentLevel, context, cleanupTarget, scope);
         }
       } else {
-        const expression = this.expression(property.expression.text, context, {
+        const expression = this.handler(property.expression.text, context, {
           ...scope,
           $event: { root: '__vxEvent' },
           $nativeEvent: { root: '__vxNativeEvent' }
@@ -364,7 +364,7 @@ export class DomEmitter {
         if (property.name === 'ref') refExpression = this.expression(property.expression.text, context, scope);
         else this.emitComponentProp(props, property.name, property.expression.text, indentLevel, context, cleanupTarget, scope);
       } else {
-        const expression = this.expression(property.expression.text, context, {
+        const expression = this.handler(property.expression.text, context, {
           ...scope,
           $event: { root: '__vxEvent' },
           $nativeEvent: { root: '__vxNativeEvent' }
@@ -646,6 +646,18 @@ export class DomEmitter {
 
   private visualNode(widget: WidgetNode): VisualResolvedNode | undefined {
     return this.visual?.nodes.find((node) => node.widget === widget);
+  }
+
+  /**
+   * Lowers what is written after `=>` on an event. A single expression is the usual form; a block in
+   * braces holds several statements, one per line or separated by `;`.
+   */
+  private handler(source: string, context: string, extra: ViewBindings = {}): string {
+    const trimmed = source.trim();
+    if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) return this.expression(source, context, extra);
+    const bindings = createViewBindings(this.symbols, context);
+    for (const [name, binding] of Object.entries(extra)) bindings.set(name, binding);
+    return lowerBody(expandInterpolatedExpression(trimmed.slice(1, -1)).source, { bindings });
   }
 
   private expression(source: string, context: string, extra: ViewBindings = {}): string {

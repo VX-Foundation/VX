@@ -1,4 +1,4 @@
-import { VX_RENDER_INVALIDATION_EVENT, createRenderInvalidationEnvelope, parseRenderInvalidationEnvelope, type RenderInvalidationSource } from '@vx-foundation/shared';
+import { VX_RENDER_INVALIDATION_EVENT, createRenderInvalidationEnvelope, parseRenderInvalidationEnvelope, type RenderInvalidationSource } from '@vx-foundation/types';
 
 export interface PWACacheInvalidationRequest {
   tags: readonly string[];

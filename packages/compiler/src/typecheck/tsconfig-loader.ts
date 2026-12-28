@@ -95,7 +95,25 @@ const defaultCompilerOptions: ts.CompilerOptions = {
  */
 export function loadTSConfig(rootDir: string): ts.CompilerOptions {
   const configPath = ts.findConfigFile(rootDir, ts.sys.fileExists, 'tsconfig.json');
-  
+  const stamp = configPath ? ts.sys.getModifiedTime?.(configPath)?.getTime() ?? 0 : 0;
+  const cached = loadedConfigs.get(rootDir);
+  // The same object is returned while the file is unchanged, so per-options caches downstream stay valid.
+  if (cached && cached.configPath === configPath && cached.stamp === stamp) return cached.options;
+  const options = readTSConfig(configPath);
+  loadedConfigs.set(rootDir, { configPath, stamp, options });
+  return options;
+}
+
+interface LoadedTSConfig { configPath: string | undefined; stamp: number; options: ts.CompilerOptions; }
+const loadedConfigs = new Map<string, LoadedTSConfig>();
+
+/** Forgets every loaded tsconfig. A change in an extended config is only seen after this. */
+export function clearTSConfigCache(): void {
+  loadedConfigs.clear();
+  loadedAliases.clear();
+}
+
+function readTSConfig(configPath: string | undefined): ts.CompilerOptions {
   if (!configPath) {
     return { ...defaultCompilerOptions };
   }
@@ -154,6 +172,18 @@ export function loadTSConfig(rootDir: string): ts.CompilerOptions {
 export function loadTSConfigPathAliases(rootDir: string): readonly TypeScriptPathAlias[] {
   const configPath = ts.findConfigFile(rootDir, ts.sys.fileExists, 'tsconfig.json');
   if (!configPath) return Object.freeze([]);
+  // Asked for once per compiled entry; the config is parsed again only when the file changes.
+  const stamp = ts.sys.getModifiedTime?.(configPath)?.getTime() ?? 0;
+  const cached = loadedAliases.get(rootDir);
+  if (cached && cached.configPath === configPath && cached.stamp === stamp) return cached.aliases;
+  const aliases = readTSConfigPathAliases(configPath);
+  loadedAliases.set(rootDir, { configPath, stamp, aliases });
+  return aliases;
+}
+
+const loadedAliases = new Map<string, { configPath: string; stamp: number; aliases: readonly TypeScriptPathAlias[] }>();
+
+function readTSConfigPathAliases(configPath: string): readonly TypeScriptPathAlias[] {
   const configFile = ts.readConfigFile(configPath, ts.sys.readFile);
   if (configFile.error) return Object.freeze([]);
   const configDirectory = getDirname(configPath);

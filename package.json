@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/vx",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Compiler-first full-stack web framework with direct DOM rendering, deterministic SSR, typed data primitives, and production deployment adapters.",
   "type": "module",
   "main": "./index.js",
@@ -17,7 +17,7 @@
     "pnpm": ">=11.19.0 <12"
   },
   "scripts": {
-    "verify:policy": "pnpm verify:package-manager && pnpm version:check && pnpm widgets:check && pnpm verify:source-integrity && pnpm verify:test-policy && pnpm vx:syntax && node scripts/verify-app-portability.mjs && node scripts/verify-repository-policy.mjs",
+    "verify:policy": "pnpm verify:package-manager && pnpm version:check && pnpm widgets:check && pnpm verify:source-integrity && pnpm verify:test-policy && node scripts/verify-package-tiers.mjs && pnpm vx:syntax && node scripts/verify-app-portability.mjs && node scripts/verify-repository-policy.mjs",
     "verify": "pnpm verify:policy && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm verify:package-layout",
     "verify:framework": "node scripts/verify-framework.mjs",
     "verify:documentation": "pnpm docs:api && pnpm --filter @vx-foundation/compiler... build && pnpm --filter @vx-foundation/docs check && pnpm --filter @vx-foundation/docs typecheck",
@@ -32,6 +32,8 @@
     "test": "turbo run test --filter=!@vx-foundation/vx",
     "test:e2e": "turbo run test:e2e",
     "test:browser": "pnpm --filter @vx-foundation/tests test:e2e",
+    "test:widgets:browser": "pnpm --filter @vx-foundation/tests test:widgets:e2e",
+    "test:hot:browser": "pnpm --filter @vx-foundation/tests test:hot:e2e",
     "test:security": "turbo run test:security --filter=!@vx-foundation/vx",
     "test:fuzz": "turbo run test:fuzz --filter=!@vx-foundation/vx",
     "test:official": "pnpm --filter @vx-foundation/testing test && pnpm --filter @vx-foundation/tests test",
@@ -95,7 +97,7 @@
     "verify:forms": "node scripts/verify-forms-progressive-enhancement.mjs",
     "verify:forms:runtime": "node scripts/verify-forms-progressive-enhancement-runtime.mjs",
     "verify:pwa": "pnpm --filter @vx-foundation/server... build && pnpm --filter @vx-foundation/bundler... build && pnpm --filter @vx-foundation/plugins... build && pnpm --filter @vx-foundation/pwa... build && node scripts/verify-pwa-manifest.mjs && node scripts/verify-pwa-service-worker.mjs && node scripts/verify-pwa-precache.mjs && node scripts/verify-pwa-runtime-cache.mjs && node scripts/verify-pwa-offline.mjs && node scripts/verify-pwa-updates.mjs && node scripts/verify-pwa-installability.mjs && node scripts/verify-pwa-push-notifications.mjs && node scripts/verify-pwa-background.mjs && node scripts/verify-pwa-security-storage.mjs && node scripts/verify-render-fabric-mutation-orchestration.mjs && node scripts/verify-pwa-devtools.mjs && node scripts/verify-pwa-deployment.mjs && node scripts/verify-pwa-test-matrix.mjs && pnpm verify:pwa:release-contract",
-    "test:pwa:browser": "pnpm --filter @vx-foundation/bundler... build && pnpm --filter @vx-foundation/shared... build && pnpm --filter @vx-foundation/forms... build && pnpm --filter @vx-foundation/tests test:pwa:e2e",
+    "test:pwa:browser": "pnpm --filter @vx-foundation/bundler... build && pnpm --filter @vx-foundation/forms... build && pnpm --filter @vx-foundation/tests test:pwa:e2e",
     "verify:pwa:stable": "pnpm verify:pwa && node scripts/verify-pwa-test-matrix.mjs && pnpm test:pwa:browser",
     "verify:pwa:release-contract": "node scripts/verify-pwa-release-contract.mjs",
     "audit:optional-libraries:phase0": "node scripts/architecture/official-optional-libraries-audit.mjs",
@@ -193,7 +195,7 @@
   },
   "dependencies": {
     "@vx-foundation/core": "workspace:*",
-    "@vx-foundation/seo": "workspace:*",
+    "@vx-foundation/router": "workspace:*",
     "@vx-foundation/widgets": "workspace:*"
   },
   "author": {

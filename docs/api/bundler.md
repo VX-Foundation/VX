@@ -2,7 +2,7 @@
 
 VX deterministic asset pipeline, multi-target build system, and official deployment adapters
 
-Current package line: `0.3.1`.
+Current package line: `0.4.0`.
 
 ## Public entries
 
@@ -10,6 +10,7 @@ Current package line: `0.3.1`.
 - `./adapters` -> `./dist/adapters/index.d.ts`
 - `./assets` -> `./dist/assets/index.d.ts`
 - `./build` -> `./dist/build/index.d.ts`
+- `./dev-server` -> `./dist/dev-server.d.ts`
 
 ## Exported symbols
 
@@ -24,7 +25,6 @@ Current package line: `0.3.1`.
 - `AdapterCapabilityReport` - interface in `adapters/types.ts`
 - `AdapterCapabilityRequirements` - interface in `adapters/types.ts`
 - `analyzeAdapterCompatibility` - function in `adapters/capabilities.ts`
-- `analyzeBuild` - function in `build/analysis.ts`
 - `artifactFingerprint` - function in `build/fingerprint.ts`
 - `assertAdapterCompatibility` - function in `adapters/capabilities.ts`
 - `AssetKind` - type in `assets/types.ts`
@@ -60,11 +60,13 @@ Current package line: `0.3.1`.
 - `copyDirectory` - function in `adapters/files.ts`
 - `createOfflineManifest` - function in `offline.ts`
 - `createPWADeploymentManifest` - function in `pwa-deployment.ts`
+- `createRequestAbort` - function in `dev-server.ts`
 - `createResourceHints` - function in `assets/hints.ts`
 - `createRuntimeCacheManifest` - function in `runtime-cache.ts`
 - `createServiceWorkerSecurityManifest` - function in `pwa-security.ts`
 - `createServiceWorkerSecurityPolicy` - function in `pwa-security.ts`
 - `createUpdateManifest` - function in `updates.ts`
+- `createVXDevLogger` - function in `dev-server.ts`
 - `currentDesignSystem` - function in `plugin-helpers.ts`
 - `decodeStyleModuleId` - function in `plugin-helpers.ts`
 - `defineFont` - function in `fonts.ts`
@@ -79,6 +81,7 @@ Current package line: `0.3.1`.
 - `DeploymentResult` - interface in `adapters/types.ts`
 - `describeExternalFrameworkForDevtools` - function in `interop.ts`
 - `detectExternalFrameworkUsage` - function in `interop.ts`
+- `DevServerOptions` - interface in `dev-server.ts`
 - `devStylesheet` - function in `plugin-helpers.ts`
 - `discoverEdgeMiddlewareModule` - function in `plugin-helpers.ts`
 - `discoverExternalComponents` - function in `interop.ts`
@@ -148,6 +151,7 @@ Current package line: `0.3.1`.
 - `renderRuntimeCacheWorkerSource` - function in `runtime-cache.ts`
 - `renderSecurityWorkerSource` - function in `pwa-security.ts`
 - `renderUpdateWorkerSource` - function in `updates.ts`
+- `requestURL` - function in `dev-server.ts`
 - `requireEntry` - function in `adapters/files.ts`
 - `resolveAdapterCapabilities` - function in `adapters/capabilities.ts`
 - `ResolvedAdapterCapabilities` - interface in `adapters/types.ts`

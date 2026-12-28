@@ -1,0 +1,13 @@
+#meta
+  title: "Widget behaviour fixture"
+#end meta
+
+#view
+  View {
+    Title("Widget behaviour fixture") { level: 1 }
+    Link("Inputs") { href: "/inputs" }
+    Link("Overlays") { href: "/overlays" }
+    Link("Navigation") { href: "/navigation" }
+    Link("Feedback") { href: "/feedback" }
+  }
+#end view

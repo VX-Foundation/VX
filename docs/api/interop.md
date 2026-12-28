@@ -2,7 +2,7 @@
 
 Typed JavaScript and TypeScript interoperability contracts for VX.
 
-Current package line: `0.3.1`.
+Current package line: `0.4.0`.
 
 ## Public entries
 

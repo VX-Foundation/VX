@@ -235,6 +235,14 @@ export function generateSetup(
     .filter((imported) => imported.imported !== 'default' || imported.moduleKind === 'component')
     .map((imported) => imported.local);
   const names = Array.from(new Set([...importedNames, ...exportedNames]));
+  if (component?.hot) {
+    // Every instance reports its place in the tree and its states, so a hot update can keep them.
+    // The signature is the declaration as written: after an edit to it, the new initial value wins.
+    const cells = (scriptBlock?.statements ?? [])
+      .filter((statement) => statement.kind === 'StateDeclaration')
+      .map((statement) => `${JSON.stringify(statement.name)}: [${statement.name}, ${JSON.stringify(`${statement.typeAnnotation.text}=${statement.initializer.text}`)}]`);
+    code += `  __vxCleanup.push(trackHotState(${JSON.stringify(component.contract.id)}, __vxComponentScope, parentScope, { ${cells.join(', ')} }));\n`;
+  }
   code += `  return { ${names.join(', ')}${names.length ? ', ' : ''}__vxCleanup, __vxMount, __vxUnmount, __vxUpdate, __vxRuntime, __vxComponentScope };\n`;
   code += `}\n\n`;
   return code;

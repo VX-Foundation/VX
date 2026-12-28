@@ -47,6 +47,37 @@ describe('application router', () => {
     vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
   });
 
+  it('keeps the page on screen when asked, and hands back how to dispose it', async () => {
+    const root = document.getElementById('app')!;
+    let disposed = 0;
+    const page: VXRouteComponentModule = {
+      createComponent() {
+        const node = document.createDocumentFragment();
+        const main = document.createElement('main');
+        main.textContent = 'Home';
+        node.appendChild(main);
+        return { node, ctx: {}, dispose() { disposed += 1; main.remove(); } };
+      }
+    };
+    const router = createApplicationRouter({ root, routes: [route('root', '/', 'Home', async () => page)] });
+    await router.start();
+    const finish = router.dispose({ preserveDOM: true });
+    // Another application takes the place of this one; until it does, the page is still there.
+    expect(root.textContent).toBe('Home');
+    expect(disposed).toBe(0);
+    finish();
+    finish();
+    expect(disposed).toBe(1);
+    // Disposing again, or without keeping the page, leaves nothing to finish.
+    expect(() => router.dispose({ preserveDOM: true })()).not.toThrow();
+    expect(disposed).toBe(1);
+
+    const plain = createApplicationRouter({ root, routes: [route('root', '/', 'Home', async () => page)] });
+    await plain.start();
+    plain.dispose()();
+    expect(disposed).toBe(2);
+  });
+
   it('mounts routes and updates metadata through client navigation', async () => {
     const root = document.getElementById('app')!;
     const router = createApplicationRouter({ root, routes: [route('about', '/about', 'About'), route('root', '/', 'Home')] });

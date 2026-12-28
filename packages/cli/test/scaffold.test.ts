@@ -30,7 +30,8 @@ describe('VX project scaffolding', () => {
       const dependencies = manifest['dependencies'] as Record<string, unknown> | undefined;
       const peers = manifest['peerDependencies'] as Record<string, unknown> | undefined;
       if (template !== 'api') expect((dependencies ?? peers)?.['@vx-foundation/widgets']).toBe('^0.1.0');
-      if (template !== 'library' && template !== 'api') expect(dependencies?.['@vx-foundation/seo']).toBe('^0.1.0');
+      // SEO is part of the router, which the framework installs: no template asks for it by name.
+      expect(dependencies?.['@vx-foundation/seo']).toBeUndefined();
       if (template === 'api' || template === 'fullstack') expect(dependencies?.['@vx-foundation/server']).toBe('^0.1.0');
       expect(result.createdFiles).toEqual(expect.arrayContaining([...resolveTemplate(template).requiredFiles]));
     });

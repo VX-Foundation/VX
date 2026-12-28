@@ -132,7 +132,7 @@ Important current touchpoints include `packages/compiler/src/components/resolver
 
 ### Bundler and dev server
 
-`packages/bundler/src/interop.ts` currently detects reachable framework usage, validates project-installed runtimes, imports `@vitejs/plugin-react`, `@vitejs/plugin-vue`, or `@sveltejs/vite-plugin-svelte`, and emits concrete wrapper modules. `packages/bundler/src/build.ts` and `packages/dev-server/src/index.ts` activate that loader. This is the central coupling that later moves behind the Optional Library Registry.
+`packages/bundler/src/interop.ts` currently detects reachable framework usage, validates project-installed runtimes, imports `@vitejs/plugin-react`, `@vitejs/plugin-vue`, or `@sveltejs/vite-plugin-svelte`, and emits concrete wrapper modules. `packages/bundler/src/build.ts` and `packages/bundler/src/dev-server.ts` activate that loader. This is the central coupling that later moves behind the Optional Library Registry.
 
 ### `packages/interop`
 
@@ -196,7 +196,7 @@ The second audit set records files that participate in the current external-isla
 
 ### dev-server
 
-- `packages/dev-server/src/index.ts`
+- `packages/bundler/src/dev-server.ts`
 
 ### devtools
 

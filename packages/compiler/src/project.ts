@@ -22,6 +22,7 @@ import { readFileSync } from 'node:fs';
 import { basename, extname } from 'node:path';
 import { createRenderDependencyManifest, createRenderManifestFragment } from './render/manifest.js';
 export { loadTSConfigPathAliases, resolveTypeScriptPathAlias } from './typecheck/tsconfig-loader.js';
+export { clearTSProgramCache } from './typecheck/ts-program-cache.js';
 export type { TypeScriptPathAlias } from './typecheck/tsconfig-loader.js';
 export type { ExternalFrameworkDiagnosticHint } from './components/external-source-contract.js';
 
@@ -29,6 +30,20 @@ export interface CompileComponentProjectOptions extends ResolveComponentProjectO
   failFast?: boolean;
   designSystem?: VisualDesignSystem;
   tsCheck?: boolean;
+  /**
+   * File paths, with forward slashes, of modules that an earlier compilation of the same run already compiled without errors.
+   * Such a module is not compiled again, and every module compiled cleanly here is added to the set.
+   * Meant for checking many entries that share components; the returned artifacts then hold only the
+   * modules compiled by this call, so do not use it when the artifacts are what you need.
+   */
+  checkedModules?: Set<string>;
+  /**
+   * `false` validates and type-checks every module without generating code: the returned artifacts are empty.
+   * For commands that only report problems.
+   */
+  emit?: boolean;
+  /** Dev server only: components report their local state, so a hot update keeps it. Never set it for a production build. */
+  hot?: boolean;
 }
 
 /**
@@ -46,6 +61,7 @@ export function compileComponentProject(
   const renderFragments: RenderManifestFragment[] = [];
   const revisionCache = new Map<string, string>();
   const project = resolved.project;
+  const available = new Set<string>();
   if (!project || hasErrors(diagnostics)) {
     return { entryId: project?.entryId ?? '', artifacts, diagnostics, metrics: compileMetrics(project, artifacts, revisionCache, startedAt) };
   }
@@ -54,7 +70,7 @@ export function compileComponentProject(
     const module = project.modules.get(moduleId);
     if (!module) continue;
 
-    const unavailableDependency = module.imports.find((imported) => !imported.external && !artifacts.has(imported.moduleId));
+    const unavailableDependency = module.imports.find((imported) => !imported.external && !available.has(imported.moduleId));
     if (unavailableDependency) {
       diagnostics.push({
         code: 'VX_COMPONENT_DEPENDENCY_NOT_EMITTED',
@@ -63,6 +79,11 @@ export function compileComponentProject(
         span: unavailableDependency.span
       });
       if (options.failFast) break;
+      continue;
+    }
+
+    if (options.checkedModules?.has(module.filePath.replace(/\\/g, '/')) && moduleId !== project.entryId) {
+      available.add(moduleId);
       continue;
     }
 
@@ -95,11 +116,20 @@ export function compileComponentProject(
       continue;
     }
 
+    if (options.emit === false) {
+      available.add(moduleId);
+      options.checkedModules?.add(module.filePath.replace(/\\/g, '/'));
+      continue;
+    }
+
     const codegenContext = createCodegenContext(project, moduleId, revisionCache);
+    if (options.hot) codegenContext.hot = true;
     try {
       const lowered = lower(module.ast, result.graph, result.visual, result.data, { component: codegenContext });
       const render = createRenderManifestFragment(module, result.data, bindingContext, codegenContext.revision ?? module.id);
       if (render) renderFragments.push(render);
+      available.add(moduleId);
+      options.checkedModules?.add(module.filePath.replace(/\\/g, '/'));
       artifacts.set(moduleId, {
         id: moduleId,
         filePath: module.filePath,

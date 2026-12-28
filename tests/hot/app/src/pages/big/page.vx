@@ -1,0 +1,20 @@
+#meta
+  title: "Large page"
+#end meta
+
+#script
+  import Row from "../../components/Row.vx"
+  import Marker from "../../components/Marker.vx"
+
+  const rows: List<Number> = Array.from({ length: 600 }, (unused, index) => index)
+#end script
+
+#view
+  View {
+    Title("Large page") { level: 1 }
+    Marker { }
+    for row in rows keyed(row) {
+      Row { index: row }
+    }
+  }
+#end view

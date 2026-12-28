@@ -85,6 +85,7 @@ export function generateDomCode(
     (statement) => statement.kind === 'ActionDeclaration' && statement.streaming === true
   );
   if (hasServerStream) imports.push('createServerStream');
+  if (component?.hot) imports.push('trackHotState', 'createHotComponent', 'replaceHotComponent');
 
   let code = moduleImports.code;
   code += `import { ${imports.join(', ')} } from '@vx-foundation/runtime/client';\n`;
@@ -104,7 +105,7 @@ export function generateDomCode(
   const templateStartLine = countLines(code);
   const template = generateTemplate(viewBlock, symbols, visual, component, moduleImports.componentFactories, moduleImports.externalModules);
   code += template.code;
-  code += generateComponentFactory(Boolean(viewBlock));
+  code += generateComponentFactory(Boolean(viewBlock), component?.hot ? component.contract.id : undefined);
   code += generateApplicationMount();
   const moduleId = component?.contract.id ?? 'vx-component';
   const interactive = isInteractive(scriptBlock, viewBlock, component);

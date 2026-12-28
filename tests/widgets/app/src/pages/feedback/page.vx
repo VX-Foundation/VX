@@ -1,0 +1,46 @@
+#meta
+  title: "Feedback"
+#end meta
+
+#script
+  state saved: Bool = false
+  state dismissed: Int = 0
+  state done: Float = 30
+  state chosen: String = "none"
+
+  const steps: Any = ["Create the project", "Write the first page", "Run the build"]
+#end script
+
+#view
+  View {
+    Title("Feedback") { level: 1 }
+
+    Button("Save changes") { click => saved = true }
+    Text("Dismissed: {{ dismissed }}")
+    if saved {
+      Toast {
+        title: "Saved"
+        message: "Your changes are safe."
+        variant: "success"
+        duration: 1200
+        onDismiss => { saved = false dismissed = dismissed + 1 }
+      }
+    }
+
+    ProgressBar { value: done ariaLabel: "Upload" }
+    Button("Add 10%") { variant: "secondary" click => done = done + 10 }
+
+    Avatar { name: "Ana Lima" }
+    Avatar { name: "Bruno Reis" src: "/missing-picture.png" }
+
+    Badge("Beta") { variant: "warning" }
+    Spinner { label: "Loading results" }
+    List { items: steps }
+
+    FileUpload {
+      label: "Choose a file"
+      onSelect => chosen = $event.length > 0 ? $event[0].name : "none"
+    }
+    Text("File: {{ chosen }}")
+  }
+#end view

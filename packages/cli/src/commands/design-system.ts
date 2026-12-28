@@ -8,7 +8,10 @@ import type { GovernanceSigningProvider } from '@vx-foundation/governance';
 import type { RemoteDesignSystemAcquisition } from '@vx-foundation/design-system-acquisition';
 import type { DesignSystemProviderResult } from '@vx-foundation/design-system-providers';
 import { loadConfig, loadDesignSystemProviderWithSource, materializePluginDesignSystemPublication, runIntegrations, type DesignSystemImportCacheMode } from '@vx-foundation/core';
-import { assertDesignSystemSigningMode, createDesignSystemAttestation, createDesignSystemLockfile, createDesignSystemSecurityAudit, DEFAULT_DESIGN_SYSTEM_LOCKFILE, signDesignSystemAttestation, signDesignSystemAttestationWithProvider, verifyDesignSystemLockCandidate, verifyDesignSystemSupplyChain, writeDesignSystemLockfile } from '@vx-foundation/design-system-security';
+import type * as DesignSystemSecurityPackage from '@vx-foundation/design-system-security';
+import { optionalPackage } from '../optional-package.js';
+
+const { assertDesignSystemSigningMode, createDesignSystemAttestation, createDesignSystemLockfile, createDesignSystemSecurityAudit, DEFAULT_DESIGN_SYSTEM_LOCKFILE, signDesignSystemAttestation, signDesignSystemAttestationWithProvider, verifyDesignSystemLockCandidate, verifyDesignSystemSupplyChain, writeDesignSystemLockfile } = await optionalPackage<typeof DesignSystemSecurityPackage>('@vx-foundation/design-system-security', 'Design-system supply-chain commands');
 
 export async function validateDesignSystemCommand(file: string): Promise<void> {
   const input = await readJson(file);

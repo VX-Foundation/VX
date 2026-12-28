@@ -1,0 +1,13 @@
+#script
+  prop index: Number = 0
+  state picked: Bool = false
+#end script
+
+#view
+  View {
+    Text("Row {{ index }}")
+    Badge(picked ? "Picked" : "Free")
+    Button("Pick row {{ index }}") { click => picked = !picked }
+    Input { ariaLabel: "Note for row {{ index }}" }
+  }
+#end view

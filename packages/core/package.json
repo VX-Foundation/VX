@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/core",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "VX Core Orchestration",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -41,16 +41,15 @@
   "dependencies": {
     "@vx-foundation/bundler": "workspace:*",
     "@vx-foundation/compiler": "workspace:*",
-    "@vx-foundation/dev-server": "workspace:*",
     "@vx-foundation/interop": "workspace:*",
     "@vx-foundation/router": "workspace:*",
-    "@vx-foundation/seo": "workspace:*",
-    "@vx-foundation/shared": "workspace:*",
     "@vx-foundation/types": "workspace:*",
     "jiti": "^2.4.0",
     "@vx-foundation/plugins": "workspace:*",
     "@vx-foundation/widgets": "workspace:*",
-    "@vx-foundation/design-system": "workspace:*",
+    "@vx-foundation/design-system": "workspace:*"
+  },
+  "devDependencies": {
     "@vx-foundation/design-system-providers": "workspace:*",
     "@vx-foundation/design-system-security": "workspace:*",
     "@vx-foundation/design-system-acquisition": "workspace:*",

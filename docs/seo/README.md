@@ -152,6 +152,6 @@ The shorter `seo: false` form has the same search-visibility effect but does not
 
 ## Source of truth
 
-The public types live in `packages/types/src/seo.ts`. Runtime normalization and search-document generation live in `packages/seo/src/index.ts`. Route inheritance lives in `packages/router/src/metadata-merge.ts`. Server and client materialization live in `packages/router/src/runtime/metadata.ts` and the router runtime.
+The public types live in `packages/types/src/seo.ts`. Runtime normalization and search-document generation live in `packages/router/src/seo.ts`. Route inheritance lives in `packages/router/src/metadata-merge.ts`. Server and client materialization live in `packages/router/src/runtime/metadata.ts` and the router runtime.
 
 The documentation verification gate checks that every public SEO field is represented in this manual and that every manual page is published by `apps/docs`.

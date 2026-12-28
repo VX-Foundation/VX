@@ -8,7 +8,7 @@ import type {
 } from '../types.js';
 import { applyRouteMetadata } from './metadata.js';
 import { mergeRouteMetadata } from '../metadata-merge.js';
-import { PRIVATE_ROBOTS_DIRECTIVE, resolveSEOMetadata } from '@vx-foundation/seo';
+import { PRIVATE_ROBOTS_DIRECTIVE, resolveSEOMetadata } from '../seo.js';
 import type { SEOConfig } from '@vx-foundation/types';
 import type { SEOMetadata } from '@vx-foundation/types';
 import { createRouteLocation, matchRoute, type MatchedRoute } from './matcher.js';
@@ -20,7 +20,7 @@ import { matchRouteInterception } from '../build/slots-interception.js';
 import { QueryClient, StoreRegistry, createHydrationRegistry, hydrateQueryClient, installStreamingPatches, readHydrationState, type DehydratedQueryState, type HydrationRegistry } from '@vx-foundation/runtime/client';
 import { createPerformanceTrace, type PerformanceTrace, type PerformanceTraceMetadata } from '@vx-foundation/runtime/client';
 import type { RuntimeInvalidation, RuntimeInvalidationContext } from '@vx-foundation/runtime/client';
-import { VX_RENDER_INVALIDATION_EVENT, createRenderInvalidationEnvelope } from '@vx-foundation/shared';
+import { VX_RENDER_INVALIDATION_EVENT, createRenderInvalidationEnvelope } from '@vx-foundation/types';
 import type { NavigationPayloadTransport } from './client-payload.js';
 import { announceRouteNavigation } from './client-announcer.js';
 import {
@@ -140,7 +140,11 @@ export interface ApplicationRouter {
   navigateRoute(route: string | RouteReference, params?: Readonly<Record<string, unknown>>, hrefOptions?: RouteHrefOptions, options?: NavigationOptions): Promise<void>;
   block(blocker: NavigationBlocker): () => void;
   preload(target: string | URL): Promise<void>;
-  dispose(options?: { preserveDOM?: boolean }): void;
+  /**
+   * Stops the router. With `preserveDOM` the page stays on screen, so that another application can
+   * take its place without a blank frame; the returned function then disposes the page that was kept.
+   */
+  dispose(options?: { preserveDOM?: boolean }): () => void;
 }
 
 
@@ -283,13 +287,12 @@ export function createApplicationRouter(config: ApplicationRouterConfig): Applic
       return preloadURL(resolveURL(target, windowTarget));
     },
     dispose(options?: { preserveDOM?: boolean }) {
-      if (disposed) return;
+      if (disposed) return () => undefined;
       disposed = true;
       controller?.abort(new DOMException('Router disposed.', 'AbortError'));
       loadingDispose?.();
-      if (!options?.preserveDOM) {
-        active?.mounted.dispose();
-      }
+      const kept = options?.preserveDOM ? active?.mounted : undefined;
+      if (!kept) active?.mounted.dispose();
       for (const entry of preserved.values()) entry.mounted.dispose();
       preserved.clear();
       preloads.clear();
@@ -304,6 +307,12 @@ export function createApplicationRouter(config: ApplicationRouterConfig): Applic
       adoptedLocation = undefined;
       currentActions = Object.freeze({});
       currentTransaction = undefined;
+      let finished = false;
+      return () => {
+        if (finished) return;
+        finished = true;
+        kept?.dispose();
+      };
     }
   };
 

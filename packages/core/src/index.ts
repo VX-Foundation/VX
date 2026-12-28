@@ -1,6 +1,6 @@
 import { loadConfig } from './config.js';
 import { runIntegrations } from './integration.js';
-import { startDevServer, type DevServerOptions } from '@vx-foundation/dev-server';
+import { startDevServer, type DevServerOptions } from '@vx-foundation/bundler/dev-server';
 import { build as bundlerBuild } from '@vx-foundation/bundler';
 import type { BuildOptions } from '@vx-foundation/bundler';
 import type { StyleConfig, VXConfig } from '@vx-foundation/types';

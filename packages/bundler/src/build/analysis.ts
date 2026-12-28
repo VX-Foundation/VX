@@ -1,12 +1,24 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { brotliCompressSync, gzipSync } from 'node:zlib';
+import { promisify } from 'node:util';
+import { brotliCompress, gzip } from 'node:zlib';
 import type { BuildTarget } from '@vx-foundation/types';
 import { fileHash } from './fingerprint.js';
 import type { BuildArtifact, BundleAnalysis, NormalizedBuildOptions } from './types.js';
 
-export function analyzeBuild(options: NormalizedBuildOptions): BundleAnalysis {
+const gzipAsync = promisify(gzip);
+const brotliAsync = promisify(brotliCompress);
+// Compression runs outside the main thread; a few files at a time keeps memory bounded.
+const COMPRESSION_BATCH = 8;
+
+/**
+ * Measures every file of the build: size, gzip size, brotli size and hash.
+ * The compressed sizes use the strongest settings, as a static host would; that is slow, so the
+ * files are compressed in parallel.
+ */
+export async function analyzeBuild(options: NormalizedBuildOptions): Promise<BundleAnalysis> {
   const artifacts: BuildArtifact[] = [];
+  const pending: { relative: string; content: Buffer; target: BuildArtifact['target'] }[] = [];
   for (const [directory, target] of targetDirectories(options.outDir)) {
     if (!fs.existsSync(directory)) continue;
     for (const filePath of walk(directory)) {
@@ -18,16 +30,22 @@ export function analyzeBuild(options: NormalizedBuildOptions): BundleAnalysis {
         continue;
       }
       const relative = path.relative(options.outDir, filePath).split(path.sep).join('/');
-      artifacts.push(Object.freeze({
+      pending.push({ relative, content, target });
+    }
+  }
+  for (let start = 0; start < pending.length; start += COMPRESSION_BATCH) {
+    artifacts.push(...await Promise.all(pending.slice(start, start + COMPRESSION_BATCH).map(async ({ relative, content, target }) => {
+      const [gzipped, brotli] = await Promise.all([gzipAsync(content, { level: 9 }), brotliAsync(content)]);
+      return Object.freeze({
         path: relative,
         bytes: content.byteLength,
-        gzipBytes: gzipSync(content, { level: 9 }).byteLength,
-        brotliBytes: brotliCompressSync(content).byteLength,
+        gzipBytes: gzipped.byteLength,
+        brotliBytes: brotli.byteLength,
         hash: fileHash(content),
         kind: classifyArtifact(relative),
         target
-      }));
-    }
+      });
+    })));
   }
   artifacts.sort((a, b) => a.path.localeCompare(b.path));
   const violations = validateChunkPolicy(artifacts, options);

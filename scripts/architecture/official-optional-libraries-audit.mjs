@@ -124,8 +124,8 @@ function isTextFile(name) {
 function classifyArea(path) {
   if (/(^|\/)test(s)?\//.test(path) || path.startsWith('tests/')) return 'tests';
   if (path.startsWith('packages/compiler/')) return 'compiler';
+  if (path === 'packages/bundler/src/dev-server.ts') return 'dev-server';
   if (path.startsWith('packages/bundler/')) return 'bundler';
-  if (path.startsWith('packages/dev-server/')) return 'dev-server';
   if (path.startsWith('packages/runtime/')) return 'runtime';
   if (path.startsWith('packages/interop/')) return 'interop';
   if (path.startsWith('packages/types/')) return 'types';

@@ -2,7 +2,7 @@
 
 VX Design System supply-chain security: provenance attestations, Ed25519 trust roots, exact lockfiles, and policy enforcement.
 
-Current package line: `0.3.1`.
+Current package line: `0.4.0`.
 
 ## Public entries
 

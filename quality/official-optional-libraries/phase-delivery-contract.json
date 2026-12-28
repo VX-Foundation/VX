@@ -564,7 +564,7 @@
         "packages/cli/src/scaffold/external-framework.ts",
         "packages/cli/src/cli.ts",
         "packages/core/src/index.ts",
-        "packages/dev-server/src/index.ts",
+        "packages/bundler/src/dev-server.ts",
         "packages/bundler/src/plugin.ts",
         "packages/bundler/src/interop.ts",
         "packages/bundler/src/build.ts",

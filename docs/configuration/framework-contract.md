@@ -9,7 +9,7 @@ This manual is tied to implementation, not to intended future behavior.
 - `packages/core/src/index.ts` — dev/build/preview orchestration and override precedence.
 - `packages/bundler/src/build/options.ts` — normalized build defaults, target selection, path containment.
 - `packages/bundler/src/build/validation.ts` — runtime validation before build mutation.
-- `packages/dev-server/src/index.ts` — dev-server options actually consumed.
+- `packages/bundler/src/dev-server.ts` — dev-server options actually consumed.
 - `packages/core/src/preview.ts` — preview host/port and output behavior.
 - `packages/bundler/src/adapters/registry.ts` — official adapter capabilities/names.
 - Plugin, SEO, Design System, governance, and asset packages — nested subsystem semantics.

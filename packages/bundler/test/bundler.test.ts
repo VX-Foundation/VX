@@ -36,6 +36,20 @@ describe('Vite Plugin VX', () => {
     expect(entry.indexOf('await router.start()')).toBeGreaterThanOrEqual(0);
   });
 
+  it('lets the development entry mount the application again, and leaves the production entry without it', () => {
+    const development = browserEntryModule('src/pages', [], true);
+    expect(development).toContain('const startApplication = async (hotState, finishPrevious) => {');
+    // The page that was on screen is disposed only after the new one has taken its place.
+    expect(development).toContain('const finishPrevious = router.dispose({ preserveDOM: true });');
+    expect(development).toMatch(/await router\.start\(\);\n {2}\} finally \{ endHotRestore\(\); finishPrevious\?\.\(\); \}/u);
+    expect(development).toContain("import.meta.hot.on('vite:afterUpdate', () => { if (takeHotRemountRequest()) remount(); });");
+
+    const production = browserEntryModule('src/pages', [], false);
+    for (const name of ['startApplication', 'takeHotRemountRequest', 'captureHotState', 'restoreHotState', 'remount']) expect(production).not.toContain(name);
+    expect(production).toContain('const router = createVXApplication(root, ');
+    expect(production).toContain('await router.start();');
+  });
+
   it('shares tsconfig path aliases with Vite module and asset resolution', () => {
     const root = createTestRoot();
     fs.writeFileSync(path.join(root, 'tsconfig.json'), JSON.stringify({

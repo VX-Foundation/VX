@@ -15,7 +15,7 @@ import type {
   VisualDesignSystem
 } from '@vx-foundation/types';
 import { compareHMRSignatures, createHMRSignature } from '@vx-foundation/tooling/hmr';
-import { compileComponentProject, loadTSConfigPathAliases, type ExternalFrameworkDiagnosticHint } from '@vx-foundation/compiler/project';
+import { clearTSProgramCache, compileComponentProject, loadTSConfigPathAliases, type ExternalFrameworkDiagnosticHint } from '@vx-foundation/compiler/project';
 import { buildApplicationGraph, generateApplicationModules, type ApplicationGraph, type GeneratedApplicationModules } from '@vx-foundation/router';
 import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite';
 import { runViewTransformers } from './operations.js';
@@ -152,6 +152,8 @@ export function vitePluginVX(options: VXPluginOptions = {}): Plugin {
       // Watch for newly added or deleted routes / .vx files to invalidate virtual modules and reload routes
       server.watcher.on('all', (event, filePath) => {
         if (event !== 'add' && event !== 'unlink') return;
+        // An import that did not resolve may resolve now, and the other way round.
+        clearTSProgramCache();
         const normalized = filePath.replace(/\\/g, '/');
         if (normalized.endsWith('.vx') || isInsidePages(filePath)) {
           application = undefined;
@@ -380,7 +382,9 @@ export function vitePluginVX(options: VXPluginOptions = {}): Plugin {
       const designSystem = await synchronizeDesignSystem();
       const result = compileComponentProject(id, {
         rootDir: root,
-        tsCheck: config?.command === 'build',
+        // The same type check runs while developing and when building, so both report the same errors.
+        tsCheck: true,
+        hot: config?.command === 'serve',
         ...(options.externalFrameworkDiagnosticHints ? { externalFrameworkDiagnosticHints: options.externalFrameworkDiagnosticHints } : {}),
         ...(designSystem ? { designSystem } : {}),
         ...(options.frameworkVersion ? { frameworkVersion: options.frameworkVersion } : {}),
@@ -456,7 +460,8 @@ export function vitePluginVX(options: VXPluginOptions = {}): Plugin {
         const previous = artifacts.get(componentId);
         const nextBuild = compileComponentProject(entryPath, {
           rootDir: resolvedRoot(),
-          tsCheck: false,
+          tsCheck: true,
+          hot: config?.command === 'serve',
           ...(options.externalFrameworkDiagnosticHints ? { externalFrameworkDiagnosticHints: options.externalFrameworkDiagnosticHints } : {}),
           ...(designSystem ? { designSystem } : {}),
           ...(options.frameworkVersion ? { frameworkVersion: options.frameworkVersion } : {}),
@@ -483,7 +488,9 @@ export function vitePluginVX(options: VXPluginOptions = {}): Plugin {
           });
           return [];
         }
-        for (const artifactId of nextBuild.artifacts.keys()) compileFailures.delete(artifactId);
+        // A module that failed is loaded again once it compiles, even when its code is back to what it was:
+        // that is what takes the error off the screen.
+        const recovered = [...nextBuild.artifacts.keys()].filter((artifactId) => compileFailures.delete(artifactId));
         const nextArtifact = nextBuild.artifacts.get(componentId);
         const nextSource = nextArtifact ? artifactSource(nextArtifact) : undefined;
         const compatibility = previous && nextArtifact && nextSource
@@ -505,28 +512,31 @@ export function vitePluginVX(options: VXPluginOptions = {}): Plugin {
           context.server.ws.send({ type: 'full-reload', path: '*' });
           return [];
         }
+        // The project of the page was compiled again, but only the modules whose code changed are
+        // updated: the others keep running as they are.
+        const changed = new Set<string>(recovered);
         for (const artifact of nextBuild.artifacts.values()) {
           for (const descriptor of artifact.externalImports ?? []) externalDescriptors.set(descriptor.id, descriptor);
           const source = artifactSource(artifact);
-          artifacts.set(artifact.id, {
-            artifact,
-            clientCode: await transformArtifactCode(resolvedRoot(), artifact, 'client', rewriteArtifactImports(artifact.clientCode, nextBuild.artifacts)),
-            serverCode: await transformArtifactCode(resolvedRoot(), artifact, 'server', rewriteArtifactImports(artifact.serverCode, nextBuild.artifacts)),
-            signature: createHMRSignature(source, artifact.contract)
-          });
+          const before = artifacts.get(artifact.id);
+          const clientCode = await transformArtifactCode(resolvedRoot(), artifact, 'client', rewriteArtifactImports(artifact.clientCode, nextBuild.artifacts));
+          const serverCode = await transformArtifactCode(resolvedRoot(), artifact, 'server', rewriteArtifactImports(artifact.serverCode, nextBuild.artifacts));
+          if (!before || before.clientCode !== clientCode || before.serverCode !== serverCode || before.artifact.cssText !== artifact.cssText) changed.add(artifact.id);
+          artifacts.set(artifact.id, { artifact, clientCode, serverCode, signature: createHMRSignature(source, artifact.contract) });
           sourceToComponentId.set(artifact.filePath, artifact.id);
           sourceToComponentId.set(artifact.filePath.replace(/\\/g, '/'), artifact.id);
           sourceToEntryPath.set(artifact.filePath, entryPath);
           sourceToEntryPath.set(artifact.filePath.replace(/\\/g, '/'), entryPath.replace(/\\/g, '/'));
-          const virtualModule = context.server.moduleGraph.getModuleById(`${INTERNAL_COMPONENT_PREFIX}${artifact.id}`);
-          if (virtualModule) {
-            context.server.moduleGraph.invalidateModule(virtualModule);
-            affected.push(virtualModule);
+          if (!changed.has(artifact.id)) continue;
+          for (const module of [
+            context.server.moduleGraph.getModuleById(`${INTERNAL_COMPONENT_PREFIX}${artifact.id}`),
+            ...(context.server.moduleGraph.getModulesByFile(artifact.filePath) ?? []),
+            ...(context.server.moduleGraph.getModulesByFile(artifact.filePath.replace(/\\/g, '/')) ?? [])
+          ]) {
+            if (!module || affected.includes(module)) continue;
+            context.server.moduleGraph.invalidateModule(module);
+            affected.push(module);
           }
-        }
-        for (const module of context.server.moduleGraph.getModulesByFile(context.file) ?? []) {
-          context.server.moduleGraph.invalidateModule(module);
-          affected.push(module);
         }
         const devStyles = context.server.moduleGraph.getModuleById(INTERNAL_DEV_STYLES_ID);
         if (devStyles && !affected.includes(devStyles)) {
@@ -586,7 +596,8 @@ export function vitePluginVX(options: VXPluginOptions = {}): Plugin {
       if (sourceToComponentId.has(entryPath)) continue;
       const result = compileComponentProject(entryPath, {
         rootDir: resolvedRoot(),
-        tsCheck: false,
+        tsCheck: true,
+        hot: config?.command === 'serve',
         ...(options.externalFrameworkDiagnosticHints ? { externalFrameworkDiagnosticHints: options.externalFrameworkDiagnosticHints } : {}),
         ...(designSystem ? { designSystem } : {}),
         ...(options.frameworkVersion ? { frameworkVersion: options.frameworkVersion } : {}),
@@ -629,7 +640,8 @@ export function vitePluginVX(options: VXPluginOptions = {}): Plugin {
     for (const entryPath of entryPaths) {
       const result = compileComponentProject(entryPath, {
         rootDir: resolvedRoot(),
-        tsCheck: false,
+        tsCheck: true,
+        hot: config?.command === 'serve',
         ...(options.externalFrameworkDiagnosticHints ? { externalFrameworkDiagnosticHints: options.externalFrameworkDiagnosticHints } : {}),
         ...(next ? { designSystem: next } : {}),
         ...(options.frameworkVersion ? { frameworkVersion: options.frameworkVersion } : {}),
@@ -726,7 +738,19 @@ export function vitePluginVX(options: VXPluginOptions = {}): Plugin {
   }
 
   function componentCode(cached: CachedArtifact, ssr: boolean): string {
-    if (ssr || !cached.artifact.cssText) return ssr ? cached.serverCode : cached.clientCode;
-    return `${cached.clientCode}\nimport ${JSON.stringify(stylePublicId(cached.artifact.id))};\n`;
+    if (ssr) return cached.serverCode;
+    const styles = cached.artifact.cssText ? `\nimport ${JSON.stringify(stylePublicId(cached.artifact.id))};\n` : '';
+    return `${cached.clientCode}${styles}${config?.command === 'serve' ? hotAcceptance(cached.clientCode) : ''}`;
+  }
+
+  /**
+   * Dev server only. A saved component is replaced where it is used, so its module takes its own
+   * updates. When that is not enough (the router owns the instance, or the new code failed), the
+   * runtime leaves a request that the application entry answers by mounting the application again.
+   * That does not go through `import.meta.hot.invalidate()`: Vite ignores it for virtual modules.
+   */
+  function hotAcceptance(clientCode: string): string {
+    if (!clientCode.includes('export const __vxHot = ')) return '';
+    return `\nif (import.meta.hot) {\n  import.meta.hot.accept();\n  __vxHot.replace();\n}\n`;
   }
 }

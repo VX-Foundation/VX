@@ -25,7 +25,7 @@ npx vx check src`
     { name: "vx lint [target]", text: "Reports diagnostics and formatting problems. --fix applies the safe fixes." },
     { name: "vx format [target]", text: "Rewrites .vx files in the canonical format. --check only reports." },
     { name: "vx test [root]", text: "Runs the official VX tests." },
-    { name: "vx doctor [root]", text: "Checks the toolchain and the workspace." }
+    { name: "vx doctor [root]", text: "Checks the toolchain and the workspace. --report prints the versions and the checks as text to paste into a bug report." }
   ]
 
   const rows3: Any = [

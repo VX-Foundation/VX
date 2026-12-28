@@ -1,0 +1,11 @@
+#script
+  prop label: String = "Counter"
+  state count: Int = 0
+#end script
+
+#view
+  View {
+    Text("{{ label }}: {{ count }}")
+    Button("Add to {{ label }}") { click => count = count + 1 }
+  }
+#end view

@@ -7,7 +7,7 @@ import vm from 'node:vm';
 
 const root = process.cwd();
 const nonce = `${Date.now()}-${Math.random()}`;
-const shared = await moduleFrom('packages/shared/dist/index.js');
+const shared = await moduleFrom('packages/types/dist/index.js');
 const runtime = await moduleFrom('packages/runtime/dist/server.js');
 const forms = await moduleFrom('packages/forms/dist/server.js');
 const formApi = await moduleFrom('packages/forms/dist/index.js');

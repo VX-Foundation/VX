@@ -8,7 +8,7 @@ The current SEO behavior comes from these framework surfaces:
 
 - `packages/types/src/seo.ts` — public `SEOConfig`, `SEOMetadata`, Open Graph, Twitter, robots, sitemap, verification, and alternate-language types;
 - `packages/core/src/config.ts` — `vx.config.ts` resolution, including top-level `site` → `seo.siteUrl` fallback;
-- `packages/seo/src/index.ts` — config normalization, metadata resolution, robots directives, `X-Robots-Tag`, `robots.txt`, and sitemap XML;
+- `packages/router/src/seo.ts` — config normalization, metadata resolution, robots directives, `X-Robots-Tag`, `robots.txt`, and sitemap XML;
 - `packages/router/src/metadata-merge.ts` — layout/page inheritance and nested metadata merge rules;
 - `packages/router/src/runtime/metadata.ts` — `<title>`, description, canonical, alternates, Open Graph, Twitter, JSON-LD, custom metadata, and client-navigation updates;
 - `packages/router/src/runtime/server.ts` — SSR integration, search-engine headers, `robots.txt`, sitemap routes, and sitemap route eligibility;
@@ -176,7 +176,7 @@ Static HTML contains the rendered `<head>` metadata. If a CDN or static host ser
 The repository maintains three layers of regression protection:
 
 1. documentation-surface verification: every public SEO type field and public SEO symbol must be documented and every canonical chapter must exist in `apps/docs`;
-2. executable SEO runtime contract checks: representative documented precedence, URL resolution, noindex, robots, sitemap, and title-preservation behavior is executed directly against `packages/seo/src/index.ts`;
+2. executable SEO runtime contract checks: representative documented precedence, URL resolution, noindex, robots, sitemap, and title-preservation behavior is executed directly against `packages/router/src/seo.ts`;
 3. compiler/router unit tests: `#meta` field typing, metadata merge, renderer fallbacks, SSR head output, client navigation, and generated search documents are covered in their owning packages.
 
 A future behavior change must update implementation, tests, and documentation together. If they disagree, the implementation and executable tests define the actual current behavior until the drift is fixed; the release gate should fail rather than silently publish contradictory documentation.

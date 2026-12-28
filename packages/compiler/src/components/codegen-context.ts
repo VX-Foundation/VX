@@ -21,6 +21,8 @@ export interface ComponentCodegenContext {
   imports: ComponentCodegenImport[];
   /** Server-only module imports, emitted in the server build and nowhere else. */
   serverModules?: readonly { readonly specifier: string; readonly defaultImport?: string; readonly bindings: readonly { readonly local: string; readonly imported: string }[] }[];
+  /** Dev server only: the component reports its local state so a hot update can keep it. */
+  hot?: boolean;
   /** Transitive source revision used to isolate persistent render-fragment cache entries across deployments. */
   revision?: string;
 }

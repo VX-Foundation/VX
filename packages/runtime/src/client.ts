@@ -90,6 +90,8 @@ export type {
 export { StoreRegistry, defineStore, acquireStore } from './store/index.js';
 export type { StoreLifetime, StoreDefinition, StoreFactoryContext, StoreLease } from './store/index.js';
 export { createRuntimeContext, createOwnerId } from './runtime-context.js';
+export { trackHotState, captureHotState, restoreHotState, createHotComponent, replaceHotComponent, takeHotRemountRequest } from './hot-state.js';
+export type { HotStateCells, HotStateSnapshot } from './hot-state.js';
 export type { RuntimeContext, RuntimeContextInput, OwnedRuntimeContext } from './runtime-context.js';
 
 export { componentProp, componentModel, createComponentScope, onComponentScopeMount, mountComponentScope, provideComponentContext, acquireComponentContext, disposeComponentScope, createOutputDispatcher, mountContentRegion, applyVisualPart, applyForwardedBindings, assignComponentRef, createComponentHandle, lazyComponent, dynamicComponentMount, portalMount, removeComponentRange } from './component.js';

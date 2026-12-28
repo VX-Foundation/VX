@@ -2,7 +2,7 @@
 
 Optional, policy-driven Progressive Web App integration for Foundation VX.
 
-Current package line: `0.3.1`.
+Current package line: `0.4.0`.
 
 ## Public entries
 

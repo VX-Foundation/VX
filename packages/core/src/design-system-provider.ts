@@ -1,9 +1,18 @@
 import { canonicalizeDesignSystemValue, parseDesignSystemIR, toVisualDesignSystem, validateDesignComponentMappings, validateDesignSystemContrast } from '@vx-foundation/design-system';
 import { createHash } from 'node:crypto';
-import { acquireRemoteDesignSystemSource, validateRemoteSource, type RemoteDesignSystemAcquisition, type RemoteHttpTransport } from '@vx-foundation/design-system-acquisition';
-import { createDesignSystemImportCacheKey, designSystemSourceIntegrity, preflightDesignSystemSupplyChain, readDesignSystemImportCache, readDesignSystemSource, verifyDesignSystemAssets, verifyDesignSystemSupplyChain, writeDesignSystemImportCache } from '@vx-foundation/design-system-security';
-import { importDtcgDesignTokens, importFigmaVariables, importStyleDictionary, importTokensStudio, importVxDesignSystemIR, watchDesignSystemFile, type DesignSystemFileWatcher, type DesignSystemProviderResult } from '@vx-foundation/design-system-providers';
+import type { RemoteDesignSystemAcquisition, RemoteHttpTransport } from '@vx-foundation/design-system-acquisition';
+import type { DesignSystemFileWatcher, DesignSystemProviderResult } from '@vx-foundation/design-system-providers';
 import type { DesignSystemIR, DesignSystemProviderConfig, DesignSystemSecurityConfig, PluginDesignSystemPublication, VisualDesignRoleDefinition, VisualDesignSystem } from '@vx-foundation/types';
+import type * as DesignSystemAcquisitionPackage from '@vx-foundation/design-system-acquisition';
+import type * as DesignSystemProvidersPackage from '@vx-foundation/design-system-providers';
+import type * as DesignSystemSecurityPackage from '@vx-foundation/design-system-security';
+import { isPackageAvailable, optionalPackage } from './optional-package.js';
+
+const { acquireRemoteDesignSystemSource, validateRemoteSource } = await optionalPackage<typeof DesignSystemAcquisitionPackage>('@vx-foundation/design-system-acquisition', 'Remote design-system acquisition');
+const supplyChain = await optionalPackage<typeof DesignSystemSecurityPackage>('@vx-foundation/design-system-security', 'Design-system supply-chain verification');
+const supplyChainAvailable = isPackageAvailable(supplyChain);
+const { createDesignSystemImportCacheKey, designSystemSourceIntegrity, preflightDesignSystemSupplyChain, readDesignSystemImportCache, readDesignSystemSource, verifyDesignSystemAssets, verifyDesignSystemSupplyChain, writeDesignSystemImportCache } = supplyChain;
+const { importDtcgDesignTokens, importFigmaVariables, importStyleDictionary, importTokensStudio, importVxDesignSystemIR, watchDesignSystemFile } = await optionalPackage<typeof DesignSystemProvidersPackage>('@vx-foundation/design-system-providers', 'Design-system providers');
 
 const PROVIDER_FIELDS = new Set(['format', 'path', 'remote', 'name', 'version', 'tokensStudioFormat', 'collection', 'includeCollectionPrefix', 'mappings', 'contrast', 'watch']);
 const PROVIDER_FORMATS = new Set(['vx-ir', 'dtcg', 'tokens-studio', 'figma-variables', 'style-dictionary']);
@@ -117,7 +126,8 @@ export function resolveActiveDesignSystem(
   if (sources > 1) throw new Error('VX_DESIGN_SYSTEM_SOURCE_CONFLICT: Configure exactly one design-system source (designSystem, designSystemProvider, or one plugin publication).');
   if (configured) {
     const inline = validateInlineVisualDesignSystem(configured);
-    preflightDesignSystemSupplyChain({ name: inline.name, sourceKind: 'inline', ...(security ? { policy: security } : {}) });
+    // Without a policy and without the security package there is nothing to enforce for an inline object.
+    if (security || supplyChainAvailable) preflightDesignSystemSupplyChain({ name: inline.name, sourceKind: 'inline', ...(security ? { policy: security } : {}) });
     if (security && (security.requireLockfile || security.frozenLockfile || security.requireSignatures)) {
       throw new Error('VX_DESIGN_INLINE_UNATTESTABLE: Inline designSystem objects cannot satisfy lock/signature policy. Use designSystemProvider or a governed plugin publication.');
     }

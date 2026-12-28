@@ -2,7 +2,7 @@
 
 VX direct-DOM client runtime and request-scoped SSR server platform.
 
-Current package line: `0.3.1`.
+Current package line: `0.4.0`.
 
 ## Public entries
 
@@ -44,9 +44,11 @@ Current package line: `0.3.1`.
 - `attachVisualIntent` - function in `visual.ts`
 - `auditAccessibility` - function in `accessibility.ts`
 - `batch` - function in `state.ts`
+- `buttonLabels` - const in `dom-field-meta.ts`
 - `cancelElementTransition` - function in `transitions.ts`
 - `cancelScheduledTask` - function in `scheduler.ts`
 - `canServeServerFragmentStaleOnError` - function in `server-platform/fragment-cache.ts`
+- `captureHotState` - function in `hot-state.ts`
 - `claimHydrationComment` - function in `hydration.ts`
 - `claimHydrationElement` - function in `hydration.ts`
 - `claimHydrationText` - function in `hydration.ts`
@@ -87,6 +89,7 @@ Current package line: `0.3.1`.
 - `createDOMElement` - function in `dom-target.ts`
 - `CreateDOMElementOptions` - interface in `dom-target.ts`
 - `createFocusTrap` - function in `accessibility.ts`
+- `createHotComponent` - function in `hot-state.ts`
 - `createHydrationRegistry` - function in `hydration.ts`
 - `createOutputDispatcher` - function in `component.ts`
 - `createOwnerId` - function in `runtime-context.ts`
@@ -146,8 +149,12 @@ Current package line: `0.3.1`.
 - `ExternalRuntimeInstance` - interface in `external-islands.ts`
 - `ExternalRuntimeModule` - interface in `external-islands.ts`
 - `extractStyles` - function in `styling.ts`
+- `fieldMetaSequence` - let in `dom-field-meta.ts`
+- `FieldMetaState` - interface in `dom-field-meta.ts`
+- `fieldMetaStates` - const in `dom-field-meta.ts`
 - `flushScheduler` - function in `scheduler.ts`
 - `flushSync` - function in `scheduler.ts`
+- `FOCUSABLE_SELECTOR` - const in `dom-overlay.ts`
 - `FocusTrap` - interface in `accessibility.ts`
 - `forkFragmentContext` - function in `server-platform/render-capture.ts`
 - `formatOptimizedImageSrcSet` - function in `image.ts`
@@ -164,6 +171,8 @@ Current package line: `0.3.1`.
 - `getServerStreamContract` - function in `server-platform/streams.ts`
 - `hashQueryKey` - function in `query/key.ts`
 - `hasRuntimeInvalidation` - function in `invalidation.ts`
+- `HotStateCells` - type in `hot-state.ts`
+- `HotStateSnapshot` - type in `hot-state.ts`
 - `HydratableComponentModule` - interface in `islands.ts`
 - `hydrateQueryClient` - function in `query/serialization.ts`
 - `HydrationDiagnostic` - interface in `hydration.ts`
@@ -176,6 +185,7 @@ Current package line: `0.3.1`.
 - `HydrationRegistryOptions` - interface in `hydration.ts`
 - `inspectRuntimeLeaks` - function in `ownership.ts`
 - `installDesignSystem` - function in `design-system.ts`
+- `installOverlayPanel` - function in `dom-overlay.ts`
 - `installStreamingPatches` - function in `hydration.ts`
 - `installStyleChunk` - function in `styling.ts`
 - `installStyles` - function in `dom.ts`
@@ -193,8 +203,10 @@ Current package line: `0.3.1`.
 - `LazyComponent` - interface in `component.ts`
 - `LeakDetectionOptions` - interface in `ownership.ts`
 - `LeakDiagnostic` - interface in `ownership.ts`
+- `linkDescription` - function in `dom-field-meta.ts`
 - `listenDOMEvent` - function in `dom-target.ts`
 - `listMount` - function in `structural.ts`
+- `lockPageScroll` - function in `dom-overlay.ts`
 - `ManagedAction` - interface in `action/types.ts`
 - `managedEffect` - function in `managed-effect.ts`
 - `ManagedEffect` - interface in `managed-effect.ts`
@@ -226,6 +238,7 @@ Current package line: `0.3.1`.
 - `optionalServerRequest` - function in `server-platform/request-context.ts`
 - `OutputHandler` - type in `component.ts`
 - `OutputHandlers` - type in `component.ts`
+- `overlayOpener` - function in `dom-overlay.ts`
 - `OwnedResourceSnapshot` - interface in `ownership.ts`
 - `OwnedRuntimeContext` - interface in `runtime-context.ts`
 - `packageDesignSystem` - function in `design-system.ts`
@@ -270,6 +283,7 @@ Current package line: `0.3.1`.
 - `registerServerStream` - function in `server-platform/streams.ts`
 - `registerServerStream` - function in `server-platform/streams.ts`
 - `registerServerStream` - function in `server-platform/streams.ts`
+- `rememberPresses` - function in `dom-overlay.ts`
 - `removeComponentRange` - function in `component.ts`
 - `renderAttribute` - function in `server-platform/render-markup.ts`
 - `renderComment` - function in `server-platform/render-markup.ts`
@@ -284,6 +298,8 @@ Current package line: `0.3.1`.
 - `renderResumableBoundary` - function in `server-platform/render-markup.ts`
 - `renderStructuralRange` - function in `server-platform/render-markup.ts`
 - `renderText` - function in `server-platform/render-markup.ts`
+- `replaceHotComponent` - function in `hot-state.ts`
+- `replaceOutputRange` - function in `structural.ts`
 - `replayFragmentArtifact` - function in `server-platform/render-capture.ts`
 - `replayTransientFragmentArtifact` - function in `server-platform/render-capture.ts`
 - `reportRuntimeLeaks` - function in `ownership.ts`
@@ -297,6 +313,7 @@ Current package line: `0.3.1`.
 - `ResourceLease` - interface in `ownership.ts`
 - `ResourceOwner` - interface in `ownership.ts`
 - `ResourceOwnerSnapshot` - interface in `ownership.ts`
+- `restoreHotState` - function in `hot-state.ts`
 - `ResumableBoundary` - interface in `server-platform/render.ts`
 - `ResumableBoundaryContext` - interface in `resumable.ts`
 - `ResumableBoundaryState` - interface in `resumable.ts`
@@ -320,6 +337,7 @@ Current package line: `0.3.1`.
 - `runWithServerRequest` - function in `server-platform/request-context.ts`
 - `sanitizeURLAttribute` - function in `security/url.ts`
 - `ScheduledTask` - interface in `scheduler.ts`
+- `scheduleFieldMetaSync` - function in `dom-field-meta.ts`
 - `scheduleInvalidation` - function in `action/execution.ts`
 - `SchedulerCallback` - type in `scheduler.ts`
 - `SchedulerDiagnosticSnapshot` - interface in `scheduler.ts`
@@ -388,15 +406,18 @@ Current package line: `0.3.1`.
 - `ServerStreamStatus` - type in `stream-client.ts`
 - `ServerStyleAsset` - interface in `server-platform/document.ts`
 - `setAttribute` - function in `dom.ts`
+- `setButtonLabel` - function in `dom-field-meta.ts`
 - `setDOMAttribute` - function in `dom-target.ts`
 - `setDOMAttributeNS` - function in `dom-target.ts`
 - `setDOMProperty` - function in `dom-target.ts`
 - `setDOMStyle` - function in `dom-target.ts`
 - `setDOMStyles` - function in `dom-target.ts`
+- `setFieldGroupMeta` - function in `dom-field-meta.ts`
 - `setProperty` - function in `dom.ts`
 - `setStyle` - function in `dom.ts`
 - `setStyles` - function in `dom.ts`
 - `setText` - function in `dom.ts`
+- `setTextBehaviour` - function in `dom-field-meta.ts`
 - `setVisualProperty` - function in `visual.ts`
 - `setVisualState` - function in `visual.ts`
 - `setWidgetProperty` - function in `dom.ts`
@@ -426,6 +447,9 @@ Current package line: `0.3.1`.
 - `StyleChunk` - interface in `styling.ts`
 - `StyleLayer` - type in `styling.ts`
 - `StyleManifest` - interface in `styling.ts`
+- `syncFieldMeta` - function in `dom-field-meta.ts`
+- `takeHotRemountRequest` - function in `hot-state.ts`
+- `TEXT_BEHAVIOUR_PROPERTIES` - const in `dom-field-meta.ts`
 - `ThemeDefinition` - interface in `theme.ts`
 - `TokenChange` - interface in `design-system.ts`
 - `TokenDiagnostic` - interface in `design-system.ts`
@@ -434,6 +458,8 @@ Current package line: `0.3.1`.
 - `TokenMap` - type in `design-system.ts`
 - `TokenPrimitive` - type in `design-system.ts`
 - `trackFragmentRegistration` - function in `server-platform/render-capture.ts`
+- `trackHotState` - function in `hot-state.ts`
+- `trackOutputNodes` - function in `structural.ts`
 - `TransitionController` - interface in `transitions.ts`
 - `TransitionDefinition` - interface in `transitions.ts`
 - `transitionElement` - function in `transitions.ts`
@@ -451,6 +477,7 @@ Current package line: `0.3.1`.
 - `VisualPartOverride` - interface in `component.ts`
 - `VisualPartOverrides` - type in `component.ts`
 - `VX_IMAGE_OPTIMIZER_WIDTHS` - const in `image.ts`
+- `whenRemoved` - function in `dom-overlay.ts`
 - `WIDGET_DEFAULT_ATTRIBUTES` - const in `widget-metadata.generated.ts`
 
 ## Stability

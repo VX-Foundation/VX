@@ -1,0 +1,20 @@
+#meta
+  title: "List"
+#end meta
+
+#script
+  import Row from "../../components/Row.vx"
+
+  state order: List<Number> = [1, 2, 3]
+#end script
+
+#view
+  View {
+    Title("List") { level: 1 }
+    Button("Reverse") { click => order = [...order].reverse() }
+    Button("Add row") { click => order = [...order, order.length + 1] }
+    for row in order keyed(row) {
+      Row { index: row }
+    }
+  }
+#end view

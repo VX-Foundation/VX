@@ -5,19 +5,22 @@ labels: [bug, needs-triage]
 body:
   - type: markdown
     attributes:
-      value: Do not report security vulnerabilities here. Use the private advisory link.
+      value: |
+        Do not report security vulnerabilities here. Use the private advisory link.
+
+        Run `npx vx doctor --report` in the project: it prints the answers to the first two fields and the details for the diagnostics field. It names no folder or user.
   - type: input
     id: version
     attributes:
       label: VX version
-      placeholder: 0.3.1-next.0
+      placeholder: 0.4.0-next.0
     validations:
       required: true
   - type: input
     id: environment
     attributes:
       label: Environment
-      description: Node, OS, browser or adapter, and package manager versions.
+      description: Node, OS, browser or adapter, and package manager versions. `vx doctor --report` prints this line; add the browser.
     validations:
       required: true
   - type: textarea

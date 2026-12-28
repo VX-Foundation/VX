@@ -146,7 +146,9 @@ cli.command('format [target]', 'Format VX files with the canonical printer').opt
 cli.command('lint [target]', 'Run VX diagnostics and formatting policy').option('--fix', 'Apply safe formatting fixes').action((target: string = process.cwd(), options: { fix?: boolean }) => lintCommand(target, options));
 cli.command('inspect <file>', 'Inspect compiler graphs, boundaries, and generated output').option('--generated', 'Include generated client and server output').action((file: string, options: { generated?: boolean }) => inspectCommand(file, options));
 cli.command('migrate [target]', 'Migrate deterministic legacy VX syntax and external-framework integrations').option('--write', 'Write safe migrations').option('--external-framework', 'Detect legacy .tsx/.jsx/.vue/.svelte usage and add only the matching official VX integration').action((target: string = process.cwd(), options: { write?: boolean; externalFramework?: boolean }) => migrateCommand(target, options));
-cli.command('doctor [root]', 'Diagnose the VX toolchain and workspace').action((root: string = process.cwd()) => doctorCommand(root));
+cli.command('doctor [root]', 'Diagnose the VX toolchain and workspace')
+  .option('--report', 'Print the versions and checks as text to paste into a bug report')
+  .action((root: string = process.cwd(), options: { report?: boolean }) => doctorCommand(root, { report: options.report === true, version: pkg.version }));
 
 interface DependencyOptions { dev?: boolean; peer?: boolean; optional?: boolean; install?: boolean; }
 const dependencyOptions = (command: ReturnType<typeof cli.command>) => command
@@ -417,5 +419,8 @@ cli.command('test:component <file>', 'Compile one component through the producti
 cli.help();
 cli.version(pkg.version);
 
-try { cli.parse(); }
-catch (error) { console.error(pc.red(error instanceof Error ? error.message : String(error))); process.exitCode = 1; }
+// Commands may be asynchronous: run the matched command here so a rejection is reported like any other error.
+try {
+  cli.parse(process.argv, { run: false });
+  await cli.runMatchedCommand();
+} catch (error) { console.error(pc.red(error instanceof Error ? error.message : String(error))); process.exitCode = 1; }

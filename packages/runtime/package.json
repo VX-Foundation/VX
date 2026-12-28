@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/runtime",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "type": "module",
   "description": "VX direct-DOM client runtime and request-scoped SSR server platform.",
   "main": "./dist/index.js",
@@ -33,7 +33,7 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@vx-foundation/shared": "workspace:*",
+    "@vx-foundation/types": "workspace:*",
     "@vx-foundation/design-system": "workspace:*",
     "@vx-foundation/interop": "workspace:*",
     "@vx-foundation/icons": "workspace:*"

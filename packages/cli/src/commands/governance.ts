@@ -2,75 +2,14 @@ import pc from 'picocolors';
 import { resolve } from 'node:path';
 import { lstat, readFile } from 'node:fs/promises';
 import { loadConfig, loadDesignSystemProviderWithSource, resolveActiveDesignSystem, runIntegrations } from '@vx-foundation/core';
-import {
-  createOrganizationGovernanceAudit,
-  authorizeOrganizationBreakGlassAuthorization,
-  authorizeOrganizationRootCeremony,
-  authorizeOrganizationRecoveryCeremony,
-  authorizeOrganizationTransparencyLogCheckpoint,
-  authorizeOrganizationPolicyBundle,
-  authorizeOrganizationReleaseAttestation,
-  authorizeOrganizationTransparencyCheckpoint,
-  createOrganizationGovernanceEvidenceBundle,
-  createOrganizationBreakGlassAuthorizationDraft,
-  createOrganizationRootCeremonyDraft,
-  createOrganizationRecoveryCeremonyDraft,
-  createOrganizationTransparencyConsistencyProof,
-  createOrganizationTransparencyInclusionProof,
-  createOrganizationTransparencyLogCheckpointDraftFromEntries,
-  createOrganizationTransparencyLogEntry,
-  createOrganizationTransparencyReplicaReceipt,
-  createOrganizationTransparencyEquivocationProof,
-  createOrganizationReleaseAttestationDraft,
-  createOrganizationTransparencyCheckpointDraft,
-  createOrganizationRecoveryState,
-  loadOrganizationPolicy,
-  organizationPolicyBundleHash,
-  organizationTrustStoreFingerprint,
-  parseStrictGovernanceJson,
-  sha256Integrity,
-  signOrganizationPolicyBundleDraft,
-  signOrganizationBreakGlassAuthorizationDraft,
-  signOrganizationRootCeremonyDraft,
-  signOrganizationRecoveryCeremonyDraft,
-  signOrganizationTransparencyLogCheckpointDraft,
-  signOrganizationReleaseAttestationDraft,
-  signOrganizationTransparencyCheckpointDraft,
-  signOrganizationPolicyDraft,
-  syncOrganizationPolicyDistribution,
-  validateOrganizationBreakGlassAuthorization,
-  validateOrganizationPolicyBundle,
-  validateOrganizationTransparencyConsistencyProof,
-  validateOrganizationTransparencyInclusionProof,
-  validateOrganizationTransparencyLog,
-  validateOrganizationTransparencyLogCheckpoint,
-  validateOrganizationTrustStore,
-  validateOrganizationTransparencyCheckpoint,
-  validateOrganizationRecoveryState,
-  verifyOrganizationBreakGlassAuthorization,
-  verifyOrganizationGovernanceEvidenceBundle,
-  verifyOrganizationRootCeremony,
-  verifyOrganizationRecoveryCeremony,
-  verifyOrganizationTransparencyReplicaQuorum,
-  verifyOrganizationTransparencyEquivocationProof,
-  verifyOrganizationTransparencyCheckpointProgression,
-  verifyOrganizationTransparencyGossipPair,
-  verifyOrganizationRecoveryState,
-  verifyOrganizationOperationalAuditTrail,
-  evaluateOrganizationSecurityAlerts,
-  transitionOrganizationRecoveryState,
-  readOrganizationRecoveryStateFile,
-  writeOrganizationRecoveryStateFile,
-  verifyOrganizationTransparencyConsistencyProof,
-  verifyOrganizationTransparencyInclusionProof,
-  verifyOrganizationTransparencyLogCheckpoint,
-  verifyOrganizationReleaseAttestation,
-  verifyOrganizationTransparencyCheckpoint
-} from '@vx-foundation/governance';
 import type { OrganizationGovernanceCheck, OrganizationTransparencyArtifactKind } from '@vx-foundation/governance';
 import type { PluginDesignSystemPublication } from '@vx-foundation/types';
 
 import { readTransparencyLogFile, governanceTransparencyArtifactDigest, positiveCliInteger, nonNegativeCliInteger, readReleaseMetadataFile, validateReleaseSbom, validateVxReleaseProvenance, parseReleaseSubjects, readSigningKey, readSigningInputs, writeSecureText, writeSecureJson } from './governance-io.js';
+import type * as GovernancePackage from '@vx-foundation/governance';
+import { optionalPackage } from '../optional-package.js';
+
+const { createOrganizationGovernanceAudit, authorizeOrganizationBreakGlassAuthorization, authorizeOrganizationRootCeremony, authorizeOrganizationRecoveryCeremony, authorizeOrganizationTransparencyLogCheckpoint, authorizeOrganizationPolicyBundle, authorizeOrganizationReleaseAttestation, authorizeOrganizationTransparencyCheckpoint, createOrganizationGovernanceEvidenceBundle, createOrganizationBreakGlassAuthorizationDraft, createOrganizationRootCeremonyDraft, createOrganizationRecoveryCeremonyDraft, createOrganizationTransparencyConsistencyProof, createOrganizationTransparencyInclusionProof, createOrganizationTransparencyLogCheckpointDraftFromEntries, createOrganizationTransparencyLogEntry, createOrganizationTransparencyReplicaReceipt, createOrganizationTransparencyEquivocationProof, createOrganizationReleaseAttestationDraft, createOrganizationTransparencyCheckpointDraft, createOrganizationRecoveryState, loadOrganizationPolicy, organizationPolicyBundleHash, organizationTrustStoreFingerprint, parseStrictGovernanceJson, sha256Integrity, signOrganizationPolicyBundleDraft, signOrganizationBreakGlassAuthorizationDraft, signOrganizationRootCeremonyDraft, signOrganizationRecoveryCeremonyDraft, signOrganizationTransparencyLogCheckpointDraft, signOrganizationReleaseAttestationDraft, signOrganizationTransparencyCheckpointDraft, signOrganizationPolicyDraft, syncOrganizationPolicyDistribution, validateOrganizationBreakGlassAuthorization, validateOrganizationPolicyBundle, validateOrganizationTransparencyConsistencyProof, validateOrganizationTransparencyInclusionProof, validateOrganizationTransparencyLog, validateOrganizationTransparencyLogCheckpoint, validateOrganizationTrustStore, validateOrganizationTransparencyCheckpoint, validateOrganizationRecoveryState, verifyOrganizationBreakGlassAuthorization, verifyOrganizationGovernanceEvidenceBundle, verifyOrganizationRootCeremony, verifyOrganizationRecoveryCeremony, verifyOrganizationTransparencyReplicaQuorum, verifyOrganizationTransparencyEquivocationProof, verifyOrganizationTransparencyCheckpointProgression, verifyOrganizationTransparencyGossipPair, verifyOrganizationRecoveryState, verifyOrganizationOperationalAuditTrail, evaluateOrganizationSecurityAlerts, transitionOrganizationRecoveryState, readOrganizationRecoveryStateFile, writeOrganizationRecoveryStateFile, verifyOrganizationTransparencyConsistencyProof, verifyOrganizationTransparencyInclusionProof, verifyOrganizationTransparencyLogCheckpoint, verifyOrganizationReleaseAttestation, verifyOrganizationTransparencyCheckpoint } = await optionalPackage<typeof GovernancePackage>('@vx-foundation/governance', 'Organization governance commands');
 
 export async function auditGovernanceCommand(root = process.cwd()): Promise<void> {
   const config = await loadConfig(resolve(root));

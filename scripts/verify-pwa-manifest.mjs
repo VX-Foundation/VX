@@ -8,7 +8,7 @@ const packageRoot = join(root, 'packages/pwa');
 const packageJson = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8'));
 assert.equal(packageJson.name, '@vx-foundation/pwa');
 assert.equal(packageJson.sideEffects, false);
-assert.deepEqual(packageJson.dependencies, { '@vx-foundation/types': 'workspace:*', '@vx-foundation/runtime': 'workspace:*', '@vx-foundation/shared': 'workspace:*' });
+assert.deepEqual(packageJson.dependencies, { '@vx-foundation/types': 'workspace:*', '@vx-foundation/runtime': 'workspace:*' });
 assert.ok(packageJson.exports?.['./config']);
 assert.ok(packageJson.exports?.['./contract']);
 

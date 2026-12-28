@@ -6,7 +6,7 @@ import { executeRoutePipeline, isRedirectResult } from './lifecycle.js';
 import { decodeRouteSearch, normalizeRoutePathname } from './search.js';
 import { renderRouteMetadata } from './metadata.js';
 import { mergeRouteMetadata } from '../metadata-merge.js';
-import { resolveSEOMetadata } from '@vx-foundation/seo';
+import { resolveSEOMetadata } from '../seo.js';
 import type { SEOMetadata } from '@vx-foundation/types';
 import { MemoryRenderCacheStore, canServeStaleOnError, createRenderCacheEntry, renderCacheState, resolveRouteCachePolicy } from './cache.js';
 import { RenderDependencyGraph } from './dependency-graph.js';
@@ -28,7 +28,7 @@ import { executeEdgeMiddleware } from './edge-middleware.js';
 import { VX_LOCALE_HEADER_NAME, buildI18nAlternates, resolveRequestLocale } from './i18n.js';
 import { authenticatingSessionId, evaluateOperationAccess, evaluateRouteAccess, hasAuthenticatedPrincipal } from './server-access.js';
 import { createImageOptimizerHandler } from './image-optimizer.js';
-import { createMemoryMutationLedger } from '@vx-foundation/shared';
+import { createMemoryMutationLedger } from '@vx-foundation/types';
 import { CSRF_BINDING_COOKIE, acceptsHtml, cachedResponse, createNonce, formFlashCookie, formFlashValues, interpolateRedirect, methodNotAllowed, normalizeBasePath, requestCookie, requestId, resolveRedirect, securityHeaders, stripBasePath, withBasePath, withClearedFormFlashCookie, withCookie, withSecurityHeaders } from './server-http.js';
 import {
   buildServerDocumentHeaders,

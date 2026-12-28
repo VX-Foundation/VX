@@ -1,0 +1,97 @@
+#meta
+  title: "Inputs"
+#end meta
+
+#script
+  state clicks: Int = 0
+  state name: String = ""
+  state city: String = ""
+  state bio: String = ""
+  state plan: String = "pro"
+  state accepted: Bool = false
+  state notify: Bool = true
+  state shirt: String = "m"
+  state volume: Float = 40
+  state fruit: String = ""
+  state listOpen: Bool = false
+
+  const plans: List<Any> = [{ label: "Free", value: "free" }, { label: "Pro", value: "pro" }, { label: "Team", value: "team" }]
+  const fruits: List<Any> = [{ label: "Apple", value: "apple" }, { label: "Banana", value: "banana" }, { label: "Cherry", value: "cherry" }]
+#end script
+
+#view
+  View {
+    Title("Inputs") { level: 1 }
+
+    Button("Add") { click => clicks = clicks + 1 }
+    Button("Blocked") { disabled: true click => clicks = clicks + 100 }
+    Text("Clicks: {{ clicks }}")
+
+    Input(name) {
+      ariaLabel: "Your name"
+      change => name = $event
+    }
+    Text("Hello, {{ name }}")
+
+    Input(city) {
+      label: "City"
+      helperText: "Where you live."
+      change => city = $event
+    }
+    Text("City: {{ city }}")
+
+    TextArea(bio) {
+      label: "Bio"
+      change => bio = $event
+    }
+    Text("Bio: {{ bio }}")
+
+    Select(plan) {
+      ariaLabel: "Plan"
+      placeholder: "Choose a plan"
+      options: plans
+      change => plan = $event
+    }
+    Text("Selected: {{ plan }}")
+
+    Checkbox {
+      label: "I accept the terms"
+      checked: accepted
+      change => accepted = $event
+    }
+    Text(accepted ? "Accepted" : "Not accepted yet")
+
+    Switch {
+      label: "Email notifications"
+      checked: notify
+      change => notify = $event
+    }
+    Text(notify ? "Notifications are on" : "Notifications are off")
+
+    Radio { name: "size" value: "s" label: "Small" selected: shirt == "s" change => shirt = $event }
+    Radio { name: "size" value: "m" label: "Medium" selected: shirt == "m" change => shirt = $event }
+    Radio { name: "size" value: "l" label: "Large" selected: shirt == "l" change => shirt = $event }
+    Text("Size: {{ shirt }}")
+
+    Slider {
+      ariaLabel: "Volume"
+      value: volume
+      min: 0
+      max: 100
+      step: 5
+      change => volume = $event
+    }
+    Text("Volume: {{ volume + 1 }}")
+
+    Combobox(fruit) {
+      ariaLabel: "Fruit"
+      placeholder: "Pick a fruit"
+      options: fruits
+      open: listOpen
+      onChange => fruit = $event
+      onOpenChange => listOpen = $event
+    }
+    Text("Picked: {{ fruit }}")
+    Text(listOpen ? "List is open" : "List is closed")
+  }
+#end view

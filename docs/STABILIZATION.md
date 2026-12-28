@@ -23,3 +23,7 @@ During next stabilization:
 - new public APIs require real application adoption and migration analysis;
 - unresolved severity-high security findings block all releases;
 - regressions require a test before the fix is accepted.
+
+## Package tiers
+
+Stabilization criteria apply to core packages first. Experimental packages follow `PACKAGE-TIERS.md` and do not block a core release.

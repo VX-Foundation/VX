@@ -384,7 +384,7 @@
       "area": "compiler"
     },
     {
-      "path": "packages/dev-server/src/index.ts",
+      "path": "packages/bundler/src/dev-server.ts",
       "area": "dev-server"
     },
     {
@@ -613,7 +613,7 @@
       "evidence": [
         "packages/bundler/src/interop.ts",
         "packages/bundler/src/build.ts",
-        "packages/dev-server/src/index.ts"
+        "packages/bundler/src/dev-server.ts"
       ]
     },
     {

@@ -1,0 +1,44 @@
+#meta
+  title: "Navigation"
+#end meta
+
+#script
+  state tab: String = "profile"
+  state faqOpen: Bool = false
+#end script
+
+#view
+  View {
+    Title("Navigation") { level: 1 }
+
+    Tabs {
+      activeTab: tab
+      ariaLabel: "Account sections"
+      onTabChange => tab = $event
+
+      Button("Profile") { dataTab: "profile" role: "tab" ariaSelected: tab == "profile" variant: tab == "profile" ? "secondary" : "ghost" }
+      Button("Billing") { dataTab: "billing" role: "tab" ariaSelected: tab == "billing" variant: tab == "billing" ? "secondary" : "ghost" }
+      Button("Team") { dataTab: "team" role: "tab" ariaSelected: tab == "team" variant: tab == "team" ? "secondary" : "ghost" }
+
+      content panels {
+        Text("Active: {{ tab }}")
+      }
+    }
+
+    Accordion("Is VX stable?") {
+      expanded: faqOpen
+      onToggle => faqOpen = !faqOpen
+
+      Text("Not yet, it is on the next channel.")
+    }
+
+    Breadcrumb {
+      separator: "/"
+      Link("Home") { href: "/" }
+      Link("Fixture") { href: "/navigation" }
+      Text("Current page")
+    }
+
+    Link("Go to inputs") { href: "/inputs" }
+  }
+#end view

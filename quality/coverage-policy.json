@@ -44,14 +44,6 @@
       "branches": 51
     },
     {
-      "name": "seo",
-      "packages": ["@vx-foundation/seo"],
-      "lines": 88,
-      "functions": 70,
-      "statements": 84,
-      "branches": 79
-    },
-    {
       "name": "widgets",
       "packages": ["@vx-foundation/widgets"],
       "lines": 80,

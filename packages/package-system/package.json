@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/package-system",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Deterministic package metadata, lockfiles, workspaces, integrity, signatures, and dependency mutation for VX.",
   "type": "module",
   "main": "./dist/index.js",

@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/tests",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -22,6 +22,8 @@
     "test:accessibility": "playwright test accessibility",
     "test:performance": "vitest bench benchmarks --run",
     "test:pwa:e2e": "playwright test --config playwright.pwa.config.ts",
+    "test:widgets:e2e": "playwright test --config playwright.widgets.config.ts",
+    "test:hot:e2e": "playwright test --config playwright.hot.config.ts",
     "test:optional-libraries:e2e": "playwright test --config playwright.optional-libraries.config.ts",
     "test:product-proof:artifacts": "playwright test --config playwright.product-proof-pp5.config.ts"
   },
@@ -42,7 +44,6 @@
     "jsdom": "^29.1.1",
     "@vx-foundation/data": "workspace:*",
     "@vx-foundation/router": "workspace:*",
-    "@vx-foundation/seo": "workspace:*",
     "@vx-foundation/server": "workspace:*",
     "@vx-foundation/widgets": "workspace:*",
     "@vx-foundation/devtools": "workspace:*",

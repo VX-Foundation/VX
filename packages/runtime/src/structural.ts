@@ -491,7 +491,42 @@ function normalizeMountOutput(output: MountOutput): MountBlock | null {
 }
 
 function collectOutputNodes(node: Node): Node[] {
-  return node instanceof DocumentFragment ? Array.from(node.childNodes) : [node];
+  const nodes = node instanceof DocumentFragment ? Array.from(node.childNodes) : [node];
+  if (remembered) for (const item of nodes) rememberOutputNode(item, nodes);
+  return nodes;
+}
+
+// Dev server only. A list or a condition remembers the nodes of what it rendered, to move them and
+// to take them away. A hot update that creates a component again where it is puts new nodes in the
+// place of some of those, so it has to tell whoever remembers them. Nothing is recorded unless
+// `trackOutputNodes` was called, which production code never does.
+let remembered: WeakMap<Node, Set<Node[]>> | undefined;
+
+function rememberOutputNode(node: Node, nodes: Node[]): void {
+  const holders = remembered?.get(node);
+  if (holders) holders.add(nodes);
+  else remembered?.set(node, new Set([nodes]));
+}
+
+/** Starts recording which lists and conditions remember each node. For the hot-update runtime. */
+export function trackOutputNodes(): void {
+  remembered ??= new WeakMap();
+}
+
+/**
+ * Tells the lists and conditions that remember the range from `start` to `end` that `next` took
+ * its place. The key a list gave to the range, which it uses to restore focus, goes to the new nodes.
+ */
+export function replaceOutputRange(start: Node, end: Node, next: readonly Node[]): void {
+  for (const nodes of remembered?.get(start) ?? []) {
+    const from = nodes.indexOf(start);
+    const to = nodes.indexOf(end, from);
+    if (from < 0 || to < 0) continue;
+    const previous = nodes.splice(from, to - from + 1, ...next);
+    for (const node of next) rememberOutputNode(node, nodes);
+    const key = previous.find((node): node is Element => node instanceof Element && node.hasAttribute('data-vx-collection-key'))?.getAttribute('data-vx-collection-key');
+    if (key != null) annotateCollectionIdentity(next, key);
+  }
 }
 
 function disposeListEntry<T>(entry: ListEntry<T>): void {

@@ -19,7 +19,7 @@ import type {
   VisualRolePropertyNode,
   VisualRoleUseNode
 } from '@vx-foundation/types';
-import { hashContent } from '@vx-foundation/shared';
+import { hashContent } from '@vx-foundation/types';
 import type { DiagnosticCollector } from '../analyze/diagnostics.js';
 import type { ReactiveGraph } from '../analyze/graph-builder.js';
 import { collectReferencedIdentifiers } from '../analyze/expression-identifiers.js';

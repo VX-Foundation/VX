@@ -1,0 +1,10 @@
+#script
+  state presses: Int = 0
+#end script
+
+#view
+  View {
+    Text("Marker one, pressed {{ presses }}")
+    Button("Press marker") { click => presses = presses + 1 }
+  }
+#end view

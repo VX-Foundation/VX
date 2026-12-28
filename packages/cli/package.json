@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/cli",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "CLI for VX Framework",
   "main": "./dist/cli.js",
   "type": "module",
@@ -20,19 +20,20 @@
     "cac": "^6.7.14",
     "picocolors": "^1.1.1",
     "@vx-foundation/tooling": "workspace:*",
-    "@vx-foundation/release": "workspace:*",
-    "@vx-foundation/package-system": "workspace:*",
     "@vx-foundation/design-system": "workspace:*",
-    "@vx-foundation/design-system-acquisition": "workspace:*",
-    "@vx-foundation/design-system-providers": "workspace:*",
-    "@vx-foundation/design-system-security": "workspace:*",
-    "@vx-foundation/governance": "workspace:*",
-    "@vx-foundation/types": "workspace:*"
+    "@vx-foundation/types": "workspace:*",
+    "@vx-foundation/package-system": "workspace:*",
+    "@vx-foundation/compiler": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "@vx-foundation/release": "workspace:*",
+    "@vx-foundation/design-system-acquisition": "workspace:*",
+    "@vx-foundation/design-system-providers": "workspace:*",
+    "@vx-foundation/design-system-security": "workspace:*",
+    "@vx-foundation/governance": "workspace:*"
   },
   "license": "MIT",
   "engines": {
@@ -47,6 +48,10 @@
     "dist",
     "bin",
     "templates",
+    "!templates/*/node_modules",
+    "!templates/*/dist",
+    "!templates/*/.turbo",
+    "!templates/*/.vx",
     "README.md",
     "LICENSE"
   ],

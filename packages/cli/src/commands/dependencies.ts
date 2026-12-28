@@ -4,7 +4,6 @@ import { join, relative, resolve } from 'node:path';
 import pc from 'picocolors';
 import { addPackage, emptyLockfile, removePackage, updateLockedPackage, updatePackage, writeLockfile, type DependencyKind, type VXLockPackage } from '@vx-foundation/package-system';
 import { detectPackageManager, run } from './workspace.js';
-
 export interface DependencyCommandOptions { dev?: boolean; peer?: boolean; optional?: boolean; noInstall?: boolean; }
 
 export function addDependencyCommand(specification: string, options: DependencyCommandOptions = {}, root = process.cwd()): void {

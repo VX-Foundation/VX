@@ -1,0 +1,64 @@
+#meta
+  title: "Overlays"
+#end meta
+
+#script
+  state confirmOpen: Bool = false
+  state filtersOpen: Bool = false
+  state menuOpen: Bool = false
+  state deleted: Bool = false
+#end script
+
+#view
+  View {
+    Title("Overlays") { level: 1 }
+
+    Button("Delete project") { variant: "danger" click => confirmOpen = true }
+    Text(deleted ? "Project deleted" : "Project kept")
+    Modal {
+      open: confirmOpen
+      title: "Delete project?"
+      onClose => confirmOpen = false
+
+      Text("This cannot be undone.")
+
+      content footer {
+        Button("Cancel") { variant: "secondary" click => confirmOpen = false }
+        Button("Delete") { variant: "danger" click => { deleted = true confirmOpen = false } }
+      }
+    }
+
+    Button("Open filters") { variant: "secondary" click => filtersOpen = true }
+    Drawer {
+      open: filtersOpen
+      title: "Filters"
+      onClose => filtersOpen = false
+
+      Text("Panel content")
+      Button("Apply filters") { click => filtersOpen = false }
+      Button("Reset filters") { variant: "ghost" }
+    }
+
+    Popover {
+      open: menuOpen
+      ariaLabel: "Options"
+      onOpen => menuOpen = true
+      onClose => menuOpen = false
+
+      content trigger {
+        Button("Options") { variant: "outline" }
+      }
+
+      Text("Popover content")
+    }
+    Text(menuOpen ? "Menu is open" : "Menu is closed")
+
+    Tooltip {
+      contentText: "Saved 2 minutes ago"
+      Button("Hover me") { variant: "secondary" }
+    }
+
+    View { height: 2000px }
+    Text("End of page")
+  }
+#end view

@@ -15,8 +15,7 @@ This document defines package ownership and communication boundaries for the cur
 
 | Unit | Primary side | Browser output | Responsibility |
 |---|---|---:|---|
-| `@vx-foundation/types` | shared types | erased | AST, IR, contracts, diagnostics |
-| `@vx-foundation/shared` | build time | no | pure utilities and hashing |
+| `@vx-foundation/types` | shared types and small contracts | selected helpers | AST, IR, contracts, diagnostics, content hashing, the mutation protocol |
 | `@vx-foundation/language` | build time | playground only | scanner, parser, AST construction |
 | `@vx-foundation/compiler` | build time | playground only | analysis, graphs, IR, secure component projects, lowering |
 | `@vx-foundation/widgets` | build time metadata | no | canonical primitive contracts |
@@ -32,7 +31,6 @@ This document defines package ownership and communication boundaries for the cur
 | `@vx-foundation/router` | split | client and server slices | final route graph, typed URLs, matching, middleware, loaders, navigation, metadata, and rendering coordination |
 | `@vx-foundation/server` | server | no | request contexts, cookies, sessions, middleware, endpoints, authorization, security, observability, and production adapters |
 | `@vx-foundation/bundler` | build time | no | Vite integration, artifact graph, adapters |
-| `@vx-foundation/dev-server` | build time | no | development orchestration and HMR foundation |
 | `@vx-foundation/core` | build time | no | configuration and framework orchestration |
 | `@vx-foundation/package-system` | developer/build time | no | package metadata, workspaces, `vx.lock`, integrity, signatures, and mutations |
 | `@vx-foundation/interop` | split contract | selected helpers | npm/TypeScript declarations, FFI, streams, classes, and environment boundaries |
@@ -58,16 +56,7 @@ This document defines package ownership and communication boundaries for the cur
 
 The package has no runtime dependency on compiler or language packages.
 
-## `packages/shared`
-
-**Owns:** pure cross-package utilities such as deterministic content hashing.
-
-**Rules:**
-
-- no `.vx` grammar knowledge;
-- no DOM or server platform logic;
-- no package orchestration;
-- no hidden global state.
+It also holds the few runtime contracts that both sides share: deterministic content hashing, the mutation protocol and render invalidation. They have no `.vx` grammar knowledge, no DOM or server platform logic and no hidden global state.
 
 ## `packages/language`
 
@@ -242,11 +231,11 @@ The bundler never resolves component contracts independently. It calls `@vx-foun
 
 HMR recompiles the affected graph and compares compiler-derived component, state, store, and query signatures. Compatible remounts preserve route-level query/store runtime state; incompatible changes reload explicitly.
 
-## `packages/dev-server`
+### Development server (`@vx-foundation/bundler/dev-server`)
 
 **Owns:** local server orchestration, middleware, file watching, and development error propagation.
 
-It reuses bundler/compiler contracts and must not maintain a second parser or component resolver.
+It lives in the bundler, reuses bundler/compiler contracts and must not maintain a second parser or component resolver.
 
 ## `packages/core`
 

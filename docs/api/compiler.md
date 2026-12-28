@@ -2,7 +2,7 @@
 
 Compiler core: Reactive graph, type checking, lowering.
 
-Current package line: `0.3.1`.
+Current package line: `0.4.0`.
 
 ## Public entries
 
@@ -29,9 +29,14 @@ Current package line: `0.3.1`.
 - `BUILTIN_ROLES` - const in `visual/catalog.ts`
 - `BuiltinRoleDefinition` - interface in `visual/catalog.ts`
 - `callProperty` - function in `codegen/dom-helpers.ts`
+- `CheckedFileStamp` - type in `typecheck/result-cache.ts`
+- `checkScriptTypes` - function in `typecheck/ts-program-cache.ts`
 - `checkViewTypes` - function in `analyze/type-checker.ts`
 - `classifyModule` - function in `components/contract.ts`
+- `clearSharedHostState` - function in `typecheck/ts-host.ts`
+- `clearTSConfigCache` - function in `typecheck/tsconfig-loader.ts`
 - `clearTSProgramCache` - function in `typecheck/ts-program-cache.ts`
+- `clearTypeCheckResults` - function in `typecheck/result-cache.ts`
 - `collectKeyframeBlocks` - function in `visual/resolver-css.ts`
 - `collectMutatedIdentifiers` - function in `analyze/expression-identifiers.ts`
 - `collectReferencedIdentifiers` - function in `analyze/expression-identifiers.ts`
@@ -142,6 +147,7 @@ Current package line: `0.3.1`.
 - `findForbiddenClientAccess` - function in `analyze/security.ts`
 - `findScriptBlock` - function in `components/contract.ts`
 - `findViewBlock` - function in `components/contract.ts`
+- `flushTypeCheckResults` - function in `typecheck/result-cache.ts`
 - `ForbiddenAccess` - interface in `analyze/security.ts`
 - `FORM_CONTROL_WIDGETS` - const in `components/validation-constants.generated.ts`
 - `generateActions` - function in `codegen/server-setup.ts`
@@ -194,6 +200,7 @@ Current package line: `0.3.1`.
 - `mapTSDiagnostic` - function in `typecheck/ts-diagnostic-mapper.ts`
 - `MEDIA_WIDGETS` - const in `components/validation-constants.generated.ts`
 - `NATIVE_PRIMITIVE_TAGS` - const in `visual/primitives.ts`
+- `normalizeControlFlow` - function in `javascript-control.ts`
 - `normalizeVisualExpression` - function in `visual/expression.ts`
 - `parseVisualAssetReference` - function in `visual/token-contract.ts`
 - `parseVisualThemeTokenReference` - function in `visual/token-contract.ts`
@@ -209,6 +216,7 @@ Current package line: `0.3.1`.
 - `ReactiveNode` - interface in `analyze/graph-builder.ts`
 - `ReadGeneratedManifestResult` - interface in `package/manifest.ts`
 - `readGeneratedVXPackageManifest` - function in `package/manifest.ts`
+- `readTypeCheckResult` - function in `typecheck/result-cache.ts`
 - `registerKeyframes` - function in `visual/resolver-css.ts`
 - `requiredExternalFrameworkHint` - function in `components/external-source-contract.ts`
 - `RESERVED_IMPORT_NAMES` - const in `components/validation-constants.ts`
@@ -241,6 +249,7 @@ Current package line: `0.3.1`.
 - `TEXT_WIDGETS` - const in `components/validation-constants.generated.ts`
 - `TransformJavaScriptOptions` - interface in `codegen/javascript.ts`
 - `TSProgramCacheStats` - interface in `typecheck/ts-program-cache.ts`
+- `typeCheckResultKey` - function in `typecheck/result-cache.ts`
 - `TypeScriptPathAlias` - interface in `typecheck/tsconfig-loader.ts`
 - `UNSAFE_MEMBER_NAMES` - const in `components/validation-constants.ts`
 - `UNSAFE_VALUE_SENTINEL` - const in `visual/properties.ts`
@@ -294,6 +303,7 @@ Current package line: `0.3.1`.
 - `VXPackagePublicEntry` - interface in `package/types.ts`
 - `WIDGET_REGISTRY` - const in `visual/generated/registry.ts`
 - `withNodeScope` - function in `javascript-scopes.ts`
+- `writeTypeCheckResult` - function in `typecheck/result-cache.ts`
 
 ## Stability
 

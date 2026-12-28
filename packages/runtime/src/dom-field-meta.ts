@@ -50,10 +50,14 @@ export function syncFieldMeta(node: HTMLElement, state: FieldMetaState): void {
       state.helperEl = doc.createElement('span');
       state.helperEl.className = 'vx-field-helper';
       state.helperEl.dataset['vxFieldMeta'] = 'helper';
+      state.helperEl.id = `vx-field-helper-${++fieldMetaSequence}`;
     }
+    // Assistive technology reads the helper text together with the field.
+    linkDescription(node, state.helperEl.id, true);
     state.helperEl.textContent = state.helperText;
     if (state.helperEl.parentNode !== parent) parent.insertBefore(state.helperEl, node.nextSibling);
   } else if (state.helperEl) {
+    linkDescription(node, state.helperEl.id, false);
     state.helperEl.remove();
     delete state.helperEl;
   }

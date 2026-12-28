@@ -8,13 +8,13 @@ The unpublished internal baseline was `0.1.0`, and the first VX Foundation publi
 
 ## Current unstable line
 
-The current synchronized framework version is `0.3.1` on the `next` release channel. All public `@vx-foundation/*` packages use the same version:
+The current synchronized framework version is `0.4.0` on the `next` release channel. All public `@vx-foundation/*` packages use the same version:
 
-- `0.3.1-canary.<revision>.<sequence>` under `canary`;
-- `0.3.1-next.<sequence>` under `next`;
+- `0.4.0-canary.<revision>.<sequence>` under `canary`;
+- `0.4.0-next.<sequence>` under `next`;
 - `1.0.0` under `latest` only after the stable gate passes.
 
-The active compatibility line is VX 0.3. Private repository applications follow the same framework version so integration drift is detected before publication. Template projects keep their own initial project version, while their VX dependencies are replaced with `^0.3.1` when generated.
+The active compatibility line is VX 0.4. Private repository applications follow the same framework version so integration drift is detected before publication. Template projects keep their own initial project version, while their VX dependencies are replaced with `^0.4.0` when generated.
 
 ## Freeze baseline
 

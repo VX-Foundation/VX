@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { PROJECT_TEMPLATES } from '../src/scaffold/templates.js';
 import { promptScaffoldOptions } from '../src/scaffold/prompt.js';
 import { checkCommand, collectVXFiles, detectPackageManager, lintCommand, testCommand } from '../src/commands/workspace.js';
+import { formatDoctorReport, hideFolders, installedVXPackages } from '../src/commands/doctor-report.js';
 import { officialExternalFrameworkDiagnosticHints } from '../src/scaffold/external-framework.js';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +12,39 @@ import { fileURLToPath } from 'node:url';
 describe('VX CLI surface', () => {
   it('publishes every advertised project template', () => {
     expect(PROJECT_TEMPLATES).toEqual(['basic', 'starter', 'fullstack', 'api', 'library']);
+  });
+
+  it('writes a doctor report that fills the bug report form and names no folder', () => {
+    const report = formatDoctorReport(
+      { vx: '0.4.0', node: '22.14.0', system: 'Linux 6.8.0 x64', packageManager: 'npm 10.9.2', adapter: 'static', packages: [{ name: '@vx-foundation/core', version: '0.4.0' }] },
+      [{ name: 'Node.js', ok: true, detail: '22.14.0' }, { name: 'VX configuration', ok: false, detail: 'Unknown adapter' }]
+    );
+    expect(report.split('\n').slice(0, 5)).toEqual([
+      'VX version',
+      '0.4.0',
+      '',
+      'Environment',
+      'Node 22.14.0, Linux 6.8.0 x64, npm 10.9.2, adapter static, browser: <name and version, when the problem is in the browser>'
+    ]);
+    expect(report).toContain('- FAIL VX configuration: Unknown adapter');
+    expect(report).toContain('- @vx-foundation/core 0.4.0');
+  });
+
+  it('keeps the project and home folders out of the doctor report', () => {
+    expect(hideFolders("Cannot read 'C:\\Users\\ana\\site\\vx.config.ts' (C:/Users/ana/site/src)", 'C:\\Users\\ana\\site', 'C:\\Users\\ana'))
+      .toBe("Cannot read '<project>\\vx.config.ts' (<project>/src)");
+    expect(hideFolders('/home/ana/.npmrc is not readable', '/home/ana/site', '/home/ana')).toBe('<home>/.npmrc is not readable');
+  });
+
+  it('lists the VX packages of a project with the version that is installed', () => {
+    const root = mkdtempSync(join(tmpdir(), 'vx-doctor-report-'));
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ dependencies: { '@vx-foundation/core': '^0.4.0', left: '1.0.0' }, devDependencies: { '@vx-foundation/cli': '^0.4.0' } }));
+    mkdirSync(join(root, 'node_modules/@vx-foundation/core'), { recursive: true });
+    writeFileSync(join(root, 'node_modules/@vx-foundation/core/package.json'), JSON.stringify({ version: '0.4.0' }));
+    expect(installedVXPackages(root)).toEqual([
+      { name: '@vx-foundation/cli', version: 'not installed' },
+      { name: '@vx-foundation/core', version: '0.4.0' }
+    ]);
   });
 
   it('prefers the declared package manager over stale lockfiles', () => {

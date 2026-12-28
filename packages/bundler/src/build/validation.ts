@@ -1,6 +1,6 @@
 import path from 'node:path';
 import type { BuildOptions } from './types.js';
-import { normalizeSEOConfig } from '@vx-foundation/seo';
+import { normalizeSEOConfig } from '@vx-foundation/router/seo';
 import { validateServiceWorkers } from '../service-workers.js';
 
 const TARGETS = new Set(['browser', 'server', 'edge', 'static', 'library']);

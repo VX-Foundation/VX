@@ -2,6 +2,45 @@
 
 All notable VX changes are documented here. The project follows Semantic Versioning and uses Changesets for package-level release notes.
 
+## [0.4.0] - 2026-12-28
+
+### Added
+
+- Browser tests for the widgets: a small application built with the real `vx build` is opened in Chromium, Firefox and WebKit and each widget is used as a person would use it — mouse, keyboard, focus, the names read by assistive technology (`pnpm test:widgets:browser`, also run by CI).
+- The dev server keeps the local state of components when a file is saved: a counter keeps its number, typed text stays, an open panel stays open. Until now a hot update put every `state` back to its initial value. A state whose declaration was edited starts from its new initial value; a change to the names or types of the states still reloads the page. Production builds carry none of this code. Covered by browser tests against the running dev server (`pnpm test:hot:browser`).
+- A saved component is replaced where it is used. The dev server no longer mounts the whole screen again for it: only the instances of that component are created again, with their state and the state of the components inside them, and nothing else on the page is touched, so focus, scroll and text typed in other fields stay. On a page with 600 components, the time from saving one component to the screen changing went from about 470 ms to about 50 ms. A page or a layout, which the router owns, is still mounted again, keeping its state.
+- Only the modules whose code changed are sent to the browser after a save; until now every component of the page was sent again.
+- State is given back by position in the tree of components, not by the order in which components were created, so a component never receives the state of an instance that lives somewhere else.
+- An event can run several statements: `click => { saved = true; open = false }`.
+- `vx doctor --report` prints the VX version, Node, system, package manager, adapter, the installed VX packages and the result of the checks as plain text that fills the bug report form. It names no folder or user. `vx doctor` also shows the version of the package manager.
+
+### Changed
+
+- Three small packages were merged into the packages that used them, so the core is 18 packages instead of 21. `@vx-foundation/seo` is now `@vx-foundation/router/seo`, `@vx-foundation/dev-server` is now `@vx-foundation/bundler/dev-server`, and what was used from `@vx-foundation/shared` (content hashing, the mutation protocol, render invalidation) is exported by `@vx-foundation/types`. The file, path and diagnostic helpers of `shared` had no user and were removed. Code that imported one of the three names has to import the new one; applications configured through `defineConfig()` and `#meta` need no change, and new projects no longer list a separate SEO package.
+- The type check is incremental. Results are kept in `.vx/cache/typecheck.json`, and a script is checked again only when its own code, a component it imports, a TypeScript or JavaScript module it reads, the compiler options or the lockfile changed. The result of an import that does not resolve is never kept. `VX_TYPECHECK_CACHE=0` turns it off.
+- `vx check` no longer generates code it does not use and reads `tsconfig.json` once: on the documentation (90 files) it went from 17 s to 9 s the first time and 4 s afterwards.
+- Builds are faster: lowering an expression to JavaScript is remembered for identical expressions, and the compressed sizes of the bundle analysis are measured in parallel. The documentation build went from 119 s to 55 s on the same machine, with byte-identical JavaScript, CSS and source maps.
+- Every package now has a stability tier, core or experimental, recorded in `release/package-tiers.json` and checked by `scripts/verify-package-tiers.mjs`. See `docs/PACKAGE-TIERS.md`.
+- `@vx-foundation/core` and `@vx-foundation/cli` no longer install `governance`, `release`, or the design-system provider, security, and acquisition packages. They are loaded on demand, and a feature that needs a missing one stops with `VX_OPTIONAL_PACKAGE_REQUIRED` naming the package.
+- CLI commands that fail asynchronously now print the error message and exit with status 1 instead of an unhandled rejection trace.
+- `vx dev`, `vx build`, and `vx check` now run the same project compilation and TypeScript check, so an error reported by one is reported by all three. Previously the type check ran only in `vx build`, and `vx check` did not compare property types across components.
+- The TypeScript check reuses the loaded `tsconfig.json`, module resolutions, standard library lookups, and parsed declaration files between components. On the documentation site (73 pages) its cost dropped from about 19 s to about 4 s.
+- The dev server shows the cause of a failed request (for example a compile or type error) instead of a bare `Internal Server Error`.
+
+### Fixed
+
+- The page that a hot update replaced is now disposed. It used to keep running behind the new one, with its effects and listeners, and after a second save of the same page the state went back to an older value. `router.dispose({ preserveDOM: true })` now returns the function that disposes the page it kept on screen.
+- After an error in a saved component is fixed, the error goes away even when the code is back to what it was.
+- `Modal` and `Drawer` no longer hide the page scrollbar while they are open, which made the page wider and shifted its content. The page keeps its scrollbar and its layout; only the scrolling behind the open panel is cancelled, and content inside the panel still scrolls.
+- The `@vx-foundation/cli` package no longer ships build leftovers found inside its project templates (`node_modules`, `dist`, `.turbo`, `.vx`); the package is about a third smaller.
+- The package verification (`pnpm release:artifacts`) works on Windows.
+- Found by the browser tests:
+  - The helper text of `Input`, `TextArea` and the other fields is now linked to the field (`aria-describedby`), so it is read together with it.
+  - A block after `=>` on an event (`click => { a = true; b = false }`) ran nothing; it is now compiled as statements.
+  - `Tooltip`: releasing Escape showed again the tip that pressing it had just hidden.
+  - Safari does not focus a button when it is clicked: the arrow keys of `Radio` and `Tabs` did nothing after a click, and `Drawer` and `Modal` did not give the focus back to the button that opened them. The widgets now take the focus themselves and remember what was pressed.
+  - `Radio`, `Tabs` and `Drawer` read the element an event was attached to, which is not available there; the arrow keys and the press outside the `Drawer` now use the pressed element.
+
 ## [0.3.1] - 2026-12-24
 
 ### Added

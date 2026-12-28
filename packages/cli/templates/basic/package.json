@@ -21,7 +21,6 @@
     "@vx-foundation/forms": "workspace:*",
     "@vx-foundation/router": "workspace:*",
     "@vx-foundation/runtime": "workspace:*",
-    "@vx-foundation/seo": "workspace:*",
     "@vx-foundation/server": "workspace:*",
     "@vx-foundation/widgets": "workspace:*"
   },

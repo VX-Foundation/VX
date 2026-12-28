@@ -50,9 +50,9 @@ importers:
       '@vx-foundation/core':
         specifier: workspace:*
         version: link:packages/core
-      '@vx-foundation/seo':
+      '@vx-foundation/router':
         specifier: workspace:*
-        version: link:packages/seo
+        version: link:packages/router
       '@vx-foundation/widgets':
         specifier: workspace:*
         version: link:packages/widgets
@@ -132,6 +132,9 @@ importers:
 
   packages/bundler:
     dependencies:
+      '@vitejs/plugin-basic-ssl':
+        specifier: ^1.1.0
+        version: 1.2.0(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.33.0))
       '@vx-foundation/compiler':
         specifier: workspace:*
         version: link:../compiler
@@ -147,15 +150,9 @@ importers:
       '@vx-foundation/runtime':
         specifier: workspace:*
         version: link:../runtime
-      '@vx-foundation/seo':
-        specifier: workspace:*
-        version: link:../seo
       '@vx-foundation/server':
         specifier: workspace:*
         version: link:../server
-      '@vx-foundation/shared':
-        specifier: workspace:*
-        version: link:../shared
       '@vx-foundation/tooling':
         specifier: workspace:*
         version: link:../tooling
@@ -179,33 +176,21 @@ importers:
 
   packages/cli:
     dependencies:
+      '@vx-foundation/compiler':
+        specifier: workspace:*
+        version: link:../compiler
       '@vx-foundation/core':
         specifier: workspace:*
         version: link:../core
       '@vx-foundation/design-system':
         specifier: workspace:*
         version: link:../design-system
-      '@vx-foundation/design-system-acquisition':
-        specifier: workspace:*
-        version: link:../design-system-acquisition
-      '@vx-foundation/design-system-providers':
-        specifier: workspace:*
-        version: link:../design-system-providers
-      '@vx-foundation/design-system-security':
-        specifier: workspace:*
-        version: link:../design-system-security
-      '@vx-foundation/governance':
-        specifier: workspace:*
-        version: link:../governance
       '@vx-foundation/package-system':
         specifier: workspace:*
         version: link:../package-system
       '@vx-foundation/plugins':
         specifier: workspace:*
         version: link:../plugins
-      '@vx-foundation/release':
-        specifier: workspace:*
-        version: link:../release
       '@vx-foundation/tooling':
         specifier: workspace:*
         version: link:../tooling
@@ -222,6 +207,21 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.13.3
+      '@vx-foundation/design-system-acquisition':
+        specifier: workspace:*
+        version: link:../design-system-acquisition
+      '@vx-foundation/design-system-providers':
+        specifier: workspace:*
+        version: link:../design-system-providers
+      '@vx-foundation/design-system-security':
+        specifier: workspace:*
+        version: link:../design-system-security
+      '@vx-foundation/governance':
+        specifier: workspace:*
+        version: link:../governance
+      '@vx-foundation/release':
+        specifier: workspace:*
+        version: link:../release
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -277,9 +277,6 @@ importers:
       '@vx-foundation/runtime':
         specifier: workspace:*
         version: link:../../../runtime
-      '@vx-foundation/seo':
-        specifier: workspace:*
-        version: link:../../../seo
       '@vx-foundation/server':
         specifier: workspace:*
         version: link:../../../server
@@ -317,9 +314,6 @@ importers:
       '@vx-foundation/runtime':
         specifier: workspace:*
         version: link:../../../runtime
-      '@vx-foundation/seo':
-        specifier: workspace:*
-        version: link:../../../seo
       '@vx-foundation/server':
         specifier: workspace:*
         version: link:../../../server
@@ -378,9 +372,6 @@ importers:
       '@vx-foundation/runtime':
         specifier: workspace:*
         version: link:../../../runtime
-      '@vx-foundation/seo':
-        specifier: workspace:*
-        version: link:../../../seo
       '@vx-foundation/server':
         specifier: workspace:*
         version: link:../../../server
@@ -409,9 +400,6 @@ importers:
       '@vx-foundation/language':
         specifier: workspace:*
         version: link:../language
-      '@vx-foundation/shared':
-        specifier: workspace:*
-        version: link:../shared
       '@vx-foundation/types':
         specifier: workspace:*
         version: link:../types
@@ -430,21 +418,6 @@ importers:
       '@vx-foundation/design-system':
         specifier: workspace:*
         version: link:../design-system
-      '@vx-foundation/design-system-acquisition':
-        specifier: workspace:*
-        version: link:../design-system-acquisition
-      '@vx-foundation/design-system-providers':
-        specifier: workspace:*
-        version: link:../design-system-providers
-      '@vx-foundation/design-system-security':
-        specifier: workspace:*
-        version: link:../design-system-security
-      '@vx-foundation/dev-server':
-        specifier: workspace:*
-        version: link:../dev-server
-      '@vx-foundation/governance':
-        specifier: workspace:*
-        version: link:../governance
       '@vx-foundation/interop':
         specifier: workspace:*
         version: link:../interop
@@ -454,12 +427,6 @@ importers:
       '@vx-foundation/router':
         specifier: workspace:*
         version: link:../router
-      '@vx-foundation/seo':
-        specifier: workspace:*
-        version: link:../seo
-      '@vx-foundation/shared':
-        specifier: workspace:*
-        version: link:../shared
       '@vx-foundation/types':
         specifier: workspace:*
         version: link:../types
@@ -469,11 +436,24 @@ importers:
       jiti:
         specifier: ^2.4.0
         version: 2.7.0
+    devDependencies:
+      '@vx-foundation/design-system-acquisition':
+        specifier: workspace:*
+        version: link:../design-system-acquisition
+      '@vx-foundation/design-system-providers':
+        specifier: workspace:*
+        version: link:../design-system-providers
+      '@vx-foundation/design-system-security':
+        specifier: workspace:*
+        version: link:../design-system-security
+      '@vx-foundation/governance':
+        specifier: workspace:*
+        version: link:../governance
 
   packages/create-vx:
     dependencies:
       '@vx-foundation/cli':
-        specifier: 0.3.1
+        specifier: 0.4.0
         version: link:../cli
     devDependencies:
       '@types/node':
@@ -554,40 +534,6 @@ importers:
         specifier: 'catalog:'
         version: 4.1.12(@types/node@24.13.3)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1)(vite@8.4.1(@types/node@24.13.3)(jiti@2.7.0))
 
-  packages/dev-server:
-    dependencies:
-      '@vitejs/plugin-basic-ssl':
-        specifier: ^1.1.0
-        version: 1.2.0(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.33.0))
-      '@vx-foundation/bundler':
-        specifier: workspace:*
-        version: link:../bundler
-      '@vx-foundation/compiler':
-        specifier: workspace:*
-        version: link:../compiler
-      '@vx-foundation/runtime':
-        specifier: workspace:*
-        version: link:../runtime
-      '@vx-foundation/shared':
-        specifier: workspace:*
-        version: link:../shared
-      '@vx-foundation/types':
-        specifier: workspace:*
-        version: link:../types
-      vite:
-        specifier: ^6.4.4
-        version: 6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.33.0)
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 24.13.3
-      typescript:
-        specifier: 'catalog:'
-        version: 5.9.3
-      vitest:
-        specifier: 'catalog:'
-        version: 4.1.12(@types/node@24.13.3)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1)(vite@6.4.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.33.0))
-
   packages/devtools:
     dependencies:
       '@vx-foundation/router':
@@ -603,9 +549,9 @@ importers:
 
   packages/forms:
     dependencies:
-      '@vx-foundation/shared':
+      '@vx-foundation/types':
         specifier: workspace:*
-        version: link:../shared
+        version: link:../types
     devDependencies:
       vitest:
         specifier: 'catalog:'
@@ -719,9 +665,6 @@ importers:
       '@vx-foundation/runtime':
         specifier: workspace:*
         version: link:../runtime
-      '@vx-foundation/shared':
-        specifier: workspace:*
-        version: link:../shared
       '@vx-foundation/types':
         specifier: workspace:*
         version: link:../types
@@ -785,12 +728,6 @@ importers:
       '@vx-foundation/runtime':
         specifier: workspace:*
         version: link:../runtime
-      '@vx-foundation/seo':
-        specifier: workspace:*
-        version: link:../seo
-      '@vx-foundation/shared':
-        specifier: workspace:*
-        version: link:../shared
       '@vx-foundation/types':
         specifier: workspace:*
         version: link:../types
@@ -816,9 +753,9 @@ importers:
       '@vx-foundation/interop':
         specifier: workspace:*
         version: link:../interop
-      '@vx-foundation/shared':
+      '@vx-foundation/types':
         specifier: workspace:*
-        version: link:../shared
+        version: link:../types
     devDependencies:
       '@types/jsdom':
         specifier: ^28.0.3
@@ -828,19 +765,6 @@ importers:
         version: 29.1.1
 
   packages/security-testing: {}
-
-  packages/seo:
-    dependencies:
-      '@vx-foundation/types':
-        specifier: workspace:*
-        version: link:../types
-    devDependencies:
-      typescript:
-        specifier: 'catalog:'
-        version: 5.9.3
-      vitest:
-        specifier: 'catalog:'
-        version: 4.1.12(@types/node@24.13.3)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1)(vite@8.4.1(@types/node@24.13.3)(jiti@2.7.0))
 
   packages/server:
     dependencies:
@@ -857,12 +781,6 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 4.1.12(@types/node@24.13.3)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1)(vite@8.4.1(@types/node@24.13.3)(jiti@2.7.0))
-
-  packages/shared:
-    dependencies:
-      '@vx-foundation/types':
-        specifier: workspace:*
-        version: link:../types
 
   packages/svelte:
     dependencies:
@@ -1029,9 +947,6 @@ importers:
       '@vx-foundation/security-testing':
         specifier: workspace:*
         version: link:../packages/security-testing
-      '@vx-foundation/seo':
-        specifier: workspace:*
-        version: link:../packages/seo
       '@vx-foundation/server':
         specifier: workspace:*
         version: link:../packages/server

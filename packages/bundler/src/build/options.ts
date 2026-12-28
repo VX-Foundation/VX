@@ -4,7 +4,7 @@ import type { AdapterConfig, AdapterName, BuildTarget } from '@vx-foundation/typ
 import type { BuildOptions, NormalizedBuildOptions } from './types.js';
 import { adapterCapabilities, normalizeAdapterName } from '../adapters/registry.js';
 import { validateBuildOptionsInput } from './validation.js';
-import { normalizeSEOConfig } from '@vx-foundation/seo';
+import { normalizeSEOConfig } from '@vx-foundation/router/seo';
 import { validateDocumentLinks } from '../document-links.js';
 import { validateServiceWorkers } from '../service-workers.js';
 

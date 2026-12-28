@@ -9,7 +9,7 @@ import type {
 } from '@vx-foundation/runtime/server';
 import type { DispatchServerFormOptions, FormFlashStore, ServerFormSecurityContext } from '@vx-foundation/forms/server';
 import type { RenderDependencyManifest, SEOConfig } from '@vx-foundation/types';
-import type { MutationLedger } from '@vx-foundation/shared';
+import type { MutationLedger } from '@vx-foundation/types';
 import type { RouteLocation, RuntimeServerEndpointRecord, RuntimeServerRouteRecord } from '../types.js';
 import type { RenderCacheEntry, RenderCacheInvalidation, RenderCacheStore } from './cache.js';
 import type { RenderDependencyGraph, RenderDependencyNode } from './dependency-graph.js';

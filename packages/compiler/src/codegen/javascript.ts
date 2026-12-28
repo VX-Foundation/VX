@@ -19,11 +19,40 @@ const compilerOptions: ts.CompilerOptions = {
   removeComments: false
 };
 
+// Lowering runs the TypeScript transpiler, and a project repeats the same expressions thousands of
+// times ("text", `count + 1`, the same page compiled for the browser and for the server). The result
+// depends only on the source and on the bindings of the names written in it, so it is remembered.
+const lowered = new Map<string, string>();
+const MAX_LOWERED = 50_000;
+const IDENTIFIER = /[\p{ID_Start}$_][\p{ID_Continue}$\u200c\u200d]*/gu;
+
+function remembered(kind: string, source: string, options: TransformJavaScriptOptions, lowerNow: (source: string, options: TransformJavaScriptOptions) => string): string {
+  let key = `${kind}\0${options.locals?.join(',') ?? ''}\0${source}`;
+  const seen = new Set<string>();
+  for (const match of source.matchAll(IDENTIFIER)) {
+    const name = match[0];
+    if (seen.has(name)) continue;
+    seen.add(name);
+    const binding = options.bindings.get(name);
+    if (binding) key += `\0${name}=${binding.root}|${binding.path?.join('.') ?? ''}|${binding.signal ? 1 : 0}`;
+  }
+  const known = lowered.get(key);
+  if (known !== undefined) return known;
+  const result = lowerNow(source, options);
+  if (lowered.size >= MAX_LOWERED) lowered.clear();
+  lowered.set(key, result);
+  return result;
+}
+
 /**
  * Lowers a VX expression into executable JavaScript. Component declarations
  * are replaced structurally through the TypeScript AST, never through regex.
  */
 export function lowerExpression(source: string, options: TransformJavaScriptOptions): string {
+  return remembered('e', source, options, lowerExpressionNow);
+}
+
+function lowerExpressionNow(source: string, options: TransformJavaScriptOptions): string {
   const wrapped = `const __vx_value = (${source});`;
   const output = transformAndTranspile(wrapped, options);
   const sourceFile = ts.createSourceFile('vx-expression.js', output, ts.ScriptTarget.ES2022, true, ts.ScriptKind.JS);
@@ -35,6 +64,10 @@ export function lowerExpression(source: string, options: TransformJavaScriptOpti
 
 /** Lowers a VX action/reaction/lifecycle body into executable JavaScript. */
 export function lowerBody(source: string, options: TransformJavaScriptOptions): string {
+  return remembered('b', source, options, lowerBodyNow);
+}
+
+function lowerBodyNow(source: string, options: TransformJavaScriptOptions): string {
   const wrapped = `function __vx_body(${(options.locals ?? []).join(', ')}) {\n${normalizeControlFlow(source)}\n}`;
   const output = transformAndTranspile(wrapped, options);
   const sourceFile = ts.createSourceFile('vx-body.js', output, ts.ScriptTarget.ES2022, true, ts.ScriptKind.JS);

@@ -1,0 +1,16 @@
+#script
+  import Counter from "./Counter.vx"
+
+  state shown: Bool = false
+#end script
+
+#view
+  View {
+    Text("Shelf one")
+    Counter { label: "Shelf" }
+    Button("Toggle shelf") { click => shown = !shown }
+    if shown {
+      Counter { label: "Hidden" }
+    }
+  }
+#end view

@@ -2,9 +2,12 @@ import { lstatSync, readFileSync, readdirSync, statSync, writeFileSync } from 'n
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import pc from 'picocolors';
 import { packageLibrary } from '@vx-foundation/core/package';
-import { canonicalJson, createPublicationManifest, signPackagePayload, verifyPublicationManifest } from '@vx-foundation/package-system';
-import { createProvenanceManifest, validatePackagePolicy } from '@vx-foundation/release';
 import { detectPackageManager, run } from './workspace.js';
+import { canonicalJson, createPublicationManifest, signPackagePayload, verifyPublicationManifest } from '@vx-foundation/package-system';
+import type * as ReleasePackage from '@vx-foundation/release';
+import { optionalPackage } from '../optional-package.js';
+
+const { createProvenanceManifest, validatePackagePolicy } = await optionalPackage<typeof ReleasePackage>('@vx-foundation/release', 'Release commands');
 
 export interface PublishCommandOptions {
   tag?: 'latest' | 'next' | 'canary';

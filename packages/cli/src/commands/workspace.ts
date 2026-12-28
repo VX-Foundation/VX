@@ -4,24 +4,63 @@ import { spawnSync } from 'node:child_process';
 import pc from 'picocolors';
 import { formatVX, inspectVX } from '@vx-foundation/tooling';
 import { loadConfig } from '@vx-foundation/core';
+import { compileComponentProject } from '@vx-foundation/compiler/project';
 import { readLockfile } from '@vx-foundation/package-system';
+import { describeSystem, formatDoctorReport, hideFolders, installedVXPackages } from './doctor-report.js';
 
 export interface TestCommandOptions { filter?: string; kind?: string; watch?: boolean; coverage?: boolean; updateSnapshots?: boolean; all?: boolean; }
 export interface LintCommandOptions { fix?: boolean; }
+export interface DoctorCommandOptions { report?: boolean; version?: string; }
 
 export function checkCommand(target = process.cwd()): void {
   const files = collectVXFiles(resolve(target));
   let errors = 0; let warnings = 0;
+  const reported = new Set<string>();
+  const report = (diagnostic: CheckDiagnostic, file: string): void => {
+    const output = `[${diagnostic.code}] ${diagnostic.message} (${file}:${diagnostic.span.start.line}:${diagnostic.span.start.column})`;
+    const key = output.replaceAll('\\', '/');
+    if (reported.has(key)) return;
+    reported.add(key);
+    if (diagnostic.severity === 'error') { errors += 1; console.error(pc.red(output)); }
+    else { warnings += 1; console.warn(pc.yellow(output)); }
+  };
   for (const file of files) {
     const inspection = inspectVX(readFileSync(file, 'utf8'), file, false);
-    for (const diagnostic of inspection.diagnostics) {
-      const output = `[${diagnostic.code}] ${diagnostic.message} (${file}:${diagnostic.span.start.line}:${diagnostic.span.start.column})`;
-      if (diagnostic.severity === 'error') { errors += 1; console.error(pc.red(output)); }
-      else { warnings += 1; console.warn(pc.yellow(output)); }
+    for (const diagnostic of inspection.diagnostics) report(diagnostic, file);
+  }
+  // The same project compilation and type check that `vx dev` and `vx build` run, so the three agree:
+  // property types across components and TypeScript errors inside #script are reported here too.
+  const rootDir = projectRoot(resolve(target));
+  const checkedModules = new Set<string>();
+  const entries = [...files].sort((left, right) => Number(isPageFile(right)) - Number(isPageFile(left)));
+  for (const file of entries) {
+    const entry = file.replaceAll('\\', '/');
+    // A component already compiled as part of an earlier page is not compiled again.
+    if (checkedModules.has(entry)) continue;
+    const build = compileComponentProject(entry, { rootDir, tsCheck: true, checkedModules, emit: false });
+    for (const diagnostic of build.diagnostics) {
+      if (diagnostic.severity === 'error') report(diagnostic, diagnostic.span.filePath || file);
     }
   }
   console.log(pc.cyan(`VX check: ${files.length} files, ${errors} errors, ${warnings} warnings.`));
   if (errors > 0) throw new Error('VX check failed.');
+}
+
+type CheckDiagnostic = ReturnType<typeof inspectVX>['diagnostics'][number];
+
+function isPageFile(file: string): boolean {
+  return /[\\/]pages[\\/]/u.test(file);
+}
+
+/** The nearest folder at or above the target that holds a package.json, or the target itself. */
+function projectRoot(target: string): string {
+  let current = existsSync(target) && statSync(target).isDirectory() ? target : resolve(target, '..');
+  for (;;) {
+    if (existsSync(resolve(current, 'package.json'))) return current;
+    const parent = resolve(current, '..');
+    if (parent === current) return target;
+    current = parent;
+  }
 }
 
 export function lintCommand(target = process.cwd(), options: LintCommandOptions = {}): void {
@@ -73,15 +112,18 @@ export function testCommand(root = process.cwd(), options: TestCommandOptions = 
   }
 }
 
-export async function doctorCommand(root = process.cwd()): Promise<void> {
+export async function doctorCommand(root = process.cwd(), options: DoctorCommandOptions = {}): Promise<void> {
   const workspace = resolve(root);
   const checks: Array<{ name: string; ok: boolean; detail: string }> = [];
   const nodeMajor = Number(process.versions.node.split('.')[0]);
   checks.push({ name: 'Node.js', ok: nodeMajor >= 20, detail: process.versions.node });
   const manager = detectPackageManager(workspace);
-  checks.push({ name: 'Package manager', ok: commandAvailable(manager), detail: manager });
+  const managerVersion = commandVersion(manager);
+  checks.push({ name: 'Package manager', ok: managerVersion !== undefined, detail: managerVersion ? `${manager} ${managerVersion}` : manager });
+  let adapter: string | undefined;
   try {
     const config = await loadConfig(workspace);
+    adapter = typeof config.adapter === 'string' ? config.adapter : undefined;
     checks.push({ name: 'VX configuration', ok: true, detail: `${config.srcDir} -> ${config.outDir}` });
   } catch (cause) { checks.push({ name: 'VX configuration', ok: false, detail: cause instanceof Error ? cause.message : String(cause) }); }
   try {
@@ -105,7 +147,17 @@ export async function doctorCommand(root = process.cwd()): Promise<void> {
     try { const lock = readLockfile(workspace); checks.push({ name: 'VX lockfile', ok: true, detail: `${Object.keys(lock.packages).length} packages` }); }
     catch (cause) { checks.push({ name: 'VX lockfile', ok: false, detail: cause instanceof Error ? cause.message : String(cause) }); }
   } else checks.push({ name: 'VX lockfile', ok: true, detail: 'not required until package mutation' });
-  for (const check of checks) console.log(`${check.ok ? pc.green('PASS') : pc.red('FAIL')} ${check.name}: ${check.detail}`);
+  if (options.report) {
+    // Plain text, without colours, so it can be copied or redirected into the bug report as it is.
+    console.log(formatDoctorReport({
+      vx: options.version ?? 'unknown',
+      node: process.versions.node,
+      system: describeSystem(),
+      packageManager: managerVersion ? `${manager} ${managerVersion}` : `${manager} (not found)`,
+      ...(adapter ? { adapter } : {}),
+      packages: installedVXPackages(workspace)
+    }, checks.map((check) => ({ ...check, detail: hideFolders(check.detail, workspace) }))));
+  } else for (const check of checks) console.log(`${check.ok ? pc.green('PASS') : pc.red('FAIL')} ${check.name}: ${check.detail}`);
   if (checks.some((check) => !check.ok)) throw new Error('VX doctor found blocking problems.');
 }
 
@@ -146,9 +198,12 @@ export function detectPackageManager(root: string): 'pnpm' | 'npm' | 'yarn' | 'b
   if (existsSync(resolve(root, 'yarn.lock'))) return 'yarn';
   return 'npm';
 }
-function commandAvailable(command: string): boolean {
+/** The version a command prints, or undefined when the command cannot be run. */
+function commandVersion(command: string): string | undefined {
   const executable = process.platform === 'win32' && !command.endsWith('.cmd') && !command.endsWith('.exe') ? `${command}.cmd` : command;
-  return spawnSync(executable, ['--version'], { stdio: 'ignore', shell: process.platform === 'win32' }).status === 0;
+  const result = spawnSync(executable, ['--version'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], shell: process.platform === 'win32' });
+  if (result.status !== 0) return undefined;
+  return result.stdout.trim().split(/\r?\n/)[0]?.trim() || 'unknown version';
 }
 
 /**

@@ -20,7 +20,7 @@ This manual is required to match the framework source. The canonical implementat
 - `packages/runtime/src/styling.ts` — generic style-chunk utilities;
 - `packages/bundler/src/plugin.ts` — virtual CSS modules, foundation CSS, dev Visual CSS, browser imports, and HMR invalidation;
 - `packages/bundler/src/build/options.ts` — `styles.files` normalization/security;
-- `packages/dev-server/src/index.ts` — development document stylesheet ordering.
+- `packages/bundler/src/dev-server.ts` — development document stylesheet ordering.
 
 ## Fidelity rules
 

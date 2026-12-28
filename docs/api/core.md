@@ -2,7 +2,7 @@
 
 VX Core Orchestration
 
-Current package line: `0.3.1`.
+Current package line: `0.4.0`.
 
 ## Public entries
 
@@ -20,6 +20,7 @@ Current package line: `0.3.1`.
 - `defineConfig` - function in `config.ts`
 - `DesignSystemImportCacheMode` - type in `design-system-provider.ts`
 - `DevOverrides` - type in `index.ts`
+- `isPackageAvailable` - function in `optional-package.ts`
 - `loadDesignSystemProvider` - function in `design-system-provider.ts`
 - `LoadedDesignSystemProvider` - interface in `design-system-provider.ts`
 - `LoadedPluginDesignSystemPublication` - interface in `design-system-provider.ts`

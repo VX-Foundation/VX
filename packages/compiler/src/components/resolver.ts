@@ -16,7 +16,7 @@ import type {
   ViewBlockNode
 } from '@vx-foundation/types';
 import { parse } from '@vx-foundation/language';
-import { hashContent } from '@vx-foundation/shared';
+import { hashContent } from '@vx-foundation/types';
 import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, extname, isAbsolute, relative, resolve, sep } from 'node:path';
 

@@ -6,9 +6,11 @@
 
 Foundation VX is a compiler-first, full-stack web framework focused on deterministic execution, direct DOM updates, typed data flows, production SSR, accessibility, secure server boundaries, and portable deployment adapters.
 
-> **Current release line:** `0.3.1` unstable. Publish evaluation builds under `canary` and release candidates under `next`. The `latest` tag is reserved for VX 1.0 after every stabilization criterion is independently satisfied.
+> **Current release line:** `0.4.0` unstable. Publish evaluation builds under `canary` and release candidates under `next`. The `latest` tag is reserved for VX 1.0 after every stabilization criterion is independently satisfied.
 
 > **npm namespace change:** Public packages moved from the legacy `@vx/*` namespace to the VX Foundation-owned `@vx-foundation/*` namespace before the first public release. New code and documentation must use only `@vx-foundation/*` imports.
+
+> **Package tiers:** the path every application takes (language, compiler, runtime, widgets, forms, router, server, bundler, CLI) is the **core** tier and carries the compatibility promise. Every other package is **experimental** and may change in any release. See [`docs/PACKAGE-TIERS.md`](docs/PACKAGE-TIERS.md).
 
 ## Highlights
 
@@ -56,7 +58,7 @@ pnpm verify:release-candidate
 
 ## Release status
 
-VX 0.3 is prepared for GitHub and npm publication, but VX 1.0 remains intentionally blocked until external audit evidence, native public benchmarks, production application evidence, and the required canary/next stabilization period are complete. See [`docs/VX-1.0-READINESS.md`](docs/VX-1.0-READINESS.md).
+VX 0.4 is prepared for GitHub and npm publication, but VX 1.0 remains intentionally blocked until external audit evidence, native public benchmarks, production application evidence, and the required canary/next stabilization period are complete. See [`docs/VX-1.0-READINESS.md`](docs/VX-1.0-READINESS.md).
 
 ## Documentation
 

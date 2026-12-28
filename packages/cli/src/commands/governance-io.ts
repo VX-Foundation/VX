@@ -2,20 +2,11 @@ import { lstat, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { randomBytes } from 'node:crypto';
-import {
-  organizationPolicyBundleHash,
-  parseStrictGovernanceJson,
-  sha256Integrity,
-  validateOrganizationBreakGlassAuthorization,
-  validateOrganizationPolicyBundle,
-  validateOrganizationReleaseAttestation,
-  validateOrganizationRootCeremony,
-  validateOrganizationRecoveryCeremony,
-  validateOrganizationTransparencyLog,
-  validateOrganizationTrustStore,
-  verifyOrganizationGovernanceEvidenceBundle
-} from '@vx-foundation/governance';
 import type { OrganizationTransparencyArtifactKind, OrganizationTransparencyLogEntry } from '@vx-foundation/governance';
+import type * as GovernancePackage from '@vx-foundation/governance';
+import { optionalPackage } from '../optional-package.js';
+
+const { organizationPolicyBundleHash, parseStrictGovernanceJson, sha256Integrity, validateOrganizationBreakGlassAuthorization, validateOrganizationPolicyBundle, validateOrganizationReleaseAttestation, validateOrganizationRootCeremony, validateOrganizationRecoveryCeremony, validateOrganizationTransparencyLog, validateOrganizationTrustStore, verifyOrganizationGovernanceEvidenceBundle } = await optionalPackage<typeof GovernancePackage>('@vx-foundation/governance', 'Organization governance commands');
 
 export async function readTransparencyLogFile(path: string, allowMissing: boolean): Promise<readonly OrganizationTransparencyLogEntry[]> {
   if (!existsSync(path)) {

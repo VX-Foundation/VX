@@ -11,7 +11,7 @@ import {
 } from './image.js';
 export { conditionalMount, collectionMount, listMount, matchViewPattern, matchesPattern, selectPatternBranch, structuralMount } from './structural.js';
 export type { Cleanup, CollectionFallbackRenderers, CollectionInput, CollectionResource, MountBlock, MountOutput, StructuralKey, StructuralScope, StructuralSelection, StructuralTransition, StructuralTransitionInput, ViewPatternDescriptor } from './structural.js';
-import { installOverlayPanel, lockPageScroll, whenRemoved } from './dom-overlay.js';
+import { installOverlayPanel, lockPageScroll, overlayOpener, rememberPresses, whenRemoved } from './dom-overlay.js';
 import { TEXT_BEHAVIOUR_PROPERTIES, fieldMetaStates, scheduleFieldMetaSync, setButtonLabel, setFieldGroupMeta, setTextBehaviour } from './dom-field-meta.js';
 
 
@@ -55,6 +55,8 @@ export function setStyles(node: Element, values: Readonly<Record<string, unknown
 export function markWidget(node: HTMLElement, widgetName: string, scope?: string): void {
   node.dataset['vxWidget'] = widgetName;
   if (scope) node.dataset['vxScope'] = scope;
+  // Installed with the first widget, so it already knows the press that opens an overlay created later.
+  rememberPresses(node.ownerDocument);
   applyWidgetDefaults(node, widgetName);
   if (widgetName === 'Canvas') {
     // Tells the application the element exists and can be drawn on: `ready => draw($event)`.
@@ -655,10 +657,16 @@ function setDialogOpen(node: HTMLDialogElement, open: boolean): void {
       if (node.dataset['vxModal'] === 'true' && node.open) return;
       // Opened by the server markup or by the attribute: still an ordinary box, without backdrop or focus containment.
       if (node.hasAttribute('open')) node.removeAttribute('open');
+      const doc = node.ownerDocument;
+      const opener = overlayOpener(doc);
       node.showModal();
+      // The browser returns the focus only to an element that had it; a clicked button may never have.
+      node.addEventListener('close', () => {
+        if (opener?.isConnected && (doc.activeElement === doc.body || doc.activeElement === null)) opener.focus({ preventScroll: true });
+      }, { once: true });
       node.dataset['vxModal'] = 'true';
       // The page behind a modal window does not scroll; any way of closing it gives the scrolling back.
-      const unlock = lockPageScroll(node.ownerDocument);
+      const unlock = lockPageScroll(node);
       dialogScrollUnlocks.set(node, unlock);
       node.addEventListener('close', unlock, { once: true });
       // A window written inside an `if` leaves the page without a close event.

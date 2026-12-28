@@ -2,7 +2,7 @@
 
 Secure declarative import providers, component mappings, and hot-reload sessions for VX Design System IR.
 
-Current package line: `0.3.1`.
+Current package line: `0.4.0`.
 
 ## Public entries
 

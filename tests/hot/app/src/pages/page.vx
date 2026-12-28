@@ -1,0 +1,26 @@
+#meta
+  title: "Hot update fixture"
+#end meta
+
+#script
+  import Counter from "../components/Counter.vx"
+  import Shelf from "../components/Shelf.vx"
+
+  state note: String = ""
+  state open: Bool = false
+#end script
+
+#view
+  View {
+    Title("Hot update") { level: 1 }
+    Text("Version one")
+    Input { ariaLabel: "Note" value: note change => note = $event }
+    Button("Toggle details") { click => open = !open }
+    if open {
+      Text("Details are open")
+    }
+    Counter { label: "First" }
+    Counter { label: "Second" }
+    Shelf { }
+  }
+#end view

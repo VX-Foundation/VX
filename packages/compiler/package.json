@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/compiler",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "type": "module",
   "description": "Compiler core: Reactive graph, type checking, lowering.",
   "main": "./dist/index.js",
@@ -31,7 +31,6 @@
   "dependencies": {
     "@vx-foundation/interop": "workspace:*",
     "@vx-foundation/language": "workspace:*",
-    "@vx-foundation/shared": "workspace:*",
     "@vx-foundation/types": "workspace:*",
     "typescript": "catalog:"
   },

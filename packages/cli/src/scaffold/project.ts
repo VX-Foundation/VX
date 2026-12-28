@@ -22,7 +22,7 @@ const PACKAGE_NAME_PATTERN = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$
 const WINDOWS_DEVICE_NAME = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i;
 // eslint-disable-next-line no-control-regex
 const INVALID_PATH_CHARACTER = /[<>:"|?*\u0000-\u001f]/;
-const IGNORED_TEMPLATE_ENTRIES = new Set(['node_modules', 'dist', '.vx', '.git']);
+const IGNORED_TEMPLATE_ENTRIES = new Set(['node_modules', 'dist', '.vx', '.turbo', '.git']);
 
 export interface ScaffoldProjectOptions {
   cwd: string;

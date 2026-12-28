@@ -1,13 +1,11 @@
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import pc from 'picocolors';
-import {
-  compareApiSnapshots,
-  createWorkspaceApiSnapshot,
-  validatePackagePolicy,
-  type ReleaseChannel,
-  type WorkspaceApiSnapshot
-} from '@vx-foundation/release';
+import type { ReleaseChannel, WorkspaceApiSnapshot } from '@vx-foundation/release';
+import type * as ReleasePackage from '@vx-foundation/release';
+import { optionalPackage } from '../optional-package.js';
+
+const { compareApiSnapshots, createWorkspaceApiSnapshot, validatePackagePolicy } = await optionalPackage<typeof ReleasePackage>('@vx-foundation/release', 'Release commands');
 
 export interface ReleaseCheckOptions {
   channel?: ReleaseChannel;

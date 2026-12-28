@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "description": "Stability tier of every workspace package. See docs/PACKAGE-TIERS.md.",
+  "tiers": {
+    "core": [
+      "@vx-foundation/bundler",
+      "@vx-foundation/cli",
+      "@vx-foundation/compiler",
+      "@vx-foundation/core",
+      "@vx-foundation/create-vx",
+      "@vx-foundation/design-system",
+      "@vx-foundation/forms",
+      "@vx-foundation/icons",
+      "@vx-foundation/interop",
+      "@vx-foundation/language",
+      "@vx-foundation/package-system",
+      "@vx-foundation/plugins",
+      "@vx-foundation/router",
+      "@vx-foundation/runtime",
+      "@vx-foundation/server",
+      "@vx-foundation/tooling",
+      "@vx-foundation/types",
+      "@vx-foundation/widgets"
+    ],
+    "experimental": [
+      "@vx-foundation/benchmark",
+      "@vx-foundation/cache",
+      "@vx-foundation/data",
+      "@vx-foundation/design-system-acquisition",
+      "@vx-foundation/design-system-providers",
+      "@vx-foundation/design-system-security",
+      "@vx-foundation/devtools",
+      "@vx-foundation/governance",
+      "@vx-foundation/language-server",
+      "@vx-foundation/pwa",
+      "@vx-foundation/react",
+      "@vx-foundation/release",
+      "@vx-foundation/security-testing",
+      "@vx-foundation/svelte",
+      "@vx-foundation/testing",
+      "@vx-foundation/vue",
+      "vx-vscode"
+    ]
+  },
+  "knownCoreToExperimental": []
+}

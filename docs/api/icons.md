@@ -2,7 +2,7 @@
 
 Industrial-grade unified icon system for the VX Framework with Font Awesome, Heroicons, and Lucide support.
 
-Current package line: `0.3.1`.
+Current package line: `0.4.0`.
 
 ## Public entries
 

@@ -3,9 +3,23 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { StyleConfig, VXConfig } from '@vx-foundation/types';
 import { fileURLToPath } from 'node:url';
-import { normalizeSEOConfig } from '@vx-foundation/seo';
-import { validateDesignSystemSecurityConfig } from '@vx-foundation/design-system-security';
-import { applyOrganizationPolicy, loadOrganizationPolicy } from '@vx-foundation/governance';
+import { normalizeSEOConfig } from '@vx-foundation/router/seo';
+import type * as DesignSystemSecurityPackage from '@vx-foundation/design-system-security';
+import type * as GovernancePackage from '@vx-foundation/governance';
+import { isPackageAvailable, optionalPackage } from './optional-package.js';
+
+const { validateDesignSystemSecurityConfig } = await optionalPackage<typeof DesignSystemSecurityPackage>('@vx-foundation/design-system-security', 'The designSystemSecurity configuration');
+const governancePackage = await optionalPackage<typeof GovernancePackage>('@vx-foundation/governance', 'An organization policy');
+const { applyOrganizationPolicy, loadOrganizationPolicy } = governancePackage;
+
+/**
+ * An organization policy is requested by the project configuration or by any VX_ORGANIZATION_* variable.
+ * When it is requested and the governance package is missing, loading fails instead of running ungoverned.
+ */
+function organizationPolicyRequested(config: Partial<VXConfig>): boolean {
+  if (config.organizationPolicy !== undefined) return true;
+  return Object.entries(process.env).some(([name, value]) => name.startsWith('VX_ORGANIZATION_') && Boolean(value?.trim()));
+}
 
 /**
  * Type helper to provide autocomplete and type checking for VX configuration.
@@ -40,7 +54,7 @@ export async function loadConfig(root: string = process.cwd()): Promise<VXConfig
     rawConfig = imported as Partial<VXConfig>;
   }
   const projectDesignSecurity = rawConfig.designSystemSecurity ? validateDesignSystemSecurityConfig(rawConfig.designSystemSecurity) : undefined;
-  const governance = loadOrganizationPolicy(root, rawConfig.organizationPolicy);
+  const governance = isPackageAvailable(governancePackage) || organizationPolicyRequested(rawConfig) ? loadOrganizationPolicy(root, rawConfig.organizationPolicy) : undefined;
   const effective = governance ? applyOrganizationPolicy({ ...(rawConfig.plugins ? { plugins: rawConfig.plugins } : {}), ...(projectDesignSecurity ? { designSystems: projectDesignSecurity } : {}), governance }) : undefined;
 
   return {

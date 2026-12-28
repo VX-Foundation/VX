@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/bundler",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "VX deterministic asset pipeline, multi-target build system, and official deployment adapters",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -21,6 +21,10 @@
     "./adapters": {
       "import": "./dist/adapters/index.js",
       "types": "./dist/adapters/index.d.ts"
+    },
+    "./dev-server": {
+      "import": "./dist/dev-server.js",
+      "types": "./dist/dev-server.d.ts"
     }
   },
   "scripts": {
@@ -31,14 +35,13 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@vitejs/plugin-basic-ssl": "^1.1.0",
     "@vx-foundation/compiler": "workspace:*",
     "@vx-foundation/interop": "workspace:*",
     "@vx-foundation/language": "workspace:*",
     "@vx-foundation/router": "workspace:*",
     "@vx-foundation/runtime": "workspace:*",
     "@vx-foundation/server": "workspace:*",
-    "@vx-foundation/seo": "workspace:*",
-    "@vx-foundation/shared": "workspace:*",
     "@vx-foundation/tooling": "workspace:*",
     "@vx-foundation/types": "workspace:*"
   },

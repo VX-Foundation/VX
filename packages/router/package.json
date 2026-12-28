@@ -1,6 +1,6 @@
 {
   "name": "@vx-foundation/router",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "type": "module",
   "description": "VX file-based router and client navigation engine.",
   "main": "./dist/index.js",
@@ -19,6 +19,11 @@
     "./matcher": {
       "types": "./dist/runtime/matcher.d.ts",
       "import": "./dist/runtime/matcher.js"
+    },
+    "./seo": {
+      "types": "./dist/seo.d.ts",
+      "import": "./dist/seo.js",
+      "default": "./dist/seo.js"
     }
   },
   "files": [
@@ -28,11 +33,9 @@
   ],
   "dependencies": {
     "@vx-foundation/language": "workspace:*",
-    "@vx-foundation/shared": "workspace:*",
     "@vx-foundation/types": "workspace:*",
     "@vx-foundation/runtime": "workspace:*",
-    "@vx-foundation/forms": "workspace:*",
-    "@vx-foundation/seo": "workspace:*"
+    "@vx-foundation/forms": "workspace:*"
   },
   "devDependencies": {
     "@types/jsdom": "^28.0.3",

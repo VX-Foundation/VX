@@ -120,7 +120,7 @@ function validateManifest(root, template) {
     assert.deepEqual(tsconfig.compilerOptions?.paths?.['@/*'], ['src/*'], 'api must share the @ alias with TypeScript, Vite, and VX');
   } else {
     assert.equal(manifest.dependencies?.['@vx-foundation/widgets'], `^${FRAMEWORK_VERSION}`, `${template} must install the official widget package`);
-    assert.equal(manifest.dependencies?.['@vx-foundation/seo'], `^${FRAMEWORK_VERSION}`, `${template} must install the official SEO package`);
+    assert.equal(manifest.dependencies?.['@vx-foundation/seo'], undefined, `${template} must not ask for a separate SEO package: it is part of the router`);
     assert.doesNotMatch(readFileSync(join(root, 'vx.config.ts'), 'utf8'), /__VX_PROJECT_/, `${template} must not leak unreplaced SEO template tokens`);
     if (template !== 'starter') {
       assert.doesNotMatch(readFileSync(join(root, 'vx.config.ts'), 'utf8'), /\bseo\s*:/, `${template} must keep public SEO zero-config`);

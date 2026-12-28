@@ -7,7 +7,7 @@ import type {
   ViewBlockNode,
   VisualRoleExport
 } from '@vx-foundation/types';
-import { hashContent } from '@vx-foundation/shared';
+import { hashContent } from '@vx-foundation/types';
 
 /** Extracts the immutable public contract of one parsed VX module. */
 export function extractComponentContract(program: ProgramNode): ComponentContract {

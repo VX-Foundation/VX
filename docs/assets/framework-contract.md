@@ -19,7 +19,7 @@ packages/bundler/src/assets/image-transformer.ts
 packages/bundler/src/assets/image-discovery.ts
 packages/bundler/src/site-icons.ts
 packages/bundler/src/adapters/bootstrap.ts
-packages/dev-server/src/index.ts
+packages/bundler/src/dev-server.ts
 packages/server/src/node.ts
 ```
 

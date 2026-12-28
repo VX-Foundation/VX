@@ -100,6 +100,8 @@ jobs:
       - run: pnpm build
       - run: pnpm --filter @vx-foundation/tests exec playwright install --with-deps chromium firefox webkit
       - run: pnpm test:browser
+      - run: pnpm test:widgets:browser
+      - run: pnpm test:hot:browser
       - run: pnpm test:pwa:browser
       - name: Verify P14 authoritative browser evidence
         run: node scripts/verify-pwa-test-matrix.mjs --browser-evidence

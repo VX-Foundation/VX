@@ -14,7 +14,8 @@
   }
 
   action closeFromOverlay(native: Any) {
-    if native.target == native.currentTarget {
+    // A press on the dimmed area around the panel, not on the panel or anything inside it.
+    if native.target.closest("[role=dialog]") == null {
       emit("onClose")
     }
   }

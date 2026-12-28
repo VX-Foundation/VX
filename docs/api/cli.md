@@ -2,7 +2,7 @@
 
 CLI for VX Framework
 
-Current package line: `0.3.1`.
+Current package line: `0.4.0`.
 
 ## Public entries
 
@@ -34,10 +34,14 @@ Current package line: `0.3.1`.
 - `Create$` - type in `commands/generate.ts`
 - `CreateOptions` - interface in `commands/create.ts`
 - `DependencyCommandOptions` - interface in `commands/dependencies.ts`
+- `describeSystem` - function in `commands/doctor-report.ts`
 - `DesignSystemLockCommandOptions` - interface in `commands/design-system.ts`
 - `detectLegacyExternalFramework` - function in `migration/external-framework.ts`
 - `detectPackageManager` - function in `commands/workspace.ts`
 - `detectPackageManager` - function in `scaffold/prompt.ts`
+- `DoctorCheck` - interface in `commands/doctor-report.ts`
+- `DoctorCommandOptions` - interface in `commands/workspace.ts`
+- `DoctorEnvironment` - interface in `commands/doctor-report.ts`
 - `EXTERNAL_FRAMEWORK_CHOICES` - const in `scaffold/external-framework.ts`
 - `ExternalFrameworkChoice` - type in `scaffold/external-framework.ts`
 - `externalFrameworkChoiceDescriptor` - function in `scaffold/external-framework.ts`
@@ -47,16 +51,20 @@ Current package line: `0.3.1`.
 - `ExternalFrameworkMigrationPlan` - interface in `migration/external-framework.ts`
 - `formatCommand` - function in `commands/tooling.ts`
 - `FormatCommandOptions` - interface in `commands/tooling.ts`
+- `formatDoctorReport` - function in `commands/doctor-report.ts`
 - `generateCommand` - function in `commands/generate.ts`
 - `GeneratedFileSummary` - interface in `commands/generate.ts`
 - `generateServerSchematic` - function in `commands/generate.ts`
 - `GenerateServerSchematicOptions` - interface in `commands/generate.ts`
+- `hideFolders` - function in `commands/doctor-report.ts`
 - `initializeProject` - function in `scaffold/project.ts`
 - `InitializeProjectOptions` - interface in `scaffold/project.ts`
 - `inspectCommand` - function in `commands/tooling.ts`
 - `InspectCommandOptions` - interface in `commands/tooling.ts`
+- `installedVXPackages` - function in `commands/doctor-report.ts`
 - `InteractivePromptOptions` - interface in `scaffold/prompt.ts`
 - `isExternalFrameworkChoice` - function in `scaffold/external-framework.ts`
+- `isPackageAvailable` - function in `optional-package.ts`
 - `isProjectTemplate` - function in `scaffold/templates.ts`
 - `lintCommand` - function in `commands/workspace.ts`
 - `LintCommandOptions` - interface in `commands/workspace.ts`

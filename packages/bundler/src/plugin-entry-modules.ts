@@ -39,11 +39,22 @@ export function browserEntryModule(
     `}`,
     `const hydrationStartedAt = performance.now();`
   ] : [];
+  const createRouter = `createVXApplication(root, { runtime, adoptServerDocument: islandsActive, onBeforeNavigate: () => releaseIslands(), onError: (error, location) => console.error('[VX] Navigation failed.', location?.pathname ?? window.location.pathname, error) })`;
+  const islands = [
+    `if (islandsActive) {`,
+    ...(development ? [`  const islandsStartedAt = performance.now();`] : []),
+    `  const vxModules = import.meta.glob(${JSON.stringify(pattern)});`,
+    `  const externalModules = {${external.map((descriptor) => `${JSON.stringify(descriptor.id)}: () => import(${JSON.stringify(`${PUBLIC_EXTERNAL_PREFIX}${encodeURIComponent(descriptor.id)}`)})`).join(',')}};`,
+    `  const modules = { ...vxModules, ...externalModules };`,
+    `  disposeIslands = await hydrateIslands({ root, state, modules, runtime, onError: (error) => console.error('[VX] Island hydration failed.', error) });`,
+    ...(development ? [`  void devtoolsReady.then(() => devtoolsBridge?.measure({ category: 'performance', name: 'hydration.islands', value: performance.now() - islandsStartedAt, unit: 'ms', metadata: { mode: 'islands' } }));`] : []),
+    `}`
+  ];
   return [
     ...(development ? [] : [`import ${JSON.stringify(PUBLIC_FOUNDATION_STYLES_ID)};`]),
     ...styleFiles.map((file) => `import ${JSON.stringify(styleImportSpecifier(file))};`),
     `import { createVXApplication } from 'virtual:vx-app';`,
-    `import { QueryClient, StoreRegistry, hydrateQueryClient, hydrateIslands, readHydrationState } from '@vx-foundation/runtime/client';`,
+    `import { QueryClient, StoreRegistry, hydrateQueryClient, hydrateIslands, readHydrationState${development ? ', captureHotState, restoreHotState, takeHotRemountRequest' : ''} } from '@vx-foundation/runtime/client';`,
     `const root = document.getElementById('vx-app');`,
     `if (!root) throw new Error('VX application root was not found.');`,
     ...devtoolsSetup,
@@ -57,25 +68,52 @@ export function browserEntryModule(
     `let disposeIslands = () => undefined;`,
     `let islandsActive = state?.hydration === 'islands';`,
     `const releaseIslands = () => { if (!islandsActive) return; islandsActive = false; disposeIslands(); };`,
-    `const router = createVXApplication(root, { runtime, adoptServerDocument: islandsActive, onBeforeNavigate: () => releaseIslands(), onError: (error, location) => console.error('[VX] Navigation failed.', location?.pathname ?? window.location.pathname, error) });`,
-    `if (islandsActive) {`,
-    ...(development ? [`  const islandsStartedAt = performance.now();`] : []),
-    `  const vxModules = import.meta.glob(${JSON.stringify(pattern)});`,
-    `  const externalModules = {${external.map((descriptor) => `${JSON.stringify(descriptor.id)}: () => import(${JSON.stringify(`${PUBLIC_EXTERNAL_PREFIX}${encodeURIComponent(descriptor.id)}`)})`).join(',')}};`,
-    `  const modules = { ...vxModules, ...externalModules };`,
-    `  disposeIslands = await hydrateIslands({ root, state, modules, runtime, onError: (error) => console.error('[VX] Island hydration failed.', error) });`,
-    ...(development ? [`  void devtoolsReady.then(() => devtoolsBridge?.measure({ category: 'performance', name: 'hydration.islands', value: performance.now() - islandsStartedAt, unit: 'ms', metadata: { mode: 'islands' } }));`] : []),
-    `}`,
-    `await router.start();`,
+    // In development the application can be mounted again without loading this module again: a save
+    // that cannot be applied where the component is used asks for it. The page that was on screen is
+    // disposed once the new one has taken its place.
+    ...(development ? [
+      `let router;`,
+      `const startApplication = async (hotState, finishPrevious) => {`,
+      `  takeHotRemountRequest();`,
+      `  disposeIslands = () => undefined;`,
+      `  islandsActive = state?.hydration === 'islands';`,
+      `  const endHotRestore = restoreHotState(hotState);`,
+      `  try {`,
+      `    router = ${createRouter};`,
+      ...islands.map((line) => `    ${line}`),
+      `    await router.start();`,
+      `  } finally { endHotRestore(); finishPrevious?.(); }`,
+      `};`,
+      `await startApplication(hotData?.hotState, hotData?.finishPrevious);`
+    ] : [
+      `const router = ${createRouter};`,
+      ...islands,
+      `await router.start();`
+    ]),
     ...(development ? [] : serviceWorkerClientRegistrationSource(serviceWorkers)),
     ...(development ? [`void devtoolsReady.then(() => devtoolsBridge?.measure({ category: 'performance', name: 'hydration.startup', value: performance.now() - hydrationStartedAt, unit: 'ms', metadata: { mode: state?.hydration ?? 'full' } }));`] : []),
     `const dispose = (data) => {`,
-    `  router.dispose({ preserveDOM: true }); releaseIslands();${development ? ' devtoolsClosed = true; disposeDevtools();' : ''}`,
+    ...(development ? [`  if (hmrCompatibility?.preserveState) data.hotState = captureHotState();`] : []),
+    ...(development
+      ? [`  data.finishPrevious = router.dispose({ preserveDOM: true }); releaseIslands(); devtoolsClosed = true; disposeDevtools();`]
+      : [`  router.dispose({ preserveDOM: true }); releaseIslands();`]),
     `  if (hmrCompatibility?.preserveState) { data.queryClient = queryClient; data.stores = stores; return; }`,
     `  queryClient.dispose(); stores.dispose();`,
     `};`,
+    ...(development ? [
+      `let remounting = Promise.resolve();`,
+      `const remount = () => {`,
+      `  remounting = remounting.then(async () => {`,
+      `    const hotState = captureHotState();`,
+      `    const finishPrevious = router.dispose({ preserveDOM: true });`,
+      `    releaseIslands();`,
+      `    await startApplication(hotState, finishPrevious);`,
+      `  }).catch((error) => console.error('[VX] Could not mount the application again.', error));`,
+      `};`
+    ] : []),
     `if (import.meta.hot) {`,
     `  import.meta.hot.on('vx:hmr-contract', (payload) => { hmrCompatibility = payload; });`,
+    ...(development ? [`  import.meta.hot.on('vite:afterUpdate', () => { if (takeHotRemountRequest()) remount(); });`] : []),
     `  import.meta.hot.dispose(dispose);`,
     `  import.meta.hot.accept();`,
     `}`

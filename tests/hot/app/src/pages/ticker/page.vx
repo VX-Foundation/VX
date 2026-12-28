@@ -1,0 +1,21 @@
+#meta
+  title: "Ticker"
+#end meta
+
+#script
+  @mount
+    const host = window as unknown as { tickers?: number }
+    host.tickers = (host.tickers ?? 0) + 1
+  @end mount
+
+  @unmount
+    const host = window as unknown as { tickers?: number }
+    host.tickers = (host.tickers ?? 0) - 1
+  @end unmount
+#end script
+
+#view
+  View {
+    Text("Ticker one")
+  }
+#end view

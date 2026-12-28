@@ -29,7 +29,7 @@
     "lifecycleScripts": "forbidden",
     "publicAccess": true
   },
-  "frameworkVersion": "0.3.1",
+  "frameworkVersion": "0.4.0",
   "readiness": "release/v1-readiness.json",
   "stabilizationPolicy": "release/stabilization-policy.json"
 }

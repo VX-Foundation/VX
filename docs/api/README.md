@@ -14,7 +14,6 @@ This reference is generated from published package manifests and public TypeScri
 - [`@vx-foundation/design-system-acquisition`](design-system-acquisition.md) - Controlled remote acquisition for VX Design Systems with SSRF defenses, isolated credentials, bounded HTTPS, and offline response cache.
 - [`@vx-foundation/design-system-providers`](design-system-providers.md) - Secure declarative import providers, component mappings, and hot-reload sessions for VX Design System IR.
 - [`@vx-foundation/design-system-security`](design-system-security.md) - VX Design System supply-chain security: provenance attestations, Ed25519 trust roots, exact lockfiles, and policy enforcement.
-- [`@vx-foundation/dev-server`](dev-server.md) - Dev server and HMR for VX
 - [`@vx-foundation/devtools`](devtools.md) - Browser DevTools protocol, inspector store, performance timeline, and runtime bridge for VX.
 - [`@vx-foundation/forms`](forms.md) - Typed VX forms, schema validation, progressive enhancement, and multipart handling.
 - [`@vx-foundation/governance`](governance.md) - Managed enterprise governance with federated trust, recoverable authority, replicated transparency, signed gossip, managed HSM/KMS custody, operational audit, evidence, and release attestation for VX.
@@ -29,9 +28,7 @@ This reference is generated from published package manifests and public TypeScri
 - [`@vx-foundation/router`](router.md) - VX file-based router and client navigation engine.
 - [`@vx-foundation/runtime`](runtime.md) - VX direct-DOM client runtime and request-scoped SSR server platform.
 - [`@vx-foundation/security-testing`](security-testing.md) - Deterministic fuzzing, secret scanning, and supply-chain policy primitives for VX.
-- [`@vx-foundation/seo`](seo.md) - First-party SEO, robots, sitemap, canonical, Open Graph, and structured-data support for Foundation VX.
 - [`@vx-foundation/server`](server.md) - VX production server platform with request context, sessions, middleware, security, observability, and Node adapters.
-- [`@vx-foundation/shared`](shared.md) - Shared deterministic utilities used across VX public packages.
 - [`@vx-foundation/svelte`](svelte.md) - Official optional Svelte external-island integration for VX.
 - [`@vx-foundation/testing`](testing.md) - Official VX unit, component, DOM, SSR, hydration, route, action, endpoint, visual, accessibility, and performance testing contracts.
 - [`@vx-foundation/tooling`](tooling.md) - Compiler-backed formatter, language intelligence, inspection, HMR, testing, and migration tools for VX.

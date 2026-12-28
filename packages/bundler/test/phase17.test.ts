@@ -229,7 +229,7 @@ describe('Phase 17 build graph and adapters', () => {
     }
   });
 
-  it('analyzes output and reports chunk-policy violations', () => {
+  it('analyzes output and reports chunk-policy violations', async () => {
     const root = temporaryDirectory();
     const options = normalizeBuildOptions({
       root,
@@ -240,7 +240,7 @@ describe('Phase 17 build graph and adapters', () => {
     fs.mkdirSync(path.join(options.outDir, 'client', 'assets'), { recursive: true });
     fs.writeFileSync(path.join(options.outDir, 'client', 'assets', 'vx-client-deadbeef.js'), '0123456789abcdef');
     fs.writeFileSync(path.join(options.outDir, 'client', 'assets', 'extra-deadbeef.js'), '0123456789abcdef');
-    const analysis = analyzeBuild(options);
+    const analysis = await analyzeBuild(options);
     expect(analysis.artifacts).toHaveLength(2);
     expect(analysis.violations.length).toBeGreaterThan(0);
     expect(analysis.totals['browser']?.files).toBe(2);

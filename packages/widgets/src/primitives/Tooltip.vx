@@ -28,8 +28,9 @@
     }
   }
 
-  action handleKeyUp() {
-    if trigger == "hover" || trigger == "both" {
+  action handleKeyUp(key: String) {
+    // Releasing Escape must not bring back the tip that pressing it has just hidden.
+    if key != "Escape" && (trigger == "hover" || trigger == "both") {
       shown = true
     }
   }
@@ -48,7 +49,7 @@
     mouseEnter => handleMouseEnter()
     mouseLeave => handleMouseLeave()
     click => handleClick()
-    keyUp => handleKeyUp()
+    keyUp => handleKeyUp($event)
     keyDown => hideOnEscape($event)
 
     Content(default)

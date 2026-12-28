@@ -26,8 +26,8 @@ try {
     const result = JSON.parse(packed.stdout);
     const filename = result[0]?.filename;
     assert.equal(typeof filename, 'string');
-    const archive = join(temporary, filename);
-    const listing = spawnSync('tar', ['-tzf', archive], { encoding: 'utf8', shell: true });
+    // The archive is named relative to its folder: GNU tar reads a drive letter ("C:") as a remote host.
+    const listing = spawnSync('tar', ['-tzf', filename], { cwd: temporary, encoding: 'utf8', shell: true });
     assert.equal(listing.status, 0, listing.stderr);
     const entries = listing.stdout.trim().split('\n').map((item) => item.trim()).filter(Boolean);
     assert.ok(entries.some((entry) => entry === 'package/package.json'));

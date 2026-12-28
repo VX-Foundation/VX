@@ -1,6 +1,6 @@
 # Complete SEO API reference
 
-This chapter enumerates every public field in the SEO type surface implemented in `packages/types/src/seo.ts` plus the `SitemapEntry` programmatic sitemap type exported by `@vx-foundation/seo`.
+This chapter enumerates every public field in the SEO type surface implemented in `packages/types/src/seo.ts` plus the `SitemapEntry` programmatic sitemap type exported by `@vx-foundation/router/seo`.
 
 ## `SEOConfig`
 
@@ -264,7 +264,7 @@ Entry-specific override of the global sitemap default.
 
 Entry-specific priority value rendered to one decimal place. The configuration normalizer validates global priority; callers providing programmatic entries should keep entry priority in the sitemap-defined 0..1 range.
 
-## Public functions in `@vx-foundation/seo`
+## Public functions in `@vx-foundation/router/seo`
 
 ### `normalizeSEOConfig(input)`
 

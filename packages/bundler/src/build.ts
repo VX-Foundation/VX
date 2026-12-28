@@ -93,7 +93,7 @@ export async function build(
       : await finalizeApplicationDeployment(options, prepared);
     const timings = Object.freeze({ ...(result.timings ?? {}), totalMs: Math.max(0, performance.now() - buildStartedAt), sourceFingerprintMs });
     measureDevtools('vx.build.total', timings.totalMs, 'ms', { routes: timings.routes ?? 0, cache: 'miss' });
-    const analysis = options.bundleAnalysis ? analyzeBuild(options) : undefined;
+    const analysis = options.bundleAnalysis ? await analyzeBuild(options) : undefined;
     const analysisPath = analysis ? writeBundleAnalysis(options.outDir, analysis) : undefined;
     const outputHash = artifactFingerprint(options.outDir);
     if (options.reproducible && previousSourceMatch && previousSourceMatch !== outputHash) {

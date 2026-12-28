@@ -12,7 +12,7 @@ import { buildDataProgram } from './data/builder.js';
 import type { ComponentBindingContext } from './components/context.js';
 import { validateComponentModule } from './components/validation.js';
 import { validateForms } from './forms/validation.js';
-import { analyzeScriptWithTSProgram } from './typecheck/ts-program-cache.js';
+import { checkScriptTypes } from './typecheck/ts-program-cache.js';
 import { validateFragmentCacheSemantics } from './analyze/fragment-cache-semantics.js';
 
 export type { ReactiveGraph, ReactiveNode } from './analyze/graph-builder.js';
@@ -37,8 +37,9 @@ export interface AnalyzeOptions {
    * When true, runs the full TypeScript Compiler API (ts.createProgram) over
    * the #script block for deep type inference beyond VX's own semantic passes.
    *
-   * Defaults to **false** because ts.createProgram has a ~1–3 s cold-start per
-   * unique script. Enable in the bundler, LSP, and explicit type-check invocations.
+   * Defaults to **false** for direct `analyze` calls. The bundler (dev and build) and `vx check`
+   * enable it: programs share the parsed standard library, parsed disk files and module
+   * resolutions, so only the first script pays the cold start.
    */
   tsCheck?: boolean;
 }
@@ -162,17 +163,16 @@ export function analyze(ast: ASTNode, options: AnalyzeOptions = {}): AnalyzeResu
       }
     }
     
-    const tsResult = analyzeScriptWithTSProgram(
+    const typeDiagnostics = checkScriptTypes(
       scriptBlock,
       ast.span.filePath,
       ast.span,
-      undefined,
       importedContracts,
       options.rootDir,
       metaBlock,
       ast.kind === 'Program' ? ast.blocks.filter((block) => block.kind === 'ModelDeclaration') : []
     );
-    for (const diag of tsResult.diagnostics) {
+    for (const diag of typeDiagnostics) {
       diagnostics.addDiagnostic(diag);
     }
   }

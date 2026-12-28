@@ -2,7 +2,7 @@ import { currentServerRequest, optionalServerRequest, runWithServerRequest, type
 import { createRequestRuntime } from '../request-runtime.js';
 import { deserializeServerValue, serializeServerValue } from './serialization.js';
 import { hasRuntimeInvalidation, type RuntimeInvalidation } from '../invalidation.js';
-import { VX_MUTATION_ID_HEADER, mutationLedgerKey, mutationRequestFingerprint, mutationStoredResponse, normalizeMutationId, replayMutationResponse, type MutationClaim, type MutationLedger } from '@vx-foundation/shared';
+import { VX_MUTATION_ID_HEADER, mutationLedgerKey, mutationRequestFingerprint, mutationStoredResponse, normalizeMutationId, replayMutationResponse, type MutationClaim, type MutationLedger } from '@vx-foundation/types';
 
 export type ServerActionAuthorization = 'public' | 'authenticated';
 export type ServerActionCsrfPolicy = 'required' | 'same-origin' | 'disabled';

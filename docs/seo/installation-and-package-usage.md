@@ -56,7 +56,7 @@ The SEO system does not require a specific JavaScript package manager. A standal
 
 Do not copy monorepo-only `workspace:` or `catalog:` dependency protocols into an isolated consumer application. Those are repository development protocols, not the public package contract.
 
-## Direct `@vx-foundation/seo` usage
+## Direct `@vx-foundation/router/seo` usage
 
 Most applications should not import the package directly. Direct usage is intended for framework integration, adapters, diagnostics, tests, or advanced infrastructure that needs the pure SEO helpers.
 
@@ -68,7 +68,7 @@ import {
   renderSitemapXml,
   robotsDirective,
   searchEngineHeaders
-} from '@vx-foundation/seo';
+} from '@vx-foundation/router/seo';
 ```
 
 Example resolver use:
@@ -92,14 +92,13 @@ The result contains the merged/frozen metadata used by the framework document re
 
 ## Direct package installation
 
-If infrastructure code imports `@vx-foundation/seo` itself, declare it as a direct dependency rather than relying on a transitive dependency. Use the same VX release line as the rest of the framework packages.
+If infrastructure code imports `@vx-foundation/router/seo` itself, declare `@vx-foundation/router` as a direct dependency rather than relying on a transitive dependency. Use the same VX release line as the rest of the framework packages.
 
 Conceptually:
 
 ```text
 @vx-foundation/core    <same VX release>
-@vx-foundation/router  <same VX release>
-@vx-foundation/seo     <same VX release when imported directly>
+@vx-foundation/router  <same VX release; declare it yourself when you import it directly>
 ```
 
 Do not mix arbitrary framework release lines unless the release's compatibility documentation explicitly supports that combination.
@@ -111,7 +110,7 @@ For application authors, use these surfaces in this order:
 1. `vx.config.ts` for application/site defaults and search policy.
 2. layout `#meta` for section-wide inherited metadata.
 3. page `#meta` for the route-specific title, description, social metadata, structured data, language, canonical, and index choice.
-4. direct `@vx-foundation/seo` helpers only for infrastructure-level use cases.
+4. direct `@vx-foundation/router/seo` helpers only for infrastructure-level use cases.
 
 ## Legacy route metadata compatibility
 

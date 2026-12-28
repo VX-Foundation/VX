@@ -1,5 +1,5 @@
 import { fieldControlId, fieldErrorId } from './accessibility.js';
-import { VX_MUTATION_ID_HEADER, mutationLedgerKey, mutationRequestFingerprint, mutationStoredResponse, normalizeMutationId, replayMutationResponse, type MutationClaim, type MutationLedger } from '@vx-foundation/shared';
+import { VX_MUTATION_ID_HEADER, mutationLedgerKey, mutationRequestFingerprint, mutationStoredResponse, normalizeMutationId, replayMutationResponse, type MutationClaim, type MutationLedger } from '@vx-foundation/types';
 import { decodeFormData, type DecodeFormDataOptions } from './decode.js';
 import type { FormSubmissionFailure, FormSubmissionResult, FormSubmissionSuccess, Schema, SchemaDescription, ValidationIssue } from './types.js';
 

@@ -28,9 +28,14 @@ export function generateHeadlessFactory(contract: ComponentContract): string {
     `}\n`;
 }
 
-/** Emits a wrapper-free nested component factory with explicit node boundaries. */
-export function generateComponentFactory(hasView: boolean): string {
-  return `export function createComponent(props = {}, runtime = {}, outputs = {}, content = {}, parts = {}, options = {}) {\n` +
+/**
+ * Emits a wrapper-free nested component factory with explicit node boundaries.
+ * With `hotId` (dev server only) the factory is reached through the hot-update registry, so the
+ * instances of the component can be created again with new code where they are.
+ */
+export function generateComponentFactory(hasView: boolean, hotId?: string): string {
+  const hot = hotId !== undefined;
+  return `${hot ? 'function __vxCreateComponent' : 'export function createComponent'}(props = {}, runtime = {}, outputs = {}, content = {}, parts = {}, options = {}) {\n` +
     `  const ctx = setup(props, runtime, outputs, options.parentScope ?? null);\n` +
     `  const start = document.createComment('vx:component:start');\n` +
     `  const end = document.createComment('vx:component:end');\n` +
@@ -63,8 +68,12 @@ export function generateComponentFactory(hasView: boolean): string {
     `      throw error;\n` +
     `    }\n` +
     `  };\n` +
-    `  return { node, ctx, handle, mount, dispose };\n` +
-    `}\n\n`;
+    `  return { node, ctx, handle, mount, dispose${hot ? ', start, end' : ''} };\n` +
+    `}\n\n` +
+    (hot
+      ? `export function createComponent(...args) { return createHotComponent(${JSON.stringify(hotId)}, __vxCreateComponent, ...args); }\n` +
+        `export const __vxHot = Object.freeze({ id: ${JSON.stringify(hotId)}, replace: () => replaceHotComponent(${JSON.stringify(hotId)}, __vxCreateComponent) });\n\n`
+      : '');
 }
 
 /** Emits the root application mount without exposing internal boundary comments. */

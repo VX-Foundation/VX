@@ -2,7 +2,7 @@
 
 Public TypeScript contracts for the VX language, compiler, runtime, and platform.
 
-Current package line: `0.3.1`.
+Current package line: `0.4.0`.
 
 ## Public entries
 
@@ -48,6 +48,8 @@ Current package line: `0.3.1`.
 - `ContentRegionUseNode` - interface in `view.ts`
 - `ContextInjectDeclaration` - interface in `ast.ts`
 - `ContextProvideDeclaration` - interface in `ast.ts`
+- `createMemoryMutationLedger` - function in `mutation.ts`
+- `createRenderInvalidationEnvelope` - function in `render-coordination.ts`
 - `DataDeclarationBase` - interface in `ast.ts`
 - `DataProgramIR` - interface in `data-ir.ts`
 - `DeclarationVisibility` - type in `ast.ts`
@@ -110,6 +112,7 @@ Current package line: `0.3.1`.
 - `ForwardDeclaration` - interface in `ast.ts`
 - `ForwardKind` - type in `ast.ts`
 - `GenericDeclaration` - interface in `ast.ts`
+- `hashContent` - function in `hash.ts`
 - `HeadlessExportContract` - interface in `component-ir.ts`
 - `IdentifierNode` - interface in `ast.ts`
 - `IfBlockNode` - interface in `view.ts`
@@ -129,10 +132,19 @@ Current package line: `0.3.1`.
 - `ModelDeclaration` - interface in `ast.ts`
 - `ModelDeclarationNode` - interface in `ast.ts`
 - `ModelFieldNode` - interface in `ast.ts`
+- `MutationClaim` - type in `mutation.ts`
+- `MutationKind` - type in `mutation.ts`
+- `MutationLedger` - interface in `mutation.ts`
+- `mutationLedgerKey` - function in `mutation.ts`
+- `MutationLedgerRecord` - interface in `mutation.ts`
+- `mutationStoredResponse` - function in `mutation.ts`
+- `MutationStoredResponse` - interface in `mutation.ts`
+- `normalizeMutationId` - function in `mutation.ts`
 - `OfficialAdapterName` - type in `config.ts`
 - `OrganizationPolicyReferenceConfig` - interface in `config.ts`
 - `OutputDeclaration` - interface in `ast.ts`
 - `ParameterNode` - interface in `ast.ts`
+- `parseRenderInvalidationEnvelope` - function in `render-coordination.ts`
 - `PluginApiVersion` - type in `config.ts`
 - `PluginApprovalConfig` - interface in `config.ts`
 - `PluginCapability` - type in `config.ts`
@@ -165,8 +177,12 @@ Current package line: `0.3.1`.
 - `RenderFragmentDelivery` - type in `render-ir.ts`
 - `RenderFragmentExpressionPolicyIR` - interface in `render-ir.ts`
 - `RenderFragmentPolicyIR` - interface in `render-ir.ts`
+- `RenderInvalidationEnvelope` - interface in `render-coordination.ts`
+- `RenderInvalidationInput` - interface in `render-coordination.ts`
+- `RenderInvalidationSource` - type in `render-coordination.ts`
 - `RenderManifestFragment` - interface in `render-ir.ts`
 - `RenderManifestQueryDependency` - interface in `render-ir.ts`
+- `replayMutationResponse` - function in `mutation.ts`
 - `ResolvedComponentImport` - interface in `component-ir.ts`
 - `ResolvedDesignSystemIR` - interface in `design-system-ir.ts`
 - `ResolvedDesignTokenIR` - interface in `design-system-ir.ts`
@@ -256,6 +272,14 @@ Current package line: `0.3.1`.
 - `VisualStyleChunkIR` - interface in `view.ts`
 - `VisualWritingMode` - type in `view.ts`
 - `VX_COLOR_PALETTES` - const in `palette.ts`
+- `VX_MUTATION_ID_HEADER` - const in `mutation.ts`
+- `VX_MUTATION_REPLAYED_HEADER` - const in `mutation.ts`
+- `VX_MUTATION_SCHEMA` - const in `mutation.ts`
+- `VX_MUTATION_VERSION` - const in `mutation.ts`
+- `VX_PWA_RENDER_INVALIDATION_MESSAGE` - const in `render-coordination.ts`
+- `VX_RENDER_INVALIDATION_EVENT` - const in `render-coordination.ts`
+- `VX_RENDER_INVALIDATION_SCHEMA` - const in `render-coordination.ts`
+- `VX_RENDER_INVALIDATION_VERSION` - const in `render-coordination.ts`
 - `VXConfig` - interface in `config.ts`
 - `WhenBlockNode` - interface in `view.ts`
 - `WidgetNode` - interface in `view.ts`
