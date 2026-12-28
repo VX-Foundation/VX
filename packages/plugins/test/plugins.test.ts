@@ -1,5 +1,5 @@
 import { generateKeyPairSync } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -114,7 +114,8 @@ describe('VX plugin security foundation', () => {
     const root = mkdtempSync(join(tmpdir(), 'vx-source-swap-plugin-'));
     const packageRoot = packagePlugin(root, 'swap-plugin', `export default {name:'swap-plugin',manifest:${JSON.stringify(manifest('swap-plugin'))},setup(){}}`);
     const snapshot = snapshotPluginSource(pathToFileURL(join(packageRoot, 'index.js')).href, root);
-    expect(snapshot.moduleDigests[join(packageRoot, 'index.js')]).toMatch(/^[a-f0-9]{64}$/);
+    // Digests are recorded by real path: the temporary folder is behind a symbolic link on macOS.
+    expect(snapshot.moduleDigests[realpathSync(join(packageRoot, 'index.js'))]).toMatch(/^[a-f0-9]{64}$/);
   });
 
   it('caps mediated API request amplification per host call', async () => {
