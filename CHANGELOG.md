@@ -29,6 +29,7 @@ All notable VX changes are documented here. The project follows Semantic Version
 
 ### Fixed
 
+- Sandboxed plugins start on macOS. The sandbox was given the path of its integrity file through the `/var` symbolic link while the read permission was granted for the real `/private/var` path, so every sandboxed plugin failed there.
 - The page that a hot update replaced is now disposed. It used to keep running behind the new one, with its effects and listeners, and after a second save of the same page the state went back to an older value. `router.dispose({ preserveDOM: true })` now returns the function that disposes the page it kept on screen.
 - After an error in a saved component is fixed, the error goes away even when the code is back to what it was.
 - `Modal` and `Drawer` no longer hide the page scrollbar while they are open, which made the page wider and shifted its content. The page keeps its scrollbar and its layout; only the scrolling behind the open panel is cancelled, and content inside the panel still scrolls.

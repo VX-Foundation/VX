@@ -144,7 +144,9 @@ class PluginSandbox {
     const childEntry = fileURLToPath(new URL('./sandbox-process.js', import.meta.url));
     const bootstrap = fileURLToPath(new URL('./sandbox-bootstrap.js', import.meta.url));
     const internalRoot = `${realpathSync(resolve(dirname(childEntry), '..'))}${sep}`;
-    const integrityControlDirectory = mkdtempSync(join(tmpdir(), 'vx-plugin-integrity-'));
+    // The real path: the temporary folder is behind a symbolic link on macOS (/var -> /private/var), and the
+    // read permission is granted for the real path, so the sandbox must be told that same path.
+    const integrityControlDirectory = realpathSync(mkdtempSync(join(tmpdir(), 'vx-plugin-integrity-')));
     const integrityManifestPath = resolve(integrityControlDirectory, 'modules.json');
     writeFileSync(integrityManifestPath, JSON.stringify(source.moduleDigests), { encoding: 'utf8', mode: 0o600, flag: 'wx' });
     const readable = uniqueRealPaths([internalRoot, integrityManifestPath, ...source.allowedRoots, ...source.allowedFiles]);
