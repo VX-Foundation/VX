@@ -1,0 +1,29 @@
+name: Question
+description: Ask how to do something with VX.
+title: "[Question]: "
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a defect, use the bug report. For a change to the language or the public API, use the RFC proposal. Do not report security vulnerabilities here: use the private advisory link.
+  - type: textarea
+    id: question
+    attributes:
+      label: What are you trying to do?
+      description: The goal, what you tried, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: VX version
+      placeholder: 0.4.0
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source and diagnostics
+      description: The smallest source that shows the question, and the exact diagnostics if there are any.
+      render: text

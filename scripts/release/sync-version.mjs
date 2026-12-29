@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import {
+  VERSION_CONSTANTS,
+  compatibilityDeclarations,
+  supportedFrameworkRange,
   publicPackageManifests,
   readJson,
   readVersionManifest,
@@ -14,6 +17,8 @@ import {
   writeText,
   writeVersionManifest
 } from './versioning.mjs';
+
+import { writeUpgradeNotes } from './upgrade-notes.mjs';
 
 let canonical = readVersionManifest();
 const frameworkArgument = argument('--framework');
@@ -38,8 +43,11 @@ const line = releaseLine(framework);
 for (const manifestPath of workspaceManifestPaths()) {
   const manifest = readJson(manifestPath);
   manifest.version = framework;
+  // An optional library supports the release line it is published with.
+  for (const declaration of compatibilityDeclarations(manifest)) Object.assign(declaration, supportedFrameworkRange(framework));
   writeJson(manifestPath, manifest);
 }
+for (const constant of VERSION_CONSTANTS) replaceRequired(join(root, constant.path), constant.pattern, constant.text(framework));
 
 writeText(join(root, 'VERSION'), `${framework}\n`);
 updateJson('release/release-policy.json', (manifest) => { manifest.frameworkVersion = framework; });
@@ -52,8 +60,8 @@ replaceRequired(
 );
 replaceRequired(
   join(root, 'README.md'),
-  /VX\s+\d+\.\d+\s+is prepared for GitHub and npm publication/u,
-  `VX ${line} is prepared for GitHub and npm publication`
+  /VX\s+\d+\.\d+\s+is a 0\.x release\./u,
+  `VX ${line} is a 0.x release.`
 );
 replaceRequired(
   join(root, 'docs/CONTRIBUTING.md'),
@@ -85,13 +93,16 @@ replaceRequired(
   /\d+\.\d+\.\d+-next\.<sequence>/u,
   `${framework}-next.<sequence>`
 );
-replaceRequired(
-  join(root, '.github/ISSUE_TEMPLATE/bug-report.yml'),
-  /placeholder:\s+\d+\.\d+\.\d+-next\.0/u,
-  `placeholder: ${framework}-next.0`
-);
+for (const form of ['bug-report.yml', 'question.yml']) {
+  replaceRequired(
+    join(root, '.github/ISSUE_TEMPLATE', form),
+    /placeholder:\s+\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?/u,
+    `placeholder: ${framework}`
+  );
+}
 
 writeVersioningGuide({ framework, channel });
+writeUpgradeNotes();
 verifyTemplateContracts();
 synchronizeApiBaseline(framework);
 runNodeScript(join(root, 'scripts/docs/generate-api-reference.mjs'));
@@ -133,12 +144,12 @@ function synchronizeApiBaseline(version) {
 
 function writeVersioningGuide({ framework, channel }) {
   const line = releaseLine(framework);
-  writeText(join(root, 'docs/VERSIONING.md'), `# Versioning and Distribution Tags\n\nVX follows Semantic Versioning for every public package. The canonical release metadata lives in \`release/version.json\`; package manifests and generated release documents are derived from it.\n\n## Historical baseline\n\nThe unpublished internal baseline was \`0.1.0\`, and the first VX Foundation public line began at \`0.1.1\`. Historical versions remain in changelogs and migration documents and are not synchronization targets.\n\n## Current unstable line\n\nThe current synchronized framework version is \`${framework}\` on the \`${channel}\` release channel. All public \`@vx-foundation/*\` packages use the same version:\n\n- \`${framework}-canary.<revision>.<sequence>\` under \`canary\`;\n- \`${framework}-next.<sequence>\` under \`next\`;\n- \`1.0.0\` under \`latest\` only after the stable gate passes.\n\nThe active compatibility line is VX ${line}. Private repository applications follow the same framework version so integration drift is detected before publication. Template projects keep their own initial project version, while their VX dependencies are replaced with \`^${framework}\` when generated.\n\n## Freeze baseline\n\n\`pnpm version:sync\` synchronizes version surfaces but never rewrites \`release/spec-freeze.json\` or \`release/api-freeze.json\`. Freeze manifests are trust baselines, not generated side effects of versioning. After reviewing an intentional specification or public API baseline change, run \`pnpm freeze:update\` explicitly and commit the reviewed baseline change with its rationale.\n\n## Compatibility\n\nThe public API baseline records exported entrypoints and declarations. A release is rejected when its version change is smaller than the detected compatibility impact. Internal source paths are never public contracts.\n\n## Changesets\n\nEvery user-visible public package change requires a Changeset. The public package set is configured as one fixed Changesets group, and \`pnpm version-packages\` adopts the resulting root version into \`release/version.json\` before regenerating every derived version surface.\n`);
+  writeText(join(root, 'docs/VERSIONING.md'), `# Versioning and Distribution Tags\n\nVX follows Semantic Versioning for every public package. The canonical release metadata lives in \`release/version.json\`; package manifests and generated release documents are derived from it.\n\n## Historical baseline\n\nThe unpublished internal baseline was \`0.1.0\`, and the first VX Foundation public line began at \`0.1.1\`. Historical versions remain in changelogs and migration documents and are not synchronization targets.\n\n## Current unstable line\n\nThe current synchronized framework version is \`${framework}\` on the \`${channel}\` release channel. All public \`@vx-foundation/*\` packages use the same version:\n\n- \`${framework}-canary.<revision>.<sequence>\` under \`canary\`;\n- \`${framework}-next.<sequence>\` under \`next\`;\n- \`${framework}\` itself under \`latest\`, through the \`release\` channel, while VX is in 0.x;\n- \`1.0.0\` under \`latest\` only after the stable gate passes.\n\nThe active compatibility line is VX ${line}. Private repository applications follow the same framework version so integration drift is detected before publication. Template projects keep their own initial project version, while their VX dependencies are replaced with \`^${framework}\` when generated.\n\n## Freeze baseline\n\n\`pnpm version:sync\` synchronizes version surfaces but never rewrites \`release/spec-freeze.json\` or \`release/api-freeze.json\`. Freeze manifests are trust baselines, not generated side effects of versioning. After reviewing an intentional specification or public API baseline change, run \`pnpm freeze:update\` explicitly and commit the reviewed baseline change with its rationale.\n\n## Compatibility\n\nThe public API baseline records exported entrypoints and declarations. A release is rejected when its version change is smaller than the detected compatibility impact. Internal source paths are never public contracts.\n\n## Changesets\n\nEvery user-visible public package change requires a Changeset. The public package set is configured as one fixed Changesets group, and \`pnpm version-packages\` adopts the resulting root version into \`release/version.json\` before regenerating every derived version surface.\n`);
 }
 
 function verifyTemplateContracts() {
   for (const template of ['basic', 'starter', 'fullstack', 'library']) {
-    const path = join(root, 'packages/cli/templates', template, 'package.json');
+    const path = join(root, 'packages/core/templates', template, 'package.json');
     const manifest = readJson(path);
     for (const field of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
       for (const [name, range] of Object.entries(manifest[field] ?? {})) {

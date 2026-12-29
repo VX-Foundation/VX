@@ -2,7 +2,7 @@
 
 ## Supported releases
 
-Security fixes are provided for the latest stable minor release and the currently published `next` line. Canary builds are evaluation artifacts and carry no support guarantee.
+Security fixes are provided for the newest VX 0.x release, the one a plain install gets from the `latest` tag. Earlier 0.x releases are superseded by it: a fix is published as a new release, not backported. Release candidates under `next` and canary builds are evaluation artifacts and carry no support guarantee. From VX 1.0 on, fixes cover the latest minor release and the one before it, as [`docs/SUPPORT-POLICY.md`](docs/SUPPORT-POLICY.md) states.
 
 ## Reporting a vulnerability
 

@@ -12,7 +12,7 @@ manifest: {
   name: '@acme/vx-plugin',
   version: '1.0.0',
   apiVersion: '1',
-  framework: '>=0.3.0 <0.4.0',
+  framework: '>=0.4.0 <0.5.0',
   capabilities: ['build', 'emit-file'],
   permissions: ['read-project', 'write-output'],
   deterministic: true

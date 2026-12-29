@@ -1,84 +1,171 @@
 <p align="center">
-  <img src="vx.svg" alt="VX Logo" width="280" />
+  <img src="vx.svg" alt="VX" width="280" />
 </p>
 
-# Foundation VX
+<h1 align="center">VX</h1>
 
-Foundation VX is a compiler-first, full-stack web framework focused on deterministic execution, direct DOM updates, typed data flows, production SSR, accessibility, secure server boundaries, and portable deployment adapters.
+<p align="center">
+  The full-stack web framework where state, markup, styling and server code live in one file,<br />
+  and the compiler checks all of it before anything reaches the browser.
+</p>
 
-> **Current release line:** `0.4.0` unstable. Publish evaluation builds under `canary` and release candidates under `next`. The `latest` tag is reserved for VX 1.0 after every stabilization criterion is independently satisfied.
+<p align="center">
+  <a href="https://www.npmjs.com/package/@vx-foundation/core"><img src="https://img.shields.io/npm/v/@vx-foundation/core?label=npm" alt="npm version" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license" /></a>
+  <a href="https://github.com/VX-Foundation/VX/actions/workflows/ci.yml"><img src="https://github.com/VX-Foundation/VX/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
+</p>
 
-> **npm namespace change:** Public packages moved from the legacy `@vx/*` namespace to the VX Foundation-owned `@vx-foundation/*` namespace before the first public release. New code and documentation must use only `@vx-foundation/*` imports.
+<p align="center">
+  <a href="https://vx.veellv.tech">Documentation</a> ·
+  <a href="#getting-started">Getting started</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
 
-> **Package tiers:** the path every application takes (language, compiler, runtime, widgets, forms, router, server, bundler, CLI) is the **core** tier and carries the compatibility promise. Every other package is **experimental** and may change in any release. See [`docs/PACKAGE-TIERS.md`](docs/PACKAGE-TIERS.md).
+## A page in VX
 
-## Highlights
+```vx
+#meta
+  title: "Counter"
+#end meta
 
-- `.vx` language with compiler-owned diagnostics and source mapping
-- fine-grained direct DOM rendering without a Virtual DOM
-- deterministic SSR, streaming, hydration recovery, islands, and resumable boundaries
-- typed forms, queries, mutations, offline queues, realtime, and optimistic updates
-- file-system routing, endpoints, sessions, middleware, security headers, and observability
-- browser, server, edge, static, library, and serverless build targets
-- official Node, Docker, Static, Cloudflare, Vercel, Netlify, AWS Lambda, Bun, Deno, and generic adapters
-- typed design systems, scoped styling, accessibility diagnostics, and runtime audits
-- required first-party widgets plus canonical URLs, social metadata, JSON-LD, robots, sitemap, and private-app noindex enforcement
-- CLI, Language Server, VS Code tooling, Browser DevTools, packages, signed plugins, testing, fuzzing, and benchmark protocols
+#script
+  state count: Int = 0
+#end script
+
+#view
+  View {
+    Title("Counter") { level: 1 }
+    Text("Clicked {{ count }} times")
+    Button("Add one") { click => count = count + 1 }
+  }
+#end view
+```
+
+Save it as `src/pages/page.vx` and it is the home page: the route comes from the file, the page is rendered on the server, and a click updates only the text that shows the count.
+
+## Getting started
+
+Create a project with the package manager you use:
+
+```bash
+npm create @vx-foundation/vx my-app -- --package-manager npm
+pnpm create @vx-foundation/vx my-app --package-manager pnpm
+yarn create @vx-foundation/vx my-app --package-manager yarn
+bun create @vx-foundation/vx my-app --package-manager bun
+```
+
+Then start it:
+
+```bash
+cd my-app
+npm install
+npm run dev
+```
+
+Choose one command. The generated manifest, engine metadata, README and next-step commands follow the selected package manager.
+
+Available templates: `basic`, `starter`, `fullstack`, `api` and `library`.
+
+Every generated application has the same commands:
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the development server, which updates the page in place when a file is saved |
+| `npm run build` | Builds the application for production |
+| `npm run preview` | Serves the production build locally |
+| `npm run check` | Checks every `.vx` file without building |
+| `npm run lint` | Runs the VX diagnostics and the formatting policy |
+| `npm run test` | Runs the tests of the project |
+| `npm run doctor` | Checks the installation and the versions of the VX packages |
+
+## Why VX
+
+- **One language.** State, markup, styling and server code live in the same `.vx` file, with one set of rules.
+- **Errors before the browser.** The compiler checks the whole file, types and accessibility included, and points at the line.
+- **Fast by construction.** A change updates the exact part of the page that depends on it. There is no Virtual DOM to compare.
+- **The server is included.** File-system routes, endpoints, sessions, middleware, security headers, streaming server rendering and hydration.
+- **A small project.** One framework package; everything else is added when the project needs it.
+- **Deploys anywhere.** Node, Docker, static hosting, Cloudflare, Vercel, Netlify, AWS Lambda, Bun and Deno.
+
+## What a new project contains
+
+A new project is small. Its `package.json` lists one framework package, `@vx-foundation/core`, and that package brings the `vx` command, the compiler, the router, the runtime and the widgets. Nothing else of the framework has to be listed, installed or kept in step by hand.
+
+| Template | Framework packages it lists |
+| --- | --- |
+| `basic`, `starter` | `@vx-foundation/core` |
+| `fullstack`, `api` | `@vx-foundation/core` and `@vx-foundation/server`, which their own code imports |
+| `library` | none of its own: it asks the application that uses it for `@vx-foundation/core` |
+
+Everything else is added when the project needs it, by its short name and at the version of the framework the project already has:
+
+```bash
+vx add icons
+```
+
+| Extra | What it adds |
+| --- | --- |
+| `icons` | Font Awesome, Heroicons and Lucide icons, by name |
+| `data` | data sources and collections |
+| `cache` | cache stores for server rendering |
+| `pwa` | installable application and offline support |
+| `react`, `vue`, `svelte` | components of that framework inside VX pages |
+| `devtools` | the inspector overlay of `vx dev` |
+| `testing` | component test helpers |
+
+`icons` is a stable package. The other extras are experimental: they work and are tested with this release, and may change in any release (see [`docs/STABILITY.md`](docs/STABILITY.md)).
+
+A page that uses an icon in a project without the icons package does not build: the build stops and names the package to add. `vx remove` takes an extra out again.
+
+Two commands look after the project over time:
+
+- `vx doctor` checks that the installation is whole and that every VX package is on one version.
+- `vx upgrade` takes the project to a newer release. Without `--write` it only prints the plan: the packages whose version changes, the ones removed or added, and the breaking changes between the two releases. See [`docs/migrations/upgrading.md`](docs/migrations/upgrading.md).
 
 ## Requirements
 
 - Node.js 22 LTS or 24 LTS
-- npm, pnpm, Yarn, or Bun for applications created with VX
-- pnpm 11.19.0 through Corepack only for contributing to this monorepo
+- npm, pnpm, Yarn or Bun for applications created with VX
 
-## Create a project
+## Release status
 
-After the first `next` release is published:
+> **Current release line:** `0.4.0` unstable.
 
-```bash
-npm create @vx-foundation/vx@next my-app -- --package-manager npm
-pnpm create @vx-foundation/vx@next my-app --package-manager pnpm
-yarn create @vx-foundation/vx@next my-app --package-manager yarn
-bun create @vx-foundation/vx@next my-app --package-manager bun
-```
+VX 0.4 is a 0.x release. A plain install gets it, it is tested and usable, and syntax and APIs can still change from one 0.x release to the next: a breaking change is always an entry marked `**Breaking:**` in the [changelog](CHANGELOG.md), and `vx upgrade` shows it before a project is changed.
 
-Choose one command. The generated manifest, engine metadata, README, and next-step commands follow the selected package manager.
+- **What a project can count on:** [`docs/STABILITY.md`](docs/STABILITY.md). The packages a project imports (`core`, `server`, `router`, `runtime`, `widgets`, `forms`, `icons`, `create-vx`) are stable; the packages the framework is built from are internal; every other package is experimental. See also [`docs/PACKAGE-TIERS.md`](docs/PACKAGE-TIERS.md).
+- **Distribution tags:** a plain install uses `latest`. Evaluation builds go under `canary` and release candidates under `next`.
+- **VX 1.0** is published only after an external security audit, public benchmarks, production application evidence and the stabilization period are complete. See [`docs/VX-1.0-READINESS.md`](docs/VX-1.0-READINESS.md).
+- **Package names:** every package is published under `@vx-foundation/*`. The earlier `@vx/*` names are not used.
 
-Available templates: `basic`, `starter`, `fullstack`, `api`, and `library`.
+## Documentation
 
-## Repository development
+The documentation is published at **https://vx.veellv.tech**. The sources it is written from are in this repository:
+
+- [Tutorials](docs/tutorials/README.md)
+- [Framework guide](docs/framework/README.md)
+- [Command line](docs/cli/README.md)
+- [API reference](docs/api/README.md)
+- [Cookbook](docs/cookbook/README.md)
+- [Deployment](docs/guides/deployment.md)
+- [Upgrading a project](docs/migrations/upgrading.md)
+- [Language specification](docs/spec/README.md)
+
+## Contributing
+
+Contributions are welcome. Start with the [contributing guide](CONTRIBUTING.md); changes to the language or the public API go through the [RFC process](rfcs/README.md).
 
 ```bash
 corepack enable
 corepack prepare pnpm@11.19.0 --activate
 pnpm install --frozen-lockfile
 pnpm verify
-pnpm verify:release-candidate
 ```
 
-## Release status
-
-VX 0.4 is prepared for GitHub and npm publication, but VX 1.0 remains intentionally blocked until external audit evidence, native public benchmarks, production application evidence, and the required canary/next stabilization period are complete. See [`docs/VX-1.0-READINESS.md`](docs/VX-1.0-READINESS.md).
-
-## Documentation
-
-Official documentation, guides, package references, and framework resources are published at **https://vx.veellv.tech**. Repository-local documents remain available as contributor and release sources.
-
-- [Language specification](docs/spec/README.md)
-- [Framework guide](docs/framework/README.md)
-- [API reference](docs/api/README.md)
-- [Tutorials](docs/tutorials/README.md)
-- [Cookbook](docs/cookbook/README.md)
-- [Deployment](docs/guides/deployment.md)
-- [SEO and search indexing](docs/SEO.md)
-- [Favicons and application icons](docs/FAVICONS.md)
-- [Security](SECURITY.md)
-- [Enterprise governance](docs/ORGANIZATION-GOVERNANCE.md)
-- [Enterprise recovery & replicated transparency](docs/ENTERPRISE-GOVERNANCE-RECOVERY.md)
-- [Publishing and npm bootstrap](docs/PUBLISHING.md)
-- [Git and GitHub bootstrap](docs/GIT-PUBLISHING.md)
-- [Contributing](CONTRIBUTING.md)
-- [RFC process](rfcs/README.md)
+- **Security:** report a vulnerability privately, as [`SECURITY.md`](SECURITY.md) describes. Do not open a public issue for it.
+- **Conduct:** this project follows its [code of conduct](CODE_OF_CONDUCT.md).
+- **Maintainers:** the release, publishing and governance documents are in [`docs/`](docs/), starting at [`docs/RELEASE.md`](docs/RELEASE.md).
 
 ## License
 

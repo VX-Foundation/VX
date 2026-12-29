@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import {
+  VERSION_CONSTANTS,
+  compatibilityDeclarations,
+  supportedFrameworkRange,
   publicPackageManifests,
   readJson,
   readVersionManifest,
@@ -11,6 +14,8 @@ import {
   workspaceManifestPaths
 } from './versioning.mjs';
 
+import { UPGRADE_NOTES_MANIFEST, expectedUpgradeNotes } from './upgrade-notes.mjs';
+
 const { framework, specification, channel, freezeDate } = readVersionManifest();
 const line = releaseLine(framework);
 const issues = [];
@@ -19,7 +24,13 @@ check('VERSION', readFileSync(join(root, 'VERSION'), 'utf8').trim() === framewor
 for (const path of workspaceManifestPaths()) {
   const manifest = readJson(path);
   check(relative(root, path), manifest.version === framework, `version is '${manifest.version}', expected '${framework}'`);
+  // An optional library that still declares an older release line is refused by the build of every project that installs it.
+  const supported = supportedFrameworkRange(framework);
+  for (const declaration of compatibilityDeclarations(manifest)) {
+    check(relative(root, path), declaration.minVXVersion === supported.minVXVersion && declaration.maxVXVersionExclusive === supported.maxVXVersionExclusive, `supports VX >=${declaration.minVXVersion} <${declaration.maxVXVersionExclusive}, expected >=${supported.minVXVersion} <${supported.maxVXVersionExclusive}`);
+  }
 }
+for (const constant of VERSION_CONSTANTS) contains(constant.path, constant.text(framework));
 
 checkJsonField('release/release-policy.json', 'frameworkVersion', framework);
 checkJsonField('release/v1-readiness.json', 'frameworkVersion', framework);
@@ -28,7 +39,7 @@ checkJsonField('release/spec-freeze.json', 'frameworkVersion', framework);
 checkJsonField('release/spec-freeze.json', 'specificationVersion', specification);
 
 contains('README.md', `**Current release line:** \`${framework}\` unstable.`);
-contains('README.md', `VX ${line} is prepared for GitHub and npm publication`);
+contains('README.md', `VX ${line} is a 0.x release.`);
 contains('docs/CONTRIBUTING.md', `VX is in the ${line} stabilization line.`);
 contains('docs/SUPPORT-POLICY.md', `The VX ${line} line supports Node.js`);
 contains('docs/spec/FROZEN.md', `# VX ${specification} Specification Freeze`);
@@ -36,7 +47,9 @@ contains('docs/spec/FROZEN.md', `frozen for the ${specification} stabilization l
 contains('docs/RELEASE.md', `${framework}-canary.<revision>.<sequence>`);
 contains('docs/RELEASE.md', `${framework}-next.<sequence>`);
 contains('docs/VERSIONING.md', `current synchronized framework version is \`${framework}\``);
-contains('.github/ISSUE_TEMPLATE/bug-report.yml', `placeholder: ${framework}-next.0`);
+// The example of a version in the issue forms is the release itself, not a prerelease of it.
+containsLine('.github/ISSUE_TEMPLATE/bug-report.yml', `placeholder: ${framework}`);
+containsLine('.github/ISSUE_TEMPLATE/question.yml', `placeholder: ${framework}`);
 contains('packages/plugins/src/sitemap/index.ts', 'version: pluginHostFrameworkVersion()');
 
 verifyApiBaseline();
@@ -44,6 +57,8 @@ verifyGeneratedApiDocs();
 verifyFreezeIntegrity();
 verifyTemplates();
 verifyChangesetsFixedGroup();
+// `vx upgrade` shows these before it changes a project; they must say what the changelog says.
+check('packages/core/package.json', JSON.stringify(readJson(UPGRADE_NOTES_MANIFEST).vxUpgrade) === JSON.stringify(expectedUpgradeNotes()), "vxUpgrade does not match the '**Breaking:**' entries of CHANGELOG.md; run 'pnpm version:sync'");
 
 if (issues.length > 0) {
   for (const issue of issues) console.error(`VX version drift: ${issue}`);
@@ -100,7 +115,7 @@ function verifyFreezeIntegrity() {
 
 function verifyTemplates() {
   for (const template of ['basic', 'starter', 'fullstack', 'library']) {
-    const manifest = readJson(join(root, 'packages/cli/templates', template, 'package.json'));
+    const manifest = readJson(join(root, 'packages/core/templates', template, 'package.json'));
     for (const field of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
       for (const [name, range] of Object.entries(manifest[field] ?? {})) {
         if (name.startsWith('@vx-foundation/')) check(`template:${template}`, range === 'workspace:*', `${name} uses '${range}', expected 'workspace:*'`);
@@ -126,6 +141,11 @@ function checkJsonField(path, field, expected) {
 function contains(path, expected) {
   const source = readFileSync(join(root, path), 'utf8');
   check(path, source.includes(expected), `missing '${expected}'`);
+}
+
+function containsLine(path, expected) {
+  const lines = readFileSync(join(root, path), 'utf8').split(/\r?\n/u).map((line) => line.trim());
+  check(path, lines.includes(expected), `missing the line '${expected}'`);
 }
 
 function check(target, condition, message) {

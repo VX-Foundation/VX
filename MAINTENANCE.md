@@ -12,7 +12,7 @@ VX 0.2 targets maintained Node.js 22 and 24 LTS lines, modern evergreen browsers
 
 ## Security and fixes
 
-Critical security fixes take priority over feature work. The latest stable minor and current `next` line receive fixes according to `SECURITY.md`. Canary builds are not supported.
+Critical security fixes take priority over feature work. The newest VX 0.x release, the one a plain install gets, receives fixes according to `SECURITY.md`; earlier 0.x releases are superseded by it. Release candidates under `next` and canary builds are not supported.
 
 ## Deprecation
 
