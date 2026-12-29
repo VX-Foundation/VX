@@ -10,6 +10,12 @@ import { verifyUpgrade } from './clean-room-upgrade.mjs';
 
 const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const pnpm = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
+// A server is started through a shell and the package manager, so the process that serves is a
+// grandchild. Outside Windows each server gets a process group of its own, and the whole group is
+// ended: a signal to the shell alone left the servers running, and their open output kept this
+// script from ever finishing.
+const ownsProcessGroup = process.platform !== 'win32';
+
 assert.equal(spawnSync(pnpm, ['--version'], { encoding: 'utf8', shell: true }).status, 0, 'VX clean-room project verification requires pnpm.');
 
 const ALL_TEMPLATES = ['basic', 'starter', 'fullstack', 'api', 'library'];
@@ -127,6 +133,7 @@ async function verifyPreview(project, address = '/', contentType = /text\/html/)
   const child = spawn(pnpm, ['run', 'preview', '--host', '127.0.0.1', '--port', String(port)], {
     cwd: project,
     shell: true,
+    detached: ownsProcessGroup,
     env: { ...process.env, CI: 'true' },
     stdio: ['ignore', 'pipe', 'pipe']
   });
@@ -162,7 +169,7 @@ function run(executable, args, cwd) {
  * development entry is a different module, and it once imported a package the project did not have.
  */
 async function verifyDevelopment(project, address = '/', shows) {
-  const child = spawn(pnpm, ['run', 'dev'], { cwd: project, shell: true, env: { ...process.env, CI: 'true' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(pnpm, ['run', 'dev'], { cwd: project, shell: true, detached: ownsProcessGroup, env: { ...process.env, CI: 'true' }, stdio: ['ignore', 'pipe', 'pipe'] });
   let output = '';
   child.stdout.on('data', (chunk) => { output += String(chunk); });
   child.stderr.on('data', (chunk) => { output += String(chunk); });
@@ -308,10 +315,16 @@ async function verifyEverythingTogether(project, packages) {
 }
 
 async function stop(child) {
-  if (child.exitCode !== null || child.signalCode !== null) return;
-  if (process.platform === 'win32' && child.pid) spawnSync('taskkill', ['/pid', String(child.pid), '/f', '/t'], { stdio: 'ignore' });
-  else child.kill('SIGTERM');
-  await new Promise((resolveClose) => child.once('exit', resolveClose));
+  const running = child.exitCode === null && child.signalCode === null;
+  if (process.platform === 'win32') {
+    if (running && child.pid) spawnSync('taskkill', ['/pid', String(child.pid), '/f', '/t'], { stdio: 'ignore' });
+  } else if (child.pid) {
+    try { process.kill(-child.pid, 'SIGTERM'); }
+    catch { if (running) child.kill('SIGTERM'); }
+  }
+  if (child.exitCode === null && child.signalCode === null) await new Promise((resolveExit) => child.once('exit', resolveExit));
+  child.stdout?.destroy();
+  child.stderr?.destroy();
 }
 
 function freePort() {

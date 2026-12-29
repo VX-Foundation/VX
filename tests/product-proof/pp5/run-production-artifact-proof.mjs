@@ -239,7 +239,9 @@ function verifyInstalledVersion(projectRoot,name,archivePath){
 async function verifyPreview(projectRoot){
   const port=await freePort();
   const child=spawn(npm,['run','preview','--','--host','127.0.0.1','--port',String(port)],{
-    cwd:projectRoot,env:{...process.env,CI:'true'},stdio:['ignore','pipe','pipe'],shell:true
+    cwd:projectRoot,env:{...process.env,CI:'true'},stdio:['ignore','pipe','pipe'],shell:true,
+    // Outside Windows the server gets a process group of its own, so that all of it can be ended.
+    detached:process.platform!=='win32'
   });
   let output='';
   child.stdout?.on('data',(chunk)=>{output+=String(chunk);});
@@ -289,17 +291,22 @@ async function waitFor(predicate,timeoutMs){
   }
   throw new Error(`VX_PP5_PREVIEW_TIMEOUT: timed out after ${timeoutMs} ms.`);
 }
+// The server is started through a shell and npm, so the process that serves is a grandchild. A
+// signal to the shell alone left it running, and its open output kept this script from finishing.
 async function stopChild(child){
-  if(child.exitCode!==null)return;
-  if(process.platform==='win32'&&child.pid){
-    spawnSync('taskkill',['/pid',String(child.pid),'/f','/t'],{stdio:'ignore'});
-    return;
+  const running=()=>child.exitCode===null&&child.signalCode===null;
+  if(process.platform==='win32'){
+    if(running()&&child.pid)spawnSync('taskkill',['/pid',String(child.pid),'/f','/t'],{stdio:'ignore'});
+  }else if(child.pid){
+    const signalGroup=(signal)=>{try{process.kill(-child.pid,signal);}catch{if(running())child.kill(signal);}};
+    signalGroup('SIGTERM');
+    await Promise.race([
+      new Promise((resolveDone)=>{if(running())child.once('exit',resolveDone);else resolveDone();}),
+      new Promise((resolveDone)=>setTimeout(resolveDone,2000))
+    ]);
+    signalGroup('SIGKILL');
   }
-  child.kill('SIGTERM');
-  await Promise.race([
-    new Promise((resolveDone)=>child.once('exit',resolveDone)),
-    new Promise((resolveDone)=>setTimeout(resolveDone,2000))
-  ]);
-  if(child.exitCode===null)child.kill('SIGKILL');
+  child.stdout?.destroy();
+  child.stderr?.destroy();
 }
 function sha256(value){return createHash('sha256').update(value).digest('hex');}
