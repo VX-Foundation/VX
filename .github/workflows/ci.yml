@@ -12,6 +12,13 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# The task runner has ended on the Windows runners with exit code 1 and not one line of its own, in
+# the middle of a build. Its debug log says what it was doing, and streamed output keeps what each
+# package had written until then.
+env:
+  TURBO_LOG_VERBOSITY: debug
+  TURBO_LOG_ORDER: stream
+
 jobs:
   # The jobs below wait for this one. macOS is verified by a job of its own, which nothing waits for:
   # hosted macOS runners are often not available, a job that gets none is cancelled, and a cancelled
