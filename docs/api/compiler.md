@@ -51,6 +51,7 @@ Current package line: `0.4.0`.
 - `ComponentCodegenContext` - interface in `components/codegen-context.ts`
 - `ComponentCodegenImport` - interface in `components/codegen-context.ts`
 - `componentImport` - function in `codegen/component-module.ts`
+- `ComponentSourceCache` - interface in `components/resolver.ts`
 - `ComponentSymbols` - interface in `codegen/dom-helpers.ts`
 - `ComponentValidationContext` - interface in `components/validation.ts`
 - `COMPOSITE_WIDGET_SOURCES` - const in `visual/generated/registry.ts`
@@ -62,6 +63,7 @@ Current package line: `0.4.0`.
 - `CONTROL_WIDGETS` - const in `components/validation-constants.generated.ts`
 - `countLines` - function in `codegen/dom-helpers.ts`
 - `createComponentBindingContext` - function in `components/context.ts`
+- `createComponentSourceCache` - function in `components/resolver.ts`
 - `createFileIntegrity` - function in `package/manifest.ts`
 - `createRenderDependencyManifest` - function in `render/manifest.ts`
 - `createRenderManifestFragment` - function in `render/manifest.ts`
@@ -219,6 +221,7 @@ Current package line: `0.4.0`.
 - `readTypeCheckResult` - function in `typecheck/result-cache.ts`
 - `registerKeyframes` - function in `visual/resolver-css.ts`
 - `requiredExternalFrameworkHint` - function in `components/external-source-contract.ts`
+- `requiredOptionalPackages` - function in `render/manifest.ts`
 - `RESERVED_IMPORT_NAMES` - const in `components/validation-constants.ts`
 - `resetKeyframesForScope` - function in `visual/resolver-css.ts`
 - `resolveComponentProject` - function in `components/resolver.ts`
@@ -243,6 +246,7 @@ Current package line: `0.4.0`.
 - `sourceOwnershipFromLibrary` - function in `components/external-source-ownership.ts`
 - `SPECIAL_COMPONENT_WIDGETS` - const in `components/validation-constants.ts`
 - `staticHeadingTag` - function in `codegen/dom-helpers.ts`
+- `staticIconNames` - function in `render/manifest.ts`
 - `STRUCTURAL_ROLE_NAMES` - const in `visual/catalog.ts`
 - `STYLED_PRIMITIVE_WIDGETS` - const in `visual/primitive-styles.ts`
 - `SUPPORTED_VISUAL_PROPERTIES` - const in `visual/properties.ts`

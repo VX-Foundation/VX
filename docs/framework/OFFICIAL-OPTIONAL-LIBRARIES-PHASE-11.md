@@ -18,17 +18,17 @@ Interactive creation presents **Pure VX first and as the default**. Non-interact
 The command-line form is:
 
 ```bash
-npm create @vx-foundation/vx@next my-app -- --external-framework pure-vx
-npm create @vx-foundation/vx@next my-app -- --external-framework react
-npm create @vx-foundation/vx@next my-app -- --external-framework vue
-npm create @vx-foundation/vx@next my-app -- --external-framework svelte
+npm create @vx-foundation/vx my-app -- --external-framework pure-vx
+npm create @vx-foundation/vx my-app -- --external-framework react
+npm create @vx-foundation/vx my-app -- --external-framework vue
+npm create @vx-foundation/vx my-app -- --external-framework svelte
 ```
 
 The underlying `vx new`, `vx create`, and `vx init` commands share the same `--external-framework <integration>` contract.
 
 ## Pure VX remains the source-template invariant
 
-The raw templates in `packages/cli/templates/basic`, `starter`, `fullstack`, and `library` remain Pure VX. There are no React/Vue/Svelte copies of each template. The scaffolder copies the selected VX template first, then applies the selected optional integration to the generated manifest transactionally.
+The raw templates in `packages/core/templates/basic`, `starter`, `fullstack`, and `library` remain Pure VX. There are no React/Vue/Svelte copies of each template. The scaffolder copies the selected VX template first, then applies the selected optional integration to the generated manifest transactionally.
 
 This avoids maintaining twelve framework-specific template forks and keeps the default VX experience independent of external toolchains.
 
@@ -65,7 +65,7 @@ The Phase 3 `VX_EXTERNAL_FRAMEWORK_CONFLICT` invariant remains authoritative for
 
 ## create-vx remains thin
 
-`@vx-foundation/create-vx` does not depend on React, Vue, Svelte, their runtimes, or their Vite plugins. It resolves `@vx-foundation/cli`, normalizes the command to `create`, and forwards the user's arguments. Framework-choice logic belongs to the CLI scaffolding layer.
+`@vx-foundation/create-vx` does not depend on React, Vue, Svelte, their runtimes, or their Vite plugins. It resolves `@vx-foundation/core`, normalizes the command to `create`, and forwards the user's arguments. Framework-choice logic belongs to the CLI scaffolding layer.
 
 ## Generated README
 

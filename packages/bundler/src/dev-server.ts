@@ -9,6 +9,7 @@ import { performance } from 'node:perf_hooks';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { measureDevtools } from '@vx-foundation/runtime/devtools';
 import type { DocumentLinkDescriptor, FaviconOption } from '@vx-foundation/types';
+import { createDevelopmentDocumentPolicy, type DevelopmentDocumentPolicy } from './dev-document-policy.js';
 
 /** The version shown in the startup banner: always the one of the installed package. */
 const VX_VERSION = (createRequire(import.meta.url)('../package.json') as { version: string }).version;
@@ -71,9 +72,11 @@ export function createVXDevLogger(_root?: string): Logger {
 /** Starts the route-aware VX development server with SSR, endpoints, actions, and Vite HMR. */
 export async function startDevServer(options: DevServerOptions) {
   const startedAt = performance.now();
-  const externalPlugins = await loadExternalFrameworkPlugins(resolve(options.root), options.srcDir ?? 'src', '0.2.0', options.externalFrameworkDiagnosticHints ?? []);
+  const externalPlugins = await loadExternalFrameworkPlugins(resolve(options.root), options.srcDir ?? 'src', VX_VERSION, options.externalFrameworkDiagnosticHints ?? []);
+  const documentPolicy = createDevelopmentDocumentPolicy();
   const config: InlineConfig = {
     root: resolve(options.root),
+    html: { cspNonce: documentPolicy.placeholder },
     publicDir: resolve(options.root, options.publicDir ?? 'public'),
     customLogger: createVXDevLogger(resolve(options.root)),
     server: {
@@ -165,7 +168,7 @@ export async function startDevServer(options: DevServerOptions) {
       }
       requestAbort.responseStarted();
       if (response.status === 404 && !acceptsApplicationDocument(incoming.method, incoming.url, incoming.headers.accept)) return next();
-      await writeResponse(server, incoming, outgoing, response);
+      await writeResponse(server, documentPolicy, incoming, outgoing, response);
     } catch (cause) {
       server.ssrFixStacktrace(cause as Error);
       next(cause);
@@ -273,6 +276,7 @@ export function createRequestAbort(
 
 async function writeResponse(
   server: { transformIndexHtml(url: string, html: string): Promise<string> },
+  documentPolicy: DevelopmentDocumentPolicy,
   incoming: IncomingMessage,
   outgoing: ServerResponse,
   response: Response
@@ -287,7 +291,7 @@ async function writeResponse(
   const contentType = response.headers.get('content-type') ?? '';
   if (contentType.includes('text/html')) {
     const html = await response.text();
-    const transformed = await server.transformIndexHtml(incoming.url ?? '/', html);
+    const transformed = documentPolicy.apply(await server.transformIndexHtml(incoming.url ?? '/', html), headers);
     headers['content-length'] = String(Buffer.byteLength(transformed));
     outgoing.writeHead(response.status, headers);
     if (incoming.method === 'HEAD') outgoing.end();

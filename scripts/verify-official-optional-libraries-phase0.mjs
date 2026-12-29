@@ -112,7 +112,7 @@ if (p11) {
     if (!p11.implementation?.includes(path)) fail('VX_OPTIONAL_LIBRARY_AUDIT_CONTRACT_MISSING', `P11 allowed CLI framework-choice surface '${path}' must be declared as implementation evidence.`);
   }
 }
-for (const path of ['packages/cli/templates/basic/package.json', 'packages/cli/templates/starter/package.json', 'packages/cli/templates/fullstack/package.json']) {
+for (const path of ['packages/core/templates/basic/package.json', 'packages/core/templates/starter/package.json', 'packages/core/templates/fullstack/package.json']) {
   const manifest = readJson(resolve(root, path), 'VX_OPTIONAL_LIBRARY_AUDIT_PURE_VX_BASELINE_BROKEN');
   const dependencies = { ...(manifest.dependencies ?? {}), ...(manifest.devDependencies ?? {}), ...(manifest.peerDependencies ?? {}) };
   for (const forbidden of ['react', 'react-dom', 'vue', 'svelte', '@vitejs/plugin-react', '@vitejs/plugin-vue', '@sveltejs/vite-plugin-svelte']) {
@@ -120,7 +120,7 @@ for (const path of ['packages/cli/templates/basic/package.json', 'packages/cli/t
   }
 }
 
-for (const pkg of ['compiler', 'bundler', 'runtime', 'server', 'core', 'router', 'tooling', 'widgets', 'dev-server', 'interop', 'devtools', 'types']) {
+for (const pkg of ['compiler', 'bundler', 'runtime', 'server', 'core', 'router', 'tooling', 'widgets', 'interop', 'devtools', 'types']) {
   const path = `packages/${pkg}/package.json`;
   const manifest = readJson(resolve(root, path), 'VX_OPTIONAL_LIBRARY_AUDIT_CONTRACT_MISSING');
   const dependencies = { ...(manifest.dependencies ?? {}), ...(manifest.optionalDependencies ?? {}), ...(manifest.peerDependencies ?? {}) };

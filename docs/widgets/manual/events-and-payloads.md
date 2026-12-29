@@ -19,4 +19,4 @@ Known aliases include `mouseEnter`, `mouseLeave`, `keyDown`, `keyUp`, `timeUpdat
 
 ## Current higher-level event boundary
 
-The registry contains some semantic event names such as `onClose`, `onToggle`, `onTabChange`, `onDismiss`, `onEndReached`, and `onRefresh`. The generic DOM runtime does not currently synthesize all of those higher-level semantics; unrecognized names are lowered to a lower-cased DOM event name and therefore fire only if that event is actually dispatched. Consult each widget reference and do not assume every semantic output has framework-synthesized behavior today.
+The registry contains some semantic event names such as `onClose`, `onToggle`, `onTabChange`, `onDismiss` and `onEndReached`. The generic DOM runtime does not currently synthesize all of those higher-level semantics; unrecognized names are lowered to a lower-cased DOM event name and therefore fire only if that event is actually dispatched. Consult each widget reference and do not assume every semantic output has framework-synthesized behavior today.

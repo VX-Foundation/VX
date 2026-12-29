@@ -1,14 +1,16 @@
 # @vx-foundation/core
 
-VX Core Orchestration
+The VX framework package. A project lists this package and gets the `vx` command, the configuration API (`defineConfig`), and the build, development and preview orchestration with it. The compiler, the router and the widgets come with it and are not listed by the project.
 
-> VX 0.2 is an unstable release line. Use the `next` dist-tag for evaluated release candidates and review migration notes before upgrading.
+> **Stability: stable.** Part of the public API of VX. Changes follow the version rule: a breaking change is marked in the changelog and handled by `vx upgrade`. See the [stability policy](https://github.com/VX-Foundation/vx/blob/main/docs/STABILITY.md).
 
 ## Installation
 
 ```bash
 pnpm add @vx-foundation/core
 ```
+
+The complete command manual lives in `docs/cli/` and is published by the official documentation application under `/cli`.
 
 Import only the documented public entrypoints declared by this package. Internal source paths are not part of the compatibility contract.
 

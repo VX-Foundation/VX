@@ -104,7 +104,7 @@ const requiredFiles = [
   'packages/tooling/src/hmr.ts',
   'packages/tooling/src/testing.ts',
   'packages/tooling/src/migration.ts',
-  'packages/cli/templates/fullstack/src/pages/layout.vx'
+  'packages/core/templates/fullstack/src/pages/layout.vx'
 ];
 for (const file of requiredFiles) assert(fs.existsSync(path.join(root, file)), `missing Phase 8 file: ${file}`);
 
@@ -123,7 +123,7 @@ const extension = fs.readFileSync(path.join(root, 'packages/vscode-extension/src
 assert.match(extension, /sendRequest<VXInspection>\('vx\/inspect'/);
 assert.match(extension, /createOutputChannel\('VX Inspector'\)/);
 assert(fs.existsSync(path.join(root, 'packages/vscode-extension/scripts/stage-language-server.mjs')));
-const cli = fs.readFileSync(path.join(root, 'packages/cli/src/cli.ts'), 'utf8');
+const cli = fs.readFileSync(path.join(root, 'packages/core/src/cli/cli.ts'), 'utf8');
 for (const command of ["command('format", "command('inspect", "command('test:component", "command('migrate"]) assert(cli.includes(command));
 
 console.log('Phase 8 tooling verification passed.');

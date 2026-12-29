@@ -1,7 +1,6 @@
 #script
   prop field: Optional<String>
   prop value: String = ""
-  prop placeholder: String = "Select date..."
   prop label: String = "Select date"
 
   output onChange: String
@@ -17,7 +16,6 @@
 #view
   Input @forward @part(name: root) @dateInput {
     value: value
-    placeholder: placeholder
     ariaLabel: label
     type: "date"
     name: field

@@ -321,7 +321,10 @@ function validateCompatibility(
     diagnostics.push(diagnostic('VX_OPTIONAL_LIBRARY_COMPATIBILITY_INVALID', 'error', `Package '${packageName ?? '<unknown>'}' declares an invalid VX compatibility window.`, undefined, packageName, manifestPath));
     return;
   }
-  const host = parseSemver(hostVXVersion);
+  // A compatibility window names release lines, so a prerelease host (0.4.0-next.1) is judged
+  // by the release it leads to: it belongs to the 0.4 line and is outside a window that ends at 0.4.0.
+  const parsedHost = parseSemver(hostVXVersion);
+  const host = parsedHost ? { ...parsedHost, prerelease: [] } : undefined;
   if (host && (compareSemver(host, minVersion) < 0 || compareSemver(host, maxVersion) >= 0)) {
     diagnostics.push(diagnostic(
       'VX_OPTIONAL_LIBRARY_VERSION_INCOMPATIBLE',

@@ -92,7 +92,7 @@ try {
   const buildOptions = normalizeBuildOptions({ root, outDir: 'analysis', adapter: 'node', chunkPolicy: { maxChunkBytes: 4 } });
   fs.mkdirSync(path.join(buildOptions.outDir, 'client', 'assets'), { recursive: true });
   fs.writeFileSync(path.join(buildOptions.outDir, 'client', 'assets', 'vx-client-deadbeef.js'), '0123456789');
-  assert.ok(analyzeBuild(buildOptions).violations.length > 0);
+  assert.ok((await analyzeBuild(buildOptions)).violations.length > 0);
   assert.equal(officialAdapters().length, 12);
 
   const adapterOut = path.join(root, 'adapter');

@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { applyExternalFrameworkMigration, assertNoLegacyExternalFrameworkMigrationRequired, detectLegacyExternalFramework } from '../../packages/cli/dist/migration/external-framework.js';
+import { applyExternalFrameworkMigration, assertNoLegacyExternalFrameworkMigrationRequired, detectLegacyExternalFramework } from '../../packages/core/dist/cli/migration/external-framework.js';
 
 function fixture(name, files, dependencies = { '@vx-foundation/vx': '^0.2.0' }) {
   const root = mkdtempSync(join(tmpdir(), `vx-p17-${name}-`)); mkdirSync(join(root, 'src'), { recursive: true });

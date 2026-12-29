@@ -40,9 +40,7 @@
     { name: "height", type: "Optional<String>", value: "—", flag: "", text: "Sets the CSS property of the same name on the element. A number is read as pixels; a text value is used as written, so it needs a unit. This, or maxHeight, is what makes the box scroll." },
     { name: "maxHeight", type: "Optional<String>", value: "—", flag: "", text: "Sets the CSS property of the same name on the element. A number is read as pixels; a text value is used as written, so it needs a unit." },
     { name: "maxWidth", type: "Optional<String>", value: "—", flag: "", text: "Sets the CSS property of the same name on the element. A number is read as pixels; a text value is used as written, so it needs a unit." },
-    { name: "contentContainerStyle", type: "Optional<String>", value: "—", flag: "Not implemented", text: "Declared, but nothing reads it." },
-    { name: "scrollEventThrottle", type: "Optional<Int>", value: "16", flag: "Not implemented", text: "Declared, but nothing reads it. The scroll event is not throttled." },
-    { name: "bounces", type: "Optional<Bool>", value: "true", flag: "Not implemented", text: "Declared, but nothing reads it." }
+    { name: "bounces", type: "Optional<Bool>", value: "true", flag: "", text: "false stops the scroll at its edge: no bounce, and the page behind does not scroll along when the end is reached." }
   ]
 
   const events3: Any = [

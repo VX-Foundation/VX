@@ -6,9 +6,12 @@
 // - a component file was saved: only the instances of that component are created again, where
 //   they are, and they and the components inside them take their state back
 //   (`replaceHotComponent`). The rest of the page is not touched;
-// - a page or a layout was saved, which the router owns, so the application is mounted again:
-//   every instance takes its state back (`captureHotState` / `restoreHotState`). The application
-//   entry does that when `takeHotRemountRequest` says a save asked for it.
+//   A page or a layout is replaced the same way when the router that created it asked to be told
+//   (`options.replaced`);
+// - that could not be done (the new code failed, or the instance was mounted by other means), so
+//   the application is mounted again: every instance takes its state back (`captureHotState` /
+//   `restoreHotState`). The application entry does that when `takeHotRemountRequest` says a save
+//   asked for it.
 //
 // State is matched by position in the tree, never by a global order, so a component that was not
 // touched is never given the state of another one.
@@ -123,7 +126,15 @@ interface ComponentInstance {
   dispose(): void;
 }
 
-type HotArguments = readonly [props?: unknown, runtime?: unknown, outputs?: unknown, content?: unknown, parts?: unknown, options?: { readonly parentScope?: object | null }];
+interface HotOptions {
+  readonly parentScope?: object | null;
+  /**
+   * Given by an owner that is not a component (the router): it is told the nodes that took the
+   * place of the instance, and by giving it accepts that the instance is replaced where it is.
+   */
+  readonly replaced?: (nodes: readonly Node[]) => void;
+}
+type HotArguments = readonly [props?: unknown, runtime?: unknown, outputs?: unknown, content?: unknown, parts?: unknown, options?: HotOptions];
 type HotFactory = (...args: HotArguments) => ComponentInstance;
 
 interface HotInstance { readonly args: HotArguments; current: ComponentInstance; mounted: boolean; disposed: boolean }
@@ -199,6 +210,7 @@ function replaceInstance(instance: HotInstance, factory: HotFactory): void {
     container.insertBefore(next.node, previous.start);
     instance.current = next;
     previous.dispose();
+    options?.replaced?.(created);
     // Components created while mounting (inside a condition or a list) still take their state back.
     if (instance.mounted) next.mount();
   } catch (error) {
@@ -230,15 +242,15 @@ export function takeHotRemountRequest(): boolean {
 /**
  * Registers new code for the component `id` and creates its instances again with it, where they
  * are, keeping their state. Returns `false`, and leaves a request for the application to be
- * mounted again, when that is not enough: an instance belongs to the router (a page or a layout)
- * or was mounted by other means, or the new code failed.
+ * mounted again, when that is not enough: an instance was mounted by an owner that did not ask to
+ * be told about replacements, or the new code failed.
  */
 export function replaceHotComponent(id: string, factory: HotFactory): boolean {
   const update = factories.has(id) && factories.get(id) !== factory;
   factories.set(id, factory);
   if (!update || typeof window === 'undefined') return true;
   const live = [...(instances.get(id) ?? [])];
-  const ownedElsewhere = live.some((instance) => !instance.args[5]?.parentScope) || (alive.get(id) ?? 0) > live.length;
+  const ownedElsewhere = live.some((instance) => !instance.args[5]?.parentScope && !instance.args[5]?.replaced) || (alive.get(id) ?? 0) > live.length;
   if (!ownedElsewhere) {
     try {
       for (const instance of live) {

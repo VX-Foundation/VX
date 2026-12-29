@@ -1,5 +1,7 @@
 # @vx-foundation/cache
 
+> **Stability: experimental.** Published for evaluation. Its API can change or be removed in any release. See the [stability policy](https://github.com/VX-Foundation/vx/blob/main/docs/STABILITY.md).
+
 Provider integrations for the VX Render Fabric shared-cache contract.
 
 - `RedisSharedCacheBackend`: atomic records, secondary indexes and regeneration leases through Redis scripts.

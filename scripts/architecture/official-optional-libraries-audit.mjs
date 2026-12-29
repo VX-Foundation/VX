@@ -131,7 +131,7 @@ function classifyArea(path) {
   if (path.startsWith('packages/types/')) return 'types';
   if (path.startsWith('packages/devtools/')) return 'devtools';
   if (path.startsWith('packages/benchmark/')) return 'benchmark';
-  if (path.startsWith('packages/cli/') || path.startsWith('packages/create-vx/')) return 'cli-templates';
+  if (path.startsWith('packages/core/') || path.startsWith('packages/create-vx/')) return 'cli-templates';
   if (path.startsWith('apps/docs/')) return 'apps-docs';
   if (path.startsWith('docs/')) return 'docs';
   if (path.startsWith('release/')) return 'release';

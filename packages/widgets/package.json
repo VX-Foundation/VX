@@ -57,5 +57,8 @@
     "web-framework",
     "typescript",
     "widgets"
-  ]
+  ],
+  "vx": {
+    "stability": "stable"
+  }
 }

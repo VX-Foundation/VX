@@ -13,7 +13,7 @@ export const definition = Object.freeze({
     ],
     "callProperty": null,
     "defaults": {},
-    "contractSource": "#script\n  prop width: String\n  prop height: String\n  prop contextType: Optional<String> = \"2d\"\n  prop ready: Optional<Event<Any>>\n  prop click: Optional<Event<Any>>\n#end script\n",
+    "contractSource": "#script\n  prop width: String\n  prop height: String\n  prop ready: Optional<Event<Any>>\n  prop click: Optional<Event<Any>>\n#end script\n",
     "properties": [
       {
         "name": "width",
@@ -25,12 +25,6 @@ export const definition = Object.freeze({
         "name": "height",
         "type": "String",
         "required": true,
-        "event": false
-      },
-      {
-        "name": "contextType",
-        "type": "Optional<String>",
-        "required": false,
         "event": false
       },
       {

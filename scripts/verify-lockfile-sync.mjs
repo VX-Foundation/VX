@@ -70,7 +70,7 @@ function discoverWorkspaceManifests() {
       output.set(relative(root, join(directory, entry.name)).replaceAll('\\', '/'), readJson(path));
     }
   }
-  const templatesDir = join(root, 'packages', 'cli', 'templates');
+  const templatesDir = join(root, 'packages', 'core', 'templates');
   if (existsSync(templatesDir)) {
     for (const entry of readdirSync(templatesDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       if (!entry.isDirectory()) continue;

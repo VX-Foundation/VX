@@ -1,26 +1,27 @@
 {
-  "schemaVersion": 1,
-  "description": "Stability tier of every workspace package. See docs/PACKAGE-TIERS.md.",
+  "schemaVersion": 2,
+  "description": "Stability tier of every workspace package. See docs/STABILITY.md.",
   "tiers": {
-    "core": [
-      "@vx-foundation/bundler",
-      "@vx-foundation/cli",
-      "@vx-foundation/compiler",
+    "stable": [
       "@vx-foundation/core",
       "@vx-foundation/create-vx",
-      "@vx-foundation/design-system",
       "@vx-foundation/forms",
       "@vx-foundation/icons",
+      "@vx-foundation/router",
+      "@vx-foundation/runtime",
+      "@vx-foundation/server",
+      "@vx-foundation/widgets"
+    ],
+    "internal": [
+      "@vx-foundation/bundler",
+      "@vx-foundation/compiler",
+      "@vx-foundation/design-system",
       "@vx-foundation/interop",
       "@vx-foundation/language",
       "@vx-foundation/package-system",
       "@vx-foundation/plugins",
-      "@vx-foundation/router",
-      "@vx-foundation/runtime",
-      "@vx-foundation/server",
       "@vx-foundation/tooling",
-      "@vx-foundation/types",
-      "@vx-foundation/widgets"
+      "@vx-foundation/types"
     ],
     "experimental": [
       "@vx-foundation/benchmark",
@@ -42,5 +43,5 @@
       "vx-vscode"
     ]
   },
-  "knownCoreToExperimental": []
+  "knownFrameworkToExperimental": []
 }

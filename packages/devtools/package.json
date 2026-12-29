@@ -71,5 +71,8 @@
     "web-framework",
     "typescript",
     "devtools"
-  ]
+  ],
+  "vx": {
+    "stability": "experimental"
+  }
 }

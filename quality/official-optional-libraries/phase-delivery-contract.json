@@ -512,18 +512,19 @@
       "id": "P11",
       "title": "Add explicit create-vx external-framework selection",
       "implementation": [
-        "packages/cli/src/scaffold/external-framework.ts",
-        "packages/cli/src/scaffold/prompt.ts",
-        "packages/cli/src/scaffold/project.ts",
-        "packages/cli/src/commands/create.ts",
-        "packages/cli/src/cli.ts",
+        "packages/core/src/cli/scaffold/external-framework.ts",
+        "packages/core/src/cli/scaffold/prompt.ts",
+        "packages/core/src/cli/scaffold/project.ts",
+        "packages/core/src/cli/commands/create.ts",
+        "packages/core/src/cli/cli.ts",
         "packages/create-vx/src/index.ts",
-        "quality/official-optional-libraries/phase11-create-vx-contract.json"
+        "quality/official-optional-libraries/phase11-create-vx-contract.json",
+        "packages/core/src/cli/commands/extras.ts"
       ],
       "tests": [
         "tests/architecture/official-optional-libraries-phase11.test.mjs",
         "scripts/verify-official-optional-libraries-phase11.mjs",
-        "packages/cli/test/cli.test.ts"
+        "packages/core/test/cli/cli.test.ts"
       ],
       "docs": [
         "docs/framework/OFFICIAL-OPTIONAL-LIBRARIES-PHASE-11.md",
@@ -549,8 +550,9 @@
         "verify:optional-libraries:phase11"
       ],
       "allowedFrameworkSpecificEvidence": [
-        "packages/cli/src/scaffold/external-framework.ts",
-        "packages/cli/src/cli.ts"
+        "packages/core/src/cli/scaffold/external-framework.ts",
+        "packages/core/src/cli/cli.ts",
+        "packages/core/src/cli/commands/extras.ts"
       ]
     },
     {
@@ -561,8 +563,8 @@
         "packages/compiler/src/components/resolver.ts",
         "packages/compiler/src/index.ts",
         "packages/compiler/src/project.ts",
-        "packages/cli/src/scaffold/external-framework.ts",
-        "packages/cli/src/cli.ts",
+        "packages/core/src/cli/scaffold/external-framework.ts",
+        "packages/core/src/cli/cli.ts",
         "packages/core/src/index.ts",
         "packages/bundler/src/dev-server.ts",
         "packages/bundler/src/plugin.ts",
@@ -802,10 +804,11 @@
       "id": "P17",
       "title": "Migrate existing legacy external-framework projects",
       "implementation": [
-        "packages/cli/src/migration/external-framework.ts",
-        "packages/cli/src/commands/tooling.ts",
-        "packages/cli/src/cli.ts",
-        "quality/official-optional-libraries/phase17-migration-contract.json"
+        "packages/core/src/cli/migration/external-framework.ts",
+        "packages/core/src/cli/commands/tooling.ts",
+        "packages/core/src/cli/cli.ts",
+        "quality/official-optional-libraries/phase17-migration-contract.json",
+        "packages/core/src/cli/commands/upgrade.ts"
       ],
       "tests": [
         "tests/architecture/official-optional-libraries-phase17.test.mjs",
@@ -830,7 +833,8 @@
         "reason": "P17 is a project migration/preflight phase; runtime observability continues through the neutral External Framework inspector."
       },
       "allowedFrameworkSpecificEvidence": [
-        "packages/cli/src/migration/external-framework.ts"
+        "packages/core/src/cli/migration/external-framework.ts",
+        "packages/core/src/cli/commands/upgrade.ts"
       ],
       "releaseGate": [
         "test:optional-libraries:phase17",
@@ -875,16 +879,23 @@
       "title": "Documentation and release contract for official integrations",
       "implementation": [
         "quality/official-optional-libraries/phase19-release-contract.json",
-        "docs/framework/EXTERNAL-FRAMEWORK-INTEGRATIONS.md"
+        "docs/framework/EXTERNAL-FRAMEWORK-INTEGRATIONS.md",
+        "release/package-tiers.json",
+        "scripts/release/clean-room-projects.mjs",
+        "scripts/release/versioning.mjs"
       ],
       "tests": [
         "tests/architecture/official-optional-libraries-phase19.test.mjs",
-        "scripts/verify-official-optional-libraries-phase19.mjs"
+        "scripts/verify-official-optional-libraries-phase19.mjs",
+        "packages/core/test/cli/upgrade.test.ts"
       ],
       "docs": [
         "docs/framework/OFFICIAL-OPTIONAL-LIBRARIES-PHASE-19.md",
         "docs/framework/EXTERNAL-FRAMEWORK-INTEGRATIONS.md",
-        "docs/official-optional-libraries/closure-audit.md"
+        "docs/official-optional-libraries/closure-audit.md",
+        "docs/PACKAGE-TIERS.md",
+        "docs/STABILITY.md",
+        "docs/cli/troubleshooting.md"
       ],
       "appsDocs": [],
       "examples": [

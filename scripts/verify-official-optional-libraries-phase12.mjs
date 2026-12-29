@@ -30,12 +30,12 @@ if (phase.devtools?.applicable !== false || typeof phase.devtools?.reason !== 's
 
 const compiler = readFileSync(resolve(root, 'packages/compiler/src/components/external-source-contract.ts'), 'utf8');
 const resolver = readFileSync(resolve(root, 'packages/compiler/src/components/resolver.ts'), 'utf8');
-const cli = readFileSync(resolve(root, 'packages/cli/src/scaffold/external-framework.ts'), 'utf8');
+const cli = readFileSync(resolve(root, 'packages/core/src/cli/scaffold/external-framework.ts'), 'utf8');
 const concrete = /\b(?:react|vue|svelte)\b|\.tsx|\.jsx|\.vue|\.svelte/i;
 if (concrete.test(compiler) || concrete.test(resolver)) fail('VX_EXTERNAL_IMPORT_DIAGNOSTICS_RELEASE_CONTRACT_MISSING', 'P12 compiler/resolver regained concrete framework knowledge.');
 for (const token of ['VX_EXTERNAL_SOURCE_OWNED_BY_OTHER_ADAPTER','Required integration:','Active integration:','Source file:']) if (!compiler.includes(token)) fail('VX_EXTERNAL_IMPORT_DIAGNOSTICS_RELEASE_CONTRACT_MISSING', `P12 compiler diagnostic contract is missing '${token}'.`);
 if (!cli.includes('officialExternalFrameworkDiagnosticHints')) fail('VX_EXTERNAL_IMPORT_DIAGNOSTICS_RELEASE_CONTRACT_MISSING', 'P12 CLI product hint catalog is missing.');
-for (const path of ['packages/cli/src/cli.ts','packages/core/src/index.ts','packages/bundler/src/dev-server.ts','packages/bundler/src/plugin.ts','packages/bundler/src/build.ts']) {
+for (const path of ['packages/core/src/cli/cli.ts','packages/core/src/index.ts','packages/bundler/src/dev-server.ts','packages/bundler/src/plugin.ts','packages/bundler/src/build.ts']) {
   if (!readFileSync(resolve(root, path), 'utf8').includes('externalFrameworkDiagnosticHints')) fail('VX_EXTERNAL_IMPORT_DIAGNOSTICS_RELEASE_CONTRACT_MISSING', `P12 diagnostic hints are not propagated through ${path}.`);
 }
 

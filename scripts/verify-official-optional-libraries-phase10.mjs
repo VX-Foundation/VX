@@ -48,14 +48,14 @@ for (const policy of policies) {
 const leaks = verifyWorkspaceDependencyIsolation(root, policies);
 if (leaks.length > 0) fail('VX_EXTERNAL_DEPENDENCY_LEAK', leaks.map((entry) => `${entry.packageName} directly declares ${entry.dependency}, owned by ${entry.owner}`).join('; '));
 for (const template of ['basic','starter','fullstack','library']) {
-  const manifest = readJson(resolve(root, `packages/cli/templates/${template}/package.json`));
+  const manifest = readJson(resolve(root, `packages/core/templates/${template}/package.json`));
   const result = validateApplicationDependencyIsolation(manifest, policies);
   if (!result.valid || result.mode !== 'pure-vx') fail('VX_EXTERNAL_DEPENDENCY_LEAK', `create-vx source template '${template}' is not Pure VX under the P10 dependency policy.`);
 }
 
 const p11 = delivery.phases?.find((entry) => entry.id === 'P11');
 if (!p11) {
-  const prompt = readFileSync(resolve(root, 'packages/cli/src/scaffold/prompt.ts'), 'utf8');
+  const prompt = readFileSync(resolve(root, 'packages/core/src/cli/scaffold/prompt.ts'), 'utf8');
   if (/external framework|@vx-foundation\/(?:react|vue|svelte)/i.test(prompt)) fail('VX_DEPENDENCY_ISOLATION_RELEASE_CONTRACT_MISSING', 'P10 must not pre-implement the Phase 11 project-creation choice.');
 }
 

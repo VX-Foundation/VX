@@ -6,8 +6,10 @@ const root = resolve(import.meta.dirname, '../..');
 const policy = JSON.parse(readFileSync(resolve(root, 'quality/coverage-policy.json'), 'utf8'));
 for (const target of policy.targets) {
   for (const packageName of target.packages) {
+    // The package's own test command is used, so the options it needs (a longer time limit for the
+    // type-checking tests, for one) apply to the coverage run as well.
     const args = [
-      '--filter', packageName, 'exec', 'vitest', 'run',
+      '--filter', packageName, 'run', 'test',
       '--coverage.enabled=true', '--coverage.provider=v8',
       '--coverage.reporter=text', '--coverage.reporter=json-summary',
       `--coverage.thresholds.lines=${target.lines}`,

@@ -255,7 +255,9 @@ export interface VXRouteComponentModule {
     props?: Readonly<Record<string, unknown>>,
     runtime?: Readonly<Record<string, unknown>>,
     outputs?: Readonly<Record<string, unknown>>,
-    content?: Readonly<Record<string, unknown>>
+    content?: Readonly<Record<string, unknown>>,
+    parts?: Readonly<Record<string, unknown>>,
+    options?: { readonly replaced?: (nodes: readonly Node[]) => void }
   ) => VXRouteComponentInstance;
   setup?: (
     props?: Readonly<Record<string, unknown>>,

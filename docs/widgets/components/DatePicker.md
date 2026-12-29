@@ -7,7 +7,6 @@ DatePicker is a control widget lowered to `<input>` in client and SSR output.
 ```vx
 #script
   prop value: String = ""
-  prop placeholder: String = "Select date..."
   prop label: String = "Select date"
   prop class: String = ""
   output onChange: String
@@ -29,7 +28,6 @@ DatePicker is a control widget lowered to `<input>` in client and SSR output.
 | Name | Type | Default | Required |
 |---|---|---|---|
 | `value` | `String` | `""` | no |
-| `placeholder` | `String` | `"Select date..."` | no |
 | `label` | `String` | `"Select date"` | no |
 | `class` | `String` | `""` | no |
 

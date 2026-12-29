@@ -36,7 +36,6 @@ This document defines package ownership and communication boundaries for the cur
 | `@vx-foundation/interop` | split contract | selected helpers | npm/TypeScript declarations, FFI, streams, classes, and environment boundaries |
 | `@vx-foundation/devtools` | development runtime | development only | inspector protocol, bounded store, bridge, and transport contracts |
 | `@vx-foundation/plugins` | isolated build workers | no by default | versioned, capability-mediated integrations |
-| `@vx-foundation/cli` | developer machine | no | command parsing and dispatch |
 | `@vx-foundation/language-server` | editor process | no | diagnostics and language features |
 | `vx-vscode` | editor extension | no | VS Code client and grammar |
 | `@vx-foundation/create-vx` | developer machine | no | project scaffolding entrypoint |
@@ -250,6 +249,8 @@ integration lifecycle
 
 `core` must remain an orchestrator. Parsing, graph algorithms, code generation, adapter implementation, and runtime behavior belong to their dedicated packages.
 
+The `vx` command lives here too, under `src/cli`: argument parsing, user-facing diagnostics, the project templates, and dispatch into the orchestration above. A project lists `@vx-foundation/core` and gets the command with it. Command implementations should remain small. Plugin commands that are not implemented must fail honestly rather than silently modifying project files.
+
 ## `packages/package-system`
 
 **Owns:** canonical package metadata, conditional exports, public-contract snapshots and compatibility detection, recursive workspace graphs, `vx.lock`, publication manifests, integrity, Ed25519 signatures, dependency mutations, deprecation, and migration metadata. Lockfiles never encode absolute developer-machine paths.
@@ -269,12 +270,6 @@ integration lifecycle
 Plugins do not receive general filesystem, process, environment, network, or child-process access. A capability is public only when the host provides a mediated implementation. Tailwind and MDX were removed because they were symbolic; sitemap remains because it executes as a real isolated plugin.
 
 Signed plugins use a detached `vx.plugin.json` so source integrity can cover executable code without a circular embedded hash. Normal installation requires the isolated loader; audited first-party code must opt into `installTrusted()` explicitly.
-
-## `packages/cli`
-
-**Owns:** argument parsing, user-facing diagnostics, and dispatch into framework orchestration.
-
-Command implementations should remain small. Plugin commands that are not implemented must fail honestly rather than silently modifying project files.
 
 ## `packages/tooling`
 

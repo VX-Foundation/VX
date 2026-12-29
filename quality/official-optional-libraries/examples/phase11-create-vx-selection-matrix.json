@@ -1,23 +1,23 @@
 {
   "phase": "P11",
   "default": {
-    "command": "npm create @vx-foundation/vx@next my-app",
+    "command": "npm create @vx-foundation/vx my-app",
     "mode": "pure-vx",
     "addedIntegration": null
   },
   "explicit": [
     {
-      "command": "npm create @vx-foundation/vx@next my-app -- --external-framework react",
+      "command": "npm create @vx-foundation/vx my-app -- --external-framework react",
       "mode": "external-framework",
       "addedIntegration": "@vx-foundation/react"
     },
     {
-      "command": "npm create @vx-foundation/vx@next my-app -- --external-framework vue",
+      "command": "npm create @vx-foundation/vx my-app -- --external-framework vue",
       "mode": "external-framework",
       "addedIntegration": "@vx-foundation/vue"
     },
     {
-      "command": "npm create @vx-foundation/vx@next my-app -- --external-framework svelte",
+      "command": "npm create @vx-foundation/vx my-app -- --external-framework svelte",
       "mode": "external-framework",
       "addedIntegration": "@vx-foundation/svelte"
     }

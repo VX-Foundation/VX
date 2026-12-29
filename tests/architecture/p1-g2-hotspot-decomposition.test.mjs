@@ -22,7 +22,7 @@ test('P1-G.2 Vite plugin delegates generated runtime entries', () => {
 });
 
 test('P1-G.2 governance command surface delegates bounded IO helpers', () => {
-  const command = read('packages/cli/src/commands/governance.ts');
+  const command = read('packages/core/src/cli/commands/governance.ts');
   assert.ok(command.includes("from './governance-io.js'"));
   assert.ok(!command.includes('async function readTransparencyLogFile'));
 });

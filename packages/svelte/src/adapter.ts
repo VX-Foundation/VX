@@ -7,7 +7,7 @@ import {
 } from '@vx-foundation/interop/adapter';
 import { SVELTE_SOURCE_EXTENSIONS, svelteSourceExtension } from './source-contract.js';
 
-const VERSION = '0.2.0';
+const VERSION = '0.4.0';
 const CAPABILITIES = Object.freeze(['compile', 'transform', 'ssr', 'hydration', 'hmr', 'source-map', 'diagnostics'] as const);
 
 export const svelteExternalFrameworkAdapter = defineExternalFrameworkAdapter({

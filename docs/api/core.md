@@ -1,12 +1,13 @@
 # @vx-foundation/core
 
-VX Core Orchestration
+VX framework: the vx command, configuration and the build, dev and preview orchestration
 
 Current package line: `0.4.0`.
 
 ## Public entries
 
 - `.` -> `./dist/index.d.ts`
+- `./cli` -> `./dist/cli/cli.d.ts`
 - `./external-framework-adapter` -> `./dist/external-framework-adapter.d.ts`
 - `./external-framework-state` -> `./dist/external-framework-state.d.ts`
 - `./optional-library-registry` -> `./dist/optional-library-registry.d.ts`
@@ -15,23 +16,146 @@ Current package line: `0.4.0`.
 
 ## Exported symbols
 
+- `$` - const in `cli/commands/generate.ts`
+- `$` - type in `cli/commands/generate.ts`
+- `$` - const in `cli/commands/generate.ts`
+- `$` - type in `cli/commands/generate.ts`
+- `$` - interface in `cli/commands/generate.ts`
+- `$` - const in `cli/commands/generate.ts`
+- `$` - const in `cli/commands/generate.ts`
+- `$` - interface in `cli/commands/generate.ts`
+- `$` - const in `cli/commands/generate.ts`
+- `$` - const in `cli/commands/generate.ts`
+- `$` - const in `cli/commands/generate.ts`
+- `$` - const in `cli/commands/generate.ts`
+- `$` - const in `cli/commands/generate.ts`
+- `$` - const in `cli/commands/generate.ts`
+- `addDependencyCommand` - function in `cli/commands/dependencies.ts`
+- `applyExternalFrameworkMigration` - function in `cli/migration/external-framework.ts`
+- `applyUpgradePlan` - function in `cli/commands/upgrade-plan.ts`
+- `AppModule` - const in `cli/commands/generate.ts`
+- `assertNoLegacyExternalFrameworkMigrationRequired` - function in `cli/migration/external-framework.ts`
 - `BuildOverrides` - type in `index.ts`
+- `checkCommand` - function in `cli/commands/workspace.ts`
+- `checkVXPackageStability` - function in `cli/commands/doctor-report.ts`
+- `checkVXPackageVersions` - function in `cli/commands/doctor-report.ts`
+- `collectVXFiles` - function in `cli/commands/environment.ts`
+- `commandVersion` - function in `cli/commands/environment.ts`
+- `compareVersions` - function in `cli/commands/upgrade-plan.ts`
 - `Context` - class in `integration.ts`
+- `Create$` - const in `cli/commands/generate.ts`
+- `Create$` - type in `cli/commands/generate.ts`
+- `CreateOptions` - interface in `cli/commands/create.ts`
 - `defineConfig` - function in `config.ts`
+- `DependencyCommandOptions` - interface in `cli/commands/dependencies.ts`
+- `DependencyField` - type in `cli/commands/upgrade-plan.ts`
+- `describeSystem` - function in `cli/commands/doctor-report.ts`
+- `describeUpgradePlan` - function in `cli/commands/upgrade-plan.ts`
 - `DesignSystemImportCacheMode` - type in `design-system-provider.ts`
+- `DesignSystemLockCommandOptions` - interface in `cli/commands/design-system.ts`
+- `detectLegacyExternalFramework` - function in `cli/migration/external-framework.ts`
+- `detectPackageManager` - function in `cli/commands/environment.ts`
+- `detectPackageManager` - function in `cli/scaffold/prompt.ts`
 - `DevOverrides` - type in `index.ts`
+- `DoctorCheck` - interface in `cli/commands/doctor-report.ts`
+- `DoctorCommandOptions` - interface in `cli/commands/doctor.ts`
+- `DoctorEnvironment` - interface in `cli/commands/doctor-report.ts`
+- `doctorStatus` - function in `cli/commands/doctor-report.ts`
+- `EXTERNAL_FRAMEWORK_CHOICES` - const in `cli/scaffold/external-framework.ts`
+- `ExternalFrameworkChoice` - type in `cli/scaffold/external-framework.ts`
+- `externalFrameworkChoiceDescriptor` - function in `cli/scaffold/external-framework.ts`
+- `ExternalFrameworkChoiceDescriptor` - interface in `cli/scaffold/external-framework.ts`
+- `externalFrameworkInstallCommand` - function in `cli/scaffold/external-framework.ts`
+- `ExternalFrameworkMigrationDiagnostic` - interface in `cli/migration/external-framework.ts`
+- `ExternalFrameworkMigrationPlan` - interface in `cli/migration/external-framework.ts`
+- `formatCommand` - function in `cli/commands/tooling.ts`
+- `FormatCommandOptions` - interface in `cli/commands/tooling.ts`
+- `formatDoctorReport` - function in `cli/commands/doctor-report.ts`
+- `generateCommand` - function in `cli/commands/generate.ts`
+- `GeneratedFileSummary` - interface in `cli/commands/generate.ts`
+- `generateServerSchematic` - function in `cli/commands/generate.ts`
+- `GenerateServerSchematicOptions` - interface in `cli/commands/generate.ts`
+- `hideFolders` - function in `cli/commands/doctor-report.ts`
+- `initializeProject` - function in `cli/scaffold/project.ts`
+- `InitializeProjectOptions` - interface in `cli/scaffold/project.ts`
+- `inspectCommand` - function in `cli/commands/tooling.ts`
+- `InspectCommandOptions` - interface in `cli/commands/tooling.ts`
+- `installedFrameworkVersion` - function in `cli/commands/extras.ts`
+- `installedVXPackages` - function in `cli/commands/doctor-report.ts`
+- `InteractivePromptOptions` - interface in `cli/scaffold/prompt.ts`
+- `isExternalFrameworkChoice` - function in `cli/scaffold/external-framework.ts`
 - `isPackageAvailable` - function in `optional-package.ts`
+- `isProjectTemplate` - function in `cli/scaffold/templates.ts`
+- `lintCommand` - function in `cli/commands/workspace.ts`
+- `LintCommandOptions` - interface in `cli/commands/workspace.ts`
 - `loadDesignSystemProvider` - function in `design-system-provider.ts`
 - `LoadedDesignSystemProvider` - interface in `design-system-provider.ts`
 - `LoadedPluginDesignSystemPublication` - interface in `design-system-provider.ts`
+- `lookupRelease` - function in `cli/commands/upgrade.ts`
 - `materializePluginDesignSystemPublication` - function in `design-system-provider.ts`
+- `migrateCommand` - function in `cli/commands/tooling.ts`
+- `MigrateCommandOptions` - interface in `cli/commands/tooling.ts`
+- `nonNegativeCliInteger` - function in `cli/commands/governance-io.ts`
+- `OFFICIAL_EXTRAS` - const in `cli/commands/extras.ts`
+- `OfficialExternalFrameworkDiagnosticHint` - interface in `cli/scaffold/external-framework.ts`
+- `officialExternalFrameworkDiagnosticHints` - function in `cli/scaffold/external-framework.ts`
+- `OfficialExtra` - interface in `cli/commands/extras.ts`
+- `PackageChange` - interface in `cli/commands/upgrade-plan.ts`
+- `packageCommand` - function in `cli/commands/package.ts`
+- `PackageCommandOptions` - interface in `cli/commands/package.ts`
 - `packageLibrary` - function in `package.ts`
 - `PackageLibraryOptions` - type in `package.ts`
+- `parseRelease` - function in `cli/commands/upgrade.ts`
+- `pinResolvedTags` - function in `cli/commands/dependencies.ts`
+- `plainRecord` - function in `cli/commands/governance-io.ts`
+- `planUpgrade` - function in `cli/commands/upgrade-plan.ts`
+- `positiveCliInteger` - function in `cli/commands/governance-io.ts`
 - `PreviewHandle` - interface in `preview.ts`
 - `PreviewOptions` - interface in `preview.ts`
+- `PROJECT_TEMPLATES` - const in `cli/scaffold/templates.ts`
+- `ProjectTemplate` - type in `cli/scaffold/templates.ts`
+- `ProjectTypeCheck` - interface in `cli/commands/typecheck-project.ts`
+- `ProjectTypeDiagnostic` - interface in `cli/commands/typecheck-project.ts`
+- `PromptResult` - interface in `cli/scaffold/prompt.ts`
+- `publishCommand` - function in `cli/commands/publish.ts`
+- `PublishCommandOptions` - interface in `cli/commands/publish.ts`
+- `releaseCheckCommand` - function in `cli/commands/release.ts`
+- `ReleaseCheckOptions` - interface in `cli/commands/release.ts`
+- `releaseSnapshotCommand` - function in `cli/commands/release.ts`
+- `ReleaseSnapshotOptions` - interface in `cli/commands/release.ts`
+- `removeDependencyCommand` - function in `cli/commands/dependencies.ts`
 - `resolveActiveDesignSystem` - function in `design-system-provider.ts`
+- `ResolvedExtra` - interface in `cli/commands/extras.ts`
+- `resolveExternalFrameworkChoice` - function in `cli/scaffold/external-framework.ts`
+- `resolveOfficialExtra` - function in `cli/commands/extras.ts`
+- `resolveTemplate` - function in `cli/scaffold/templates.ts`
+- `run` - function in `cli/commands/environment.ts`
 - `RunIntegrationsOptions` - interface in `integration.ts`
+- `scaffoldProject` - function in `cli/scaffold/project.ts`
+- `ScaffoldProjectOptions` - interface in `cli/scaffold/project.ts`
+- `ScaffoldResult` - interface in `cli/scaffold/project.ts`
+- `ServerSchematicKind` - type in `cli/commands/generate.ts`
+- `shellSafeArguments` - function in `cli/commands/environment.ts`
+- `SupportedPackageManager` - type in `cli/scaffold/external-framework.ts`
+- `synchronizeLockfile` - function in `cli/commands/dependencies.ts`
+- `TEMPLATE_DESCRIPTIONS` - const in `cli/scaffold/prompt.ts`
+- `templateDescriptor` - function in `cli/scaffold/templates.ts`
+- `TemplateDescriptor` - interface in `cli/scaffold/templates.ts`
+- `testCommand` - function in `cli/commands/workspace.ts`
+- `TestCommandOptions` - interface in `cli/commands/workspace.ts`
+- `testComponentCommand` - function in `cli/commands/tooling.ts`
+- `typeCheckProject` - function in `cli/commands/typecheck-project.ts`
+- `updateDependencyCommand` - function in `cli/commands/dependencies.ts`
+- `upgradeCommand` - function in `cli/commands/upgrade.ts`
+- `UpgradeCommandOptions` - interface in `cli/commands/upgrade.ts`
+- `UpgradePlan` - interface in `cli/commands/upgrade-plan.ts`
+- `UpgradeProject` - interface in `cli/commands/upgrade-plan.ts`
+- `UpgradeTarget` - interface in `cli/commands/upgrade-plan.ts`
 - `validateDesignSystemProviderConfig` - function in `design-system-provider.ts`
+- `validateReleaseSbom` - function in `cli/commands/governance-io.ts`
+- `validateScaffold` - function in `cli/scaffold/project.ts`
+- `validateVxReleaseProvenance` - function in `cli/commands/governance-io.ts`
+- `VersionChange` - interface in `cli/commands/upgrade-plan.ts`
 
 ## Stability
 

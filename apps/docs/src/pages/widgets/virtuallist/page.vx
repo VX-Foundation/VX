@@ -45,11 +45,11 @@
 
     DocSection { anchor: "example" title: "Example"
       CodeBlock { title: "page.vx" code: code1 }
-      DocNote { title: "Known limitation in 0.3" text: "Every row is still drawn at once. For very long lists, show the data in pages with DataTable for now." tone: "warning" }
+      DocNote { title: "Known limitation in 0.4" text: "Every row is still drawn at once. For very long lists, show the data in pages with DataTable for now." tone: "warning" }
     }
 
     DocSection { anchor: "anatomy" title: "What it renders"
-      DocText { text: "A VirtualList renders one scrolling <div> with all your rows inside. In 0.3 it is not virtual: every row is created." }
+      DocText { text: "A VirtualList renders one scrolling <div> with all your rows inside. In 0.4 it is not virtual: every row is created." }
       DocText { text: "What it does is let the browser skip the drawing of rows that are off screen, which makes long lists cheaper to paint but does not reduce the number of elements." }
     }
 

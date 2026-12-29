@@ -1,5 +1,7 @@
 # @vx-foundation/design-system-providers
 
+> **Stability: experimental.** Published for evaluation. Its API can change or be removed in any release. See the [stability policy](https://github.com/VX-Foundation/vx/blob/main/docs/STABILITY.md).
+
 Secure, deterministic translation providers for VX Design System IR.
 
 Providers convert external design-token payloads into the same validated `DesignSystemIR` consumed by the VX compiler. They do not create a parallel styling runtime and they do not receive access to compiler internals.

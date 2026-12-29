@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 const root = resolve(import.meta.dirname, '..');
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
-const cli = read('packages/cli/src/cli.ts');
+const cli = read('packages/core/src/cli/cli.ts');
 for (const command of ['new <name>','dev [root]','build [root]','preview [root]','test [root]','check [target]','format [target]','lint [target]','inspect <file>','migrate [target]','add <package>','remove <package>','update [package]','doctor [root]','publish [root]']) assert.ok(cli.includes(`command('${command}'`), `Missing CLI command: vx ${command}`);
 const service = read('packages/tooling/src/language-service.ts');
 for (const method of ['semanticTokens(', 'inlayHints(', 'workspaceSymbols(', 'callHierarchy(', 'typeHierarchy(']) assert.ok(service.includes(method), `Language service is missing ${method}`);

@@ -57,5 +57,8 @@
     "security",
     "plugins",
     "design-system"
-  ]
+  ],
+  "vx": {
+    "stability": "experimental"
+  }
 }

@@ -6,8 +6,8 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 
 const root = resolve(import.meta.dirname, '..', '..');
-const cliPath = resolve(root, 'packages/cli/dist/cli.js');
-const scaffoldPath = resolve(root, 'packages/cli/dist/scaffold/project.js');
+const cliPath = resolve(root, 'packages/core/dist/cli/cli.js');
+const scaffoldPath = resolve(root, 'packages/core/dist/cli/scaffold/project.js');
 const interopAdapterPath = resolve(root, 'packages/interop/dist/adapter.js');
 const generatedRoot = resolve(root, 'tests/.phase16');
 const projectsRoot = join(generatedRoot, 'projects');
@@ -109,14 +109,15 @@ function configureDevPort(projectRoot, port) {
 }
 
 function installPureFixture(projectRoot) {
-  writeFileSync(join(projectRoot, 'src/pages/page.vx'), `#meta\n  title: "P16 Pure VX"\n#end meta\n\n#view\n  View @page {\n    Title("P16 Pure VX")\n    Link("About") { href: "/about" }\n    Text("Router, Forms and Render Fabric remain VX-owned. HMR0")\n  }\n#end view\n`);
+  writeFileSync(join(projectRoot, 'src/pages/page.vx'), `#meta\n  title: "P16 Pure VX"\n#end meta\n\n#view\n  View @page {\n    Title("P16 Pure VX")\n    Link("Open about") { href: "/about" }\n    Text("Router, Forms and Render Fabric remain VX-owned. HMR0")\n  }\n#end view\n`);
 }
 function installExternalFixture(projectRoot, profile) {
   const component = `Probe${profile.extension}`; writeFileSync(join(projectRoot, 'src/pages', component), profile.source);
-  writeFileSync(join(projectRoot, 'src/pages/page.vx'), `#script\n  import Probe from "./${component}"\n#end script\n\n#meta\n  title: "P16 ${profile.id}"\n#end meta\n\n#view\n  View @page {\n    Title("P16 ${profile.id}")\n    Link("About") { href: "/about" }\n    External @eager { component: Probe props: { label: "${profile.id}" } client: "load" Text("Loading eager") }\n    External @lazy { component: Probe props: { label: "interaction" } client: "interaction" Text("Lazy interaction") }\n  }\n#end view\n`);
+  writeFileSync(join(projectRoot, 'src/pages/page.vx'), `#script\n  import Probe from "./${component}"\n#end script\n\n#meta\n  title: "P16 ${profile.id}"\n#end meta\n\n#view\n  View @page {\n    Title("P16 ${profile.id}")\n    Link("Open about") { href: "/about" }\n    External { component: Probe props: { label: "${profile.id}" } client: "load" Text("Loading eager") }\n    External { component: Probe props: { label: "interaction" } client: "interaction" Text("Lazy interaction") }\n  }\n#end view\n`);
 }
 function resolvePackage(name) {
-  try { return import.meta.resolve(`${name}/package.json`); } catch { return undefined; }
+  // The package's own entry is asked for: a package does not have to expose its package.json.
+  try { return import.meta.resolve(name); } catch { return undefined; }
 }
 
 function sha256(value) { return createHash('sha256').update(value).digest('hex'); }

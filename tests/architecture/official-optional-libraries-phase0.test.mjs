@@ -38,7 +38,7 @@ test('P0 scanner preserves the historical ceiling while allowing governed extrac
 
 test('Pure VX source templates contain no direct React, Vue or Svelte coupling', () => {
   const report = scanOfficialOptionalLibraryCoupling(root);
-  assert.deepEqual(report.frameworkSpecific.filter((entry) => entry.path.startsWith('packages/cli/templates/')), []);
+  assert.deepEqual(report.frameworkSpecific.filter((entry) => entry.path.startsWith('packages/core/templates/')), []);
 });
 
 test('P0 records transitive build, dev-server, SSR, hydration and HMR touchpoints', () => {
@@ -46,7 +46,7 @@ test('P0 records transitive build, dev-server, SSR, hydration and HMR touchpoint
   const paths = new Set(report.protocolTouchpoints.map((entry) => entry.path));
   for (const path of [
     'packages/bundler/src/build.ts',
-    'packages/dev-server/src/index.ts',
+    'packages/bundler/src/dev-server.ts',
     'packages/compiler/src/codegen/server.ts',
     'packages/compiler/src/codegen/dom-emitter.ts',
     'packages/runtime/src/external-islands.ts',

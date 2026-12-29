@@ -22,7 +22,7 @@ packages/bundler/src/site-icons.ts
 packages/bundler/src/adapters/*
 
 packages/router/src/build/codegen.ts
-packages/cli/src/cli.ts
+packages/core/src/cli/cli.ts
 ```
 
 ## Fidelity rules

@@ -1,5 +1,7 @@
 # @vx-foundation/svelte
 
+> **Stability: experimental.** Published for evaluation. Its API can change or be removed in any release. See the [stability policy](https://github.com/VX-Foundation/vx/blob/main/docs/STABILITY.md).
+
 Official optional Svelte external-island integration for VX.
 
 ```bash

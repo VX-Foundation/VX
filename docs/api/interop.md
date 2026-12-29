@@ -16,6 +16,7 @@ Current package line: `0.4.0`.
 - `./node` -> `./dist/node.d.ts`
 - `./optional-library-registry` -> `./dist/optional-library-registry.d.ts`
 - `./optional-library-security` -> `./dist/optional-library-security.d.ts`
+- `./owned-dependencies` -> `./dist/owned-dependencies.d.ts`
 - `./resolver` -> `./dist/resolver.d.ts`
 - `./runtime` -> `./dist/runtime.d.ts`
 
@@ -37,6 +38,7 @@ Current package line: `0.4.0`.
 - `cloneExternalSerializable` - function in `external.ts`
 - `construct` - function in `runtime.ts`
 - `createExternalAdapterRequestContext` - function in `adapter.ts`
+- `createOwnedDependencyResolver` - function in `owned-dependencies.ts`
 - `DEFAULT_EXTERNAL_ADAPTER_SECURITY_POLICY` - const in `adapter.ts`
 - `defineExternalFrameworkAdapter` - function in `adapter.ts`
 - `defineFrameworkElement` - function in `framework.ts`
@@ -136,6 +138,8 @@ Current package line: `0.4.0`.
 - `OfficialOptionalLibrarySecurityError` - class in `optional-library-security.ts`
 - `OfficialOptionalLibrarySecurityMetadata` - interface in `optional-library-registry.ts`
 - `OfficialOptionalLibrarySecurityProfile` - type in `optional-library-registry.ts`
+- `OwnedDependencyOptions` - interface in `owned-dependencies.ts`
+- `OwnedDependencyResolver` - interface in `owned-dependencies.ts`
 - `promiseFrom` - function in `runtime.ts`
 - `PureVXExternalFrameworkState` - interface in `external-framework-state.ts`
 - `readableStreamFrom` - function in `runtime.ts`
@@ -152,6 +156,7 @@ Current package line: `0.4.0`.
 - `validateExternalFrameworkAdapter` - function in `adapter.ts`
 - `validateInteropModule` - function in `contracts.ts`
 - `validateOfficialOptionalLibraryPackageManifest` - function in `optional-library-registry.ts`
+- `withoutRootResolution` - function in `owned-dependencies.ts`
 
 ## Stability
 

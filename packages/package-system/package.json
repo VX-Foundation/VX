@@ -90,5 +90,8 @@
     "typescript",
     "package",
     "system"
-  ]
+  ],
+  "vx": {
+    "stability": "internal"
+  }
 }

@@ -2,7 +2,7 @@
 
 Compiler-backed formatter, language intelligence, inspection, HMR, testing, and migration tools for VX.
 
-> VX 0.2 is an unstable release line. Use the `next` dist-tag for evaluated release candidates and review migration notes before upgrading.
+> **Stability: internal.** Comes with `@vx-foundation/core` and is not meant to be imported by a project. It can change in any release. See the [stability policy](https://github.com/VX-Foundation/vx/blob/main/docs/STABILITY.md).
 
 ## Installation
 

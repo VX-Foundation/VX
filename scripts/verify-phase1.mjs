@@ -108,7 +108,7 @@ const stringSafety = parse(
 assert.deepEqual(stringSafety.diagnostics, []);
 assert.deepEqual(analyze(stringSafety.ast).diagnostics, []);
 
-const templatePath = join(root, 'packages/cli/templates/basic/src/pages/page.vx');
+const templatePath = join(root, 'packages/core/templates/basic/src/pages/page.vx');
 const template = parse(await readFile(templatePath, 'utf8'), templatePath);
 assert.deepEqual(template.diagnostics, [], 'the basic scaffold must parse');
 const templateAnalysis = analyze(template.ast);

@@ -89,7 +89,7 @@ test('P12 ambiguous host hints fail closed and unknown sources keep a generic sa
 });
 
 test('P12 official CLI catalog is the only concrete product hint source and matches optional-library metadata', () => {
-  const cli = source('packages/cli/src/scaffold/external-framework.ts');
+  const cli = source('packages/core/src/cli/scaffold/external-framework.ts');
   assert.match(cli, /officialExternalFrameworkDiagnosticHints/);
   const expected = new Map([
     ['react', ['.tsx', '.jsx']],
@@ -104,9 +104,9 @@ test('P12 official CLI catalog is the only concrete product hint source and matc
 });
 
 test('P12 official dev/build path propagates diagnostic hints without changing adapter selection', () => {
-  const cli = source('packages/cli/src/cli.ts');
+  const cli = source('packages/core/src/cli/cli.ts');
   const core = source('packages/core/src/index.ts');
-  const dev = source('packages/dev-server/src/index.ts');
+  const dev = source('packages/bundler/src/dev-server.ts');
   const bundler = source('packages/bundler/src/plugin.ts');
   const build = source('packages/bundler/src/build.ts');
   for (const text of [cli, core, dev, bundler, build]) assert.match(text, /externalFrameworkDiagnosticHints/);

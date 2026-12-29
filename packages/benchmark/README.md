@@ -2,7 +2,7 @@
 
 Framework-neutral benchmark protocol, statistics, and comparable reports for VX public performance comparisons.
 
-> VX 0.2 is an unstable release line. Use the `next` dist-tag for evaluated release candidates and review migration notes before upgrading.
+> **Stability: experimental.** Published for evaluation. Its API can change or be removed in any release. See the [stability policy](https://github.com/VX-Foundation/vx/blob/main/docs/STABILITY.md).
 
 ## Installation
 

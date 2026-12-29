@@ -1,7 +1,7 @@
 import type { BuildMode, BuildTarget } from '@vx-foundation/types';
 
 export const PWA_PLUGIN_NAME = '@vx-foundation/pwa' as const;
-export const PWA_PACKAGE_VERSION = '0.2.0' as const;
+export const PWA_PACKAGE_VERSION = '0.4.0' as const;
 export const PWA_CONTRACT_VERSION = 1 as const;
 export const PWA_FOUNDATION_SCHEMA_VERSION = 1 as const;
 export const PWA_FOUNDATION_ARTIFACT = 'vx.pwa.json' as const;

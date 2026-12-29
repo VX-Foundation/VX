@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { vitePluginVX } from '../src/plugin.js';
+import { projectHasPackage, rewriteArtifactImports, rewriteArtifactImportsBy } from '../src/plugin-helpers.js';
 import { browserEntryModule } from '../src/plugin-entry-modules.js';
 import { build } from '../src/build.js';
 
@@ -153,6 +154,38 @@ describe('Vite Plugin VX', () => {
     expect(sent.some((message) => message.type === 'error' && Boolean(message.err?.message))).toBe(true);
     expect(sent.some((message) => message.type === 'full-reload')).toBe(false);
   }, 15_000);
+
+  it('loads the devtools overlay only in a project that has it installed', () => {
+    const withOverlay = browserEntryModule('src/pages', [], true, [], [], { devtools: true });
+    const without = browserEntryModule('src/pages', [], true, [], [], {});
+    expect(withOverlay).toContain("import('@vx-foundation/devtools')");
+    // A missing optional package must not be imported: the browser entry would fail to load.
+    expect(without).not.toContain('@vx-foundation/devtools');
+    expect(without).toContain('let devtoolsReady = Promise.resolve();');
+    expect(without).toContain('const hydrationStartedAt = performance.now();');
+  });
+
+  it('finds an optional package from the project, not from the framework', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vx-optional-package-'));
+    fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ name: 'app', type: 'module' }));
+    expect(projectHasPackage(root, '@vx-foundation/devtools')).toBe(false);
+    const installed = path.join(root, 'node_modules', '@vx-foundation', 'devtools');
+    fs.mkdirSync(path.join(installed, 'dist'), { recursive: true });
+    fs.writeFileSync(path.join(installed, 'package.json'), JSON.stringify({ name: '@vx-foundation/devtools', type: 'module', exports: { '.': { import: './dist/index.js' } } }));
+    fs.writeFileSync(path.join(installed, 'dist', 'index.js'), 'export {};');
+    expect(projectHasPackage(root, '@vx-foundation/devtools')).toBe(true);
+  });
+
+  it('rewrites the import of a component compiled earlier by its output file name', () => {
+    const known = new Map([['Shared.a1b2.js', 'src/components/Shared.vx']]);
+    const code = 'import { createComponent as A } from "./Shared.a1b2.js";\nimport other from "./not-a-component.js";\n';
+    const rewritten = rewriteArtifactImportsBy(code, (outputFileName) => known.get(outputFileName));
+    expect(rewritten).toContain('from "virtual:vx-component/src/components/Shared.vx"');
+    expect(rewritten).toContain('from "./not-a-component.js"');
+    // The same result as the rewrite that is given the whole graph of one compilation.
+    const graph = new Map([['src/components/Shared.vx', { id: 'src/components/Shared.vx', outputFileName: 'Shared.a1b2.js' }]]) as unknown as Parameters<typeof rewriteArtifactImports>[1];
+    expect(rewritten).toBe(rewriteArtifactImports(code, graph));
+  });
 
   it('throws on compilation error', async () => {
     const root = createTestRoot();

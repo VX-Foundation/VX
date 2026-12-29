@@ -15,8 +15,6 @@ ScrollView is a layout widget lowered to `<div>` in client and SSR output.
   prop height: Optional<String>
   prop maxHeight: Optional<String>
   prop maxWidth: Optional<String>
-  prop contentContainerStyle: Optional<String>
-  prop scrollEventThrottle: Optional<Int> = 16
   prop bounces: Optional<Bool> = true
   prop scroll: Optional<Event<Any>>
   prop scrollBeginDrag: Optional<Event<Void>>
@@ -47,8 +45,6 @@ ScrollView is a layout widget lowered to `<div>` in client and SSR output.
 | `height` | `Optional<String>` | — | no |
 | `maxHeight` | `Optional<String>` | — | no |
 | `maxWidth` | `Optional<String>` | — | no |
-| `contentContainerStyle` | `Optional<String>` | — | no |
-| `scrollEventThrottle` | `Optional<Int>` | `16` | no |
 | `bounces` | `Optional<Bool>` | `true` | no |
 
 ## Events and outputs

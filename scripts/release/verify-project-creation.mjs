@@ -5,14 +5,14 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { initializeProject, scaffoldProject } from '../../packages/cli/dist/scaffold/project.js';
-import { PROJECT_TEMPLATES, resolveTemplate } from '../../packages/cli/dist/scaffold/templates.js';
+import { initializeProject, scaffoldProject } from '../../packages/core/dist/cli/scaffold/project.js';
+import { PROJECT_TEMPLATES, resolveTemplate } from '../../packages/core/dist/cli/scaffold/templates.js';
 import { compileComponentProject } from '../../packages/compiler/dist/project.js';
 import { buildApplicationGraph } from '../../packages/router/dist/index.js';
 import { packageLibrary } from '../../packages/core/dist/package.js';
 import { normalizeLibraryEntries, normalizeLibraryFileName } from '../../packages/bundler/dist/build/library.js';
-import { checkCommand, lintCommand } from '../../packages/cli/dist/commands/workspace.js';
-import { testComponentCommand } from '../../packages/cli/dist/commands/tooling.js';
+import { checkCommand, lintCommand } from '../../packages/core/dist/cli/commands/workspace.js';
+import { testComponentCommand } from '../../packages/core/dist/cli/commands/tooling.js';
 
 const workspace = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const FRAMEWORK_VERSION = JSON.parse(readFileSync(join(workspace, 'package.json'), 'utf8')).version;
@@ -110,17 +110,24 @@ function validateManifest(root, template) {
       if (name.startsWith('@vx-foundation/')) assert.equal(version, `^${FRAMEWORK_VERSION}`, `${template} did not pin ${name} to the generated framework line.`);
     }
   }
+  // A project lists the framework and nothing the framework brings by itself: the `vx` command, the
+  // router and the widgets come with `@vx-foundation/core`. A backend also lists the server package
+  // its own code imports, and a library asks its host application for the framework.
+  const listed = (field) => Object.keys(manifest[field] ?? {}).sort();
+  const backend = template === 'api' || template === 'fullstack';
   if (template === 'library') {
-    assert.equal(manifest.peerDependencies?.['@vx-foundation/widgets'], `^${FRAMEWORK_VERSION}`, 'library must expose the official widget contract as a peer');
-    assert.equal(manifest.devDependencies?.['@vx-foundation/widgets'], `^${FRAMEWORK_VERSION}`, 'library must install widgets for development');
-  } else if (template === 'api') {
-    assert.equal(manifest.dependencies?.['@vx-foundation/server'], `^${FRAMEWORK_VERSION}`, 'api must install the official server package');
-    assert.equal(manifest.dependencies?.['@vx-foundation/forms'], `^${FRAMEWORK_VERSION}`, 'api must install the unified schema/forms package');
+    assert.deepEqual(listed('peerDependencies'), ['@vx-foundation/core'], 'library must ask its host application for the framework');
+    assert.deepEqual(listed('dependencies'), [], 'library must not carry a copy of the framework');
+    assert.deepEqual(listed('devDependencies'), ['@vx-foundation/core', 'typescript'], 'library must install only the framework for development');
+  } else {
+    assert.deepEqual(listed('dependencies'), backend ? ['@vx-foundation/core', '@vx-foundation/server'] : ['@vx-foundation/core'], `${template} must list only the framework${backend ? ' and the server package' : ''}`);
+    assert.deepEqual(listed('devDependencies'), ['typescript'], `${template} must not list framework tools: the vx command comes with the framework`);
+    assert.deepEqual(listed('peerDependencies'), [], `${template} must not declare peers`);
+  }
+  if (template === 'api') {
     const tsconfig = JSON.parse(readFileSync(join(root, 'tsconfig.json'), 'utf8'));
     assert.deepEqual(tsconfig.compilerOptions?.paths?.['@/*'], ['src/*'], 'api must share the @ alias with TypeScript, Vite, and VX');
-  } else {
-    assert.equal(manifest.dependencies?.['@vx-foundation/widgets'], `^${FRAMEWORK_VERSION}`, `${template} must install the official widget package`);
-    assert.equal(manifest.dependencies?.['@vx-foundation/seo'], undefined, `${template} must not ask for a separate SEO package: it is part of the router`);
+  } else if (template !== 'library') {
     assert.doesNotMatch(readFileSync(join(root, 'vx.config.ts'), 'utf8'), /__VX_PROJECT_/, `${template} must not leak unreplaced SEO template tokens`);
     if (template !== 'starter') {
       assert.doesNotMatch(readFileSync(join(root, 'vx.config.ts'), 'utf8'), /\bseo\s*:/, `${template} must keep public SEO zero-config`);
@@ -175,14 +182,14 @@ function compileVXFiles(root) {
 
 function verifyPublishedCliContainsTemplates() {
   for (const template of PROJECT_TEMPLATES) {
-    const rawManifest = JSON.parse(readFileSync(join(workspace, 'packages', 'cli', 'templates', template, 'package.json'), 'utf8'));
+    const rawManifest = JSON.parse(readFileSync(join(workspace, 'packages', 'core', 'templates', template, 'package.json'), 'utf8'));
     assert.equal(rawManifest.packageManager, undefined, `${template} raw template must not pin a package manager.`);
     for (const manager of ['npm', 'pnpm', 'yarn', 'bun']) {
       assert.equal(rawManifest.engines?.[manager], undefined, `${template} raw template leaked ${manager} engine policy.`);
     }
   }
   const packed = spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['pack', '--ignore-scripts', '--dry-run', '--json'], {
-    cwd: join(workspace, 'packages/cli'),
+    cwd: join(workspace, 'packages/core'),
     encoding: 'utf8',
     shell: true
   });
@@ -190,10 +197,10 @@ function verifyPublishedCliContainsTemplates() {
   const output = JSON.parse(packed.stdout);
   const files = new Set((output[0]?.files ?? []).map((item) => item.path));
   for (const template of PROJECT_TEMPLATES) {
-    assert.ok(files.has(`templates/${template}/package.json`), `Published @vx-foundation/cli artifact omits template '${template}'.`);
+    assert.ok(files.has(`templates/${template}/package.json`), `Published @vx-foundation/core artifact omits template '${template}'.`);
   }
-  assert.ok(files.has('dist/cli.js'), 'Published @vx-foundation/cli artifact omits its compiled CLI implementation.');
-  assert.ok(files.has('bin/vx.js'), 'Published @vx-foundation/cli artifact omits its stable binary launcher.');
+  assert.ok(files.has('dist/cli/cli.js'), 'Published @vx-foundation/core artifact omits its compiled CLI implementation.');
+  assert.ok(files.has('bin/vx.js'), 'Published @vx-foundation/core artifact omits its stable binary launcher.');
 }
 
 function walk(root) {

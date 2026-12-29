@@ -9,8 +9,11 @@ export function browserEntryModule(
   styleFiles: readonly string[] = [],
   development = false,
   external: readonly ExternalComponentDescriptor[] = [],
-  serviceWorkers: readonly ServiceWorkerDescriptor[] = []
+  serviceWorkers: readonly ServiceWorkerDescriptor[] = [],
+  /** Optional packages the project has installed. The framework does not depend on them. */
+  installed: { readonly devtools?: boolean; readonly icons?: boolean } = { devtools: development }
 ): string {
+  const devtoolsInstalled = installed.devtools === true;
   const normalized = pagesDir.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
   const sourceDirectory = normalized.endsWith('/pages') ? normalized.slice(0, -'/pages'.length) : normalized;
   const pattern = `/${sourceDirectory || 'src'}/**/*.vx`;
@@ -20,6 +23,7 @@ export function browserEntryModule(
     `let devtoolsBridge;`,
     `let devtoolsClosed = false;`,
     `let devtoolsReady = Promise.resolve();`,
+    ...(devtoolsInstalled ? [
     `if (import.meta.hot) {`,
     `  devtoolsReady = import('@vx-foundation/devtools').then((devtools) => {`,
     `    if (devtoolsClosed) return;`,
@@ -36,7 +40,8 @@ export function browserEntryModule(
     `    bridge.emit('build', 'snapshot', 'build:initial', { message: 'Ready' });`,
     `    disposeDevtools = () => { import.meta.hot?.off('vx:devtools-event', relayDevtoolsEvent); import.meta.hot?.off('vx:hmr-contract', relayHMRContract); overlay.dispose(); pwaInspector.dispose(); renderFabric.dispose(); uninstallBridge(); };`,
     `  }).catch((error) => { console.debug('[VX] DevTools unavailable.', error); });`,
-    `}`,
+    `}`
+    ] : []),
     `const hydrationStartedAt = performance.now();`
   ] : [];
   const createRouter = `createVXApplication(root, { runtime, adoptServerDocument: islandsActive, onBeforeNavigate: () => releaseIslands(), onError: (error, location) => console.error('[VX] Navigation failed.', location?.pathname ?? window.location.pathname, error) })`;
@@ -55,6 +60,12 @@ export function browserEntryModule(
     ...styleFiles.map((file) => `import ${JSON.stringify(styleImportSpecifier(file))};`),
     `import { createVXApplication } from 'virtual:vx-app';`,
     `import { QueryClient, StoreRegistry, hydrateQueryClient, hydrateIslands, readHydrationState${development ? ', captureHotState, restoreHotState, takeHotRemountRequest' : ''} } from '@vx-foundation/runtime/client';`,
+    // Icons come from the package the project installed; only the set a page shows is downloaded.
+    ...(installed.icons ? [
+      `import { setIconSource } from '@vx-foundation/runtime/client';`,
+      `import { renderIconLazy } from '@vx-foundation/icons/lazy';`,
+      `setIconSource({ load: renderIconLazy });`
+    ] : []),
     `const root = document.getElementById('vx-app');`,
     `if (!root) throw new Error('VX application root was not found.');`,
     ...devtoolsSetup,

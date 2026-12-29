@@ -1,5 +1,7 @@
 # @vx-foundation/design-system
 
+> **Stability: internal.** Comes with `@vx-foundation/core` and is not meant to be imported by a project. It can change in any release. See the [stability policy](https://github.com/VX-Foundation/vx/blob/main/docs/STABILITY.md).
+
 Declarative, versioned Design System IR for VX.
 
 The package treats design systems as data. It does not execute provider code, fetch remote assets, evaluate JavaScript, or grant plugin permissions. The IR covers typed tokens, aliases, themes, variant axes, component contracts, accessibility requirements, design roles, breakpoints, and local/package asset references.

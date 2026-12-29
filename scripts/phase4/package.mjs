@@ -28,7 +28,7 @@ export async function verifyPhase4Packaging(root) {
 
 
   const templateRoot = join(root, 'library-template');
-  await cp(resolve('packages/cli/templates/library'), templateRoot, { recursive: true });
+  await cp(resolve('packages/core/templates/library'), templateRoot, { recursive: true });
   const templatePackagePath = join(templateRoot, 'package.json');
   const templatePackage = JSON.parse(await readFile(templatePackagePath, 'utf8'));
   templatePackage.name = '@acme/template-library';

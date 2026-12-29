@@ -168,6 +168,13 @@ export interface ComponentArtifact {
   /** External framework modules referenced by this artifact. They are not compiled as VX modules. */
   externalImports?: readonly ExternalComponentDescriptor[];
   render?: RenderManifestFragment;
+  /**
+   * Optional VX packages this file needs and the framework does not install by itself, such as
+   * `@vx-foundation/icons` for a view that shows an icon. Omitted when it needs none.
+   */
+  optionalPackages?: readonly string[];
+  /** Icon names the view writes as text; a build puts these icons into the application. */
+  iconNames?: readonly string[];
 }
 
 export interface ComponentCompileMetrics {

@@ -17,7 +17,7 @@ export const definition = Object.freeze({
     "defaults": {
       "type": "date"
     },
-    "contractSource": "#script\n  prop field: Optional<String>\n  prop value: String = \"\"\n  prop placeholder: String = \"Select date...\"\n  prop label: String = \"Select date\"\n  output onChange: String\n  prop class: Optional<String>\n#end script\n",
+    "contractSource": "#script\n  prop field: Optional<String>\n  prop value: String = \"\"\n  prop label: String = \"Select date\"\n  output onChange: String\n  prop class: Optional<String>\n#end script\n",
     "properties": [
       {
         "name": "field",
@@ -27,12 +27,6 @@ export const definition = Object.freeze({
       },
       {
         "name": "value",
-        "type": "String",
-        "required": false,
-        "event": false
-      },
-      {
-        "name": "placeholder",
         "type": "String",
         "required": false,
         "event": false

@@ -2,7 +2,7 @@
 
 The `vx` command is the operational interface to the VX framework. It creates projects, starts development, builds and previews applications, runs compiler-backed checks, manages VX dependencies, stages and publishes libraries, verifies plugins and Design Systems, and exposes the enterprise governance operations implemented by the workspace.
 
-This manual documents the CLI that exists in `packages/cli/src/cli.ts` today. Command names, aliases, options, defaults, package-manager behavior, security boundaries, and known implementation limits are treated as executable framework contracts rather than aspirational examples.
+This manual documents the CLI that exists in `packages/core/src/cli/cli.ts` today. Command names, aliases, options, defaults, package-manager behavior, security boundaries, and known implementation limits are treated as executable framework contracts rather than aspirational examples.
 
 ## Mental model
 
@@ -10,10 +10,10 @@ This manual documents the CLI that exists in `packages/cli/src/cli.ts` today. Co
 terminal / CI
      │
      ▼
-packages/cli/bin/vx.js
+packages/core/bin/vx.js
      │
      ▼
-packages/cli/dist/cli.js
+packages/core/dist/cli/cli.js
      │
      ├─ Core: dev / build / preview / config
      ├─ Tooling: check / format / inspect / migrate

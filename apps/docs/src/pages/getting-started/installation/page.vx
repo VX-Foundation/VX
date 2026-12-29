@@ -20,10 +20,10 @@
     { name: "Browser", text: "Any current browser for development." }
   ]
 
-  const code2: String = "" + `npm create @vx-foundation/vx@next my-app -- --package-manager npm
-pnpm create @vx-foundation/vx@next my-app --package-manager pnpm
-yarn create @vx-foundation/vx@next my-app --package-manager yarn
-bun create @vx-foundation/vx@next my-app --package-manager bun`
+  const code2: String = "" + `npm create @vx-foundation/vx my-app -- --package-manager npm
+pnpm create @vx-foundation/vx my-app --package-manager pnpm
+yarn create @vx-foundation/vx my-app --package-manager yarn
+bun create @vx-foundation/vx my-app --package-manager bun`
 
   const rows3: Any = [
     { name: "--template", text: "basic, starter, fullstack, api or library. The short form is -t." },
@@ -42,7 +42,7 @@ bun create @vx-foundation/vx@next my-app --package-manager bun`
     { name: "library", text: "Component library that follows the VX conventions." }
   ]
 
-  const code5: String = "" + `npm install --save-dev @vx-foundation/cli@next
+  const code5: String = "" + `npm install @vx-foundation/core
 npx vx init --template basic`
 
   const code6: String = "" + `cd my-app
@@ -59,7 +59,7 @@ npm run verify`
 
     DocSection { anchor: "requirements" title: "Requirements"
       DocTable { rows: rows1 }
-      DocNote { title: "VX 0.3 is on the next channel" text: "Every command on this page uses the next tag. There is no stable 1.0 release yet." }
+      DocNote { title: "VX 0.4 is a 0.x release" text: "A plain install gets it: no command on this page asks for a tag. There is no stable 1.0 release yet, and details can change between 0.x versions." }
     }
 
     DocSection { anchor: "create" title: "Create a project"

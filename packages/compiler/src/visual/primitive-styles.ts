@@ -172,7 +172,9 @@ const COMPOSITE_COMPANION_STYLES: Readonly<Record<string, string>> = {
     ':where([data-placement="left"] > [data-vx-widget="Popover"]) { top: 0; left: auto; right: calc(100% + 6px); }'
   ].join('\n'),
   Slider: [
-    ':where([data-orientation]:has(input[type="range"]:focus-visible)) { outline: 2px solid #2563eb; outline-offset: 6px; border-radius: 9999px; }'
+    ':where([data-orientation]:has(input[type="range"]:focus-visible)) { outline: 2px solid #2563eb; outline-offset: 6px; border-radius: 9999px; }',
+    // The native control is what the pointer and the keyboard move: upright, its low end at the bottom.
+    ':where([data-orientation="vertical"] > * > input[type="range"]) { writing-mode: vertical-lr; direction: rtl; }'
   ].join('\n'),
   Skeleton: '@keyframes vx-pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.9; } }',
   Tooltip: [

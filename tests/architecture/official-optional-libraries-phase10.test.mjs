@@ -71,7 +71,7 @@ test('P10 official integration belongs in application dependencies rather than p
 
 test('P10 all current create-vx source templates are Pure VX and workspace owners do not leak encapsulated dependencies', () => {
   for (const template of ['basic', 'starter', 'fullstack', 'library']) {
-    const result = validateApplicationDependencyIsolation(json(`packages/cli/templates/${template}/package.json`), policies);
+    const result = validateApplicationDependencyIsolation(json(`packages/core/templates/${template}/package.json`), policies);
     assert.equal(result.valid, true, template);
     assert.equal(result.mode, 'pure-vx', template);
   }

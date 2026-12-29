@@ -1,6 +1,6 @@
 # Command model and global behavior
 
-VX uses `cac` for command parsing. Commands are registered in `packages/cli/src/cli.ts`; the command registry is the source of truth for names, positional arguments, options, help text, and aliases.
+VX uses `cac` for command parsing. Commands are registered in `packages/core/src/cli/cli.ts`; the command registry is the source of truth for names, positional arguments, options, help text, and aliases.
 
 ## Positional notation
 

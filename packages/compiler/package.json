@@ -67,5 +67,8 @@
     "web-framework",
     "typescript",
     "compiler"
-  ]
+  ],
+  "vx": {
+    "stability": "internal"
+  }
 }

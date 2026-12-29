@@ -85,6 +85,7 @@
     "LICENSE"
   ],
   "dependencies": {
+    "@vx-foundation/forms": "workspace:*",
     "@vx-foundation/router": "workspace:*",
     "@vx-foundation/runtime": "workspace:*"
   },
@@ -95,7 +96,6 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
-    "@vx-foundation/forms": "workspace:*",
     "vitest": "catalog:"
   },
   "license": "MIT",
@@ -124,5 +124,8 @@
     "web-framework",
     "typescript",
     "server"
-  ]
+  ],
+  "vx": {
+    "stability": "stable"
+  }
 }

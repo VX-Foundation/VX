@@ -58,5 +58,8 @@
     "figma",
     "ssrf",
     "supply-chain"
-  ]
+  ],
+  "vx": {
+    "stability": "experimental"
+  }
 }

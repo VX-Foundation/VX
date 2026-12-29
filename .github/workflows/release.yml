@@ -7,7 +7,7 @@ on:
         description: Distribution channel
         required: true
         type: choice
-        options: [canary, next, stable]
+        options: [canary, next, release, stable]
       sequence:
         description: Optional prerelease sequence (defaults to workflow run number)
         required: false
@@ -42,8 +42,9 @@ jobs:
           cache: pnpm
           registry-url: https://registry.npmjs.org/
       - run: pnpm install --frozen-lockfile
-      - run: pnpm verify:release-candidate
+      # Before the release candidate gate: its generated projects are opened in a real browser.
       - run: pnpm --filter @vx-foundation/tests exec playwright install --with-deps chromium firefox webkit
+      - run: pnpm verify:release-candidate
       - run: pnpm test:browser
       - run: pnpm test:pwa:browser
       - name: Verify P14 authoritative browser evidence
@@ -144,6 +145,9 @@ jobs:
       - name: Prepare next version
         if: inputs.channel == 'next'
         run: node scripts/release/prepare-channel-version.mjs --channel next --sequence "${{ inputs.sequence || github.run_number }}"
+      - name: Validate release version
+        if: inputs.channel == 'release'
+        run: node scripts/release/prepare-channel-version.mjs --channel release
       - uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
         if: inputs.channel == 'stable'
         with:
@@ -175,7 +179,7 @@ jobs:
       - run: pnpm release:clean-room
       - run: pnpm release:provenance
       - name: Publish with npm trusted publishing
-        run: pnpm changeset publish --tag "${{ inputs.channel == 'stable' && 'latest' || inputs.channel }}"
+        run: pnpm changeset publish --tag "${{ (inputs.channel == 'stable' || inputs.channel == 'release') && 'latest' || inputs.channel }}"
         env:
           NPM_CONFIG_ACCESS: public
           NPM_CONFIG_PROVENANCE: 'true'
@@ -186,5 +190,5 @@ jobs:
         run: |
           VERSION=$(node -p "require('./package.json').version")
           PRERELEASE=""
-          if [ "$RELEASE_CHANNEL" != "stable" ]; then PRERELEASE="--prerelease"; fi
+          if [ "$RELEASE_CHANNEL" = "canary" ] || [ "$RELEASE_CHANNEL" = "next" ]; then PRERELEASE="--prerelease"; fi
           gh release create "vx-v${VERSION}" --target "${GITHUB_SHA}" --title "VX ${VERSION}" --generate-notes $PRERELEASE

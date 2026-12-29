@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 /**
  * Security boundary for VX module discovery. Resolution canonicalizes every
  * filesystem target before graph construction and never trusts lexical paths,
@@ -34,6 +35,9 @@ import {
   type ExternalFrameworkSourceOwnership
 } from './external-source-contract.js';
 
+/** The version of the framework that is running: every VX package of a release has the same version. */
+const HOST_VX_VERSION = (createRequire(import.meta.url)('../../package.json') as { version: string }).version;
+
 export interface ResolveComponentProjectOptions {
   rootDir: string;
   frameworkVersion?: string;
@@ -42,6 +46,28 @@ export interface ResolveComponentProjectOptions {
   maxFileBytes?: number;
   /** Product-level hints used only to enrich external-framework diagnostics. */
   externalFrameworkDiagnosticHints?: readonly ExternalFrameworkDiagnosticHint[];
+  /**
+   * What was read from disk, kept for the next entries of the same run. A component used by many
+   * pages is otherwise read and resolved once per page. Only for runs during which the source files
+   * do not change (a build, `vx check`); never for the dev server.
+   */
+  sourceCache?: ComponentSourceCache;
+}
+
+export interface ComponentSourceCache {
+  /** Source text by real file path. */
+  readonly sources: Map<string, string>;
+  /** Real path by the path an import resolved to. */
+  readonly realPaths: Map<string, string>;
+  /**
+   * Parsed files by real path. Give it only when nothing but the resolver reads the result:
+   * compilation works on the syntax tree and must get its own.
+   */
+  readonly parsed?: Map<string, ReturnType<typeof parse>>;
+}
+
+export function createComponentSourceCache(options: { parsed?: boolean } = {}): ComponentSourceCache {
+  return { sources: new Map(), realPaths: new Map(), ...(options.parsed ? { parsed: new Map() } : {}) };
 }
 
 const DEFAULT_MAX_MODULES = 512;
@@ -79,7 +105,7 @@ export function resolveComponentProject(
   const maxModules = options.maxModules ?? DEFAULT_MAX_MODULES;
   const maxDepth = options.maxDepth ?? DEFAULT_MAX_DEPTH;
   const maxFileBytes = options.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES;
-  const frameworkVersion = options.frameworkVersion ?? '0.2.0';
+  const frameworkVersion = options.frameworkVersion ?? HOST_VX_VERSION;
   const ownershipResolution = discoverExternalFrameworkSourceOwnership(rootDir, frameworkVersion);
   for (const diagnostic of ownershipResolution.diagnostics) {
     diagnostics.push({
@@ -95,6 +121,16 @@ export function resolveComponentProject(
   const externalFrameworkSourceOwnership = ownershipResolution.ownership;
   const integrityByPath = new Map<string, string>();
   const pathAliases = loadTSConfigPathAliases(rootDir);
+
+  const readSourceOnce = (filePath: string, importSpan?: SourceSpan): string | undefined => {
+    const expectedIntegrity = integrityByPath.get(filePath);
+    // A file with an integrity record is read and verified every time.
+    const kept = expectedIntegrity === undefined ? options.sourceCache?.sources.get(filePath) : undefined;
+    if (kept !== undefined) return kept;
+    const source = readSource(filePath, maxFileBytes, diagnostics, importSpan, expectedIntegrity);
+    if (source !== undefined && expectedIntegrity === undefined) options.sourceCache?.sources.set(filePath, source);
+    return source;
+  };
 
   const load = (
     filePath: string,
@@ -126,10 +162,12 @@ export function resolveComponentProject(
     }
 
     const source = widgetName === undefined
-      ? readSource(filePath, maxFileBytes, diagnostics, importSpan, integrityByPath.get(filePath))
+      ? readSourceOnce(filePath, importSpan)
       : COMPOSITE_WIDGET_SOURCES[widgetName];
     if (source === undefined) return undefined;
-    const parsed = parse(source, filePath);
+    const keptParse = widgetName === undefined ? options.sourceCache?.parsed?.get(filePath) : undefined;
+    const parsed = keptParse ?? parse(source, filePath);
+    if (!keptParse && widgetName === undefined) options.sourceCache?.parsed?.set(filePath, parsed);
     diagnostics.push(...parsed.diagnostics);
     const callProperty = widgetName === undefined ? undefined : (WIDGET_REGISTRY as Readonly<Record<string, { callProperty: string | null }>>)[widgetName]?.callProperty;
     const contract = callProperty
@@ -157,7 +195,8 @@ export function resolveComponentProject(
         options.externalFrameworkDiagnosticHints ?? [],
         pathAliases,
         integrityByPath,
-        diagnostics
+        diagnostics,
+        options.sourceCache?.realPaths
       );
       if (!target) continue;
       if (target.kind === 'external') {
@@ -385,7 +424,8 @@ function resolveImportTarget(
   externalFrameworkDiagnosticHints: readonly ExternalFrameworkDiagnosticHint[],
   pathAliases: readonly TypeScriptPathAlias[],
   integrityByPath: Map<string, string>,
-  diagnostics: Diagnostic[]
+  diagnostics: Diagnostic[],
+  realPaths?: Map<string, string>
 ): ResolvedImportTarget | undefined {
   const specifier = declaration.source;
   if (!isSafeSpecifier(specifier)) {
@@ -411,7 +451,7 @@ function resolveImportTarget(
       diagnostics.push(externalFrameworkNotEnabled(candidate, declaration.span, externalFrameworkSourceOwnership, externalFrameworkDiagnosticHints));
       return undefined;
     }
-    const filePath = canonicalVXFile(candidate, boundary, declaration.span, diagnostics, 'module boundary');
+    const filePath = canonicalVXFile(candidate, boundary, declaration.span, diagnostics, 'module boundary', realPaths);
     return filePath ? { kind: 'vx', filePath, boundary } : undefined;
   }
 
@@ -604,7 +644,8 @@ function canonicalVXFile(
   boundary: string,
   span: SourceSpan,
   diagnostics: Diagnostic[],
-  boundaryLabel: string
+  boundaryLabel: string,
+  realPaths?: Map<string, string>
 ): string | undefined {
   const ext = extname(candidate).toLowerCase();
   if (!SUPPORTED_COMPONENT_EXTENSIONS.has(ext)) {
@@ -616,7 +657,8 @@ function canonicalVXFile(
     return undefined;
   }
   try {
-    const real = realpathSync(candidate);
+    const real = realPaths?.get(candidate) ?? realpathSync(candidate);
+    realPaths?.set(candidate, real);
     if (!isWithin(boundary, real)) {
       diagnostics.push(error(
         'VX_COMPONENT_BOUNDARY_ESCAPE',

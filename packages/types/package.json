@@ -49,5 +49,8 @@
     "typescript",
     "types"
   ],
-  "description": "Public TypeScript contracts for the VX language, compiler, runtime, and platform."
+  "description": "Public TypeScript contracts for the VX language, compiler, runtime, and platform.",
+  "vx": {
+    "stability": "internal"
+  }
 }

@@ -16,7 +16,7 @@
   state faqOpen: Bool = true
   state dialogOpen: Bool = false
 
-  derive createCommand = manager == "npm" ? "npm create @vx-foundation/vx@next my-app" : manager + " create @vx-foundation/vx@next my-app"
+  derive createCommand = manager == "npm" ? "npm create @vx-foundation/vx my-app" : manager + " create @vx-foundation/vx my-app"
 
   action resetCopied() {
     copied = false
@@ -102,7 +102,7 @@ ProgressBar { value: level }`
   const accordionSource: String = "" + `Accordion("Is VX stable?") {
   expanded: faqOpen
   onToggle => faqOpen = !faqOpen
-  Text("Not yet. VX 0.3 is an unstable release on the next channel.")
+  Text("Not yet. VX 0.4 is a 0.x release, and details can change before 1.0.")
 }`
 
   const modalSource: String = "" + `Button("Open dialog") { click => dialogOpen = true }
@@ -140,7 +140,7 @@ Avatar { name: "Ana Lima" }`
           target: "_blank"
           rel: "noopener"
           Text("New") @releaseTag
-          Text("VX 0.4.0 is out on the next channel") @releaseText
+          Text("VX 0.4.0 is out") @releaseText
         }
         Title("Build the whole web app in one language.") @headline
         Text("VX is a compiler-first, full-stack framework. State, markup, styling and server code live in a single .vx file, and the compiler checks all of it before anything reaches the browser.") @lead
@@ -265,7 +265,7 @@ Avatar { name: "Ana Lima" }`
                   Accordion("Is VX stable?") {
                     expanded: faqOpen
                     onToggle => faqOpen = !faqOpen
-                    Text("Not yet. VX 0.3 is an unstable release on the next channel.") @stageText
+                    Text("Not yet. VX 0.4 is a 0.x release, and details can change before 1.0.") @stageText
                   }
                 }
               } else if demo == "modal" {
@@ -349,8 +349,8 @@ Avatar { name: "Ana Lima" }`
         View @notice {
           View @noticeCopy {
             Text("Release status") @noticeKicker
-            Title("VX 0.3 is not a stable release yet.") @noticeTitle { level: 2 }
-            Text("It is published on the next channel for evaluation. Syntax and APIs can still change between 0.x versions. VX 1.0 ships only after an external security audit, public benchmarks and production evidence.") @noticeText
+            Title("VX 0.4 is not a stable release yet.") @noticeTitle { level: 2 }
+            Text("A plain install gets it, and it is still a 0.x release: syntax and APIs can change between 0.x versions. VX 1.0 ships only after an external security audit, public benchmarks and production evidence.") @noticeText
           }
           Link("Start with the guide") @primary { href: "/getting-started" }
         }

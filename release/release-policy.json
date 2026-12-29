@@ -15,6 +15,12 @@
       "compatibility": "required",
       "provenance": true
     },
+    "release": {
+      "npmTag": "latest",
+      "versions": "0.x",
+      "compatibility": "required",
+      "provenance": true
+    },
     "stable": {
       "npmTag": "latest",
       "compatibility": "required",

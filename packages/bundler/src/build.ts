@@ -26,7 +26,7 @@ import type { ServiceWorkerUpdateManifest } from './updates.js';
 import type { ServiceWorkerSecurityManifest } from './pwa-security.js';
 import type { PWADeploymentManifest } from './pwa-deployment.js';
 import { discoverServerAppModule, discoverServerConfigModule, vitePluginVX } from './plugin.js';
-import { loadExternalFrameworkPlugins } from './interop.js';
+import { HOST_VX_VERSION, loadExternalFrameworkPlugins } from './interop.js';
 import { writeSiteIconManifest } from './site-icons.js';
 import { writeDocumentLinkManifest } from './document-links.js';
 import { writeServiceWorkerArtifacts } from './service-workers.js';
@@ -161,7 +161,7 @@ async function buildApplication(options: NormalizedBuildOptions): Promise<Omit<B
     ...(options.designSystem ? { designSystem: options.designSystem } : {})
   });
 
-  const externalPlugins = await loadExternalFrameworkPlugins(options.root, options.srcDir, '0.2.0', options.externalFrameworkDiagnosticHints);
+  const externalPlugins = await loadExternalFrameworkPlugins(options.root, options.srcDir, HOST_VX_VERSION, options.externalFrameworkDiagnosticHints);
   let browserGraph: BrowserAssetGraph | undefined;
   const bundlerStartedAt = performance.now();
   if (options.targets.includes('browser')) {
@@ -448,15 +448,29 @@ function dependencyOptimization(options: NormalizedBuildOptions): NonNullable<Us
   };
 }
 
-function stableManualChunks(id: string): string | undefined {
+/**
+ * Names the chunk of a module so the files of a build keep their names between builds: one chunk
+ * for each installed package.
+ *
+ * A file that a package loads on demand keeps a chunk of its own. `@vx-foundation/icons` loads one
+ * icon set at a time; with the whole package in one chunk, a page that shows one icon downloaded
+ * the three sets.
+ */
+export function stableManualChunks(id: string, graph?: Readonly<{ getModuleInfo(id: string): Readonly<{ importers: readonly string[]; dynamicImporters: readonly string[] }> | null }>): string | undefined {
   const normalized = id.replaceAll('\\', '/');
   if (normalized.includes('/@vx-foundation/runtime/')) return 'vx-runtime';
   if (normalized.includes('/@vx-foundation/router/')) return 'vx-router';
   const marker = normalized.lastIndexOf('/node_modules/');
   if (marker < 0) return undefined;
   const dependency = normalized.slice(marker + '/node_modules/'.length).split('/');
-  const name = dependency[0]?.startsWith('@') ? `${dependency[0]}-${dependency[1] ?? 'package'}` : dependency[0] ?? 'vendor';
-  return `vendor-${name.replace(/[^A-Za-z0-9_-]+/g, '-')}`;
+  const scoped = dependency[0]?.startsWith('@') === true;
+  const name = scoped ? `${dependency[0]}-${dependency[1] ?? 'package'}` : dependency[0] ?? 'vendor';
+  const chunk = `vendor-${name.replace(/[^A-Za-z0-9_-]+/g, '-')}`;
+  const info = graph?.getModuleInfo(id);
+  if (!info || info.dynamicImporters.length === 0 || info.importers.length > 0) return chunk;
+  // Loaded on demand and by nothing else: named after its own file inside the package.
+  const file = dependency.slice(scoped ? 2 : 1).join('/').split('?')[0]!.replace(/\.[A-Za-z0-9]+$/u, '').replace(/^(?:dist|lib|esm|build)\//u, '');
+  return `${chunk}-${file.replace(/[^A-Za-z0-9_-]+/g, '-')}`;
 }
 
 function viteSourceMap(value: NormalizedBuildOptions['sourceMaps']): boolean | 'inline' | 'hidden' {

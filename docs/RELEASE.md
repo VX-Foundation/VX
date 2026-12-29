@@ -4,7 +4,8 @@
 
 - `canary` publishes short-lived evaluation builds using versions such as `0.4.0-canary.<revision>.<sequence>`.
 - `next` publishes compatible release candidates such as `0.4.0-next.<sequence>`.
-- `latest` is reserved for stable releases. VX 1.0 cannot use this tag until every criterion in `release/v1-readiness.json` passes.
+- `release` publishes a 0.x version exactly as `release/version.json` records it, under the `latest` tag, so a plain `npm install` gets the newest VX. It passes the same gates as `next`.
+- `stable` also publishes under `latest`, and is reserved for 1.0.0 and later. VX 1.0 cannot be published until every criterion in `release/v1-readiness.json` passes.
 
 ## Required preparation
 
@@ -12,7 +13,7 @@
 2. Confirm the canonical repository and npm scope ownership.
 3. Configure npm trusted publishing for `.github/workflows/release.yml`.
 4. Run `pnpm release:npm-preflight` from an authenticated maintainer workstation.
-5. Start the GitHub `Release` workflow with `canary` or `next`.
+5. Start the GitHub `Release` workflow with `canary`, `next` or `release`.
 
 ## Automated release gates
 
@@ -30,4 +31,4 @@ After npm publication:
 4. Record the version, source revision, publication time, incidents, and artifact integrity in `release/stabilization-log.json`.
 5. Create the matching GitHub prerelease or release.
 
-Never promote a dist-tag to `latest` manually to bypass the stable gate.
+Never move the `latest` tag by hand: a 0.x version reaches it through the `release` channel, and 1.0.0 through the stable gate.

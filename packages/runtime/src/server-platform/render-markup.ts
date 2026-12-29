@@ -1,5 +1,5 @@
 import { assertExternalSerializable, normalizeExternalIslandStrategy, type ExternalIslandStrategy } from '@vx-foundation/interop/external';
-import { renderIconByName } from '@vx-foundation/icons';
+import { renderIconNow } from '../icon-source.js';
 import { formatOptimizedImageSrcSet, formatOptimizedImageUrl, isOptimizableImageSource, parseImageQuality } from '../image.js';
 import { isURLAttribute, sanitizeURLAttribute, secureExternalRelation } from '../security/url.js';
 import type { DOMNamespace } from '../dom-target.js';
@@ -29,7 +29,7 @@ export function renderElement(
     merged['data-icon'] = iconName;
     delete merged['dataIcon'];
     if (!children) {
-      const svg = renderIconByName(iconName, {
+      const svg = renderIconNow(iconName, {
         size: (merged['size'] ?? merged['width'] ?? '1em') as string,
         color: (merged['color'] ?? 'currentColor') as string
       });
@@ -42,11 +42,11 @@ export function renderElement(
     delete merged['iconLeft'];
     delete merged['iconRight'];
     if (leftIcon) {
-      const svg = renderIconByName(leftIcon, { size: '1em', color: 'currentColor' }) ?? '';
+      const svg = renderIconNow(leftIcon, { size: '1em', color: 'currentColor' }) ?? '';
       children = `<span data-vx-btn-icon="left" data-icon="${escapeAttribute(leftIcon)}" aria-hidden="true">${svg}</span>${children}`;
     }
     if (rightIcon) {
-      const svg = renderIconByName(rightIcon, { size: '1em', color: 'currentColor' }) ?? '';
+      const svg = renderIconNow(rightIcon, { size: '1em', color: 'currentColor' }) ?? '';
       children = `${children}<span data-vx-btn-icon="right" data-icon="${escapeAttribute(rightIcon)}" aria-hidden="true">${svg}</span>`;
     }
   }

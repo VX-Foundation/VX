@@ -52,8 +52,8 @@
       "branches": 75
     },
     {
-      "name": "cli",
-      "packages": ["@vx-foundation/cli"],
+      "name": "core",
+      "packages": ["@vx-foundation/core"],
       "lines": 58,
       "functions": 63,
       "statements": 50,

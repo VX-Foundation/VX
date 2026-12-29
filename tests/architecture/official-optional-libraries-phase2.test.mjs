@@ -104,7 +104,8 @@ test('P2 registers the existing PWA package through explicit Official Optional L
   const manifest = JSON.parse(readFileSync(resolve(root, 'packages/pwa/package.json'), 'utf8'));
   assert.equal(manifest.vx.optionalLibrary.schemaVersion, OFFICIAL_OPTIONAL_LIBRARY_METADATA_SCHEMA_VERSION);
   assert.equal(manifest.vx.optionalLibrary.kind, 'capability');
-  const registry = new OfficialOptionalLibraryRegistry('0.2.0');
+  // The package in the repository supports the release line the repository is at.
+  const registry = new OfficialOptionalLibraryRegistry(manifest.version);
   const registered = registry.registerPackageManifest(manifest, { manifestPath: 'packages/pwa/package.json' });
   assert.equal(registered.id, '@vx-foundation/pwa');
   assert.equal(registered.kind, 'capability');
@@ -134,6 +135,21 @@ test('P2 rejects forged, incompatible, malformed or unexported adapter metadata 
     'VX_OPTIONAL_LIBRARY_ADAPTER_EXPORT_MISSING',
     'VX_OPTIONAL_LIBRARY_IDENTITY_MISMATCH'
   ]) assert.ok(codes.has(code), `missing ${code}`);
+});
+
+test('P2 judges a prerelease host by the release line it leads to', () => {
+  const library = externalManifest('@vx-foundation/example', {
+    compatibility: { minVXVersion: '0.4.0', maxVXVersionExclusive: '0.5.0' }
+  });
+  const refused = (host) => validateOfficialOptionalLibraryPackageManifest(library, host)
+    .some((entry) => entry.code === 'VX_OPTIONAL_LIBRARY_VERSION_INCOMPATIBLE');
+  assert.equal(refused('0.4.0'), false);
+  assert.equal(refused('0.4.0-next.1'), false, 'a prerelease of the first supported release belongs to that line');
+  assert.equal(refused('0.4.0-canary.abc123.7'), false);
+  assert.equal(refused('0.4.3-next.2'), false);
+  assert.equal(refused('0.3.9'), true);
+  assert.equal(refused('0.5.0-next.1'), true, 'a prerelease of the first unsupported release is outside the window');
+  assert.equal(refused('0.5.0'), true);
 });
 
 test('P2 discovery reads only installed direct dependency manifests carrying vx.optionalLibrary metadata', () => {

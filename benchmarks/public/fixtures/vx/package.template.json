@@ -14,6 +14,6 @@
     "@vx-foundation/server": "$stable"
   },
   "devDependencies": {
-    "@vx-foundation/cli": "$stable"
+    "@vx-foundation/core": "$stable"
   }
 }

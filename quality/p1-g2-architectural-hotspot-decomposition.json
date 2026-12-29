@@ -12,8 +12,8 @@
     "packages/bundler/src/plugin.ts": 686,
     "packages/bundler/src/plugin-entry-modules.ts": 164,
     "packages/bundler/src/service-worker-validation.ts": 74,
-    "packages/cli/src/commands/governance.ts": 686,
-    "packages/cli/src/commands/governance-io.ts": 160
+    "packages/core/src/cli/commands/governance.ts": 686,
+    "packages/core/src/cli/commands/governance-io.ts": 160
   },
   "decompositions": [
     {
@@ -37,7 +37,7 @@
       "responsibility": "service-worker descriptor validation shared without facade cycles"
     },
     {
-      "facade": "packages/cli/src/commands/governance.ts",
+      "facade": "packages/core/src/cli/commands/governance.ts",
       "module": "governance-io.ts",
       "responsibility": "bounded governance file IO, release metadata validation and secure writes"
     }

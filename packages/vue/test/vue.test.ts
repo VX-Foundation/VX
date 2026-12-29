@@ -8,7 +8,8 @@ import { createVueVitePlugin } from '../src/vite.js';
 
 interface DependencyResolverPlugin {
   readonly name: string;
-  resolveId(source: string): string | null;
+  config?(config: unknown, environment: { command: string }): unknown;
+  resolveId(source: string, importer?: string, options?: { ssr?: boolean }): Promise<string | { id: string } | null>;
 }
 
 const context = Object.freeze({
@@ -46,13 +47,26 @@ describe('@vx-foundation/vue island bridge', () => {
     expect(vueHmrPlan({ ...context, file: '/app/Card.tsx', changedModules: Object.freeze(['/app/Card.tsx']) }).accepted).toBe(false);
   });
 
-  it('resolves Vue runtime imports from the official integration package', () => {
+  it('resolves Vue runtime imports from the official integration package', async () => {
     const [resolver] = createVueVitePlugin() as readonly DependencyResolverPlugin[];
     expect(resolver?.name).toBe('vx-vue-owned-dependencies');
-    expect(resolver?.resolveId('vue')).toContain('vue');
-    expect(resolver?.resolveId('vue/server-renderer')).toContain('server-renderer');
-    expect(resolver?.resolveId('unrelated-package')).toBeNull();
-    expect(() => resolver?.resolveId('vue/../unowned')).toThrow('VX_EXTERNAL_DEPENDENCY_SPECIFIER_INVALID');
+    expect(await resolver?.resolveId('vue')).toContain('vue');
+    expect(await resolver?.resolveId('vue/server-renderer')).toContain('server-renderer');
+    expect(await resolver?.resolveId('unrelated-package')).toBeNull();
+    await expect(async () => resolver?.resolveId('vue/../unowned')).rejects.toThrow('VX_EXTERNAL_DEPENDENCY_SPECIFIER_INVALID');
+  });
+
+  it('lets the development server prepare Vue for the browser, from the copy this package installed', async () => {
+    const [resolver, vuePlugin] = createVueVitePlugin() as readonly [DependencyResolverPlugin, { config?: (...args: unknown[]) => unknown }];
+    expect(resolver.config?.({}, { command: 'build' })).toBeUndefined();
+    expect(resolver.config?.({}, { command: 'serve' })).toEqual({ optimizeDeps: { include: ['@vx-foundation/vue > vue'] } });
+    const asked: string[] = [];
+    const context = { resolve: async (source: string, importer: string) => { asked.push(importer); return { id: `/prepared/${source}` }; } };
+    expect(await resolver.resolveId.call(context, 'vue', '/app/src/Card.vue', {})).toEqual({ id: '/prepared/vue' });
+    expect(asked[0]).toMatch(/packages[\\/]vue[\\/]/u);
+    // The Vue plugin no longer asks for Vue from the project's root, where it is not installed.
+    const settings = await vuePlugin.config?.({}, { command: 'serve', mode: 'development' }) as { resolve?: { dedupe?: unknown } } | undefined;
+    expect(settings?.resolve?.dedupe).toBeUndefined();
   });
 
   it('provides VXImage and VXLink components with /_vx/image and i18n link parity', async () => {

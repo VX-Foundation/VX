@@ -182,3 +182,5 @@ export { mountExternalIsland, activateExternalHydrationIsland } from './external
 export { createPerformanceTrace } from './performance-trace.js';
 export type { PerformanceTrace, PerformanceTraceEntry, PerformanceTraceMetadata, PerformanceTraceOptions, PerformanceTracePhase, PerformanceTraceSnapshot, PerformanceTraceSpan } from './performance-trace.js';
 export type { ExternalIslandController, ExternalIslandEventHandlers, ExternalRuntimeDescriptor, ExternalRuntimeInstance, ExternalRuntimeModule } from './external-islands.js';
+export { registerIcons, setIconSource } from './icon-source.js';
+export type { IconLoader, IconProps as IconSourceProps, IconRenderer, IconSource } from './icon-source.js';

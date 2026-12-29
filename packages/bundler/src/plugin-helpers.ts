@@ -15,7 +15,7 @@ import type {
 } from '@vx-foundation/types';
 import type { HMRSignature } from '@vx-foundation/tooling/hmr';
 import type { ApplicationGraph } from '@vx-foundation/router';
-import { describeExternalFrameworkForDevtools } from './interop.js';
+import { HOST_VX_VERSION, describeExternalFrameworkForDevtools } from './interop.js';
 import type { VXPluginOptions } from './plugin.js';
 
 export const PUBLIC_COMPONENT_PREFIX = 'virtual:vx-component/';
@@ -65,15 +65,11 @@ function resolveFoundationSpecifierPath(specifier: string): string | null {
   }
 }
 
-export function buildDevelopmentManifestPayload(
-  root: string,
-  frameworkVersion: string | undefined,
-  graph: ApplicationGraph,
-  artifacts: ReadonlyMap<string, CachedArtifact>,
-  externalDescriptors: ReadonlyMap<string, ExternalComponentDescriptor>,
-  developmentPath: (filePath: string) => string
-): Record<string, unknown> {
-  const components: Array<Record<string, unknown> & { file: string }> = [...artifacts.values()].map(({ artifact }) => ({
+type DescribedComponent = Record<string, unknown> & { file: string };
+const describedComponents = new WeakMap<(filePath: string) => string, WeakMap<ComponentArtifact, DescribedComponent>>();
+
+function describeComponent(artifact: ComponentArtifact, developmentPath: (filePath: string) => string): DescribedComponent {
+  return {
     id: artifact.id,
     name: artifact.contract.name,
     file: developmentPath(artifact.filePath),
@@ -96,7 +92,29 @@ export function buildDevelopmentManifestPayload(
       },
       generated: { ...source.generated }
     }))
-  }));
+  };
+}
+
+export function buildDevelopmentManifestPayload(
+  root: string,
+  frameworkVersion: string | undefined,
+  graph: ApplicationGraph,
+  artifacts: ReadonlyMap<string, CachedArtifact>,
+  externalDescriptors: ReadonlyMap<string, ExternalComponentDescriptor>,
+  developmentPath: (filePath: string) => string
+): Record<string, unknown> {
+  // The devtools ask for the manifest after every save. A component whose compiled artifact is the
+  // same object as last time has the same entry, so only what was compiled again is described again.
+  let described = describedComponents.get(developmentPath);
+  if (!described) describedComponents.set(developmentPath, described = new WeakMap());
+  const entries = described;
+  const components: Array<Record<string, unknown> & { file: string }> = [...artifacts.values()].map(({ artifact }) => {
+    const kept = entries.get(artifact);
+    if (kept) return kept;
+    const entry = describeComponent(artifact, developmentPath);
+    entries.set(artifact, entry);
+    return entry;
+  });
   for (const descriptor of [...externalDescriptors.values()].sort((left, right) => left.resolvedPath.localeCompare(right.resolvedPath))) {
     components.push({
       id: descriptor.id,
@@ -167,10 +185,49 @@ export function buildDevelopmentManifestPayload(
     edgeMiddleware: middlewareFile
       ? { configured: true, file: developmentPath(middlewareFile) }
       : { configured: false },
-    externalFramework: describeExternalFrameworkForDevtools(root, frameworkVersion ?? '0.2.0'),
+    externalFramework: describeExternalFrameworkForDevtools(root, frameworkVersion ?? HOST_VX_VERSION),
     components,
     routes
   };
+}
+
+/**
+ * Whether the project itself can load a package. Optional packages are found from the project,
+ * not from the framework: the framework does not depend on them. The folders are walked the way
+ * the bundler resolves an import written in the project, so the answer does not depend on
+ * `NODE_PATH`, which a package manager fills with packages the project never asked for.
+ */
+export function projectHasPackage(root: string, packageName: string): boolean {
+  for (let directory = path.resolve(root); ; directory = path.dirname(directory)) {
+    if (fs.existsSync(path.join(directory, 'node_modules', packageName, 'package.json'))) return true;
+    if (path.dirname(directory) === directory) return false;
+  }
+}
+
+/**
+ * Gives the server application the icon renderer of the package the project installed. Server
+ * rendering answers at once, so every icon set is loaded here; the browser loads them on demand.
+ */
+export function withServerIconSource(serverCode: string, iconsInstalled: boolean): string {
+  if (!iconsInstalled) return serverCode;
+  return [
+    `import { setIconSource as __vxSetIconSource } from '@vx-foundation/runtime/server';`,
+    `import { renderIconByName as __vxRenderIcon } from '@vx-foundation/icons/register';`,
+    `__vxSetIconSource({ render: __vxRenderIcon });`,
+    serverCode
+  ].join('\n');
+}
+
+/**
+ * Stops with the name of the package to install when a file needs an optional package the
+ * project does not have. Without this the page would be built and shown with the feature missing.
+ */
+export function requireOptionalPackages(root: string, artifact: ComponentArtifact): void {
+  for (const packageName of artifact.optionalPackages ?? []) {
+    if (projectHasPackage(root, packageName)) continue;
+    const shortName = packageName.replace('@vx-foundation/', '');
+    throw new Error(`VX_OPTIONAL_PACKAGE_REQUIRED: ${path.relative(root, artifact.filePath).replaceAll('\\', '/')} shows an icon by name, and the project does not have ${packageName}. Run 'vx add ${shortName}'.`);
+  }
 }
 
 export function safeFileSize(filePath: string): number {
@@ -248,6 +305,17 @@ export function rewriteArtifactImports(code: string, graph: ReadonlyMap<string, 
     output = output.replaceAll(JSON.stringify(relativeSpecifier), JSON.stringify(virtualSpecifier));
   }
   return output;
+}
+
+/**
+ * The same rewrite for a build, where a component compiled for an earlier page is not compiled
+ * again: the importer finds it by its output file name instead of in the graph of one compilation.
+ */
+export function rewriteArtifactImportsBy(code: string, componentId: (outputFileName: string) => string | undefined): string {
+  return code.replace(/"\.\/([^"\\\n]+)"/g, (match, outputFileName: string) => {
+    const id = componentId(outputFileName);
+    return id === undefined ? match : JSON.stringify(`${PUBLIC_COMPONENT_PREFIX}${id}`);
+  });
 }
 
 export function throwFirstRouteDiagnostic(graph: ApplicationGraph): void {
@@ -359,32 +427,39 @@ export function augmentServerModuleWithPlatformConfig(
   }
 ): string {
   const imports = [`import { createServerApplication } from '@vx-foundation/server';`];
+  // Every export of these files is optional. They are read from a plain copy of the module, where a
+  // missing one is `undefined`: read from the namespace, the bundler reports it as an export that
+  // does not exist, and a new project showed that warning on its first build.
+  const optionalExports: string[] = [];
   if (discovered.appModuleFile) {
     imports.push(`import * as __vxAppModule from ${JSON.stringify(toRootSpecifier(rootDir, discovered.appModuleFile))};`);
+    optionalExports.push(`const __vxAppExports = { ...__vxAppModule };`);
   }
   if (discovered.serverConfigFile) {
     imports.push(`import * as __vxServerConfigModule from ${JSON.stringify(toRootSpecifier(rootDir, discovered.serverConfigFile))};`);
+    optionalExports.push(`const __vxServerConfigExports = { ...__vxServerConfigModule };`);
   }
   if (discovered.middlewareFile) {
     imports.push(`import * as __vxEdgeMiddlewareModule from ${JSON.stringify(toRootSpecifier(rootDir, discovered.middlewareFile))};`);
+    optionalExports.push(`const __vxEdgeMiddlewareExports = { ...__vxEdgeMiddlewareModule };`);
   }
   const configExpr = discovered.serverConfigFile
-    ? `(__vxServerConfigModule.serverConfig ?? __vxServerConfigModule.default ?? {})`
+    ? `(__vxServerConfigExports.serverConfig ?? __vxServerConfigExports.default ?? {})`
     : `{}`;
   const moduleExpr = discovered.appModuleFile
-    ? `(__resolvedConfig.module ?? __vxAppModule.AppModule ?? __vxAppModule.default)`
+    ? `(__resolvedConfig.module ?? __vxAppExports.AppModule ?? __vxAppExports.default)`
     : `__resolvedConfig.module`;
   const openApiExpr = discovered.appModuleFile
-    ? `(__resolvedConfig.openapi ?? __vxAppModule.openapi ?? (__resolvedModule ? true : undefined))`
+    ? `(__resolvedConfig.openapi ?? __vxAppExports.openapi ?? (__resolvedModule ? true : undefined))`
     : `__resolvedConfig.openapi`;
   const middlewareExpr = discovered.middlewareFile
-    ? `(__resolvedConfig.middleware ?? ((__vxEdgeMiddlewareModule.middleware ?? __vxEdgeMiddlewareModule.default) ? { handler: __vxEdgeMiddlewareModule.middleware ?? __vxEdgeMiddlewareModule.default, ...(__vxEdgeMiddlewareModule.config ? { config: __vxEdgeMiddlewareModule.config } : {}) } : undefined))`
+    ? `(__resolvedConfig.middleware ?? ((__vxEdgeMiddlewareExports.middleware ?? __vxEdgeMiddlewareExports.default) ? { handler: __vxEdgeMiddlewareExports.middleware ?? __vxEdgeMiddlewareExports.default, ...(__vxEdgeMiddlewareExports.config ? { config: __vxEdgeMiddlewareExports.config } : {}) } : undefined))`
     : `__resolvedConfig.middleware`;
 
   return serverCode
     .replace(
       `import { createServerApplication } from '@vx-foundation/router/server';`,
-      imports.join('\n')
+      [...imports, ...optionalExports].join('\n')
     )
     .replace(
       `return createServerApplication({ routes, endpoints, seo, ...options });`,

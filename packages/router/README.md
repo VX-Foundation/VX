@@ -4,7 +4,7 @@ VX file-based router and client navigation engine.
 
 Pages and layouts own typed `#meta` regions. Layout metadata is inherited and deeply merged for SSR and client navigation; `src/pages` remains reserved for route modules rather than static assets.
 
-> VX 0.2 is an unstable release line. Use the `next` dist-tag for evaluated release candidates and review migration notes before upgrading.
+> **Stability: stable.** Part of the public API of VX. Changes follow the version rule: a breaking change is marked in the changelog and handled by `vx upgrade`. See the [stability policy](https://github.com/VX-Foundation/vx/blob/main/docs/STABILITY.md).
 
 ## Installation
 

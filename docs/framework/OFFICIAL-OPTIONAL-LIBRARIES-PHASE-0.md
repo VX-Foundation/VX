@@ -154,7 +154,7 @@ The present protocol has `framework: 'react' | 'vue' | 'svelte'`. Later phases m
 
 ### CLI and templates
 
-Phase 0 found **no direct React/Vue/Svelte coupling** in the current scaffold implementation (`packages/cli/src/scaffold`, `packages/cli/templates`, and `packages/create-vx/src`). This is a positive baseline: `create-vx` is already Pure VX in terms of direct framework-specific knowledge. Later phases should extend this through an explicit user choice rather than adding autodetection.
+Phase 0 found **no direct React/Vue/Svelte coupling** in the current scaffold implementation (`packages/core/src/cli/scaffold`, `packages/core/templates`, and `packages/create-vx/src`). This is a positive baseline: `create-vx` is already Pure VX in terms of direct framework-specific knowledge. Later phases should extend this through an explicit user choice rather than adding autodetection.
 
 ### Server package
 

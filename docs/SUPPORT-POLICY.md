@@ -2,7 +2,7 @@
 
 ## VX 0.x
 
-The latest `next` release receives security fixes and critical defect corrections. Earlier 0.x release candidates may be superseded without backports. Canary builds receive no support guarantee.
+The latest 0.x release, the one a plain install gets, receives security fixes and critical defect corrections. Earlier 0.x releases and release candidates may be superseded without backports. Canary builds receive no support guarantee.
 
 ## VX 1.x and later
 

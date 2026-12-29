@@ -8,8 +8,8 @@ const limits = new Map([
   ['packages/bundler/src/service-worker-client.ts', 220],
   ['packages/bundler/src/plugin.ts', 800],
   ['packages/bundler/src/plugin-entry-modules.ts', 220],
-  ['packages/cli/src/commands/governance.ts', 700],
-  ['packages/cli/src/commands/governance-io.ts', 180]
+  ['packages/core/src/cli/commands/governance.ts', 700],
+  ['packages/core/src/cli/commands/governance-io.ts', 180]
 ]);
 
 for (const [file, maximum] of limits) {

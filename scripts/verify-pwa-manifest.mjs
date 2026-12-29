@@ -17,7 +17,7 @@ assert.equal(rootPackage.dependencies?.['@vx-foundation/pwa'], undefined, 'PWA m
 const pluginRegistrySource = readFileSync(join(root, 'packages/plugins/src/registry.ts'), 'utf8');
 assert.ok(pluginRegistrySource.includes("module: '@vx-foundation/pwa'"), 'official plugin discovery must advertise PWA');
 for (const template of ['basic', 'starter', 'fullstack', 'library']) {
-  const manifest = JSON.parse(readFileSync(join(root, 'packages/cli/templates', template, 'package.json'), 'utf8'));
+  const manifest = JSON.parse(readFileSync(join(root, 'packages/core/templates', template, 'package.json'), 'utf8'));
   for (const field of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
     assert.equal(manifest[field]?.['@vx-foundation/pwa'], undefined, `template '${template}' must not install PWA automatically`);
   }

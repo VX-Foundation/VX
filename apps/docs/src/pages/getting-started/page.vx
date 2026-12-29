@@ -11,7 +11,7 @@
 
   state manager: String = "npm"
 
-  derive createCommand = manager == "npm" ? "npm create @vx-foundation/vx@next my-app" : manager == "pnpm" ? "pnpm create @vx-foundation/vx@next my-app" : manager == "yarn" ? "yarn create @vx-foundation/vx@next my-app" : "bun create @vx-foundation/vx@next my-app"
+  derive createCommand = manager == "npm" ? "npm create @vx-foundation/vx my-app" : manager == "pnpm" ? "pnpm create @vx-foundation/vx my-app" : manager == "yarn" ? "yarn create @vx-foundation/vx my-app" : "bun create @vx-foundation/vx my-app"
   derive runner = manager == "npm" ? "npm run" : manager == "bun" ? "bun run" : manager
   derive runCommands = "cd my-app\n" + manager + " install\n" + runner + " dev"
   derive buildCommands = runner + " verify\n" + runner + " build\n" + runner + " preview"
@@ -201,7 +201,7 @@ export default defineConfig({
 
     View @notice {
       Text("About this version") @noticeTitle
-      Text("VX 0.3 is not a stable release yet. It is published on the next channel, and details may change before 1.0. Read the changelog before upgrading.") @noticeText
+      Text("VX 0.4 is not a stable release yet. A plain install gets it, and details may change before 1.0. Read the changelog before upgrading.") @noticeText
       Link("Open the changelog") @noticeLink {
         href: "https://github.com/VX-Foundation/VX/blob/main/CHANGELOG.md"
         rel: "noopener"

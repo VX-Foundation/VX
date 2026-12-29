@@ -26,6 +26,10 @@
       "import": "./dist/resolver.js",
       "types": "./dist/resolver.d.ts"
     },
+    "./owned-dependencies": {
+      "import": "./dist/owned-dependencies.js",
+      "types": "./dist/owned-dependencies.d.ts"
+    },
     "./runtime": {
       "import": "./dist/runtime.js",
       "types": "./dist/runtime.d.ts"
@@ -100,5 +104,8 @@
     "web-framework",
     "typescript",
     "interop"
-  ]
+  ],
+  "vx": {
+    "stability": "internal"
+  }
 }

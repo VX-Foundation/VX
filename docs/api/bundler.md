@@ -24,6 +24,7 @@ Current package line: `0.4.0`.
 - `AdapterCapabilityDiagnostic` - interface in `adapters/types.ts`
 - `AdapterCapabilityReport` - interface in `adapters/types.ts`
 - `AdapterCapabilityRequirements` - interface in `adapters/types.ts`
+- `allowNonce` - function in `dev-document-policy.ts`
 - `analyzeAdapterCompatibility` - function in `adapters/capabilities.ts`
 - `artifactFingerprint` - function in `build/fingerprint.ts`
 - `assertAdapterCompatibility` - function in `adapters/capabilities.ts`
@@ -58,6 +59,7 @@ Current package line: `0.4.0`.
 - `containsProcessEnvReference` - function in `build/client-secrets.ts`
 - `contentHash` - function in `assets/hash.ts`
 - `copyDirectory` - function in `adapters/files.ts`
+- `createDevelopmentDocumentPolicy` - function in `dev-document-policy.ts`
 - `createOfflineManifest` - function in `offline.ts`
 - `createPWADeploymentManifest` - function in `pwa-deployment.ts`
 - `createRequestAbort` - function in `dev-server.ts`
@@ -81,6 +83,7 @@ Current package line: `0.4.0`.
 - `DeploymentResult` - interface in `adapters/types.ts`
 - `describeExternalFrameworkForDevtools` - function in `interop.ts`
 - `detectExternalFrameworkUsage` - function in `interop.ts`
+- `DevelopmentDocumentPolicy` - interface in `dev-document-policy.ts`
 - `DevServerOptions` - interface in `dev-server.ts`
 - `devStylesheet` - function in `plugin-helpers.ts`
 - `discoverEdgeMiddlewareModule` - function in `plugin-helpers.ts`
@@ -94,6 +97,7 @@ Current package line: `0.4.0`.
 - `EDGE_MIDDLEWARE_MODULE_CANDIDATES` - const in `plugin-helpers.ts`
 - `edgeEntryModule` - function in `plugin-entry-modules.ts`
 - `edgeRuntimeAdapter` - const in `adapters/edge.ts`
+- `ExternalComponentDiscoveryReuse` - interface in `interop.ts`
 - `ExternalFrameworkDevtoolsManifest` - type in `interop.ts`
 - `ExternalFrameworkUsage` - type in `interop.ts`
 - `ExternalSharedCacheCapabilities` - interface in `adapters/types.ts`
@@ -110,6 +114,7 @@ Current package line: `0.4.0`.
 - `foundationStylesheet` - function in `plugin-helpers.ts`
 - `genericServerlessAdapter` - const in `adapters/serverless.ts`
 - `GoogleFontOptions` - interface in `fonts.ts`
+- `HOST_VX_VERSION` - const in `interop.ts`
 - `ImageTransformer` - type in `assets/types.ts`
 - `ImageTransformRequest` - interface in `assets/types.ts`
 - `inspectAssetMetadata` - function in `assets/metadata.ts`
@@ -119,6 +124,7 @@ Current package line: `0.4.0`.
 - `LocalFontOptions` - interface in `fonts.ts`
 - `mediaTypeFor` - function in `assets/classify.ts`
 - `mergePortableHeaders` - function in `pwa-deployment.ts`
+- `nativeCommonJsDependencies` - function in `native-commonjs.ts`
 - `netlifyAdapter` - const in `adapters/serverless.ts`
 - `nodeAdapter` - const in `adapters/node-deployment.ts`
 - `NodeAdapterOptions` - interface in `adapters/node.ts`
@@ -133,6 +139,7 @@ Current package line: `0.4.0`.
 - `optimizeAsset` - function in `assets/optimize.ts`
 - `OptimizedFontArtifact` - interface in `fonts.ts`
 - `parseOperationIdentifier` - function in `operations.ts`
+- `projectHasPackage` - function in `plugin-helpers.ts`
 - `PUBLIC_COMPONENT_PREFIX` - const in `plugin-helpers.ts`
 - `PUBLIC_STYLE_PREFIX` - const in `plugin-helpers.ts`
 - `PWADeploymentEnforcement` - type in `pwa-deployment.ts`
@@ -153,6 +160,7 @@ Current package line: `0.4.0`.
 - `renderUpdateWorkerSource` - function in `updates.ts`
 - `requestURL` - function in `dev-server.ts`
 - `requireEntry` - function in `adapters/files.ts`
+- `requireOptionalPackages` - function in `plugin-helpers.ts`
 - `resolveAdapterCapabilities` - function in `adapters/capabilities.ts`
 - `ResolvedAdapterCapabilities` - interface in `adapters/types.ts`
 - `resolveFoundationSpecifier` - function in `plugin-helpers.ts`
@@ -166,6 +174,7 @@ Current package line: `0.4.0`.
 - `ResponsiveImageVariant` - interface in `assets/types.ts`
 - `responsiveSrcSet` - function in `assets/responsive.ts`
 - `rewriteArtifactImports` - function in `plugin-helpers.ts`
+- `rewriteArtifactImportsBy` - function in `plugin-helpers.ts`
 - `runNodeAdapter` - function in `adapters/node.ts`
 - `safeFileSize` - function in `plugin-helpers.ts`
 - `safePublicAssetPath` - function in `service-workers.ts`
@@ -188,6 +197,7 @@ Current package line: `0.4.0`.
 - `SiteIconRel` - type in `site-icons.ts`
 - `sourceFingerprint` - function in `build/fingerprint.ts`
 - `stableId` - function in `assets/hash.ts`
+- `stableManualChunks` - function in `build.ts`
 - `StaticAdapterOptions` - interface in `adapters/static.ts`
 - `staticDeploymentAdapter` - const in `adapters/static-deployment.ts`
 - `stylePublicId` - function in `plugin-helpers.ts`
@@ -220,6 +230,7 @@ Current package line: `0.4.0`.
 - `VXViewTransformContext` - interface in `operations.ts`
 - `VXViewTransformer` - type in `operations.ts`
 - `VXViewTransformResult` - type in `operations.ts`
+- `withServerIconSource` - function in `plugin-helpers.ts`
 - `writeBuildCache` - function in `build/cache.ts`
 - `writeBuildMetadata` - function in `build/cache.ts`
 - `writeBundleAnalysis` - function in `build/analysis.ts`

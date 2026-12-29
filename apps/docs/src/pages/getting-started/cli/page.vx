@@ -25,7 +25,8 @@ npx vx check src`
     { name: "vx lint [target]", text: "Reports diagnostics and formatting problems. --fix applies the safe fixes." },
     { name: "vx format [target]", text: "Rewrites .vx files in the canonical format. --check only reports." },
     { name: "vx test [root]", text: "Runs the official VX tests." },
-    { name: "vx doctor [root]", text: "Checks the toolchain and the workspace. --report prints the versions and the checks as text to paste into a bug report." }
+    { name: "vx doctor [root]", text: "Checks the toolchain and the workspace. --report prints the versions and the checks as text to paste into a bug report." },
+    { name: "vx upgrade [root]", text: "Shows what a newer VX release changes in the project and what it breaks. --write applies it: package.json, installation, source migration and doctor." }
   ]
 
   const rows3: Any = [
@@ -83,7 +84,7 @@ npx vx check src`
     DocHead { eyebrow: "Getting started" title: "CLI commands" lead: "The vx command line tool creates projects, runs the development server, checks your code and builds for production." }
 
     DocSection { anchor: "run" title: "How to run it"
-      DocText { text: "The CLI is installed in the project as @vx-foundation/cli. Use the scripts in package.json, or call it directly with your package manager." }
+      DocText { text: "The vx command comes with @vx-foundation/core, the one framework package a project lists. Use the scripts in package.json, or call it directly with your package manager." }
       CodeBlock { title: "Terminal" code: code1 tone: "shell" }
     }
 

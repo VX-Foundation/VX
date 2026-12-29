@@ -39,7 +39,7 @@
     { name: "max", type: "Optional<Float>", value: "100", flag: "", text: "The largest value." },
     { name: "step", type: "Optional<Float>", value: "1", flag: "", text: "How much each move adds or removes." },
     { name: "disabled", type: "Optional<Bool>", value: "false", flag: "", text: "true blocks the slider, dims it and shows a \"not allowed\" cursor." },
-    { name: "orientation", type: "Optional<String>", value: "\"horizontal\"", flag: "Not implemented", text: "Declared, but there is no vertical layout. The slider is always horizontal." },
+    { name: "orientation", type: "Optional<String>", value: "\"horizontal\"", flag: "", text: "\"vertical\" stands the slider upright, its lowest value at the bottom, and fills the height of where it is placed (at least 120px). Any other value keeps it horizontal." },
     { name: "marks", type: "Optional<Bool>", value: "false", flag: "Partial", text: "true shows a row of five dots under the bar. They are decoration: they do not follow min, max or step and have no numbers." },
     { name: "color", type: "Optional<String>", value: "\"primary\"", flag: "", text: "\"success\", \"danger\" or \"warning\" change the colour of the fill. Any other value gives the blue of the theme." },
     { name: "name", type: "Optional<String>", value: "—", flag: "", text: "The name of the inner range input, and the name read by screen readers when ariaLabel is missing." },

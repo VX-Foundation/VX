@@ -69,7 +69,7 @@
     }
 
     DocSection { anchor: "accessibility" title: "Accessibility"
-      DocText { text: "The bubble has role tooltip, but in 0.3 it is not linked to the widget with aria-describedby, so a screen reader does not read it with the widget. Do not put information there that exists nowhere else." }
+      DocText { text: "The bubble has role tooltip, but in 0.4 it is not linked to the widget with aria-describedby, so a screen reader does not read it with the widget. Do not put information there that exists nowhere else." }
       DocText { text: "Keyboard users get the tip after reaching the widget with Tab. Escape hides it, and so does leaving the widget with Tab." }
     }
 

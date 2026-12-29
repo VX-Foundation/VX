@@ -89,5 +89,8 @@
     "svg",
     "enterprise",
     "multi-framework"
-  ]
+  ],
+  "vx": {
+    "stability": "stable"
+  }
 }

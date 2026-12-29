@@ -3,11 +3,11 @@
 This manual treats these files as primary implementation sources:
 
 ```text
-packages/cli/src/cli.ts
-packages/cli/bin/vx.js
-packages/cli/src/scaffold/*
-packages/cli/src/commands/*
-packages/cli/test/*
+packages/core/src/cli/cli.ts
+packages/core/bin/vx.js
+packages/core/src/cli/scaffold/*
+packages/core/src/cli/commands/*
+packages/core/test/cli/*
 
 packages/core/*
 packages/tooling/*
@@ -21,7 +21,7 @@ packages/governance/*
 
 ## Command registry rule
 
-Every command registered with `cli.command(...)` must appear in `docs/cli/command-reference.md`. Every option registered on a command must also be represented there. The documentation verifier enforces command/reference parity against `packages/cli/src/cli.ts`.
+Every command registered with `cli.command(...)` must appear in `docs/cli/command-reference.md`. Every option registered on a command must also be represented there. The documentation verifier enforces command/reference parity against `packages/core/src/cli/cli.ts`.
 
 ## Behavior rule
 

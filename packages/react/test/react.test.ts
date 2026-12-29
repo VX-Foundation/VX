@@ -9,7 +9,8 @@ import { createReactVitePlugin } from '../src/vite.js';
 
 interface DependencyResolverPlugin {
   readonly name: string;
-  resolveId(source: string): string | null;
+  config?(config: unknown, environment: { command: string }): unknown;
+  resolveId(source: string, importer?: string, options?: { ssr?: boolean }): Promise<string | { id: string } | null>;
 }
 
 const context = Object.freeze({
@@ -77,13 +78,37 @@ describe('@vx-foundation/react island bridge', () => {
     expect(renderReactExternal('div', { id: 'react-ssr' })).toContain('id="react-ssr"');
   });
 
-  it('resolves React runtime imports from the official integration package', () => {
+  it('resolves React runtime imports from the official integration package', async () => {
     const [resolver] = createReactVitePlugin() as readonly DependencyResolverPlugin[];
     expect(resolver?.name).toBe('vx-react-owned-dependencies');
-    expect(resolver?.resolveId('react')).toContain('react');
-    expect(resolver?.resolveId('react/jsx-runtime')).toContain('jsx-runtime');
-    expect(resolver?.resolveId('unrelated-package')).toBeNull();
-    expect(() => resolver?.resolveId('react/../unowned')).toThrow('VX_EXTERNAL_DEPENDENCY_SPECIFIER_INVALID');
+    expect(await resolver?.resolveId('react')).toContain('react');
+    expect(await resolver?.resolveId('react/jsx-runtime')).toContain('jsx-runtime');
+    expect(await resolver?.resolveId('unrelated-package')).toBeNull();
+    await expect(async () => resolver?.resolveId('react/../unowned')).rejects.toThrow('VX_EXTERNAL_DEPENDENCY_SPECIFIER_INVALID');
+  });
+
+  it('lets the development server prepare React for the browser, from the copy this package installed', async () => {
+    const [resolver, reactPlugins] = createReactVitePlugin() as readonly [DependencyResolverPlugin, readonly { config?: (...args: unknown[]) => unknown }[]];
+    // A build keeps the files as they are: the bundler converts CommonJS itself.
+    expect(resolver.config?.({}, { command: 'build' })).toBeUndefined();
+    const settings = resolver.config?.({}, { command: 'serve' }) as { optimizeDeps: { include: string[] } };
+    expect(settings.optimizeDeps.include).toEqual(expect.arrayContaining(['@vx-foundation/react > react', '@vx-foundation/react > react/jsx-dev-runtime', '@vx-foundation/react > react-dom/client']));
+
+    const asked: Array<{ source: string; importer: string }> = [];
+    const context = { resolve: async (source: string, importer: string) => { asked.push({ source, importer }); return { id: `/prepared/${source}` }; } };
+    expect(await resolver.resolveId.call(context, 'react/jsx-dev-runtime', '/app/src/Widget.tsx', {})).toEqual({ id: '/prepared/react/jsx-dev-runtime' });
+    // Resolved from this package, where React is installed, and not from the project.
+    expect(asked[0]?.importer).toMatch(/packages[\\/]react[\\/]/u);
+    // A server render loads the file itself.
+    expect(await resolver.resolveId.call(context, 'react', '/app/src/Widget.tsx', { ssr: true })).toContain('react');
+    expect(asked).toHaveLength(1);
+
+    // The React plugin no longer asks for React from the project's root, where it is not installed.
+    for (const plugin of reactPlugins.flat()) {
+      const result = await plugin.config?.({}, { command: 'serve', mode: 'development' }) as { resolve?: { dedupe?: unknown }; optimizeDeps?: { include?: unknown } } | undefined;
+      expect(result?.resolve?.dedupe).toBeUndefined();
+      expect(result?.optimizeDeps?.include).toBeUndefined();
+    }
   });
 
   it('provides VXImage and VXLink primitives with /_vx/image optimization and i18n routing parity', () => {

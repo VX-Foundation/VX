@@ -1,5 +1,7 @@
 # @vx-foundation/design-system-security
 
+> **Stability: experimental.** Published for evaluation. Its API can change or be removed in any release. See the [stability policy](https://github.com/VX-Foundation/vx/blob/main/docs/STABILITY.md).
+
 Supply-chain security for declarative VX design systems. It binds the exact source bytes to the exact normalized Design System IR revision, supports detached Ed25519 attestations, exact lockfiles, and fail-closed organization policy.
 
 Documentation: https://vx.veellv.tech/packages/design-system-security

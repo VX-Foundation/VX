@@ -15,7 +15,7 @@ import type {
   VisualDesignSystem
 } from '@vx-foundation/types';
 import { compareHMRSignatures, createHMRSignature } from '@vx-foundation/tooling/hmr';
-import { clearTSProgramCache, compileComponentProject, loadTSConfigPathAliases, type ExternalFrameworkDiagnosticHint } from '@vx-foundation/compiler/project';
+import { clearTSProgramCache, compileComponentProject, createComponentSourceCache, loadTSConfigPathAliases, type ExternalFrameworkDiagnosticHint } from '@vx-foundation/compiler/project';
 import { buildApplicationGraph, generateApplicationModules, type ApplicationGraph, type GeneratedApplicationModules } from '@vx-foundation/router';
 import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite';
 import { runViewTransformers } from './operations.js';
@@ -37,14 +37,19 @@ import {
   discoverServerAppModule,
   discoverServerConfigModule,
   foundationStylesheet,
+  projectHasPackage,
+  requireOptionalPackages,
   resolveFoundationSpecifier,
   rewriteArtifactImports,
+  rewriteArtifactImportsBy,
   stylePublicId,
   throwFirstRouteDiagnostic,
   verifyDesignAssetSri,
   visualSourceMeta,
+  withServerIconSource,
   type CachedArtifact
 } from './plugin-helpers.js';
+import { iconPrelude } from './icon-prelude.js';
 
 export { discoverEdgeMiddlewareModule, discoverServerAppModule, discoverServerConfigModule };
 
@@ -131,7 +136,23 @@ export function vitePluginVX(options: VXPluginOptions = {}): Plugin {
   let developmentServer: ViteDevServer | undefined;
   let application: ApplicationCache | undefined;
   const artifacts = new Map<string, CachedArtifact>();
+  /** Compilations whose components are being stored; a request for one of them waits here. */
+  const storing = new Set<Promise<void>>();
   const sourceToComponentId = new Map<string, string>();
+  // A build compiles each component once: a component shared by many pages is compiled with the first
+  // page that reaches it, and the next pages only resolve it. Files do not change during a build.
+  const compiledInBuild = new Set<string>();
+  const sourcesOfBuild = createComponentSourceCache();
+  // Dev server: what the search for external components read, kept between saves. A saved file is
+  // forgotten in `handleHotUpdate`, and everything is forgotten when a file is added or removed.
+  const discoveredSources = createComponentSourceCache({ parsed: true });
+  const forgetDiscoveredSource = (file: string): void => {
+    for (const key of new Set([file, path.resolve(file), realSourcePath(file), path.resolve(realSourcePath(file))])) {
+      discoveredSources.sources.delete(key);
+      discoveredSources.parsed?.delete(key);
+    }
+  };
+  const outputFileToComponentId = new Map<string, string>();
   /** Components whose last edit did not compile: serving their previous code would hide the error. */
   const compileFailures = new Map<string, Diagnostic>();
   const sourceToEntryPath = new Map<string, string>();
@@ -154,6 +175,9 @@ export function vitePluginVX(options: VXPluginOptions = {}): Plugin {
         if (event !== 'add' && event !== 'unlink') return;
         // An import that did not resolve may resolve now, and the other way round.
         clearTSProgramCache();
+        discoveredSources.sources.clear();
+        discoveredSources.realPaths.clear();
+        discoveredSources.parsed?.clear();
         const normalized = filePath.replace(/\\/g, '/');
         if (normalized.endsWith('.vx') || isInsidePages(filePath)) {
           application = undefined;
@@ -333,18 +357,24 @@ export function vitePluginVX(options: VXPluginOptions = {}): Plugin {
         for (const filePath of cached.files) this.addWatchFile(filePath);
         if (id === INTERNAL_APP_ID) return cached.modules.client;
         if (id === INTERNAL_BROWSER_APP_ID) {
-          const discoveredExternal = discoverExternalComponents(resolvedRoot(), options.pagesDir ?? 'src/pages');
+          const discoveredExternal = discoverExternalComponents(resolvedRoot(), options.pagesDir ?? 'src/pages', [], config?.command === 'serve' ? { graph: cached.graph, sources: discoveredSources } : {});
           for (const descriptor of discoveredExternal) externalDescriptors.set(descriptor.id, descriptor);
           return browserEntryModule(
             path.relative(resolvedRoot(), path.resolve(resolvedRoot(), options.pagesDir ?? 'src/pages')),
             options.styles?.files ?? [],
             config?.command === 'serve',
             discoveredExternal,
-            options.serviceWorkers ?? []
+            options.serviceWorkers ?? [],
+            {
+              devtools: config?.command === 'serve' && projectHasPackage(resolvedRoot(), '@vx-foundation/devtools'),
+              icons: projectHasPackage(resolvedRoot(), '@vx-foundation/icons')
+            }
           );
         }
-        if (id === INTERNAL_SERVER_APP_ID) return cached.modules.server;
-        if (id === INTERNAL_EDGE_APP_ID) return edgeEntryModule(cached.modules.server);
+        if (id === INTERNAL_SERVER_APP_ID || id === INTERNAL_EDGE_APP_ID) {
+          const server = withServerIconSource(cached.modules.server, projectHasPackage(resolvedRoot(), '@vx-foundation/icons'));
+          return id === INTERNAL_EDGE_APP_ID ? edgeEntryModule(server) : server;
+        }
         if (id === INTERNAL_NODE_APP_ID) return nodeStandaloneEntryModule();
         if (id === INTERNAL_ENDPOINTS_ID) return cached.modules.endpoints;
         return `export default ${cached.modules.manifest};`;
@@ -353,7 +383,13 @@ export function vitePluginVX(options: VXPluginOptions = {}): Plugin {
       const moduleId = id.slice(INTERNAL_COMPONENT_PREFIX.length);
       const failure = compileFailures.get(moduleId);
       if (failure) throw diagnosticError(failure);
-      const cached = artifacts.get(moduleId);
+      let cached = artifacts.get(moduleId);
+      // A build compiles a component once, with the first page that uses it. Another page can ask
+      // for it while that page is still storing what it compiled: wait for it instead of failing.
+      while (!cached && storing.size > 0) {
+        await Promise.allSettled([...storing]);
+        cached = artifacts.get(moduleId);
+      }
       if (!cached) throw new Error(`VX virtual component '${moduleId}' is not available in the current graph.`);
       return {
         code: componentCode(cached, loadOptions?.ssr === true),
@@ -380,11 +416,13 @@ export function vitePluginVX(options: VXPluginOptions = {}): Plugin {
       }
 
       const designSystem = await synchronizeDesignSystem();
+      const building = config?.command === 'build';
       const result = compileComponentProject(id, {
         rootDir: root,
         // The same type check runs while developing and when building, so both report the same errors.
         tsCheck: true,
         hot: config?.command === 'serve',
+        ...(building ? { checkedModules: compiledInBuild, sourceCache: sourcesOfBuild } : {}),
         ...(options.externalFrameworkDiagnosticHints ? { externalFrameworkDiagnosticHints: options.externalFrameworkDiagnosticHints } : {}),
         ...(designSystem ? { designSystem } : {}),
         ...(options.frameworkVersion ? { frameworkVersion: options.frameworkVersion } : {}),
@@ -395,19 +433,27 @@ export function vitePluginVX(options: VXPluginOptions = {}): Plugin {
       publishDevelopmentDiagnostics(result.diagnostics, id);
       throwFirstDiagnostic(result.diagnostics);
 
-      for (const artifact of result.artifacts.values()) {
+      for (const artifact of result.artifacts.values()) outputFileToComponentId.set(artifact.outputFileName, artifact.id);
+      const rewrite = (code: string): string => building
+        ? rewriteArtifactImportsBy(code, (outputFileName) => outputFileToComponentId.get(outputFileName))
+        : rewriteArtifactImports(code, result.artifacts);
+      const store = async (): Promise<void> => { for (const artifact of result.artifacts.values()) {
         compileFailures.delete(artifact.id);
         if (fs.existsSync(artifact.filePath)) this?.addWatchFile?.(artifact.filePath);
         for (const descriptor of artifact.externalImports ?? []) { externalDescriptors.set(descriptor.id, descriptor); this?.addWatchFile?.(descriptor.resolvedPath); }
-        const normalized = await transformArtifactCode(root, artifact, 'client', rewriteArtifactImports(artifact.clientCode, result.artifacts));
-        const normalizedServer = await transformArtifactCode(root, artifact, 'server', rewriteArtifactImports(artifact.serverCode, result.artifacts));
+        const normalized = await transformArtifactCode(root, artifact, 'client', rewrite(artifact.clientCode));
+        const normalizedServer = await transformArtifactCode(root, artifact, 'server', rewrite(artifact.serverCode));
         const source = artifactSource(artifact);
+        requireOptionalPackages(resolvedRoot(), artifact);
         artifacts.set(artifact.id, { artifact, clientCode: normalized, serverCode: normalizedServer, signature: createHMRSignature(source, artifact.contract) });
         sourceToComponentId.set(artifact.filePath, artifact.id);
         sourceToComponentId.set(artifact.filePath.replace(/\\/g, '/'), artifact.id);
         sourceToEntryPath.set(artifact.filePath, id);
         sourceToEntryPath.set(artifact.filePath.replace(/\\/g, '/'), id.replace(/\\/g, '/'));
-      }
+      } };
+      const pending = store();
+      storing.add(pending);
+      try { await pending; } finally { storing.delete(pending); }
 
       const entry = artifacts.get(result.entryId);
       if (!entry) throw new Error(`VX compiler did not emit entry component '${id}'.`);
@@ -419,9 +465,13 @@ export function vitePluginVX(options: VXPluginOptions = {}): Plugin {
     },
 
     async handleHotUpdate(context) {
+      forgetDiscoveredSource(context.file);
       publishDevelopmentEvent('build', 'update', 'build:hmr', { message: `Compiling ${developmentPath(context.file)}…`, file: developmentPath(context.file) });
       publishDevelopmentEvent('diagnostic', 'snapshot', 'diagnostics:clear', { clear: true });
-      const externalDescriptor = [...externalDescriptors.values()].find((descriptor) => descriptor.resolvedPath === context.file);
+      // The watcher reports the path with forward slashes and as the project was opened; the descriptor holds
+      // it as the compiler resolved it, with the separators of the system. Both are compared the same way.
+      const savedPath = realSourcePath(context.file).replace(/\\/g, '/');
+      const externalDescriptor = [...externalDescriptors.values()].find((descriptor) => realSourcePath(descriptor.resolvedPath).replace(/\\/g, '/') === savedPath);
       if (externalDescriptor) {
         publishDevelopmentEvent('island', 'update', externalDescriptor.id, {
           external: true,
@@ -522,9 +572,11 @@ export function vitePluginVX(options: VXPluginOptions = {}): Plugin {
           for (const descriptor of artifact.externalImports ?? []) externalDescriptors.set(descriptor.id, descriptor);
           const source = artifactSource(artifact);
           const before = artifacts.get(artifact.id);
+          outputFileToComponentId.set(artifact.outputFileName, artifact.id);
           const clientCode = await transformArtifactCode(resolvedRoot(), artifact, 'client', rewriteArtifactImports(artifact.clientCode, nextBuild.artifacts));
           const serverCode = await transformArtifactCode(resolvedRoot(), artifact, 'server', rewriteArtifactImports(artifact.serverCode, nextBuild.artifacts));
           if (!before || before.clientCode !== clientCode || before.serverCode !== serverCode || before.artifact.cssText !== artifact.cssText) changed.add(artifact.id);
+          requireOptionalPackages(resolvedRoot(), artifact);
           artifacts.set(artifact.id, { artifact, clientCode, serverCode, signature: createHMRSignature(source, artifact.contract) });
           sourceToComponentId.set(artifact.filePath, artifact.id);
           sourceToComponentId.set(artifact.filePath.replace(/\\/g, '/'), artifact.id);
@@ -595,12 +647,18 @@ export function vitePluginVX(options: VXPluginOptions = {}): Plugin {
       if (route.boundaries.notFound) entryPaths.add(route.boundaries.notFound);
     }
     const designSystem = await synchronizeDesignSystem();
+    // One pass over every route: a component shared by many pages is compiled with the first page that
+    // reaches it, and a component that is already stored is not compiled again.
+    const compiled = new Set([...artifacts.values()].map((cached) => cached.artifact.filePath.replace(/\\/g, '/')));
+    const sourceCache = createComponentSourceCache();
     for (const entryPath of [...entryPaths].sort()) {
       if (sourceToComponentId.has(entryPath)) continue;
       const result = compileComponentProject(entryPath, {
         rootDir: resolvedRoot(),
         tsCheck: true,
         hot: config?.command === 'serve',
+        checkedModules: compiled,
+        sourceCache,
         ...(options.externalFrameworkDiagnosticHints ? { externalFrameworkDiagnosticHints: options.externalFrameworkDiagnosticHints } : {}),
         ...(designSystem ? { designSystem } : {}),
         ...(options.frameworkVersion ? { frameworkVersion: options.frameworkVersion } : {}),
@@ -637,6 +695,8 @@ export function vitePluginVX(options: VXPluginOptions = {}): Plugin {
     const entryPaths = [...new Set(sourceToEntryPath.values())].sort();
     artifacts.clear();
     sourceToComponentId.clear();
+    compiledInBuild.clear();
+    outputFileToComponentId.clear();
     sourceToEntryPath.clear();
     externalDescriptors.clear();
 
@@ -660,13 +720,17 @@ export function vitePluginVX(options: VXPluginOptions = {}): Plugin {
   }
 
   async function storeBuildArtifacts(entryPath: string, buildArtifacts: ReadonlyMap<string, ComponentArtifact>): Promise<void> {
+    // The graph of one compilation may leave out components that were stored before: importers find them by output file name.
+    for (const artifact of buildArtifacts.values()) outputFileToComponentId.set(artifact.outputFileName, artifact.id);
+    const rewrite = (code: string): string => rewriteArtifactImportsBy(code, (outputFileName) => outputFileToComponentId.get(outputFileName));
     for (const artifact of buildArtifacts.values()) {
       for (const descriptor of artifact.externalImports ?? []) externalDescriptors.set(descriptor.id, descriptor);
       const source = artifactSource(artifact);
+      requireOptionalPackages(resolvedRoot(), artifact);
       artifacts.set(artifact.id, {
         artifact,
-        clientCode: await transformArtifactCode(resolvedRoot(), artifact, 'client', rewriteArtifactImports(artifact.clientCode, buildArtifacts)),
-        serverCode: await transformArtifactCode(resolvedRoot(), artifact, 'server', rewriteArtifactImports(artifact.serverCode, buildArtifacts)),
+        clientCode: await transformArtifactCode(resolvedRoot(), artifact, 'client', rewrite(artifact.clientCode)),
+        serverCode: await transformArtifactCode(resolvedRoot(), artifact, 'server', rewrite(artifact.serverCode)),
         signature: createHMRSignature(source, artifact.contract)
       });
       sourceToComponentId.set(artifact.filePath, artifact.id);
@@ -737,7 +801,9 @@ export function vitePluginVX(options: VXPluginOptions = {}): Plugin {
   }
 
   async function transformArtifactCode(root: string, artifact: ComponentArtifact, target: 'client' | 'server', code: string): Promise<string> {
-    return runViewTransformers(root, options.viewTransformers ?? [], { code, id: artifact.id, filePath: artifact.filePath, target });
+    const transformed = await runViewTransformers(root, options.viewTransformers ?? [], { code, id: artifact.id, filePath: artifact.filePath, target });
+    // The server holds every icon; the browser receives the ones this view names, with its code.
+    return target === 'client' ? `${await iconPrelude(root, artifact)}${transformed}` : transformed;
   }
 
   function componentCode(cached: CachedArtifact, ssr: boolean): string {

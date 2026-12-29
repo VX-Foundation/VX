@@ -1,18 +1,22 @@
 import { loadConfig } from './config.js';
 import { runIntegrations } from './integration.js';
-import { startDevServer, type DevServerOptions } from '@vx-foundation/bundler/dev-server';
-import { build as bundlerBuild } from '@vx-foundation/bundler';
+import type { DevServerOptions } from '@vx-foundation/bundler/dev-server';
 import type { BuildOptions } from '@vx-foundation/bundler';
 import type { StyleConfig, VXConfig } from '@vx-foundation/types';
 import { startPreview, type PreviewOptions } from './preview.js';
 import { loadDesignSystemProviderAsync, resolveActiveDesignSystem, watchConfiguredDesignSystem } from './design-system-provider.js';
 
 export { defineConfig, loadConfig } from './config.js';
+// The type of a configuration, named from the package a project installs. A library project emits
+// declarations, and TypeScript could not name the type of its `vx.config.ts` through a package the
+// project does not list (TS2742).
+export type { StyleConfig, VXConfig } from '@vx-foundation/types';
 export { loadDesignSystemProvider, loadDesignSystemProviderAsync, loadDesignSystemProviderWithSource, materializePluginDesignSystemPublication, resolveActiveDesignSystem, validateDesignSystemProviderConfig } from './design-system-provider.js';
 export type { DesignSystemImportCacheMode, LoadedDesignSystemProvider, LoadedPluginDesignSystemPublication } from './design-system-provider.js';
 export { Context, runIntegrations } from './integration.js';
 export type { RunIntegrationsOptions } from './integration.js';
-export { packageLibrary } from './package.js';
+// `packageLibrary` is exported by `@vx-foundation/core/package`. It is not exported here because it
+// loads the compiler, and this module is imported by every `vx.config.ts`.
 export type { PackageLibraryOptions } from './package.js';
 export * from './external-framework-adapter.js';
 export * from './optional-library-registry.js';
@@ -34,6 +38,8 @@ export async function dev(root: string = process.cwd(), overrides: DevOverrides 
     await context.runHook('devServerStart', { root: config.root, outDir: config.outDir, mode: 'development' });
     const fileProvider = config.designSystemProvider ? await loadDesignSystemProviderAsync(config.root, config.designSystemProvider, config.designSystemSecurity) : undefined;
     let activeDesignSystem = resolveActiveDesignSystem(config.designSystem, fileProvider, context.designSystems, config.designSystemSecurity, config.root);
+    // The bundler is loaded here, not with this module: `defineConfig` is imported by every command.
+    const { startDevServer } = await import('@vx-foundation/bundler/dev-server');
     const server = await startDevServer({
       root: config.root,
       srcDir: config.srcDir,
@@ -89,6 +95,7 @@ export async function build(root: string = process.cwd(), overrides: BuildOverri
   const fileProvider = config.designSystemProvider ? await loadDesignSystemProviderAsync(config.root, config.designSystemProvider, config.designSystemSecurity) : undefined;
   const activeDesignSystem = resolveActiveDesignSystem(config.designSystem, fileProvider, context.designSystems, config.designSystemSecurity, config.root);
   try {
+    const { build: bundlerBuild } = await import('@vx-foundation/bundler');
     const result = await bundlerBuild({
       root: config.root,
       outDir: config.outDir,

@@ -10,7 +10,7 @@ export const versionManifestPath = join(root, 'release', 'version.json');
 const STABLE_SEMVER = /^\d+\.\d+\.\d+$/u;
 const SPECIFICATION_VERSION = /^\d+\.\d+$/u;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
-const CHANNELS = new Set(['canary', 'next', 'stable']);
+const CHANNELS = new Set(['canary', 'next', 'release', 'stable']);
 
 export function readVersionManifest() {
   const manifest = readJson(versionManifestPath);
@@ -90,4 +90,30 @@ export function sha256(content) {
 
 export function releaseLine(framework) {
   return framework.split('.').slice(0, 2).join('.');
+}
+
+/**
+ * Source files that state the version of their own package as a constant. An external-framework
+ * adapter reports it as its identity, and the build refuses an adapter whose identity is not the
+ * version of the installed package.
+ */
+export const VERSION_CONSTANTS = [
+  { path: 'packages/react/src/adapter.ts', pattern: /const VERSION = '[^']+';/u, text: (version) => `const VERSION = '${version}';` },
+  { path: 'packages/vue/src/adapter.ts', pattern: /const VERSION = '[^']+';/u, text: (version) => `const VERSION = '${version}';` },
+  { path: 'packages/svelte/src/adapter.ts', pattern: /const VERSION = '[^']+';/u, text: (version) => `const VERSION = '${version}';` },
+  { path: 'packages/pwa/src/contract.ts', pattern: /export const PWA_PACKAGE_VERSION = '[^']+' as const;/u, text: (version) => `export const PWA_PACKAGE_VERSION = '${version}' as const;` }
+];
+
+/** The versions of the framework an optional library of this release supports: its own release line. */
+export function supportedFrameworkRange(framework) {
+  const [major, minor] = framework.split('.').map(Number);
+  return { minVXVersion: `${major}.${minor}.0`, maxVXVersionExclusive: `${major}.${minor + 1}.0` };
+}
+
+/** Every `compatibility` declaration of a manifest, wherever it is nested. */
+export function compatibilityDeclarations(value, found = []) {
+  if (!value || typeof value !== 'object') return found;
+  if (typeof value.minVXVersion === 'string' && typeof value.maxVXVersionExclusive === 'string') found.push(value);
+  for (const child of Object.values(value)) compatibilityDeclarations(child, found);
+  return found;
 }

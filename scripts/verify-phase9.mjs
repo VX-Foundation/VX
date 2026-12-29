@@ -46,8 +46,8 @@ for (const directory of packages) {
   if (manifest.private) continue;
   publicCount += 1;
   assert.equal(manifest.license, 'MIT', `${manifest.name} must declare MIT.`);
-  const expectedFiles = manifest.name === '@vx-foundation/cli'
-    ? ['dist', 'bin', 'templates', 'README.md', 'LICENSE']
+  const expectedFiles = manifest.name === '@vx-foundation/core'
+    ? ['dist', 'bin', 'templates', '!templates/*/node_modules', '!templates/*/dist', '!templates/*/.turbo', '!templates/*/.vx', 'README.md', 'LICENSE']
     : manifest.name === '@vx-foundation/create-vx'
       ? ['dist', 'bin', 'README.md', 'LICENSE']
       : ['dist', 'README.md', 'LICENSE'];

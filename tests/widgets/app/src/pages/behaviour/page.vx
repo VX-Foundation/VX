@@ -1,0 +1,50 @@
+#meta
+  title: "Behaviour"
+#end meta
+
+#script
+  state level: Float = 20
+  state notes: String = ""
+  state loads: Int = 0
+
+  const entries: Any = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty"]
+#end script
+
+#view
+  View {
+    Title("Behaviour") { level: 1 }
+
+    View {
+      height: "200px"
+
+      Slider {
+        ariaLabel: "Level"
+        orientation: "vertical"
+        value: level
+        min: 0
+        max: 100
+        step: 10
+        change => level = $event
+      }
+    }
+    Text("Level: {{ level }}")
+
+    TextArea(notes) {
+      ariaLabel: "Notes"
+      minRows: 1
+      maxRows: 4
+      change => notes = $event
+    }
+
+    ScrollView {
+      height: "160px"
+      bounces: false
+
+      List {
+        items: entries
+        onEndReached => loads = loads + 1
+      }
+    }
+    Text("Loads: {{ loads }}")
+  }
+#end view

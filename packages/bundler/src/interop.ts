@@ -1,14 +1,23 @@
+import { createRequire } from 'node:module';
 import { realpathSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { resolveComponentProject, type ExternalFrameworkDiagnosticHint } from '@vx-foundation/compiler';
+import { createComponentSourceCache, resolveComponentProject, type ComponentSourceCache, type ExternalFrameworkDiagnosticHint } from '@vx-foundation/compiler';
 import { discoverExternalFrameworkApplicationState } from '@vx-foundation/interop/external-framework-state';
 import { assertOfficialOptionalLibraryResolvedEntrypoint, type RegisteredOfficialOptionalLibrary } from '@vx-foundation/interop/optional-library-registry';
 import { assertInstalledExternalFrameworkPackageSecurity } from '@vx-foundation/interop/optional-library-security';
 import { validateExternalFrameworkAdapter, type ExternalFrameworkAdapter } from '@vx-foundation/interop/adapter';
-import { buildApplicationGraph } from '@vx-foundation/router';
+import { buildApplicationGraph, type ApplicationGraph } from '@vx-foundation/router';
 import type { ExternalComponentDescriptor } from '@vx-foundation/types';
 import type { PluginOption } from 'vite';
+import { nativeCommonJsDependencies } from './native-commonjs.js';
+
+/**
+ * The version of the framework that is running, read from this package: every VX package of a
+ * release has the same version. An optional library declares the versions it supports and is
+ * checked against this one.
+ */
+export const HOST_VX_VERSION = (createRequire(import.meta.url)('../package.json') as { version: string }).version;
 
 export type ExternalFrameworkUsage = Readonly<{
   activeAdapterId?: string;
@@ -30,7 +39,7 @@ export type AuthoritativeExternalFrameworkHost = Readonly<{
 }>;
 
 /** Loads and validates the single adapter control-plane before delegated executors can run. */
-export async function loadAuthoritativeExternalFrameworkHost(root: string, hostVXVersion = '0.2.0'): Promise<AuthoritativeExternalFrameworkHost | undefined> {
+export async function loadAuthoritativeExternalFrameworkHost(root: string, hostVXVersion = HOST_VX_VERSION): Promise<AuthoritativeExternalFrameworkHost | undefined> {
   const canonicalRoot = realpathSync(resolve(root));
   const state = discoverExternalFrameworkApplicationState({ root: canonicalRoot, hostVXVersion });
   if (state.mode === 'pure-vx') return undefined;
@@ -52,7 +61,7 @@ export async function loadAuthoritativeExternalFrameworkHost(root: string, hostV
 }
 
 /** Metadata-only description used by the development inspector. It never imports the adapter implementation. */
-export function describeExternalFrameworkForDevtools(root: string, hostVXVersion = '0.2.0'): ExternalFrameworkDevtoolsManifest {
+export function describeExternalFrameworkForDevtools(root: string, hostVXVersion = HOST_VX_VERSION): ExternalFrameworkDevtoolsManifest {
   const state = discoverExternalFrameworkApplicationState({ root: resolve(root), hostVXVersion });
   if (state.mode === 'pure-vx') return Object.freeze({ mode: 'none' });
   const adapter = state.externalFramework.metadata.adapter;
@@ -66,9 +75,17 @@ export function describeExternalFrameworkForDevtools(root: string, hostVXVersion
 }
 
 /** Resolves only external components reachable from route-owned VX graphs. */
-export function discoverExternalComponents(root: string, pagesDir = 'src/pages', externalFrameworkDiagnosticHints: readonly ExternalFrameworkDiagnosticHint[] = []): readonly ExternalComponentDescriptor[] {
+/** What a caller that searches again and again already has, so the project is not read from disk on every call. */
+export interface ExternalComponentDiscoveryReuse {
+  /** The route graph, when the caller keeps one that is current. */
+  readonly graph?: ApplicationGraph;
+  /** What an earlier call read and parsed. The caller must forget a file when the file changes. */
+  readonly sources?: ComponentSourceCache;
+}
+
+export function discoverExternalComponents(root: string, pagesDir = 'src/pages', externalFrameworkDiagnosticHints: readonly ExternalFrameworkDiagnosticHint[] = [], reuse: ExternalComponentDiscoveryReuse = {}): readonly ExternalComponentDescriptor[] {
   const canonicalRoot = realpathSync(resolve(root));
-  const graph = buildApplicationGraph({ dir: resolve(canonicalRoot, pagesDir), rootDir: canonicalRoot });
+  const graph = reuse.graph ?? buildApplicationGraph({ dir: resolve(canonicalRoot, pagesDir), rootDir: canonicalRoot });
   const entries = new Set<string>();
   for (const route of graph.routes) {
     if (route.pagePath) entries.add(route.pagePath);
@@ -87,8 +104,10 @@ export function discoverExternalComponents(root: string, pagesDir = 'src/pages',
 
   const external = new Map<string, ExternalComponentDescriptor>();
   const visitedModules = new Set<string>();
+  // One pass over every route: a component shared by many pages is read and parsed once.
+  const sourceCache = reuse.sources ?? createComponentSourceCache({ parsed: true });
   for (const entry of [...entries].sort()) {
-    const resolved = resolveComponentProject(entry, { rootDir: canonicalRoot, externalFrameworkDiagnosticHints });
+    const resolved = resolveComponentProject(entry, { rootDir: canonicalRoot, externalFrameworkDiagnosticHints, sourceCache });
     for (const module of resolved.project?.modules.values() ?? []) {
       if (visitedModules.has(module.id)) continue;
       visitedModules.add(module.id);
@@ -113,7 +132,7 @@ export function detectExternalFrameworkUsage(root: string, srcDir = 'src', exter
  * Loads the Vite toolchain exported by the single active Official Optional Library.
  * Pure VX and applications with no reachable external islands load no external toolchain.
  */
-export async function loadExternalFrameworkPlugins(root: string, srcDir = 'src', hostVXVersion = '0.2.0', externalFrameworkDiagnosticHints: readonly ExternalFrameworkDiagnosticHint[] = []): Promise<readonly PluginOption[]> {
+export async function loadExternalFrameworkPlugins(root: string, srcDir = 'src', hostVXVersion = HOST_VX_VERSION, externalFrameworkDiagnosticHints: readonly ExternalFrameworkDiagnosticHint[] = []): Promise<readonly PluginOption[]> {
   const applicationState = discoverExternalFrameworkApplicationState({ root: resolve(root), hostVXVersion });
   if (applicationState.mode === 'pure-vx') return Object.freeze([]);
   const descriptors = discoverExternalComponents(root, join(srcDir, 'pages'), externalFrameworkDiagnosticHints);
@@ -144,7 +163,7 @@ export async function loadExternalFrameworkPlugins(root: string, srcDir = 'src',
   if (!factory) {
     throw new Error(`VX_EXTERNAL_TOOLCHAIN_INVALID: '${entrypoint}' must export createExternalFrameworkVitePlugin().`);
   }
-  return Object.freeze([factory()]);
+  return Object.freeze([nativeCommonJsDependencies(), factory()]);
 }
 
 async function importProjectModule(

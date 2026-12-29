@@ -44,10 +44,10 @@ for (const key of ['implementation','tests','docs','appsDocs','examples']) {
 }
 if (phase.devtools?.applicable !== false || typeof phase.devtools?.reason !== 'string' || phase.devtools.reason.length < 100) fail('VX_CREATE_VX_PHASE11_RELEASE_CONTRACT_MISSING', 'P11 must defer the final External Framework DevTools surface to Phase 14.');
 
-const selection = readFileSync(resolve(root, 'packages/cli/src/scaffold/external-framework.ts'), 'utf8');
-const prompt = readFileSync(resolve(root, 'packages/cli/src/scaffold/prompt.ts'), 'utf8');
-const cli = readFileSync(resolve(root, 'packages/cli/src/cli.ts'), 'utf8');
-const project = readFileSync(resolve(root, 'packages/cli/src/scaffold/project.ts'), 'utf8');
+const selection = readFileSync(resolve(root, 'packages/core/src/cli/scaffold/external-framework.ts'), 'utf8');
+const prompt = readFileSync(resolve(root, 'packages/core/src/cli/scaffold/prompt.ts'), 'utf8');
+const cli = readFileSync(resolve(root, 'packages/core/src/cli/cli.ts'), 'utf8');
+const project = readFileSync(resolve(root, 'packages/core/src/cli/scaffold/project.ts'), 'utf8');
 if (!selection.includes("['pure-vx', 'react', 'vue', 'svelte'] as const")) fail('VX_EXTERNAL_FRAMEWORK_SELECTION_INVALID', 'P11 choice order/default is missing.');
 if (!prompt.includes("externalFramework = resolveExternalFrameworkChoice(options.externalFramework).id")) fail('VX_EXTERNAL_FRAMEWORK_SELECTION_INVALID', 'P11 non-interactive default path is missing.');
 if ((cli.match(/--external-framework <integration>/g) ?? []).length !== 3) fail('VX_EXTERNAL_FRAMEWORK_SELECTION_INVALID', 'new/create/init must share --external-framework.');
@@ -58,13 +58,13 @@ for (const forbidden of ['react-dom', '@vitejs/plugin-react', '@vitejs/plugin-vu
 
 const policies = loadOfficialExternalFrameworkDependencyPolicies(root);
 for (const template of ['basic','starter','fullstack','library']) {
-  const manifest = readJson(resolve(root, `packages/cli/templates/${template}/package.json`));
+  const manifest = readJson(resolve(root, `packages/core/templates/${template}/package.json`));
   const result = validateApplicationDependencyIsolation(manifest, policies);
   if (!result.valid || result.mode !== 'pure-vx') fail('VX_EXTERNAL_DEPENDENCY_LEAK', `Source template '${template}' must remain Pure VX in P11.`);
 }
 
 const createVXManifest = readJson(resolve(root, 'packages/create-vx/package.json'));
-if (JSON.stringify(Object.keys(createVXManifest.dependencies ?? {})) !== JSON.stringify(['@vx-foundation/cli'])) fail('VX_CREATE_VX_PHASE11_RELEASE_CONTRACT_MISSING', 'create-vx must remain a thin CLI forwarder without integration/runtime dependencies.');
+if (JSON.stringify(Object.keys(createVXManifest.dependencies ?? {})) !== JSON.stringify(['@vx-foundation/core'])) fail('VX_CREATE_VX_PHASE11_RELEASE_CONTRACT_MISSING', 'create-vx must remain a thin CLI forwarder without integration/runtime dependencies.');
 
 const rootManifest = readJson(resolve(root, 'package.json'));
 for (const script of phase.releaseGate ?? []) if (typeof rootManifest.scripts?.[script] !== 'string') fail('VX_CREATE_VX_PHASE11_RELEASE_CONTRACT_MISSING', `Release gate references missing root script '${script}'.`);

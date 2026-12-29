@@ -48,6 +48,17 @@ const entryRoot = mkdtempSync(join(tmpdir(), 'vx-phase18-devtools-'));
 try {
   mkdirSync(join(entryRoot, 'src/pages'), { recursive: true });
   writeFileSync(join(entryRoot, 'src/pages/page.vx'), '#view\nView { Text("Hello") }\n#end view\n');
+  // DevTools are an optional package: the development entry loads them only in a project that installed them.
+  const withoutDevtools = await (async () => {
+    const plugin = vitePluginVX({ root: entryRoot, pagesDir: 'src/pages' });
+    plugin.configResolved?.({ root: entryRoot, command: 'serve' });
+    const context = { addWatchFile() {} };
+    const loaded = await plugin.load?.call(context, await plugin.resolveId?.call(context, 'virtual:vx-browser-app'), {});
+    return typeof loaded === 'string' ? loaded : loaded?.code ?? '';
+  })();
+  assert.equal(withoutDevtools.includes('@vx-foundation/devtools'), false, 'A project without DevTools must not load them.');
+  mkdirSync(join(entryRoot, 'node_modules/@vx-foundation/devtools'), { recursive: true });
+  writeFileSync(join(entryRoot, 'node_modules/@vx-foundation/devtools/package.json'), '{"name":"@vx-foundation/devtools"}\n');
   const loadBrowserEntry = async (command) => {
     const plugin = vitePluginVX({ root: entryRoot, pagesDir: 'src/pages' });
     plugin.configResolved?.({ root: entryRoot, command });

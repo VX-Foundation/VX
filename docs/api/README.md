@@ -5,9 +5,8 @@ This reference is generated from published package manifests and public TypeScri
 - [`@vx-foundation/benchmark`](benchmark.md) - Framework-neutral benchmark protocol, statistics, and comparable results for VX public performance comparisons.
 - [`@vx-foundation/bundler`](bundler.md) - VX deterministic asset pipeline, multi-target build system, and official deployment adapters
 - [`@vx-foundation/cache`](cache.md) - VX Render Fabric distributed cache backends and platform cache bridges.
-- [`@vx-foundation/cli`](cli.md) - CLI for VX Framework
 - [`@vx-foundation/compiler`](compiler.md) - Compiler core: Reactive graph, type checking, lowering.
-- [`@vx-foundation/core`](core.md) - VX Core Orchestration
+- [`@vx-foundation/core`](core.md) - VX framework: the vx command, configuration and the build, dev and preview orchestration
 - [`@vx-foundation/create-vx`](create-vx.md) - Scaffolding tool for VX framework
 - [`@vx-foundation/data`](data.md) - VX query persistence, offline mutations, infinite data, realtime subscriptions, and cross-context synchronization.
 - [`@vx-foundation/design-system`](design-system.md) - VX declarative Design System IR, validation, resolution, compatibility analysis, and compiler projection.

@@ -21,7 +21,7 @@ assert.equal(rootManifest.license, 'MIT');
 assert.match(readFileSync(join(root, 'LICENSE'), 'utf8'), /Permission is hereby granted/u);
 
 const publicPackages = discoverWorkspaceManifests().filter(({ manifest }) => manifest.private !== true);
-assert.equal(publicPackages.length, 37, `VX ${VERSION} must publish 37 packages in the @vx-foundation scope.`);
+assert.equal(publicPackages.length, 33, `VX ${VERSION} must publish 33 packages in the @vx-foundation scope.`);
 for (const { path, manifest } of publicPackages) {
   assert.equal(manifest.version, VERSION, `${manifest.name} is not synchronized at ${VERSION}.`);
   assert.equal(manifest.license, 'MIT', `${manifest.name} has no MIT license declaration.`);
@@ -88,7 +88,7 @@ const releaseWorkflow = readFileSync(join(root, '.github/workflows/release.yml')
 assert.match(releaseWorkflow, /id-token:\s*write/u);
 assert.match(releaseWorkflow, /npm@11\.5\.1/u);
 assert.match(releaseWorkflow, /NPM_CONFIG_PROVENANCE:\s*'true'/u);
-assert.match(releaseWorkflow, /inputs\.channel == 'stable' && 'latest' \|\| inputs\.channel/u);
+assert.match(releaseWorkflow, /\(inputs\.channel == 'stable' \|\| inputs\.channel == 'release'\) && 'latest' \|\| inputs\.channel/u);
 console.log(`VX Phase 22 verification passed (${publicPackages.length} publishable packages, frozen specification/API, zero source placeholders).`);
 
 function discoverWorkspaceManifests() {

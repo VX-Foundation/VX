@@ -24,7 +24,9 @@ For every diagnostic it prints the code, message, file, line, and column. Errors
 The summary has the form:
 
 ```text
-VX check: <files> files, <errors> errors, <warnings> warnings.
+VX check: <files> files, <typescript files> TypeScript files, <errors> errors, <warnings> warnings.
 ```
 
-`vx check` is source/compiler validation. It is not a replacement for TypeScript project checking, application tests, or production build validation.
+When the target is a folder of a project that has a `tsconfig.json` and its dependencies installed, `vx check` also type checks the TypeScript files that configuration lists (services, controllers, endpoints, `vx.config.ts`) with the TypeScript the project installed, and reports each error as `[TS<code>]`. The part between commas about TypeScript files is omitted when the TypeScript files were not checked.
+
+`vx check` is not a replacement for application tests or production build validation. `vx build` does not type check `.ts` files: run `vx check` before it, as the `verify` script of every template does.

@@ -23,11 +23,11 @@
   "dependencies": {
     "@vx-foundation/compiler": "workspace:*",
     "@vx-foundation/language": "workspace:*",
-    "@vx-foundation/types": "workspace:*"
+    "@vx-foundation/types": "workspace:*",
+    "typescript": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "typescript": "catalog:",
     "vitest": "catalog:"
   },
   "files": [
@@ -61,5 +61,8 @@
     "web-framework",
     "typescript",
     "tooling"
-  ]
+  ],
+  "vx": {
+    "stability": "internal"
+  }
 }

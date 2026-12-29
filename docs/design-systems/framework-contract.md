@@ -15,7 +15,7 @@ packages/design-system-acquisition/src/*
 packages/design-system-security/src/*
 packages/plugins/src/host.ts
 packages/plugins/src/policy.ts
-packages/cli/src/commands/design-system.ts
+packages/core/src/cli/commands/design-system.ts
 ```
 
 ## Claims intentionally forbidden today

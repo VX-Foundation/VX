@@ -10,7 +10,7 @@ const uniqueId = (name: string): string => `vx:${name}-${nextId += 1}`;
 /** A stand-in for a compiled component: a range of nodes, one state, and what the hot update needs. */
 function component(id: string, text: (count: number) => string, initial = 0, signature = 'Int=0') {
   const created: { count: { value: number }; scope: object }[] = [];
-  const factory = (_props?: unknown, _runtime?: unknown, _outputs?: unknown, _content?: unknown, _parts?: unknown, options?: { parentScope?: object | null }) => {
+  const factory = (_props?: unknown, _runtime?: unknown, _outputs?: unknown, _content?: unknown, _parts?: unknown, options?: { parentScope?: object | null; replaced?: (nodes: readonly Node[]) => void }) => {
     const scope = {};
     const count = state(initial);
     const forget = trackHotState(id, scope, options?.parentScope ?? null, { count: [count, signature] });
@@ -139,6 +139,26 @@ describe('replacing the instances of one component', () => {
     expect(host.textContent).toBe('two:4two:0');
     first.dispose();
     third.dispose();
+    expect(host.textContent).toBe('');
+  });
+
+  it('replaces in place an instance whose owner asked to be told, and tells it the new nodes', () => {
+    const id = uniqueId('page');
+    const one = component(id, () => 'one');
+    const host = document.createElement('div');
+    const told: (readonly Node[])[] = [];
+    const page = createHotComponent(id, one.factory, {}, {}, {}, {}, {}, { replaced: (nodes) => { told.push(nodes); } });
+    host.append(page.node);
+    page.mount();
+    one.created[0]!.count.value = 4;
+    takeHotRemountRequest();
+    const two = component(id, (count) => `two:${count}`);
+    expect(replaceHotComponent(id, two.factory)).toBe(true);
+    expect(takeHotRemountRequest()).toBe(false);
+    expect(host.textContent).toBe('two:4');
+    expect(told).toHaveLength(1);
+    expect(told[0]!.every((node) => node.parentNode === host)).toBe(true);
+    page.dispose();
     expect(host.textContent).toBe('');
   });
 

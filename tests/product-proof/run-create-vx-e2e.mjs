@@ -8,7 +8,7 @@ const outputRoot=resolve(root,'artifacts/product-proof/pp3-generated');
 const evidencePath=resolve(root,'artifacts/product-proof/pp3-create-vx-evidence.json');
 const createBin=resolve(root,'packages/create-vx/bin/create-vx.js');
 const createDist=resolve(root,'packages/create-vx/dist/index.js');
-const cliDist=resolve(root,'packages/cli/dist/cli.js');
+const cliDist=resolve(root,'packages/core/dist/cli/cli.js');
 const profiles=[
   {id:'pure-vx',project:'pp3-pure',integration:null,extensions:[]},
   {id:'react',project:'pp3-react',integration:'@vx-foundation/react',extensions:['.tsx','.jsx']},
@@ -18,7 +18,7 @@ const profiles=[
 const forbiddenDirect=['react','react-dom','vue','svelte','@vitejs/plugin-react','@vitejs/plugin-vue','@sveltejs/vite-plugin-svelte'];
 
 for (const path of [createBin,createDist,cliDist]) {
-  if (!existsSync(path)) throw new Error(`VX_PP3_BUILD_REQUIRED: '${relative(root,path)}' is missing. Build @vx-foundation/cli and @vx-foundation/create-vx before running PP-3.`);
+  if (!existsSync(path)) throw new Error(`VX_PP3_BUILD_REQUIRED: '${relative(root,path)}' is missing. Build @vx-foundation/core and @vx-foundation/create-vx before running PP-3.`);
 }
 
 rmSync(outputRoot,{recursive:true,force:true});

@@ -1,5 +1,7 @@
 # @vx-foundation/governance
 
+> **Stability: experimental.** Published for evaluation. Its API can change or be removed in any release. See the [stability policy](https://github.com/VX-Foundation/vx/blob/main/docs/STABILITY.md).
+
 Distributed enterprise governance for VX 1.0: signed policy distribution, monotonic policy/trust epochs, cumulative revocation, federated quorum, offline ceremonies, replicated transparency, managed HSM/KMS custody, signed gossip, persistent recovery state, operational alerts, evidence bundles, and release attestation.
 
 The package remains compatible with the Phase 6 direct signed-policy contract and Phase 7/8 distributed trust stores. Federation remains opt-in: when `federation` is absent, the global threshold is the complete quorum rule. When federation is configured, **both** global threshold and regional quorum must be satisfied.

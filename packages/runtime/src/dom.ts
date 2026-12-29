@@ -2,6 +2,7 @@ import type { Cleanup } from './structural.js';
 import { isURLAttribute, sanitizeURLAttribute, secureExternalRelation } from './security/url.js';
 import { listenDOMEvent, setDOMAttribute, setDOMProperty, setDOMStyle, setDOMStyles } from './dom-target.js';
 import { WIDGET_DEFAULT_ATTRIBUTES } from './widget-metadata.generated.js';
+import { hasIconRenderer, loadIcon, renderIconNow } from './icon-source.js';
 import {
   formatOptimizedImageSrcSet,
   formatOptimizedImageUrl,
@@ -69,26 +70,25 @@ export function markWidget(node: HTMLElement, widgetName: string, scope?: string
 const dialogScrollUnlocks = new WeakMap<HTMLElement, () => void>();
 
 type ClientIconProps = Readonly<{ size?: string; color?: string }>;
-type ClientIconResolver = (name: string, props?: Record<string, unknown>) => string | null;
 
 /**
  * Renders an icon into its host element without bundling icon data into the client runtime.
- * A resolver registered by `@vx-foundation/icons/register` answers synchronously; otherwise
- * only the provider that owns the icon is loaded on demand. Server-rendered icons are
- * already in the DOM, so hydration never reaches this path.
+ * The application's icon source answers at once when its data is loaded; otherwise only the
+ * provider that owns the icon is loaded on demand. Server-rendered icons are already in the DOM,
+ * so hydration never reaches this path.
  */
 function renderClientIcon(node: HTMLElement, iconName: string, props: ClientIconProps): void {
-  const resolver = (globalThis as { __VX_ICON_RESOLVER__?: ClientIconResolver }).__VX_ICON_RESOLVER__;
-  if (typeof resolver === 'function') {
-    const svg = resolver(iconName, props);
-    if (svg) node.innerHTML = svg;
-    return;
-  }
-  void import('@vx-foundation/icons/lazy')
-    .then((icons) => icons.renderIconLazy(iconName, props))
-    .then((svg) => {
+  // At once when the icon came with the code of the view, or when a renderer holds every icon.
+  const svg = renderIconNow(iconName, props);
+  if (svg) { node.innerHTML = svg; return; }
+  if (hasIconRenderer()) return;
+  // A name that only exists at run time: its icon set is loaded on demand.
+  const pending = loadIcon(iconName, props);
+  if (!pending) return;
+  void pending
+    .then((loaded) => {
       // The property may have changed while the provider chunk was loading.
-      if (svg && node.getAttribute('data-icon') === iconName) node.innerHTML = svg;
+      if (loaded && node.getAttribute('data-icon') === iconName) node.innerHTML = loaded;
     })
     .catch(() => { /* a missing icon chunk must not break rendering */ });
 }
@@ -107,6 +107,8 @@ function findFirstElement(node: Node): HTMLElement | undefined {
   }
   return undefined;
 }
+
+const FLEX_DIRECTIONS: ReadonlySet<string> = new Set(['row', 'row-reverse', 'column', 'column-reverse']);
 
 /** Applies semantic widget properties to native DOM and CSS. */
 export function setWidgetProperty(
@@ -146,6 +148,31 @@ export function setWidgetProperty(
 
   if (widgetName === 'Text' && TEXT_BEHAVIOUR_PROPERTIES.has(property)) {
     setTextBehaviour(node, property, value);
+    return;
+  }
+
+  if (widgetName === 'ScrollView' && property === 'bounces') {
+    // Without the bounce the scroll stops at its edge and does not pull the page behind it along.
+    node.style.setProperty('overscroll-behavior', value === false ? 'none' : '');
+    return;
+  }
+
+  if (widgetName === 'TextArea' && (property === 'rows' || property === 'minRows' || property === 'maxRows')) {
+    const rows = typeof value === 'number' && value >= 1 ? Math.floor(value) : undefined;
+    const growth = textAreaGrowth.get(node) ?? { listening: false };
+    textAreaGrowth.set(node, growth);
+    if (property === 'rows') {
+      growth.rows = rows;
+      setAttribute(node, 'rows', rows);
+    } else if (property === 'minRows') growth.min = rows;
+    else growth.max = rows;
+    scheduleTextAreaFit(node, growth);
+    return;
+  }
+
+  if (widgetName === 'List' && property === 'onEndReachedThreshold') {
+    if (typeof value === 'number' && value >= 0) listEndThresholds.set(node, value);
+    else listEndThresholds.delete(node);
     return;
   }
 
@@ -349,6 +376,8 @@ export function setWidgetProperty(
 
   if (property === 'value' && 'value' in node) {
     setProperty(node, 'value', value == null ? '' : String(value));
+    // A value written by the application changes the rows a growing text area needs.
+    if (textAreaGrowth.has(node)) fitTextArea(node);
     return;
   }
 
@@ -370,7 +399,7 @@ export function setWidgetProperty(
 
   if (property === 'layout') {
     node.style.setProperty('display', 'flex');
-    node.style.setProperty('flex-direction', value === 'row' ? 'row' : 'column');
+    node.style.setProperty('flex-direction', FLEX_DIRECTIONS.has(String(value)) ? String(value) : 'column');
     return;
   }
 
@@ -413,6 +442,7 @@ export function onWidgetEvent(
     doc.addEventListener('pointerdown', listener, true);
     return () => doc.removeEventListener('pointerdown', listener, true);
   }
+  if (widgetName === 'List' && eventName === 'onEndReached') return onListEndReached(node, (event) => handler(undefined, event));
   const nativeName = normalizeEventName(widgetName, eventName);
   const outputName = widgetOutputBaseName(eventName);
   return on(node, nativeName, (event) => {
@@ -853,6 +883,88 @@ interface ListRenderState {
   emptyText: string;
 }
 const listStates = new WeakMap<HTMLElement, ListRenderState>();
+
+/** How close to its end a list counts as there, as a share of the visible length. */
+const listEndThresholds = new WeakMap<HTMLElement, number>();
+const DEFAULT_LIST_END_THRESHOLD = 0.5;
+
+/**
+ * Tells when scrolling brings the end of a list near: once each time it comes near, and again only
+ * after it went away, which is what happens when the application adds more items.
+ * The list may scroll by itself, inside a scrolling ancestor or with the page, so every scroll of
+ * the document is watched: a scroll event does not bubble, but it is seen while capturing.
+ */
+function onListEndReached(node: HTMLElement, notify: (event: Event) => void): Cleanup {
+  const doc = node.ownerDocument;
+  let reached = false;
+  const check = (event: Event): void => {
+    const view = doc.defaultView;
+    if (!view || !node.isConnected) return;
+    const scroller = scrollingAncestor(node, view);
+    const visible = scroller ? scroller.clientHeight : view.innerHeight;
+    const remaining = scroller === node
+      ? node.scrollHeight - node.scrollTop - node.clientHeight
+      : node.getBoundingClientRect().bottom - (scroller ? scroller.getBoundingClientRect().bottom : view.innerHeight);
+    const near = remaining <= visible * (listEndThresholds.get(node) ?? DEFAULT_LIST_END_THRESHOLD);
+    if (near && !reached) notify(event);
+    reached = near;
+  };
+  const options = { capture: true, passive: true };
+  doc.addEventListener('scroll', check, options);
+  return () => doc.removeEventListener('scroll', check, options);
+}
+
+/** The element that scrolls `node` vertically: itself, an ancestor, or none when the page does. */
+function scrollingAncestor(node: HTMLElement, view: Window): HTMLElement | undefined {
+  for (let current: HTMLElement | null = node; current && current !== node.ownerDocument.body; current = current.parentElement) {
+    const overflow = view.getComputedStyle(current).overflowY;
+    if ((overflow === 'auto' || overflow === 'scroll') && current.scrollHeight > current.clientHeight) return current;
+  }
+  return undefined;
+}
+
+interface TextAreaGrowth {
+  rows?: number | undefined;
+  min?: number | undefined;
+  max?: number | undefined;
+  listening: boolean;
+}
+
+const textAreaGrowth = new WeakMap<HTMLElement, TextAreaGrowth>();
+
+function scheduleTextAreaFit(node: HTMLElement, growth: TextAreaGrowth): void {
+  if (growth.min === undefined && growth.max === undefined) return;
+  if (!growth.listening) {
+    growth.listening = true;
+    node.addEventListener('input', () => fitTextArea(node));
+  }
+  // The text is measured, so the area must be on the page: a frame later when it is not there yet.
+  queueMicrotask(() => {
+    if (node.isConnected) fitTextArea(node);
+    else node.ownerDocument.defaultView?.requestAnimationFrame(() => fitTextArea(node));
+  });
+}
+
+/** Gives a text area the rows its text needs, between `minRows` and `maxRows`. */
+function fitTextArea(node: HTMLElement): void {
+  const growth = textAreaGrowth.get(node);
+  const view = node.ownerDocument.defaultView;
+  if (!growth || !view || !(node instanceof view.HTMLTextAreaElement)) return;
+  if (growth.min === undefined && growth.max === undefined) return;
+  const floor = growth.min ?? growth.rows ?? 1;
+  const ceiling = Math.max(floor, growth.max ?? Number.POSITIVE_INFINITY);
+  const style = view.getComputedStyle(node);
+  const fontSize = Number.parseFloat(style.fontSize) || 16;
+  const lineHeight = Number.parseFloat(style.lineHeight) || fontSize * 1.2;
+  const padding = (Number.parseFloat(style.paddingTop) || 0) + (Number.parseFloat(style.paddingBottom) || 0);
+  // The number of rows decides the height, so the minimum height of the base style steps aside.
+  node.style.setProperty('min-height', '0');
+  // Measured at the smallest size: a taller area reports its own height, never less than it.
+  node.rows = floor;
+  // The browser reports the height as a whole number of pixels: one pixel of rounding is not a new line.
+  const needed = Math.ceil((node.scrollHeight - padding - 1) / lineHeight);
+  node.rows = Math.min(ceiling, Math.max(floor, Number.isFinite(needed) ? needed : floor));
+}
 
 function syncListItems(node: HTMLElement, state: ListRenderState): void {
   const doc = node.ownerDocument;

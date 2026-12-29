@@ -8,7 +8,6 @@ Canvas is a media widget lowered to `<canvas>` in client and SSR output.
 #script
   prop width: String
   prop height: String
-  prop contextType: Optional<String> = "2d"
   prop ready: Optional<Event<Any>>
   prop click: Optional<Event<Any>>
 #end script
@@ -30,7 +29,6 @@ Canvas is a media widget lowered to `<canvas>` in client and SSR output.
 |---|---|---|---|
 | `width` | `String` | — | yes |
 | `height` | `String` | — | yes |
-| `contextType` | `Optional<String>` | `"2d"` | no |
 
 ## Events and outputs
 

@@ -22,8 +22,7 @@
 
   const props2: Any = [
     { name: "width", type: "String", value: "—", flag: "", text: "The width of the drawing surface, in pixels. Write a number or a text such as \"320\". To change the size on screen without changing the surface, use a role." },
-    { name: "height", type: "String", value: "—", flag: "", text: "The height of the drawing surface, in pixels." },
-    { name: "contextType", type: "Optional<String>", value: "\"2d\"", flag: "Not implemented", text: "Declared, but nothing reads it. Your code chooses the context when it calls getContext." }
+    { name: "height", type: "String", value: "—", flag: "", text: "The height of the drawing surface, in pixels." }
   ]
 
   const events3: Any = [

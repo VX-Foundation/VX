@@ -1,5 +1,7 @@
 # @vx-foundation/language
 
+> **Stability: internal.** Comes with `@vx-foundation/core` and is not meant to be imported by a project. It can change in any release. See the [stability policy](https://github.com/VX-Foundation/vx/blob/main/docs/STABILITY.md).
+
 Tokenizer, parser, source spans, diagnostics, and AST for the VX `.vx` language.
 
 ## Installation

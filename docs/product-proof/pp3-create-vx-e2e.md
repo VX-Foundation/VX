@@ -21,7 +21,7 @@ After installing the workspace dependencies:
 pnpm product-proof:pp3
 ```
 
-This builds `@vx-foundation/cli` and `@vx-foundation/create-vx`, executes `packages/create-vx/bin/create-vx.js`, generates the four projects, validates them, and verifies the evidence artifact.
+This builds `@vx-foundation/core` and `@vx-foundation/create-vx`, executes `packages/create-vx/bin/create-vx.js`, generates the four projects, validates them, and verifies the evidence artifact.
 
 ## Important boundary
 

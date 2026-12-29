@@ -1,10 +1,13 @@
 {
   "name": "@vx-foundation/core",
   "version": "0.4.0",
-  "description": "VX Core Orchestration",
+  "description": "VX framework: the vx command, configuration and the build, dev and preview orchestration",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "type": "module",
+  "bin": {
+    "vx": "./bin/vx.js"
+  },
   "exports": {
     ".": {
       "import": "./dist/index.js",
@@ -29,6 +32,11 @@
     "./optional-library-security": {
       "import": "./dist/optional-library-security.js",
       "types": "./dist/optional-library-security.d.ts"
+    },
+    "./cli": {
+      "types": "./dist/cli/cli.d.ts",
+      "import": "./dist/cli/cli.js",
+      "default": "./dist/cli/cli.js"
     }
   },
   "scripts": {
@@ -41,19 +49,25 @@
   "dependencies": {
     "@vx-foundation/bundler": "workspace:*",
     "@vx-foundation/compiler": "workspace:*",
+    "@vx-foundation/design-system": "workspace:*",
     "@vx-foundation/interop": "workspace:*",
-    "@vx-foundation/router": "workspace:*",
-    "@vx-foundation/types": "workspace:*",
-    "jiti": "^2.4.0",
+    "@vx-foundation/package-system": "workspace:*",
     "@vx-foundation/plugins": "workspace:*",
+    "@vx-foundation/router": "workspace:*",
+    "@vx-foundation/tooling": "workspace:*",
+    "@vx-foundation/types": "workspace:*",
     "@vx-foundation/widgets": "workspace:*",
-    "@vx-foundation/design-system": "workspace:*"
+    "cac": "^6.7.14",
+    "jiti": "^2.4.0",
+    "picocolors": "^1.1.1",
+    "typescript": "catalog:"
   },
   "devDependencies": {
     "@vx-foundation/design-system-providers": "workspace:*",
     "@vx-foundation/design-system-security": "workspace:*",
     "@vx-foundation/design-system-acquisition": "workspace:*",
-    "@vx-foundation/governance": "workspace:*"
+    "@vx-foundation/governance": "workspace:*",
+    "@vx-foundation/release": "workspace:*"
   },
   "license": "MIT",
   "engines": {
@@ -66,6 +80,12 @@
   "sideEffects": false,
   "files": [
     "dist",
+    "bin",
+    "templates",
+    "!templates/*/node_modules",
+    "!templates/*/dist",
+    "!templates/*/.turbo",
+    "!templates/*/.vx",
     "README.md",
     "LICENSE"
   ],
@@ -85,6 +105,26 @@
     "vx",
     "web-framework",
     "typescript",
-    "core"
-  ]
+    "core",
+    "cli"
+  ],
+  "vxUpgrade": {
+    "breaking": {
+      "0.4.0": [
+        "A project lists one framework package. `@vx-foundation/cli` was merged into `@vx-foundation/core`, which now provides the `vx` command, so the command is no longer installed as a package of its own.",
+        "Icons are an optional package. `@vx-foundation/runtime` no longer depends on `@vx-foundation/icons` (6.8 MB of icon data that every project installed, an API included).",
+        "`packageLibrary` is imported from `@vx-foundation/core/package`, where it was already exported, and no longer from `@vx-foundation/core`. The main entry is the module every `vx.config.ts` imports for `defineConfig`, and exporting the function there loaded the compiler into every command.",
+        "Three small packages were merged into the packages that used them, so the core is 18 packages instead of 21.",
+        "Seven widget properties that were declared and never did anything are removed, so writing them is now reported instead of silently ignored: `Canvas` `contextType` (the code chooses the context when it calls `getContext`), `DatePicker` `placeholder` (browsers show none on a date field), `List` `keyExtractor`, `refreshi…",
+        "The public interface of 0.4.0 is now the reference the next versions are compared with. The icons are no longer one exported name each, which is almost all of the difference from 0.3."
+      ],
+      "0.3.0": [
+        "The access rule of a route folder (sign-in, roles, permissions) now also guards endpoint files and the server actions, streams and forms declared by its pages and layouts. Endpoints and actions answer `401`/`403`; form posts keep the sign-in redirect.",
+        "The automatic canonical URL is path-only unless `siteUrl` is configured, so it no longer reflects the request host."
+      ]
+    }
+  },
+  "vx": {
+    "stability": "stable"
+  }
 }

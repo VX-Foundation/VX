@@ -5,6 +5,19 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 const file = (relative: string): string => fileURLToPath(new URL(`./app/src/${relative}`, import.meta.url));
 const originals = new Map<string, string>();
 
+/**
+ * Writes a file while the dev server watches it. On Windows the write fails now and then because
+ * another program (the watcher, an antivirus) holds the file for an instant, so it is tried again.
+ */
+function write(path: string, content: string): void {
+  for (let attempt = 1; ; attempt += 1) {
+    try { writeFileSync(path, content); return; } catch (error) {
+      if (attempt === 10) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+    }
+  }
+}
+
 /** Rewrites a source file of the fixture; every edited file is put back after the test. */
 function edit(relative: string, change: (source: string) => string): void {
   const path = file(relative);
@@ -12,7 +25,7 @@ function edit(relative: string, change: (source: string) => string): void {
   if (!originals.has(path)) originals.set(path, source);
   const next = change(source);
   expect(next, `the edit to ${relative} must change the file`).not.toBe(source);
-  writeFileSync(path, next);
+  write(path, next);
 }
 
 /**
@@ -21,7 +34,7 @@ function edit(relative: string, change: (source: string) => string): void {
  */
 async function fix(page: Page, relative: string): Promise<void> {
   await page.waitForTimeout(300);
-  writeFileSync(file(relative), originals.get(file(relative)) ?? '');
+  write(file(relative), originals.get(file(relative)) ?? '');
 }
 
 async function useThePage(page: Page): Promise<void> {
@@ -48,7 +61,7 @@ const mark = (target: Locator): Promise<void> => target.evaluate((element: Marke
 const isTheSameElement = (target: Locator): Promise<boolean> => target.evaluate((element: Marked) => element.keptByTheTest === true);
 
 test.afterEach(async ({ page }) => {
-  for (const [path, source] of originals) writeFileSync(path, source);
+  for (const [path, source] of originals) write(path, source);
   originals.clear();
   // Let the dev server take the restored files before the next test starts.
   await page.waitForTimeout(1_500);
@@ -236,4 +249,61 @@ test('a list still moves, adds and removes the rows that a save replaced', async
   await expect(page.getByText('Picked', { exact: true })).toHaveCount(1);
   await page.getByRole('button', { name: 'Pick row 1', exact: true }).click();
   await expect(page.getByText('Picked', { exact: true })).toHaveCount(0);
+});
+
+test('a saved page is replaced inside its layout, which is not created again', async ({ page }) => {
+  await useThePage(page);
+  const layoutButton = page.getByRole('button', { name: /Layout taps/ });
+  await layoutButton.click();
+  await layoutButton.click();
+  await mark(layoutButton);
+  edit('pages/page.vx', (source) => source.replace('Version one', 'Version two'));
+  await expect(page.getByText('Version two')).toBeVisible();
+  // The layout is the one that was there, with what the person did in it.
+  expect(await isTheSameElement(layoutButton)).toBe(true);
+  await expect(page.getByRole('button', { name: 'Layout taps: 2' })).toBeVisible();
+  await expect(page.getByText('First: 2')).toBeVisible();
+  await expect(page.getByLabel('Note')).toHaveValue('keep me');
+  expect(await sameDocument(page)).toBe(true);
+});
+
+test('a saved layout is replaced around its page, which is not created again', async ({ page }) => {
+  await useThePage(page);
+  await page.getByRole('button', { name: /Layout taps/ }).click();
+  const note = page.getByLabel('Note');
+  await mark(note);
+  edit('pages/layout.vx', (source) => source.replace('Layout one', 'Layout two'));
+  await expect(page.getByText('Layout two')).toBeVisible();
+  await expect(page.getByText('Layout one')).toHaveCount(0);
+  // The page moved to the new layout as it was: same elements, same state.
+  expect(await isTheSameElement(note)).toBe(true);
+  await expect(note).toHaveValue('keep me');
+  await expect(page.getByText('First: 2')).toBeVisible();
+  await expect(page.getByText('Details are open')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Layout taps: 1' })).toBeVisible();
+  // And the page still works where it is now.
+  await page.getByRole('button', { name: 'Add to First' }).click();
+  await expect(page.getByText('First: 3')).toBeVisible();
+  expect(await sameDocument(page)).toBe(true);
+});
+
+test('navigation still swaps the page after a save replaced the page and the layout', async ({ page }) => {
+  await useThePage(page);
+  edit('pages/page.vx', (source) => source.replace('Version one', 'Version two'));
+  await expect(page.getByText('Version two')).toBeVisible();
+  await page.waitForTimeout(300);
+  edit('pages/layout.vx', (source) => source.replace('Layout one', 'Layout two'));
+  await expect(page.getByText('Layout two')).toBeVisible();
+  const layoutButton = page.getByRole('button', { name: /Layout taps/ });
+  await mark(layoutButton);
+  await page.getByRole('link', { name: 'Go to the list' }).click();
+  await expect(page.getByRole('button', { name: 'Reverse' })).toBeVisible();
+  // The replaced page left the screen, and the layout stayed.
+  await expect(page.getByText('Version two')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Toggle details' })).toHaveCount(0);
+  expect(await isTheSameElement(layoutButton)).toBe(true);
+  await page.getByRole('link', { name: 'Go home' }).click();
+  await expect(page.getByText('Version two')).toHaveCount(1);
+  await expect(page.getByText('Layout two')).toHaveCount(1);
+  expect(await sameDocument(page)).toBe(true);
 });

@@ -35,8 +35,7 @@
   "dependencies": {
     "@vx-foundation/types": "workspace:*",
     "@vx-foundation/design-system": "workspace:*",
-    "@vx-foundation/interop": "workspace:*",
-    "@vx-foundation/icons": "workspace:*"
+    "@vx-foundation/interop": "workspace:*"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -46,7 +45,8 @@
   },
   "devDependencies": {
     "@types/jsdom": "^28.0.3",
-    "jsdom": "^29.1.1"
+    "jsdom": "^29.1.1",
+    "@vx-foundation/icons": "workspace:*"
   },
   "license": "MIT",
   "engines": {
@@ -74,5 +74,8 @@
     "web-framework",
     "typescript",
     "runtime"
-  ]
+  ],
+  "vx": {
+    "stability": "stable"
+  }
 }

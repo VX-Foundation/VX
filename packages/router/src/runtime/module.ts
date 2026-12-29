@@ -94,14 +94,15 @@ export function mountRouteModules(
       let activeCleanups: Array<() => void> = [() => activeChild.dispose()];
 
       const replaceChild = (newChild: VXRouteComponentInstance, cleanups: Array<() => void> = [() => newChild.dispose()]): void => {
-        const firstNode = renderedNodes[0];
+        const current = replacedNodes.get(activeChild) ?? renderedNodes;
+        const firstNode = current[0];
         const parentNode = firstNode?.parentNode;
-        const nextSibling = renderedNodes[renderedNodes.length - 1]?.nextSibling;
+        const nextSibling = current[current.length - 1]?.nextSibling;
 
         for (const cleanup of [...activeCleanups].reverse()) {
           try { cleanup(); } catch { /* cleanup is best-effort */ }
         }
-        for (const node of renderedNodes) {
+        for (const node of current) {
           node.parentNode?.removeChild(node);
         }
 
@@ -120,12 +121,9 @@ export function mountRouteModules(
       };
 
       const contentProviders: Record<string, () => { node: DocumentFragment; cleanup: () => void }> = {
-        route: () => ({
-          node: activeChild.node,
-          cleanup: () => {
-            for (const cleanup of [...activeCleanups].reverse()) cleanup();
-            activeCleanups = [];
-          }
+        route: projection(() => activeChild.node, () => replacedNodes.get(activeChild) ?? renderedNodes, () => {
+          for (const cleanup of [...activeCleanups].reverse()) cleanup();
+          activeCleanups = [];
         })
       };
 
@@ -134,7 +132,7 @@ export function mountRouteModules(
         const slotInstance = createInstance(slot.module, props, runtime, {}, slot.modulePath);
         instances.push(slotInstance);
         contexts.set(slot.modulePath, slotInstance.ctx);
-        contentProviders[slot.name] = () => ({ node: slotInstance.node, cleanup: slotInstance.dispose });
+        contentProviders[slot.name] = slotProjection(slotInstance);
       }
 
       for (const override of slotOverrides) {
@@ -144,7 +142,7 @@ export function mountRouteModules(
         const slotInstance = createInstance(override.module, override.props ?? props, runtime, {}, overridePath);
         instances.push(slotInstance);
         contexts.set(overridePath, slotInstance.ctx);
-        contentProviders[override.name] = () => ({ node: slotInstance.node, cleanup: slotInstance.dispose });
+        contentProviders[override.name] = slotProjection(slotInstance);
       }
 
       child = createInstance(module, props, runtime, contentProviders, modulePath);
@@ -255,14 +253,15 @@ export function tryRetainLayoutBranch(
     let activeCleanups: Array<() => void> = [() => activeChild.dispose()];
 
     const replaceChild = (newChild: VXRouteComponentInstance, cleanups: Array<() => void> = [() => newChild.dispose()]): void => {
-      const firstNode = renderedNodes[0];
+      const current = replacedNodes.get(activeChild) ?? renderedNodes;
+      const firstNode = current[0];
       const parentNode = firstNode?.parentNode;
-      const nextSibling = renderedNodes[renderedNodes.length - 1]?.nextSibling;
+      const nextSibling = current[current.length - 1]?.nextSibling;
 
       for (const cleanup of [...activeCleanups].reverse()) {
         try { cleanup(); } catch { /* cleanup is best-effort */ }
       }
-      for (const node of renderedNodes) {
+      for (const node of current) {
         node.parentNode?.removeChild(node);
       }
 
@@ -281,12 +280,9 @@ export function tryRetainLayoutBranch(
     };
 
     const contentProviders: Record<string, () => { node: DocumentFragment; cleanup: () => void }> = {
-      route: () => ({
-        node: activeChild.node,
-        cleanup: () => {
-          for (const cleanup of [...activeCleanups].reverse()) cleanup();
-          activeCleanups = [];
-        }
+      route: projection(() => activeChild.node, () => replacedNodes.get(activeChild) ?? renderedNodes, () => {
+        for (const cleanup of [...activeCleanups].reverse()) cleanup();
+        activeCleanups = [];
       })
     };
 
@@ -295,7 +291,7 @@ export function tryRetainLayoutBranch(
       const slotInstance = createInstance(slot.module, nextProps, runtime, {}, slot.modulePath);
       newInstances.push(slotInstance);
       contexts.set(slot.modulePath, slotInstance.ctx);
-      contentProviders[slot.name] = () => ({ node: slotInstance.node, cleanup: slotInstance.dispose });
+      contentProviders[slot.name] = slotProjection(slotInstance);
     }
 
     child = createInstance(module, nextProps, runtime, contentProviders, modulePath);
@@ -380,7 +376,7 @@ export function routeActions(
 ): Readonly<Record<string, unknown>> {
   const output: Record<string, unknown> = {};
   for (const action of route.actions) {
-    const context = mounted.contexts.get(action.modulePath);
+    const context = currentContext(mounted.contexts.get(action.modulePath));
     if (context && action.name in context) output[action.name] = context[action.name];
   }
   return Object.freeze(output);
@@ -394,14 +390,48 @@ export function resolveMountedRouteMetadata(
   let metadata: SEOMetadata = {};
   route.layoutPaths.forEach((modulePath, index) => {
     const module = loaded.layouts[index];
-    const context = mounted.contexts.get(modulePath);
+    const context = currentContext(mounted.contexts.get(modulePath));
     if (module?.resolveMetadata && context) metadata = mergeRouteMetadata(metadata, module.resolveMetadata(context));
   });
   if (loaded.page?.resolveMetadata) {
-    const context = mounted.contexts.get(route.pagePath ?? route.path);
+    const context = currentContext(mounted.contexts.get(route.pagePath ?? route.path));
     if (context) metadata = mergeRouteMetadata(metadata, loaded.page.resolveMetadata(context));
   }
   return Object.freeze(metadata);
+}
+
+/** Development only: the nodes a hot update put in the place of the ones an instance was created with. */
+const replacedNodes = new WeakMap<VXRouteComponentInstance, readonly Node[]>();
+/** The instance each recorded context came from, to reach the context of the code that replaced it. */
+const contextOwners = new WeakMap<object, VXRouteComponentInstance>();
+
+function currentContext(context: Readonly<Record<string, unknown>> | undefined): Readonly<Record<string, unknown>> | undefined {
+  return context ? contextOwners.get(context)?.ctx ?? context : undefined;
+}
+
+type ContentProjection = () => { node: DocumentFragment; cleanup: () => void };
+
+/**
+ * What a layout receives for a `content` declaration. A layout asks once; a layout that a hot
+ * update created again asks a second time, and then what is on screen moves to the new layout
+ * and the layout that was replaced no longer owns it.
+ */
+function projection(fragment: () => DocumentFragment, rendered: () => readonly Node[], cleanup: () => void): ContentProjection {
+  let handed = 0;
+  return () => {
+    const mine = handed += 1;
+    let node = fragment();
+    if (mine > 1 && node.childNodes.length === 0) {
+      node = node.ownerDocument.createDocumentFragment();
+      for (const item of rendered()) node.appendChild(item);
+    }
+    return { node, cleanup: () => { if (mine === handed) cleanup(); } };
+  };
+}
+
+function slotProjection(instance: VXRouteComponentInstance): ContentProjection {
+  const created = Array.from(instance.node.childNodes);
+  return projection(() => instance.node, () => replacedNodes.get(instance) ?? created, () => instance.dispose());
 }
 
 function createInstance(
@@ -412,16 +442,22 @@ function createInstance(
   label: string
 ): VXRouteComponentInstance {
   if (!module.createComponent) throw new TypeError(`VX ${label} does not export createComponent().`);
-  const raw = module.createComponent(props, runtime, {}, content);
+  // `replaced` is used by the dev server only: a saved page or layout is created again where it is.
+  const raw = module.createComponent(props, runtime, {}, content, {}, { replaced: (nodes) => { replacedNodes.set(instance, nodes); } });
   let disposed = false;
-  return {
-    ...raw,
+  const instance: VXRouteComponentInstance = {
+    // Read each time: after a hot update they are the ones of the code that took over.
+    get node() { return raw.node; },
+    get ctx() { return raw.ctx; },
+    ...(raw.mount ? { mount: () => raw.mount?.() } : {}),
     dispose: () => {
       if (disposed) return;
       disposed = true;
       raw.dispose();
     }
   };
+  contextOwners.set(raw.ctx, instance);
+  return instance;
 }
 
 function groupDeclarations(declarations: readonly RouteDataDeclaration[]): Map<string, RouteDataDeclaration[]> {

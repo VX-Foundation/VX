@@ -85,5 +85,8 @@
     "web-framework",
     "typescript",
     "plugins"
-  ]
+  ],
+  "vx": {
+    "stability": "internal"
+  }
 }

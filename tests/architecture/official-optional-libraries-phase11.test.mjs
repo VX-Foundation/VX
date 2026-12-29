@@ -25,11 +25,11 @@ after(() => { for (const path of temporary.splice(0)) rmSync(path, { recursive: 
 async function loadScaffolder() {
   const harness = mkdtempSync(join(tmpdir(), 'vx-p11-scaffold-'));
   temporary.push(harness);
-  const outputRoot = join(harness, 'packages', 'cli', 'dist');
+  const outputRoot = join(harness, 'packages', 'core', 'dist');
   const sourceFiles = [
-    'packages/cli/src/scaffold/external-framework.ts',
-    'packages/cli/src/scaffold/templates.ts',
-    'packages/cli/src/scaffold/project.ts'
+    'packages/core/src/cli/scaffold/external-framework.ts',
+    'packages/core/src/cli/scaffold/templates.ts',
+    'packages/core/src/cli/scaffold/project.ts'
   ];
   const tsc = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
   const result = spawnSync(tsc, [
@@ -38,13 +38,13 @@ async function loadScaffolder() {
     '--target', 'ES2022',
     '--module', 'NodeNext',
     '--moduleResolution', 'NodeNext',
-    '--rootDir', 'packages/cli/src',
+    '--rootDir', 'packages/core/src',
     '--outDir', outputRoot,
     '--skipLibCheck',
     '--noEmitOnError', 'false',
     '--strict', 'false'
   ], { cwd: root, encoding: 'utf8', shell: process.platform === 'win32' });
-  const projectModule = join(outputRoot, 'scaffold', 'project.js');
+  const projectModule = join(outputRoot, 'cli', 'scaffold', 'project.js');
   if (!existsSync(projectModule)) {
     throw new Error(`P11 could not compile the scaffolder harness.\n${result.stdout}\n${result.stderr}`);
   }
@@ -53,7 +53,7 @@ async function loadScaffolder() {
     const unexpected = diagnostics.filter((line) => !/TS2307: Cannot find module 'node:/u.test(line));
     if (unexpected.length > 0) throw new Error(`P11 scaffolder TypeScript diagnostics:\n${unexpected.join('\n')}`);
   }
-  cpSync(resolve(root, 'packages/cli/templates'), join(harness, 'packages', 'cli', 'templates'), { recursive: true });
+  cpSync(resolve(root, 'packages/core/templates'), join(harness, 'packages', 'core', 'templates'), { recursive: true });
   return import(`${pathToFileURL(projectModule).href}?p11=${Date.now()}`);
 }
 
@@ -62,7 +62,7 @@ function readManifest(projectRoot) {
 }
 
 test('P11 exposes exactly Pure VX, React, Vue and Svelte choices with Pure VX first/default', () => {
-  const source = readFileSync(resolve(root, 'packages/cli/src/scaffold/external-framework.ts'), 'utf8');
+  const source = readFileSync(resolve(root, 'packages/core/src/cli/scaffold/external-framework.ts'), 'utf8');
   assert.match(source, /\['pure-vx', 'react', 'vue', 'svelte'\] as const/u);
   for (const [choice, integration] of Object.entries(integrationByChoice)) {
     if (integration) assert.match(source, new RegExp(`${choice}:[\\s\\S]*?integrationPackage: '${integration.replace('/', '\\/')}'`, 'u'));
@@ -70,7 +70,7 @@ test('P11 exposes exactly Pure VX, React, Vue and Svelte choices with Pure VX fi
 });
 
 test('P11 create/new/init CLI commands expose one explicit external-framework option', () => {
-  const source = readFileSync(resolve(root, 'packages/cli/src/cli.ts'), 'utf8');
+  const source = readFileSync(resolve(root, 'packages/core/src/cli/cli.ts'), 'utf8');
   assert.equal((source.match(/--external-framework <integration>/gu) ?? []).length, 3);
   assert.doesNotMatch(source, /--react|--vue|--svelte/u);
 });
@@ -124,7 +124,7 @@ test('P11 selection composes with every project template without duplicating fra
     }
   }
   for (const template of ['basic', 'starter', 'fullstack', 'library']) {
-    const raw = readManifest(resolve(root, `packages/cli/templates/${template}`));
+    const raw = readManifest(resolve(root, `packages/core/templates/${template}`));
     assert.equal(validateApplicationDependencyIsolation(raw, policies).mode, 'pure-vx', template);
   }
 });
@@ -152,5 +152,5 @@ test('P11 create-vx remains a thin forwarder and does not own framework runtimes
   assert.match(source, /\[cliPath, \.\.\.args\]/u);
   assert.doesNotMatch(source, /react-dom|@vitejs\/plugin-react|@vitejs\/plugin-vue|@sveltejs\/vite-plugin-svelte/u);
   const manifest = JSON.parse(readFileSync(resolve(root, 'packages/create-vx/package.json'), 'utf8'));
-  assert.deepEqual(Object.keys(manifest.dependencies ?? {}), ['@vx-foundation/cli']);
+  assert.deepEqual(Object.keys(manifest.dependencies ?? {}), ['@vx-foundation/core']);
 });

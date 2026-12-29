@@ -26,4 +26,4 @@ During next stabilization:
 
 ## Package tiers
 
-Stabilization criteria apply to core packages first. Experimental packages follow `PACKAGE-TIERS.md` and do not block a core release.
+Stabilization criteria apply to stable packages and to the internal packages they are built on. Experimental packages follow `PACKAGE-TIERS.md` and do not block a release. What each tier promises to a project is in `STABILITY.md`.

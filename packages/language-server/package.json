@@ -26,5 +26,8 @@
   "engines": {
     "node": ">=22.11.0 <23 || >=24.11.0 <25"
   },
-  "homepage": "https://vx.veellv.tech/packages/language-server"
+  "homepage": "https://vx.veellv.tech/packages/language-server",
+  "vx": {
+    "stability": "experimental"
+  }
 }

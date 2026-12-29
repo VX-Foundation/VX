@@ -1,0 +1,27 @@
+{
+  "name": "vx-library-template",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "vx check src",
+    "lint": "vx lint src",
+    "format": "vx format src",
+    "format:check": "vx format src --check",
+    "doctor": "vx doctor",
+    "test": "vx test:component src/components/Card.vx",
+    "package": "vx package",
+    "verify": "vx doctor && vx check src && vx lint src && vx test:component src/components/Card.vx && vx build && vx package",
+    "build": "vx build"
+  },
+  "peerDependencies": {
+    "@vx-foundation/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@vx-foundation/core": "workspace:*",
+    "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=22.11.0 <23 || >=24.11.0 <25"
+  }
+}

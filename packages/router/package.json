@@ -74,5 +74,8 @@
     "web-framework",
     "typescript",
     "router"
-  ]
+  ],
+  "vx": {
+    "stability": "stable"
+  }
 }

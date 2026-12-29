@@ -56,5 +56,8 @@
     "design-tokens",
     "themes",
     "components"
-  ]
+  ],
+  "vx": {
+    "stability": "internal"
+  }
 }

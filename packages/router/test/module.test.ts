@@ -54,6 +54,75 @@ describe('route module runtime', () => {
     expect(root.textContent).toBe('');
   });
 
+  it('lets a hot update create a layout again around the page that is on screen', () => {
+    // What the dev server does to a saved layout: the new code asks for the content again,
+    // takes the place of the old layout, and the old layout is disposed.
+    let provider: (() => { node: Node; cleanup(): void }) | undefined;
+    let replaced: ((nodes: readonly Node[]) => void) | undefined;
+    let disposeOld = (): void => undefined;
+    const layout: VXRouteComponentModule = {
+      createComponent(_props, _runtime, _outputs, content = {}, _parts, options) {
+        provider = content['route'] as typeof provider;
+        replaced = options?.replaced;
+        const node = document.createDocumentFragment();
+        const header = document.createElement('header');
+        header.textContent = 'Layout one';
+        const child = provider!();
+        node.append(header, child.node);
+        disposeOld = () => { child.cleanup(); header.remove(); };
+        return { node, ctx: {}, dispose: () => disposeOld() };
+      }
+    };
+    const root = document.createElement('div');
+    const page = pageModule('Page');
+    const mounted = mountRouteModules(root, route, { page, layouts: [layout], byPath: new Map() }, {});
+    const main = root.querySelector('main');
+
+    const header = document.createElement('header');
+    header.textContent = 'Layout two';
+    const again = provider!();
+    const fragment = document.createDocumentFragment();
+    fragment.append(header, again.node);
+    const created = Array.from(fragment.childNodes);
+    root.insertBefore(fragment, root.firstChild);
+    disposeOld();
+    replaced!(created);
+
+    // The page is the element that was there, inside the new layout; the old layout is gone.
+    expect(root.innerHTML).toBe('<header>Layout two</header><main>Page</main>');
+    expect(root.querySelector('main')).toBe(main);
+    again.cleanup();
+    expect(root.innerHTML).toBe('<header>Layout two</header>');
+    mounted.dispose();
+  });
+
+  it('removes the nodes a hot update gave a page when the page is disposed through its layout', () => {
+    let replaced: ((nodes: readonly Node[]) => void) | undefined;
+    let current: Element;
+    const page: VXRouteComponentModule = {
+      createComponent(_props, _runtime, _outputs, _content, _parts, options) {
+        replaced = options?.replaced;
+        const node = document.createDocumentFragment();
+        current = document.createElement('main');
+        current.textContent = 'Page one';
+        node.appendChild(current);
+        return { node, get ctx() { return { version: current.textContent }; }, dispose() { current.remove(); } };
+      }
+    };
+    const root = document.createElement('div');
+    const mounted = mountRouteModules(root, route, { page, layouts: [layoutModule()], byPath: new Map() }, {});
+    const next = document.createElement('main');
+    next.textContent = 'Page two';
+    current!.replaceWith(next);
+    current = next;
+    replaced!([next]);
+    expect(root.innerHTML).toBe('<header>Layout</header><main>Page two</main>');
+    // The page instance speaks for the code that took over.
+    expect(mounted.pageInstance?.ctx).toEqual({ version: 'Page two' });
+    mounted.dispose();
+    expect(root.textContent).toBe('');
+  });
+
   it('disposes the already-created branch when layout creation fails', () => {
     let disposed = 0;
     const page: VXRouteComponentModule = {

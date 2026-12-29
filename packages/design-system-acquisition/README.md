@@ -1,5 +1,7 @@
 # @vx-foundation/design-system-acquisition
 
+> **Stability: experimental.** Published for evaluation. Its API can change or be removed in any release. See the [stability policy](https://github.com/VX-Foundation/vx/blob/main/docs/STABILITY.md).
+
 Controlled remote acquisition for VX Design Systems. This package is the network trust boundary between a configured remote source and the provider/supply-chain pipeline. It does not parse design-system semantics and it never authorizes compiler access by itself.
 
 Official documentation: https://vx.veellv.tech/packages/design-system-acquisition

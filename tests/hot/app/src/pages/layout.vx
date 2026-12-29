@@ -1,0 +1,16 @@
+#script
+  content route: required
+  state taps: Int = 0
+#end script
+
+#view
+  View {
+    Text("Layout one")
+    Button("Layout taps: {{ taps }}") { click => taps = taps + 1 }
+    Link("Go home") { href: "/" }
+    Link("Go to the list") { href: "/list" }
+    View {
+      Content(route)
+    }
+  }
+#end view

@@ -7,7 +7,7 @@ import {
 } from '@vx-foundation/interop/adapter';
 import { REACT_SOURCE_EXTENSIONS, reactSourceExtension } from './source-contract.js';
 
-const VERSION = '0.2.0';
+const VERSION = '0.4.0';
 const CAPABILITIES = Object.freeze([
   'compile',
   'transform',

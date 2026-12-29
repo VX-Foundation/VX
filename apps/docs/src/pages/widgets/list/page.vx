@@ -31,14 +31,11 @@
     { name: "spacing", type: "Optional<String>", value: "\"0px\"", flag: "", text: "The gap between the items. A number is read as pixels. The default in the table is not applied: without it the gap is 0.375rem." },
     { name: "layout", type: "Optional<String>", value: "\"column\"", flag: "", text: "\"row\" puts the items side by side. Any other value keeps the column." },
     { name: "wrap", type: "Optional<Bool>", value: "false", flag: "", text: "With layout \"row\", true lets the items go to the next line." },
-    { name: "keyExtractor", type: "Optional<String>", value: "—", flag: "Not implemented", text: "Declared, but nothing reads it." },
-    { name: "onEndReachedThreshold", type: "Optional<Float>", value: "0.5", flag: "Not implemented", text: "Declared, but nothing reads it." },
-    { name: "refreshing", type: "Optional<Bool>", value: "false", flag: "Not implemented", text: "Declared, but it shows no loading sign." }
+    { name: "onEndReachedThreshold", type: "Optional<Float>", value: "0.5", flag: "", text: "How near the end counts as reaching it, as a share of the visible length: 0.5 is half a screen before the end, 0 is the very end." }
   ]
 
   const events3: Any = [
-    { name: "onEndReached", type: "no value", value: "", flag: "Not implemented", text: "Declared, but it never fires: the list does not watch its scrolling." },
-    { name: "onRefresh", type: "no value", value: "", flag: "Not implemented", text: "Declared, but it never fires." }
+    { name: "onEndReached", type: "no value", value: "", flag: "", text: "Fires when scrolling brings the end of the list near, once on each arrival: load more items here. The list may scroll by itself, inside a ScrollView or with the page." }
   ]
 
   const rows4: Any = [

@@ -4,7 +4,7 @@
   "frameworkVersion": "0.4.0",
   "frozenAt": "2026-08-06",
   "path": "release/api-baseline.json",
-  "packages": 34,
-  "entrypoints": 166,
-  "sha256": "8cf5ce341dd4bca7f4a9cc5de1ad0b970a1be54f3cf85d97f9c1b574d79935e5"
+  "packages": 33,
+  "entrypoints": 176,
+  "sha256": "45aa53f7c2ba64aa4c87c13d7d51c8c7541721dfa46f9635451956242509372f"
 }

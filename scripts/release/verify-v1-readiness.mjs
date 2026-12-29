@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const channel = argument('--channel') ?? 'next';
-assert.ok(['canary', 'next', 'stable'].includes(channel), `Unsupported release channel '${channel}'.`);
+assert.ok(['canary', 'next', 'release', 'stable'].includes(channel), `Unsupported release channel '${channel}'.`);
 const readiness = readJson('release/v1-readiness.json');
 const issues = [];
 for (const criterion of readiness.criteria ?? []) {
@@ -21,7 +21,7 @@ for (const criterion of readiness.criteria ?? []) {
     if (!existsSync(resolve(root, evidence))) issues.push(`${criterion.id}: missing evidence '${evidence}'.`);
   }
 }
-if (channel === 'next' || channel === 'stable') {
+if (channel === 'next' || channel === 'release' || channel === 'stable') {
   verifyAutomatedRepositoryGates(issues);
 }
 if (channel === 'stable') {

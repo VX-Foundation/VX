@@ -26,7 +26,7 @@ const forbiddenRegistry=/https?:\/\/registry\.npmjs\.org\/@vx-foundation(?:%2f|\
 
 assertCommand(npm,['--version'],'VX_PP5_NPM_REQUIRED');
 assertCommand(pnpm,['--version'],'VX_PP5_PNPM_REQUIRED');
-for(const path of [createVX,resolve(root,'packages/create-vx/dist/index.js'),resolve(root,'packages/cli/dist/cli.js')]){
+for(const path of [createVX,resolve(root,'packages/create-vx/dist/index.js'),resolve(root,'packages/core/dist/cli/cli.js')]){
   assert.ok(existsSync(path),`VX_PP5_BUILD_REQUIRED: '${relative(root,path)}' is missing.`);
 }
 
@@ -39,7 +39,7 @@ mkdirSync(projects,{recursive:true});
 
 const packed=packPublicWorkspacePackages();
 assert.ok(packed.has('@vx-foundation/create-vx'),'VX_PP5_PACKAGE_MISSING: create-vx tarball is required.');
-assert.ok(packed.has('@vx-foundation/cli'),'VX_PP5_PACKAGE_MISSING: CLI tarball is required.');
+assert.ok(packed.has('@vx-foundation/core'),'VX_PP5_PACKAGE_MISSING: CLI tarball is required.');
 for(const integration of ['@vx-foundation/react','@vx-foundation/vue','@vx-foundation/svelte']){
   assert.ok(packed.has(integration),`VX_PP5_PACKAGE_MISSING: ${integration} tarball is required.`);
 }

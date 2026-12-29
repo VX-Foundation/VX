@@ -25,7 +25,7 @@
     expanded: faqOpen
     onToggle => faqOpen = !faqOpen
 
-    Text("Not yet. VX 0.3 is an unstable release on the next channel.")
+    Text("Not yet. VX 0.4 is a 0.x release, and details can change before 1.0.")
   }
 #end view`
 
@@ -61,7 +61,7 @@
           expanded: faqOpen
           onToggle => faqOpen = !faqOpen
 
-          Text("Not yet. VX 0.3 is an unstable release on the next channel.")
+          Text("Not yet. VX 0.4 is a 0.x release, and details can change before 1.0.")
         }
       }
     }

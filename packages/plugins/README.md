@@ -1,5 +1,7 @@
 # @vx-foundation/plugins
 
+> **Stability: internal.** Comes with `@vx-foundation/core` and is not meant to be imported by a project. It can change in any release. See the [stability policy](https://github.com/VX-Foundation/vx/blob/main/docs/STABILITY.md).
+
 Zero-trust, capability-based plugin host and official deterministic VX plugins.
 
 > VX 1.0 plugin work starts from security boundaries, not arbitrary extension hooks. A plugin manifest requests access; only an exact project grant authorizes it.

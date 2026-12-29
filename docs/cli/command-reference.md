@@ -1,6 +1,6 @@
 # Complete VX CLI command reference
 
-The current command registry contains **72 commands**. This page is derived from the command registrations in `packages/cli/src/cli.ts`; the verifier checks that signatures and registered options remain represented.
+The current command registry contains **72 commands**. This page is derived from the command registrations in `packages/core/src/cli/cli.ts`; the verifier checks that signatures and registered options remain represented.
 
 Global CAC help/version support is enabled with `--help` and `--version`.
 
@@ -167,6 +167,16 @@ Options:
 - `--peer` — Use peerDependencies.
 - `--optional` — Use optionalDependencies.
 - `--no-install` — Only update metadata.
+
+### `vx upgrade [root]`
+
+Take the project to a newer VX release. Without `--write` it prints the plan and changes nothing: the two releases, each VX package whose version changes, the packages removed from or added to `package.json`, the breaking changes between the two releases, and what has to be done by hand. See [Upgrading a project](../migrations/upgrading.md).
+
+Options:
+
+- `--write` — Change `package.json`, install, migrate the sources and run the doctor.
+- `--tag <tag>` — Distribution tag or exact version to go to. The default is `latest`.
+- `--no-install` — With `--write`: change `package.json` and stop before the installation.
 
 ## Design Systems
 

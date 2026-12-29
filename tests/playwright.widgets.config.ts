@@ -16,7 +16,7 @@ export default defineConfig({
   reporter: process.env['CI'] ? [['line'], ['html', { open: 'never', outputFolder: 'playwright-report/widgets' }]] : [['list']],
   outputDir: 'test-results/widgets',
   webServer: {
-    command: 'node ../packages/cli/dist/cli.js build widgets/app --no-incremental && node ../packages/cli/dist/cli.js preview widgets/app --port 4189',
+    command: 'node ../packages/core/dist/cli/cli.js build widgets/app --no-incremental && node ../packages/core/dist/cli/cli.js preview widgets/app --port 4189',
     url: 'http://127.0.0.1:4189/',
     reuseExistingServer: !process.env['CI'],
     timeout: 180_000

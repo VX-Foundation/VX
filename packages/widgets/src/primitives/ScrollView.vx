@@ -8,8 +8,6 @@
   prop height: Optional<String>
   prop maxHeight: Optional<String>
   prop maxWidth: Optional<String>
-  prop contentContainerStyle: Optional<String>
-  prop scrollEventThrottle: Optional<Int> = 16
   prop bounces: Optional<Bool> = true
 
   prop scroll: Optional<Event<Any>>

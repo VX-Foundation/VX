@@ -78,5 +78,8 @@
     "web-framework",
     "typescript",
     "data"
-  ]
+  ],
+  "vx": {
+    "stability": "experimental"
+  }
 }

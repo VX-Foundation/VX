@@ -1,6 +1,6 @@
 # Installation and invocation
 
-The published command is provided by `@vx-foundation/cli` through the binary name `vx`.
+The published command is provided by `@vx-foundation/core` through the binary name `vx`.
 
 ```json
 {
@@ -18,7 +18,7 @@ The package is ESM-only and currently declares this Node.js engine range:
 
 ## Project-local installation
 
-The normal model is a project-local development dependency. Invoke the `vx` binary with the package manager used by the project or through scripts in `package.json`.
+The command comes with `@vx-foundation/core`, the one framework package a project lists; there is no separate command package to install. Invoke the `vx` binary with the package manager used by the project or through scripts in `package.json`.
 
 Examples:
 
@@ -33,6 +33,6 @@ A generated project normally exposes scripts such as `dev`, `build`, `preview`, 
 
 ## Source checkout boundary
 
-`packages/cli/bin/vx.js` loads `packages/cli/dist/cli.js`. A source checkout therefore needs the CLI package built before that binary can run. Published packages are expected to include `dist` because it is listed in the package `files` field.
+`packages/core/bin/vx.js` loads `packages/core/dist/cli/cli.js`. A source checkout therefore needs the CLI package built before that binary can run. Published packages are expected to include `dist` because it is listed in the package `files` field.
 
 This source-build boundary is separate from the package manager selected for applications created by VX.

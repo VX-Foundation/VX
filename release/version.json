@@ -3,6 +3,6 @@
   "version": 1,
   "framework": "0.4.0",
   "specification": "0.2",
-  "channel": "next",
+  "channel": "release",
   "freezeDate": "2026-08-06"
 }

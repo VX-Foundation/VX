@@ -20,9 +20,11 @@ import type { ResolveComponentProjectOptions } from './components/resolver.js';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { basename, extname } from 'node:path';
-import { createRenderDependencyManifest, createRenderManifestFragment } from './render/manifest.js';
+import { createRenderDependencyManifest, createRenderManifestFragment, requiredOptionalPackages, staticIconNames } from './render/manifest.js';
 export { loadTSConfigPathAliases, resolveTypeScriptPathAlias } from './typecheck/tsconfig-loader.js';
 export { clearTSProgramCache } from './typecheck/ts-program-cache.js';
+export { createComponentSourceCache } from './components/resolver.js';
+export type { ComponentSourceCache } from './components/resolver.js';
 export type { TypeScriptPathAlias } from './typecheck/tsconfig-loader.js';
 export type { ExternalFrameworkDiagnosticHint } from './components/external-source-contract.js';
 
@@ -128,6 +130,8 @@ export function compileComponentProject(
       const lowered = lower(module.ast, result.graph, result.visual, result.data, { component: codegenContext });
       const render = createRenderManifestFragment(module, result.data, bindingContext, codegenContext.revision ?? module.id);
       if (render) renderFragments.push(render);
+      const optionalPackages = requiredOptionalPackages(module);
+      const iconNames = staticIconNames(module);
       available.add(moduleId);
       options.checkedModules?.add(module.filePath.replace(/\\/g, '/'));
       artifacts.set(moduleId, {
@@ -141,7 +145,9 @@ export function compileComponentProject(
         viewSourceMap: lowered.viewSourceMap,
         contract: module.contract,
         ...((module.imports.some((item) => item.external)) ? { externalImports: Object.freeze(module.imports.flatMap((item) => item.external ? [item.external] : [])) } : {}),
-        ...(render ? { render } : {})
+        ...(render ? { render } : {}),
+        ...(optionalPackages.length > 0 ? { optionalPackages } : {}),
+        ...(iconNames.length > 0 ? { iconNames } : {})
       });
     } catch (cause) {
       diagnostics.push(loweringDiagnostic(cause, module.ast.span));

@@ -71,5 +71,8 @@
     "redis",
     "cdn",
     "render-fabric"
-  ]
+  ],
+  "vx": {
+    "stability": "experimental"
+  }
 }

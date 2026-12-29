@@ -115,9 +115,6 @@ importers:
         specifier: workspace:*
         version: link:../../packages/widgets
     devDependencies:
-      '@vx-foundation/cli':
-        specifier: workspace:*
-        version: link:../../packages/cli
       '@vx-foundation/devtools':
         specifier: workspace:*
         version: link:../../packages/devtools
@@ -174,224 +171,6 @@ importers:
         specifier: 'catalog:'
         version: 4.1.12(@types/node@24.13.3)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1)(vite@8.4.1(@types/node@24.13.3)(jiti@2.7.0))
 
-  packages/cli:
-    dependencies:
-      '@vx-foundation/compiler':
-        specifier: workspace:*
-        version: link:../compiler
-      '@vx-foundation/core':
-        specifier: workspace:*
-        version: link:../core
-      '@vx-foundation/design-system':
-        specifier: workspace:*
-        version: link:../design-system
-      '@vx-foundation/package-system':
-        specifier: workspace:*
-        version: link:../package-system
-      '@vx-foundation/plugins':
-        specifier: workspace:*
-        version: link:../plugins
-      '@vx-foundation/tooling':
-        specifier: workspace:*
-        version: link:../tooling
-      '@vx-foundation/types':
-        specifier: workspace:*
-        version: link:../types
-      cac:
-        specifier: ^6.7.14
-        version: 6.7.14
-      picocolors:
-        specifier: ^1.1.1
-        version: 1.1.1
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 24.13.3
-      '@vx-foundation/design-system-acquisition':
-        specifier: workspace:*
-        version: link:../design-system-acquisition
-      '@vx-foundation/design-system-providers':
-        specifier: workspace:*
-        version: link:../design-system-providers
-      '@vx-foundation/design-system-security':
-        specifier: workspace:*
-        version: link:../design-system-security
-      '@vx-foundation/governance':
-        specifier: workspace:*
-        version: link:../governance
-      '@vx-foundation/release':
-        specifier: workspace:*
-        version: link:../release
-      typescript:
-        specifier: 'catalog:'
-        version: 5.9.3
-      vitest:
-        specifier: 'catalog:'
-        version: 4.1.12(@types/node@24.13.3)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1)(vite@8.4.1(@types/node@24.13.3)(jiti@2.7.0))
-
-  packages/cli/templates/api:
-    dependencies:
-      '@vx-foundation/core':
-        specifier: workspace:*
-        version: link:../../../core
-      '@vx-foundation/forms':
-        specifier: workspace:*
-        version: link:../../../forms
-      '@vx-foundation/router':
-        specifier: workspace:*
-        version: link:../../../router
-      '@vx-foundation/runtime':
-        specifier: workspace:*
-        version: link:../../../runtime
-      '@vx-foundation/server':
-        specifier: workspace:*
-        version: link:../../../server
-    devDependencies:
-      '@vx-foundation/cli':
-        specifier: workspace:*
-        version: link:../..
-      '@vx-foundation/devtools':
-        specifier: workspace:*
-        version: link:../../../devtools
-      '@vx-foundation/tooling':
-        specifier: workspace:*
-        version: link:../../../tooling
-      typescript:
-        specifier: ^5.8.3
-        version: 5.9.3
-
-  packages/cli/templates/basic:
-    dependencies:
-      '@vx-foundation/core':
-        specifier: workspace:*
-        version: link:../../../core
-      '@vx-foundation/data':
-        specifier: workspace:*
-        version: link:../../../data
-      '@vx-foundation/forms':
-        specifier: workspace:*
-        version: link:../../../forms
-      '@vx-foundation/router':
-        specifier: workspace:*
-        version: link:../../../router
-      '@vx-foundation/runtime':
-        specifier: workspace:*
-        version: link:../../../runtime
-      '@vx-foundation/server':
-        specifier: workspace:*
-        version: link:../../../server
-      '@vx-foundation/widgets':
-        specifier: workspace:*
-        version: link:../../../widgets
-    devDependencies:
-      '@vx-foundation/cli':
-        specifier: workspace:*
-        version: link:../..
-      '@vx-foundation/devtools':
-        specifier: workspace:*
-        version: link:../../../devtools
-      '@vx-foundation/tooling':
-        specifier: workspace:*
-        version: link:../../../tooling
-      typescript:
-        specifier: ^5.8.3
-        version: 5.9.3
-
-  packages/cli/templates/fullstack:
-    dependencies:
-      '@vx-foundation/core':
-        specifier: workspace:*
-        version: link:../../../core
-      '@vx-foundation/data':
-        specifier: workspace:*
-        version: link:../../../data
-      '@vx-foundation/forms':
-        specifier: workspace:*
-        version: link:../../../forms
-      '@vx-foundation/router':
-        specifier: workspace:*
-        version: link:../../../router
-      '@vx-foundation/runtime':
-        specifier: workspace:*
-        version: link:../../../runtime
-      '@vx-foundation/server':
-        specifier: workspace:*
-        version: link:../../../server
-      '@vx-foundation/widgets':
-        specifier: workspace:*
-        version: link:../../../widgets
-    devDependencies:
-      '@vx-foundation/cli':
-        specifier: workspace:*
-        version: link:../..
-      '@vx-foundation/devtools':
-        specifier: workspace:*
-        version: link:../../../devtools
-      '@vx-foundation/tooling':
-        specifier: workspace:*
-        version: link:../../../tooling
-      typescript:
-        specifier: ^5.8.3
-        version: 5.9.3
-
-  packages/cli/templates/library:
-    devDependencies:
-      '@vx-foundation/cli':
-        specifier: workspace:*
-        version: link:../..
-      '@vx-foundation/core':
-        specifier: workspace:*
-        version: link:../../../core
-      '@vx-foundation/runtime':
-        specifier: workspace:*
-        version: link:../../../runtime
-      '@vx-foundation/tooling':
-        specifier: workspace:*
-        version: link:../../../tooling
-      '@vx-foundation/widgets':
-        specifier: workspace:*
-        version: link:../../../widgets
-      typescript:
-        specifier: ^5.8.3
-        version: 5.9.3
-
-  packages/cli/templates/starter:
-    dependencies:
-      '@vx-foundation/core':
-        specifier: workspace:*
-        version: link:../../../core
-      '@vx-foundation/data':
-        specifier: workspace:*
-        version: link:../../../data
-      '@vx-foundation/forms':
-        specifier: workspace:*
-        version: link:../../../forms
-      '@vx-foundation/router':
-        specifier: workspace:*
-        version: link:../../../router
-      '@vx-foundation/runtime':
-        specifier: workspace:*
-        version: link:../../../runtime
-      '@vx-foundation/server':
-        specifier: workspace:*
-        version: link:../../../server
-      '@vx-foundation/widgets':
-        specifier: workspace:*
-        version: link:../../../widgets
-    devDependencies:
-      '@vx-foundation/cli':
-        specifier: workspace:*
-        version: link:../..
-      '@vx-foundation/devtools':
-        specifier: workspace:*
-        version: link:../../../devtools
-      '@vx-foundation/tooling':
-        specifier: workspace:*
-        version: link:../../../tooling
-      typescript:
-        specifier: ^5.8.3
-        version: 5.9.3
-
   packages/compiler:
     dependencies:
       '@vx-foundation/interop':
@@ -421,21 +200,36 @@ importers:
       '@vx-foundation/interop':
         specifier: workspace:*
         version: link:../interop
+      '@vx-foundation/package-system':
+        specifier: workspace:*
+        version: link:../package-system
       '@vx-foundation/plugins':
         specifier: workspace:*
         version: link:../plugins
       '@vx-foundation/router':
         specifier: workspace:*
         version: link:../router
+      '@vx-foundation/tooling':
+        specifier: workspace:*
+        version: link:../tooling
       '@vx-foundation/types':
         specifier: workspace:*
         version: link:../types
       '@vx-foundation/widgets':
         specifier: workspace:*
         version: link:../widgets
+      cac:
+        specifier: ^6.7.14
+        version: 6.7.14
       jiti:
         specifier: ^2.4.0
         version: 2.7.0
+      picocolors:
+        specifier: ^1.1.1
+        version: 1.1.1
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
     devDependencies:
       '@vx-foundation/design-system-acquisition':
         specifier: workspace:*
@@ -449,12 +243,70 @@ importers:
       '@vx-foundation/governance':
         specifier: workspace:*
         version: link:../governance
+      '@vx-foundation/release':
+        specifier: workspace:*
+        version: link:../release
+
+  packages/core/templates/api:
+    dependencies:
+      '@vx-foundation/core':
+        specifier: workspace:*
+        version: link:../..
+      '@vx-foundation/server':
+        specifier: workspace:*
+        version: link:../../../server
+    devDependencies:
+      typescript:
+        specifier: ^5.8.3
+        version: 5.9.3
+
+  packages/core/templates/basic:
+    dependencies:
+      '@vx-foundation/core':
+        specifier: workspace:*
+        version: link:../..
+    devDependencies:
+      typescript:
+        specifier: ^5.8.3
+        version: 5.9.3
+
+  packages/core/templates/fullstack:
+    dependencies:
+      '@vx-foundation/core':
+        specifier: workspace:*
+        version: link:../..
+      '@vx-foundation/server':
+        specifier: workspace:*
+        version: link:../../../server
+    devDependencies:
+      typescript:
+        specifier: ^5.8.3
+        version: 5.9.3
+
+  packages/core/templates/library:
+    devDependencies:
+      '@vx-foundation/core':
+        specifier: workspace:*
+        version: link:../..
+      typescript:
+        specifier: ^5.8.3
+        version: 5.9.3
+
+  packages/core/templates/starter:
+    dependencies:
+      '@vx-foundation/core':
+        specifier: workspace:*
+        version: link:../..
+    devDependencies:
+      typescript:
+        specifier: ^5.8.3
+        version: 5.9.3
 
   packages/create-vx:
     dependencies:
-      '@vx-foundation/cli':
-        specifier: 0.4.0
-        version: link:../cli
+      '@vx-foundation/core':
+        specifier: workspace:*
+        version: link:../core
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -747,9 +599,6 @@ importers:
       '@vx-foundation/design-system':
         specifier: workspace:*
         version: link:../design-system
-      '@vx-foundation/icons':
-        specifier: workspace:*
-        version: link:../icons
       '@vx-foundation/interop':
         specifier: workspace:*
         version: link:../interop
@@ -760,6 +609,9 @@ importers:
       '@types/jsdom':
         specifier: ^28.0.3
         version: 28.0.3
+      '@vx-foundation/icons':
+        specifier: workspace:*
+        version: link:../icons
       jsdom:
         specifier: ^29.1.1
         version: 29.1.1
@@ -768,6 +620,9 @@ importers:
 
   packages/server:
     dependencies:
+      '@vx-foundation/forms':
+        specifier: workspace:*
+        version: link:../forms
       '@vx-foundation/router':
         specifier: workspace:*
         version: link:../router
@@ -775,9 +630,6 @@ importers:
         specifier: workspace:*
         version: link:../runtime
     devDependencies:
-      '@vx-foundation/forms':
-        specifier: workspace:*
-        version: link:../forms
       vitest:
         specifier: 'catalog:'
         version: 4.1.12(@types/node@24.13.3)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1)(vite@8.4.1(@types/node@24.13.3)(jiti@2.7.0))
@@ -824,13 +676,13 @@ importers:
       '@vx-foundation/types':
         specifier: workspace:*
         version: link:../types
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
         version: 24.13.3
-      typescript:
-        specifier: 'catalog:'
-        version: 5.9.3
       vitest:
         specifier: 'catalog:'
         version: 4.1.12(@types/node@24.13.3)(@vitest/coverage-v8@4.1.12)(jsdom@29.1.1)(vite@8.4.1(@types/node@24.13.3)(jiti@2.7.0))
@@ -914,9 +766,6 @@ importers:
       '@vx-foundation/benchmark':
         specifier: workspace:*
         version: link:../packages/benchmark
-      '@vx-foundation/cli':
-        specifier: workspace:*
-        version: link:../packages/cli
       '@vx-foundation/compiler':
         specifier: workspace:*
         version: link:../packages/compiler
@@ -932,6 +781,9 @@ importers:
       '@vx-foundation/forms':
         specifier: workspace:*
         version: link:../packages/forms
+      '@vx-foundation/icons':
+        specifier: workspace:*
+        version: link:../packages/icons
       '@vx-foundation/language':
         specifier: workspace:*
         version: link:../packages/language

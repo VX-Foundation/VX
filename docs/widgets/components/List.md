@@ -11,11 +11,8 @@ List is a data widget lowered to `<ul>` in client and SSR output.
   prop spacing: Optional<String> = "0px"
   prop layout: Optional<String> = "column"
   prop wrap: Optional<Bool> = false
-  prop keyExtractor: Optional<String>
   prop onEndReached: Optional<Event<Void>>
   prop onEndReachedThreshold: Optional<Float> = 0.5
-  prop refreshing: Optional<Bool> = false
-  prop onRefresh: Optional<Event<Void>>
 #end script
 ```
 
@@ -38,16 +35,13 @@ List is a data widget lowered to `<ul>` in client and SSR output.
 | `spacing` | `Optional<String>` | `"0px"` | no |
 | `layout` | `Optional<String>` | `"column"` | no |
 | `wrap` | `Optional<Bool>` | `false` | no |
-| `keyExtractor` | `Optional<String>` | — | no |
 | `onEndReachedThreshold` | `Optional<Float>` | `0.5` | no |
-| `refreshing` | `Optional<Bool>` | `false` | no |
 
 ## Events and outputs
 
 | Name | Payload |
 |---|---|
 | `onEndReached` | `Void` |
-| `onRefresh` | `Void` |
 
 ## Content regions
 

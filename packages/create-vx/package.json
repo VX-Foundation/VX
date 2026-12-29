@@ -15,7 +15,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@vx-foundation/cli": "0.4.0"
+    "@vx-foundation/core": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",
@@ -53,5 +53,8 @@
     "web-framework",
     "typescript",
     "cli"
-  ]
+  ],
+  "vx": {
+    "stability": "stable"
+  }
 }

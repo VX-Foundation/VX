@@ -170,6 +170,7 @@ Current package line: `0.4.0`.
 - `getServerStream` - function in `server-platform/streams.ts`
 - `getServerStreamContract` - function in `server-platform/streams.ts`
 - `hashQueryKey` - function in `query/key.ts`
+- `hasIconRenderer` - function in `icon-source.ts`
 - `hasRuntimeInvalidation` - function in `invalidation.ts`
 - `HotStateCells` - type in `hot-state.ts`
 - `HotStateSnapshot` - type in `hot-state.ts`
@@ -183,6 +184,10 @@ Current package line: `0.4.0`.
 - `HydrationRecoveryMode` - type in `hydration.ts`
 - `HydrationRegistry` - interface in `hydration.ts`
 - `HydrationRegistryOptions` - interface in `hydration.ts`
+- `IconLoader` - type in `icon-source.ts`
+- `IconProps` - type in `icon-source.ts`
+- `IconRenderer` - type in `icon-source.ts`
+- `IconSource` - interface in `icon-source.ts`
 - `inspectRuntimeLeaks` - function in `ownership.ts`
 - `installDesignSystem` - function in `design-system.ts`
 - `installOverlayPanel` - function in `dom-overlay.ts`
@@ -206,6 +211,7 @@ Current package line: `0.4.0`.
 - `linkDescription` - function in `dom-field-meta.ts`
 - `listenDOMEvent` - function in `dom-target.ts`
 - `listMount` - function in `structural.ts`
+- `loadIcon` - function in `icon-source.ts`
 - `lockPageScroll` - function in `dom-overlay.ts`
 - `ManagedAction` - interface in `action/types.ts`
 - `managedEffect` - function in `managed-effect.ts`
@@ -277,6 +283,7 @@ Current package line: `0.4.0`.
 - `recordNestedFragmentUsage` - function in `server-platform/render-capture.ts`
 - `recoverHydrationRange` - function in `hydration.ts`
 - `registerFragmentEntryUsage` - function in `server-platform/render-capture.ts`
+- `registerIcons` - function in `icon-source.ts`
 - `registerServerAction` - function in `server-platform/actions.ts`
 - `registerServerAction` - function in `server-platform/actions.ts`
 - `registerServerAction` - function in `server-platform/actions.ts`
@@ -294,6 +301,7 @@ Current package line: `0.4.0`.
 - `RenderedDocument` - interface in `server-platform/document.ts`
 - `renderElement` - function in `server-platform/render-markup.ts`
 - `renderExternalIsland` - function in `server-platform/render-markup.ts`
+- `renderIconNow` - function in `icon-source.ts`
 - `renderIsland` - function in `server-platform/render-markup.ts`
 - `renderResumableBoundary` - function in `server-platform/render-markup.ts`
 - `renderStructuralRange` - function in `server-platform/render-markup.ts`
@@ -306,6 +314,7 @@ Current package line: `0.4.0`.
 - `RequestRuntime` - interface in `request-runtime.ts`
 - `RequestRuntimeOptions` - interface in `request-runtime.ts`
 - `requireRenderInternals` - function in `server-platform/render-capture.ts`
+- `resetIconSource` - function in `icon-source.ts`
 - `resolveDesignTokens` - function in `design-system.ts`
 - `resolveDOMNamespace` - function in `dom-target.ts`
 - `resolveQueryPolicy` - function in `query/policy.ts`
@@ -413,6 +422,7 @@ Current package line: `0.4.0`.
 - `setDOMStyle` - function in `dom-target.ts`
 - `setDOMStyles` - function in `dom-target.ts`
 - `setFieldGroupMeta` - function in `dom-field-meta.ts`
+- `setIconSource` - function in `icon-source.ts`
 - `setProperty` - function in `dom.ts`
 - `setStyle` - function in `dom.ts`
 - `setStyles` - function in `dom.ts`

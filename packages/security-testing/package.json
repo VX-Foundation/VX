@@ -69,5 +69,8 @@
     "typescript",
     "security",
     "testing"
-  ]
+  ],
+  "vx": {
+    "stability": "experimental"
+  }
 }

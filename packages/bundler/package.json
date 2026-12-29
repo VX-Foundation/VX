@@ -82,5 +82,8 @@
     "web-framework",
     "typescript",
     "bundler"
-  ]
+  ],
+  "vx": {
+    "stability": "internal"
+  }
 }

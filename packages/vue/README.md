@@ -1,5 +1,7 @@
 # @vx-foundation/vue
 
+> **Stability: experimental.** Published for evaluation. Its API can change or be removed in any release. See the [stability policy](https://github.com/VX-Foundation/vx/blob/main/docs/STABILITY.md).
+
 Official optional Vue integration for VX external islands.
 
 Install only the VX integration package in a VX application:

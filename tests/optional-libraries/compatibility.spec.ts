@@ -5,7 +5,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 
 const root = resolve(import.meta.dirname, '..', '..');
 const statePath = resolve(root, 'tests/.phase16/state.json');
-const cliPath = resolve(root, 'packages/cli/dist/cli.js');
+const cliPath = resolve(root, 'packages/core/dist/cli/cli.js');
 const profiles = ['pure-vx', 'react', 'vue', 'svelte'] as const;
 
 test.describe.configure({ mode: 'serial' });
@@ -18,7 +18,7 @@ for (const profile of profiles) {
     try {
       await page.goto(`http://127.0.0.1:${entry.previewPort}/`);
       await expect(page.getByRole('heading', { name: new RegExp(`P16 ${profile === 'pure-vx' ? 'Pure VX' : profile}`, 'i') })).toBeVisible();
-      await page.getByRole('link', { name: 'About' }).click(); await expect(page).toHaveURL(/\/about\/?$/u);
+      await page.getByRole('link', { name: 'Open about' }).click(); await expect(page).toHaveURL(/\/about\/?$/u);
       await page.goto(`http://127.0.0.1:${entry.previewPort}/`);
       if (profile !== 'pure-vx') {
         const eager = page.locator(`[data-vx-compat-probe="${profile}"]`).first(); await expect(eager).toBeVisible(); await eager.click(); await expect(eager).toContainText(':1');
@@ -51,8 +51,14 @@ for (const profile of profiles) {
         await expect(probe).toContainText('HMR0');
         await probe.click();
         await expect(probe).toContainText('HMR0:1');
+        await page.evaluate(() => { (window as unknown as { vxSamePage?: boolean }).vxSamePage = true; });
         writeFileSync(entry.hmrFile, original.replace('HMR0', 'HMR1'));
-        await expect(probe).toContainText('HMR1:1', { timeout: 15_000 });
+        // React and Vue keep the state of a component across an edit. Svelte 5 does not, by its own
+        // design: its hot update builds the component again, so the edit shows with a fresh state.
+        if (profile === 'svelte') await expect(probe).toContainText('HMR1:0', { timeout: 15_000 });
+        else await expect(probe).toContainText('HMR1:1', { timeout: 15_000 });
+        // In every case the edit arrives without loading the page again.
+        expect(await page.evaluate(() => (window as unknown as { vxSamePage?: boolean }).vxSamePage)).toBe(true);
         await expect(page.locator(`[data-vx-compat-probe="${profile}"]`).first()).toBeVisible();
       }
     } finally {

@@ -32,7 +32,6 @@
   const props2: Any = [
     { name: "field", type: "Optional<String>", value: "—", flag: "Partial", text: "The name under which the value is sent with a form. See Good to know: the form does not write back to this widget." },
     { name: "value", type: "String", value: "\"\"", flag: "", text: "The date as text in the form year-month-day, such as \"2026-01-15\". Any other form shows an empty field." },
-    { name: "placeholder", type: "String", value: "\"Select date...\"", flag: "Not implemented", text: "Written on the input, but browsers do not show a placeholder on a date field." },
     { name: "label", type: "String", value: "\"Select date\"", flag: "", text: "The name read by screen readers. It is not shown on screen: put a Text above the field for a visible label. The compiler requires a name to be written." }
   ]
 

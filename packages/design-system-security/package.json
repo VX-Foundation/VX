@@ -59,5 +59,8 @@
     "provenance",
     "security",
     "lockfile"
-  ]
+  ],
+  "vx": {
+    "stability": "experimental"
+  }
 }

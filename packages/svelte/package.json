@@ -91,6 +91,7 @@
     "official-optional-library"
   ],
   "vx": {
+    "stability": "experimental",
     "optionalLibrary": {
       "schemaVersion": 1,
       "authority": "vx-foundation",
@@ -98,8 +99,8 @@
       "id": "@vx-foundation/svelte",
       "kind": "external-framework",
       "compatibility": {
-        "minVXVersion": "0.2.0",
-        "maxVXVersionExclusive": "0.3.0"
+        "minVXVersion": "0.4.0",
+        "maxVXVersionExclusive": "0.5.0"
       },
       "adapter": {
         "abiVersion": 1,

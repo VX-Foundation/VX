@@ -346,7 +346,7 @@
                       Text("Is VX stable?") @pvStrong
                       Text("−") @pvStrong
                     }
-                    Text("Not yet. 0.3 is on the next channel.") @pvSmall
+                    Text("Not yet. 0.4 is a 0.x release.") @pvSmall
                   }
                 }
               }

@@ -64,5 +64,8 @@
     "web-framework",
     "typescript",
     "benchmark"
-  ]
+  ],
+  "vx": {
+    "stability": "experimental"
+  }
 }

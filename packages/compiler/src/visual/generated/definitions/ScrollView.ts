@@ -13,7 +13,7 @@ export const definition = Object.freeze({
     ],
     "callProperty": null,
     "defaults": {},
-    "contractSource": "#script\n  prop direction: Optional<String> = \"vertical\"\n  prop showsIndicators: Optional<Bool> = true\n  prop padding: Optional<String>\n  prop margin: Optional<String>\n  prop background: Optional<String>\n  prop width: Optional<String>\n  prop height: Optional<String>\n  prop maxHeight: Optional<String>\n  prop maxWidth: Optional<String>\n  prop contentContainerStyle: Optional<String>\n  prop scrollEventThrottle: Optional<Int> = 16\n  prop bounces: Optional<Bool> = true\n  prop scroll: Optional<Event<Any>>\n  prop scrollBeginDrag: Optional<Event<Void>>\n  prop scrollEndDrag: Optional<Event<Void>>\n#end script\n",
+    "contractSource": "#script\n  prop direction: Optional<String> = \"vertical\"\n  prop showsIndicators: Optional<Bool> = true\n  prop padding: Optional<String>\n  prop margin: Optional<String>\n  prop background: Optional<String>\n  prop width: Optional<String>\n  prop height: Optional<String>\n  prop maxHeight: Optional<String>\n  prop maxWidth: Optional<String>\n  prop bounces: Optional<Bool> = true\n  prop scroll: Optional<Event<Any>>\n  prop scrollBeginDrag: Optional<Event<Void>>\n  prop scrollEndDrag: Optional<Event<Void>>\n#end script\n",
     "properties": [
       {
         "name": "direction",
@@ -66,18 +66,6 @@ export const definition = Object.freeze({
       {
         "name": "maxWidth",
         "type": "Optional<String>",
-        "required": false,
-        "event": false
-      },
-      {
-        "name": "contentContainerStyle",
-        "type": "Optional<String>",
-        "required": false,
-        "event": false
-      },
-      {
-        "name": "scrollEventThrottle",
-        "type": "Optional<Int>",
         "required": false,
         "event": false
       },

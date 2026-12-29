@@ -20,6 +20,9 @@
         "build",
         "^build"
       ],
+      "passThroughEnv": [
+        "VITEST_MAX_WORKERS"
+      ],
       "inputs": [
         "$TURBO_DEFAULT$",
         "src/**",

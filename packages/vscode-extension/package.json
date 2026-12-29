@@ -227,5 +227,8 @@
     "onView:vx.components",
     "onView:vx.graph",
     "onView:vx.routes"
-  ]
+  ],
+  "vx": {
+    "stability": "experimental"
+  }
 }

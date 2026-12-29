@@ -19,6 +19,7 @@
   forward attributes
   forward class
 
+  derive isVertical: Bool = orientation == "vertical"
   derive safeMin: Float = min ?? 0
   derive safeMax: Float = max ?? 100
   derive safeValue: Float = value ?? safeMin
@@ -49,18 +50,33 @@
 
 #view
   View @forward @part(name: root) @sliderRoot {
-    dataOrientation: orientation
+    dataOrientation: isVertical ? "vertical" : "horizontal"
     dataDisabled: disabled ?? false
     dataColor: color
     opacity: (disabled ?? false) ? 0.55 : 1
+    layout: isVertical ? "row" : "column"
+    width: isVertical ? "auto" : "100%"
+    height: isVertical ? "100%" : null
+    minHeight: isVertical ? "120px" : null
 
     View @sliderRailWrap {
+      layout: isVertical ? "column" : "row"
+      width: isVertical ? "24px" : "100%"
+      height: isVertical ? "100%" : "24px"
+
       View @sliderTrack {
+        layout: isVertical ? "column-reverse" : "row"
+        width: isVertical ? "6px" : "100%"
+        height: isVertical ? "100%" : "6px"
+
         View @sliderFill {
-          width: fillWidth
+          width: isVertical ? "100%" : fillWidth
+          height: isVertical ? fillWidth : "100%"
           background: fillBackground
         }
-        View @sliderThumb {}
+        View @sliderThumb {
+          margin: isVertical ? "0 0 -9px 0" : "0 0 0 -9px"
+        }
       }
 
       Slider @sliderNative {
@@ -80,6 +96,11 @@
 
     if marks ?? false {
       View @sliderMarks {
+        layout: isVertical ? "column" : "row"
+        width: isVertical ? "auto" : "100%"
+        height: isVertical ? "100%" : null
+        padding: isVertical ? "2px 0" : "0 2px"
+
         View @sliderMark {}
         View @sliderMark {}
         View @sliderMark {}
@@ -116,7 +137,6 @@
   }
 
   @sliderFill {
-    height: 100%
     corner: pill
     transition: fast
     flexShrink: 0

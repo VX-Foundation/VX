@@ -1,4 +1,8 @@
 export class FakeNode {
+  // Every node of a real document knows the document it belongs to; the runtime reads it.
+  #ownerDocument;
+  get ownerDocument() { return this.#ownerDocument ?? globalThis.document; }
+  set ownerDocument(value) { this.#ownerDocument = value; }
   parentNode = null;
   childNodes = [];
   _text = '';
@@ -88,6 +92,10 @@ export class FakeText extends FakeNode {
     super();
     this._text = value;
   }
+  // A text node exposes its text as `data`, which is how the runtime updates it in place.
+  get nodeType() { return 3; }
+  get data() { return this.textContent; }
+  set data(value) { this._text = String(value ?? ''); }
 }
 
 export class FakeComment extends FakeNode {}

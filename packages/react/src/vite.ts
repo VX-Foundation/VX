@@ -1,4 +1,5 @@
 import pluginReact from '@vitejs/plugin-react';
+import { createOwnedDependencyResolver, withoutRootResolution } from '@vx-foundation/interop/owned-dependencies';
 import { fileURLToPath } from 'node:url';
 
 export interface VXReactVitePluginOptions {
@@ -14,45 +15,19 @@ export interface VXReactVitePluginOptions {
  * single active external-framework integration.
  */
 export function createReactVitePlugin(options: VXReactVitePluginOptions = {}): unknown {
-  return [createOwnedDependencyResolver(), pluginReact({ ...options })];
-}
-
-function createOwnedDependencyResolver(): Readonly<{
-  name: string;
-  enforce: 'pre';
-  resolveId(source: string): string | null;
-}> {
-  return Object.freeze({
-    name: 'vx-react-owned-dependencies',
-    enforce: 'pre' as const,
-    resolveId(source: string): string | null {
-      if (source !== 'react' && source !== 'react-dom' && !source.startsWith('react/') && !source.startsWith('react-dom/')) return null;
-      assertSafeOwnedSpecifier(source, /^(?:react|react-dom)(?:\/[A-Za-z0-9][A-Za-z0-9._-]*)*$/u);
-      return resolveOwnedDependency(source, '@vx-foundation/react');
-    }
-  });
-}
-
-function assertSafeOwnedSpecifier(source: string, pattern: RegExp): void {
-  if (!pattern.test(source)) {
-    throw new TypeError(`VX_EXTERNAL_DEPENDENCY_SPECIFIER_INVALID: Unsafe owned dependency specifier '${source}'.`);
-  }
-}
-
-function resolveOwnedDependency(source: string, owner: string): string {
-  try {
-    try {
-      return fileURLToPath(import.meta.resolve(source));
-    } catch (cause) {
-      if (cause instanceof Error && cause.message.includes('not supported')) {
-        return source;
-      }
-      throw cause;
-    }
-  } catch (cause) {
-    const detail = cause instanceof Error ? cause.message : String(cause);
-    throw new Error(`VX_EXTERNAL_DEPENDENCY_RESOLUTION_FAILED: ${owner} could not resolve owned dependency '${source}'. ${detail}`);
-  }
+  return [
+    createOwnedDependencyResolver({
+      name: 'vx-react-owned-dependencies',
+      owner: '@vx-foundation/react',
+      packages: ['react', 'react-dom'],
+      // What a page's own code and the adapter's browser runtime import from React. React is
+      // published as CommonJS, so the development server has to prepare it for the browser.
+      browserEntries: ['react', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'react-dom', 'react-dom/client'],
+      importer: fileURLToPath(import.meta.url),
+      resolve: (specifier) => fileURLToPath(import.meta.resolve(specifier))
+    }),
+    withoutRootResolution(pluginReact({ ...options }))
+  ];
 }
 
 /** Standard VX bundler toolchain factory consumed through the adapter identity. */

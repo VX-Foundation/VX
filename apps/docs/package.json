@@ -20,7 +20,6 @@
     "@vx-foundation/widgets": "workspace:*"
   },
   "devDependencies": {
-    "@vx-foundation/cli": "workspace:*",
     "@vx-foundation/devtools": "workspace:*",
     "@vx-foundation/tooling": "workspace:*",
     "typescript": "catalog:"

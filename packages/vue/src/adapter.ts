@@ -7,7 +7,7 @@ import {
 } from '@vx-foundation/interop/adapter';
 import { VUE_SOURCE_EXTENSIONS, vueSourceExtension } from './source-contract.js';
 
-const VERSION = '0.2.0';
+const VERSION = '0.4.0';
 const CAPABILITIES = Object.freeze(['compile', 'transform', 'ssr', 'hydration', 'hmr', 'source-map', 'diagnostics'] as const);
 
 /** Official VX adapter identity for the Vue optional integration. */

@@ -14,7 +14,7 @@ export default defineConfig({
   reporter: process.env['CI'] ? [['line'], ['html', { open: 'never', outputFolder: 'playwright-report/hot' }]] : [['list']],
   outputDir: 'test-results/hot',
   webServer: {
-    command: 'node ../packages/cli/dist/cli.js dev hot/app',
+    command: 'node ../packages/core/dist/cli/cli.js dev hot/app',
     url: 'http://localhost:4190/',
     reuseExistingServer: !process.env['CI'],
     timeout: 180_000

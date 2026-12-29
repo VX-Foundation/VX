@@ -32,7 +32,7 @@ test('P16 negative matrix rejects mixed toolchains and cross-owned sources', () 
 
 test('P16 installed runner uses real adapters and real CLI build/dev contracts', () => {
   const source = read('tests/optional-libraries/run-installed-matrix.mjs');
-  for (const token of ['packages/cli/dist/cli.js', 'reactExternalFrameworkAdapter', 'vueExternalFrameworkAdapter', 'svelteExternalFrameworkAdapter', "'compile'", "'hmr'", "'source-map'", "'hydration'", 'buildProfile']) assert.ok(source.includes(token), token);
+  for (const token of ['packages/core/dist/cli/cli.js', 'reactExternalFrameworkAdapter', 'vueExternalFrameworkAdapter', 'svelteExternalFrameworkAdapter', "'compile'", "'hmr'", "'source-map'", "'hydration'", 'buildProfile']) assert.ok(source.includes(token), token);
 });
 
 test('P16 browser suite exercises each profile plus navigation and lazy activation', () => {

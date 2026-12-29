@@ -37,9 +37,9 @@ try {
     assert.ok(runtimeEntries.some((entry) => entries.includes(`package/${entry}`)), `${manifest.name} package is missing a declared runtime entrypoint.`);
     const leaked = entries.filter((entry) => isPrivateArtifactEntry(entry, manifest.name));
     assert.deepEqual(leaked, [], `${manifest.name} leaked source/test/private files: ${leaked.join(', ')}`);
-    if (manifest.name === '@vx-foundation/cli') {
+    if (manifest.name === '@vx-foundation/core') {
       for (const template of ['basic', 'starter', 'fullstack', 'library']) {
-        assert.ok(entries.includes(`package/templates/${template}/package.json`), `@vx-foundation/cli package is missing template '${template}'.`);
+        assert.ok(entries.includes(`package/templates/${template}/package.json`), `@vx-foundation/core package is missing template '${template}'.`);
       }
     }
   }
@@ -92,5 +92,5 @@ function isPrivateArtifactEntry(entry, packageName) {
   const normalized = entry.replaceAll('\\', '/');
   if (/(?:^|\/)(?:node_modules|test|tests|\.env)(?:\/|$)/.test(normalized)) return true;
   if (!/(?:^|\/)src(?:\/|$)/.test(normalized)) return false;
-  return !(packageName === '@vx-foundation/cli' && normalized.startsWith('package/templates/'));
+  return !(packageName === '@vx-foundation/core' && normalized.startsWith('package/templates/'));
 }

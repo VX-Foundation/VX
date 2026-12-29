@@ -478,8 +478,8 @@
     {
       "area": "CLI/templates",
       "paths": [
-        "packages/cli/src/scaffold",
-        "packages/cli/templates",
+        "packages/core/src/cli/scaffold",
+        "packages/core/templates",
         "packages/create-vx/src"
       ],
       "finding": "No direct React/Vue/Svelte names, extensions or native plugin package references were found in the scaffold/create-vx implementation at the P0 baseline."

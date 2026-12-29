@@ -71,5 +71,8 @@
     "web-framework",
     "typescript",
     "release"
-  ]
+  ],
+  "vx": {
+    "stability": "experimental"
+  }
 }

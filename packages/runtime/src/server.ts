@@ -110,3 +110,5 @@ export type { RuntimeInvalidation, RuntimePathInvalidation, RuntimePathInvalidat
 
 export { assertExternalSerializable, normalizeExternalIslandStrategy } from '@vx-foundation/interop/external';
 export type { ExternalIslandStrategy } from '@vx-foundation/interop/external';
+export { setIconSource } from './icon-source.js';
+export type { IconLoader, IconProps as IconSourceProps, IconRenderer, IconSource } from './icon-source.js';
