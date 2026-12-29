@@ -13,14 +13,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The jobs below wait for this one. macOS is verified by a job of its own, which nothing waits for:
+  # hosted macOS runners are often not available, a job that gets none is cancelled, and a cancelled
+  # job here would skip the browsers, the coverage, the conformance and the clean-room jobs.
   verify:
     name: verify (${{ matrix.os }}, Node ${{ matrix.node }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         node: [22, 24]
     runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - run: node scripts/release/verify-source-tree.mjs
+      - run: node scripts/release/verify-version-sync.mjs
+      - run: node scripts/verify-json-integrity.mjs
+      - run: node scripts/verify-toolchain-catalog.mjs
+      - run: node scripts/release/verify-source-allowlist.mjs --require-lockfile
+      - uses: pnpm/action-setup@08c4be7e2e672a47d11bd04269e27e5f3e8529cb # v6.0.0
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm verify
+      - run: pnpm verify:project-creation
+
+  verify-macos:
+    name: verify (macos-latest, Node ${{ matrix.node }})
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - run: node scripts/release/verify-source-tree.mjs

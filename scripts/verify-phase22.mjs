@@ -75,7 +75,10 @@ assert.ok(readiness.criteria.some((criterion) => criterion.id === 'external-audi
 assert.ok(readiness.criteria.some((criterion) => criterion.id === 'official-applications-in-production' && criterion.status === 'evidence-gated'), 'Production application evidence must remain an honest stable blocker.');
 const workflow = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8');
 assert.match(workflow, /node:\s*\[22, 24\]/u);
-assert.match(workflow, /os:\s*\[ubuntu-latest, windows-latest, macos-latest\]/u);
+// Linux and Windows gate the later jobs; macOS has a job of its own, which nothing waits for.
+assert.match(workflow, /os:\s*\[ubuntu-latest, windows-latest\]/u);
+assert.match(workflow, /verify-macos:[\s\S]*?runs-on:\s*macos-latest/u);
+assert.doesNotMatch(workflow, /needs:.*verify-macos/u);
 assert.match(workflow, /chromium firefox webkit/u);
 const workflows = readdirSync(join(root, '.github/workflows'))
   .filter((name) => /\.ya?ml$/u.test(name))
