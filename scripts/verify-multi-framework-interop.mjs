@@ -172,6 +172,8 @@ const attrs = new Map();
 attrs.set('data-vx-external-framework', '@example/adapter');
 attrs.set('data-vx-external-module', 'vx:external:test');
 const target = {
+  // The fallback VX rendered inside the host: an element always has its list of children.
+  childNodes: [],
   replaceChildren() { runtimeCalls.push('clear'); },
   getAttribute(name) { return attrs.get(name) ?? null; },
   setAttribute(name, value) { attrs.set(name, value); },

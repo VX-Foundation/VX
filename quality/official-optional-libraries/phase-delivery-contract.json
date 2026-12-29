@@ -771,7 +771,8 @@
         "scripts/verify-official-optional-libraries-phase16.mjs",
         "tests/optional-libraries/run-installed-matrix.mjs",
         "tests/optional-libraries/compatibility.spec.ts",
-        "tests/optional-libraries/phase16-evidence-reporter.ts"
+        "tests/optional-libraries/phase16-evidence-reporter.ts",
+        "packages/runtime/test/external-island-failure.test.ts"
       ],
       "docs": [
         "docs/framework/OFFICIAL-OPTIONAL-LIBRARIES-PHASE-16.md"

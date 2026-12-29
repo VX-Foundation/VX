@@ -1,6 +1,8 @@
 export interface VueApplicationLike {
   mount(target: Element, hydrate?: boolean): unknown;
   unmount(): void;
+  /** Vue's application configuration. Its `errorHandler` receives what a component of the application throws. */
+  config?: { errorHandler?: ((error: unknown, instance: unknown, info: string) => void) | undefined };
 }
 
 export interface VueRuntime {
@@ -11,7 +13,14 @@ export interface VueRuntime {
   h?(component: unknown, props?: Record<string, unknown>): unknown;
 }
 
-export interface VueIslandMountOptions { readonly hydrate?: boolean; }
+export interface VueIslandMountOptions {
+  readonly hydrate?: boolean;
+  /**
+   * Called when the component can no longer show: it failed while it was put on the page, or later
+   * while it rendered. VX then puts the fallback of the island back. Without it a failure is thrown.
+   */
+  readonly onError?: (error: unknown) => void;
+}
 export interface VueIslandInstance<TProps extends Record<string, unknown>> {
   update(props: TProps): void;
   destroy(): void;
@@ -44,7 +53,29 @@ export function createVueIslandWithRuntime<TProps extends Record<string, unknown
       const app = root
         ? (hydrate ? runtime.createSSRApp!(root) : runtime.createApp(root))
         : (hydrate ? runtime.createSSRApp!(component, state) : runtime.createApp(component, state));
-      app.mount(target, hydrate);
+      // Vue hands what a component throws to the error handler of the application and goes on, with
+      // nothing where the component would be. While the island is put on the page that is a failure of
+      // the island: the application is removed and the error is thrown to VX. Later, Vue keeps the
+      // component on the page, so the error is only written to the console, as Vue itself does.
+      let mounting = options.onError !== undefined;
+      const failures: unknown[] = [];
+      if (options.onError && app.config) {
+        app.config.errorHandler = (error) => {
+          if (mounting) failures.push(error);
+          else console.error(error);
+        };
+      }
+      try {
+        app.mount(target, hydrate);
+      } catch (error) {
+        failures.unshift(error);
+      } finally {
+        mounting = false;
+      }
+      if (failures.length > 0) {
+        try { app.unmount(); } catch { /* The application did not get far enough to be removed. */ }
+        throw failures[0];
+      }
       let active = true;
       return Object.freeze({
         update(next: TProps) {

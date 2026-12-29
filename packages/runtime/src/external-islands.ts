@@ -19,7 +19,7 @@ export interface ExternalRuntimeModule {
   mountExternal(
     target: Element,
     props: Readonly<Record<string, unknown>>,
-    options?: Readonly<{ hydrate?: boolean }>
+    options?: Readonly<{ hydrate?: boolean; onError?: (error: unknown) => void }>
   ): ExternalRuntimeInstance;
 }
 
@@ -35,6 +35,11 @@ export interface ExternalIslandController {
  * Scheduling is owned by VX; rendering below the host remains owned by the
  * registered external adapter runtime. Event callbacks use a separate bridge and
  * are never accepted inside the serializable props object.
+ *
+ * A component that fails does not take the page with it: VX removes what is left of it, puts the
+ * fallback of the island back, marks the host with `data-vx-external-status="error"` and reports the
+ * error to the console and to DevTools. The failure may be thrown by the adapter while it mounts, or
+ * reported by it afterwards through `onError`, for a framework that renders later.
  */
 export function mountExternalIsland(
   target: Element,
@@ -54,6 +59,7 @@ export function mountExternalIsland(
   let props: Readonly<Record<string, unknown>> = { ...initialProps };
   let instance: ExternalRuntimeInstance | undefined;
   let disposed = false;
+  let failed = false;
   let cancel: () => void = () => undefined;
   const id = `${module.__vxExternal.id}:${externalHostId(target)}`;
 
@@ -75,13 +81,35 @@ export function mountExternalIsland(
     status: strategy === 'none' ? 'server-only' : strategy === 'load' ? 'scheduled' : 'lazy'
   });
 
+  // The fallback is kept as the very nodes VX rendered, so what is bound to them stays bound.
+  let fallback: readonly Node[] = [];
+  const fail = (error: unknown): void => {
+    if (failed || disposed) return;
+    failed = true;
+    const mounted = instance;
+    instance = undefined;
+    try { mounted?.destroy(); } catch { /* What is left of a failed component is removed below either way. */ }
+    target.replaceChildren(...fallback);
+    target.setAttribute('data-vx-external-status', 'error');
+    emitDevtoolsEvent('island', 'update', id, { status: 'error', framework: module.__vxExternal.framework });
+    emitDevtoolsEvent('external-framework', 'error', id, {
+      kind: 'island', adapterId: module.__vxExternal.framework, source: module.__vxExternal.source, moduleId: module.__vxExternal.id, strategy,
+      status: 'error', code: 'VX_EXTERNAL_ISLAND_ACTIVATION_FAILED', message: error instanceof Error ? error.message : String(error)
+    });
+    console.error(`[VX] VX_EXTERNAL_ISLAND_ACTIVATION_FAILED: the component '${module.__vxExternal.source}' of ${module.__vxExternal.framework} failed. Its fallback is shown and the rest of the page goes on.`, error);
+  };
+
   const activate = (): void => {
-    if (disposed || instance || strategy === 'none') return;
+    if (disposed || failed || instance || strategy === 'none') return;
     const startedAt = now();
     try {
+      fallback = Array.from(target.childNodes);
       target.replaceChildren();
       assertExternalIslandHost(target, { ...module.__vxExternal, resolvedPath: module.__vxExternal.resolvedPath ?? module.__vxExternal.source, exportName: module.__vxExternal.exportName ?? 'default' }, 'mount');
-      instance = module.mountExternal(target, mergeExternalProps(props, eventProps), { hydrate: false });
+      const mounted = module.mountExternal(target, mergeExternalProps(props, eventProps), { hydrate: false, onError: fail });
+      // An adapter may report the failure before its mount call returns.
+      if (failed) { try { mounted.destroy(); } catch { /* Already removed. */ } return; }
+      instance = mounted;
       const durationMs = now() - startedAt;
       emitDevtoolsEvent('island', 'update', id, { status: 'mounted', framework: module.__vxExternal.framework });
       emitDevtoolsEvent('external-framework', 'update', id, {
@@ -94,11 +122,7 @@ export function mountExternalIsland(
         activation: 'mount'
       });
     } catch (error) {
-      emitDevtoolsEvent('external-framework', 'error', id, {
-        kind: 'island', adapterId: module.__vxExternal.framework, source: module.__vxExternal.source, moduleId: module.__vxExternal.id, strategy,
-        status: 'error', code: 'VX_EXTERNAL_ISLAND_ACTIVATION_FAILED', message: error instanceof Error ? error.message : String(error)
-      });
-      throw error;
+      fail(error);
     }
   };
 

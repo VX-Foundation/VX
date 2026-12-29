@@ -36,6 +36,29 @@ describe('@vx-foundation/vue island bridge', () => {
     expect(calls).toEqual(['hydrate', 'unmount']);
   });
 
+  it('removes the application and throws to VX what the component threw while it was mounted', () => {
+    const calls: string[] = [];
+    const failure = new Error('setup failed');
+    const config: { errorHandler?: ((error: unknown, instance: unknown, info: string) => void) | undefined } = {};
+    const island = createVueIslandWithRuntime<{ label: string }>('Card', {
+      reactive(value) { return value; },
+      // Vue gives the error to the handler and goes on: mount itself does not throw.
+      createApp() { return { config, mount() { calls.push('mount'); config.errorHandler?.(failure, null, 'setup function'); }, unmount() { calls.push('unmount'); } }; }
+    });
+    expect(() => island.mount({} as Element, { label: 'one' }, { onError() { /* VX shows the fallback. */ } })).toThrow(failure);
+    expect(calls).toEqual(['mount', 'unmount']);
+  });
+
+  it('keeps Vue\'s own handling of errors when VX did not ask for them', () => {
+    const config: { errorHandler?: ((error: unknown, instance: unknown, info: string) => void) | undefined } = {};
+    const island = createVueIslandWithRuntime<{ label: string }>('Card', {
+      reactive(value) { return value; },
+      createApp() { return { config, mount() { /* Mounted. */ }, unmount() { /* Removed. */ } }; }
+    });
+    island.mount({} as Element, { label: 'one' });
+    expect(config.errorHandler).toBeUndefined();
+  });
+
   it('owns every neutral adapter capability required by the extraction contract', () => {
     expect(vueExternalFrameworkAdapter.capabilities).toEqual([
       'compile', 'transform', 'ssr', 'hydration', 'hmr', 'source-map', 'diagnostics'

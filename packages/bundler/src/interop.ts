@@ -218,6 +218,6 @@ export function externalWrapperModule(descriptor: ExternalComponentDescriptor, t
     `import { createExternalIsland } from ${JSON.stringify(clientEntrypoint)};`,
     `const island = createExternalIsland(Component);`,
     `export const __vxExternal = Object.freeze(${publicDescriptor});`,
-    `export function mountExternal(target, props = {}, options = {}) { return island.mount(target, props, { hydrate: options.hydrate === true }); }`
+    `export function mountExternal(target, props = {}, options = {}) { return island.mount(target, props, typeof options.onError === 'function' ? { hydrate: options.hydrate === true, onError: options.onError } : { hydrate: options.hydrate === true }); }`
   ].join('\n');
 }

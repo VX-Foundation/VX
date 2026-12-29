@@ -33,6 +33,7 @@ Current package line: `0.4.0`.
 - `ReactIslandMountOptions` - interface in `testing.ts`
 - `ReactIslandRuntimeOptions` - interface in `testing.ts`
 - `ReactRootLike` - interface in `testing.ts`
+- `ReactRootOptions` - interface in `testing.ts`
 - `ReactRuntime` - interface in `testing.ts`
 - `reactSourceExtension` - function in `source-contract.ts`
 - `ReactSourceExtension` - type in `source-contract.ts`

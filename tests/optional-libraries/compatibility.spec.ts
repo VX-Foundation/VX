@@ -185,6 +185,40 @@ for (const profile of profiles) {
   });
 }
 
+for (const profile of profiles) {
+  test(`${profile}: [error-boundary] a component that fails leaves the page standing`, async ({ page }) => {
+    const entry = profileEntry(profile);
+    const preview = await startPreview(entry.root, entry.previewPort);
+    const reported: string[] = [];
+    page.on('console', (message) => { if (message.type() === 'error') reported.push(message.text()); });
+    try {
+      const origin = `http://127.0.0.1:${entry.previewPort}`;
+      await page.goto(`${origin}/failure`);
+      // What VX rendered around the component is on the page.
+      await expect(page.getByRole('heading', { name: /P16 failure/u })).toBeVisible();
+      await expect(page.getByText('The page is still here.')).toBeVisible();
+      const failed = page.locator('[data-vx-external-status="error"]');
+      if (profile === 'pure-vx') {
+        // Nothing of another framework is on the page, so there is nothing to contain.
+        await expect(failed).toHaveCount(0);
+      } else {
+        // The place of the component shows its fallback and is marked, and VX says what happened.
+        await expect(failed).toHaveCount(1);
+        await expect(failed).toHaveAttribute('data-vx-external-framework', `@vx-foundation/${profile}`);
+        await expect(failed).toHaveText('Component unavailable');
+        await expect(page.getByText('never shown')).toHaveCount(0);
+        await expect.poll(() => reported.some((text) => text.includes('VX_EXTERNAL_ISLAND_ACTIVATION_FAILED'))).toBe(true);
+      }
+      // The page still works: its link takes the visitor on, without the browser loading a document.
+      await page.evaluate(() => { (window as unknown as { vxSamePage?: boolean }).vxSamePage = true; });
+      await page.getByRole('link', { name: 'Back to start' }).click();
+      await expect(page).toHaveURL(`${origin}/`);
+      await expect(page.getByRole('heading', { name: new RegExp(`P16 ${profile === 'pure-vx' ? 'Pure VX' : profile}`, 'i') })).toBeVisible();
+      expect(await page.evaluate(() => (window as unknown as { vxSamePage?: boolean }).vxSamePage)).toBe(true);
+    } finally { await stopPreview(preview); }
+  });
+}
+
 interface ProfileEntry { profile: string; root: string; previewPort: number; devPort: number; hmrFile: string }
 
 function profileEntry(profile: string): ProfileEntry {

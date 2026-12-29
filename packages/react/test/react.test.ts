@@ -21,6 +21,31 @@ const context = Object.freeze({
 });
 
 describe('@vx-foundation/react island bridge', () => {
+  it('reports to VX the error React found in the component, once React has finished its work', async () => {
+    const reported: unknown[] = [];
+    let uncaught: ((error: unknown) => void) | undefined;
+    const island = createReactIslandWithRuntime<{ count: number }>('Component', {
+      react: { createElement() { return {}; } },
+      client: { createRoot(_target, options) { uncaught = options?.onUncaughtError; return { render() { /* React renders later. */ }, unmount() { /* Nothing to remove. */ } }; } }
+    });
+    island.mount({} as Element, { count: 1 }, { onError: (error) => reported.push(error) });
+    const failure = new Error('render failed');
+    uncaught?.(failure);
+    expect(reported).toEqual([]);
+    await Promise.resolve();
+    expect(reported).toEqual([failure]);
+  });
+
+  it('leaves the errors of the component to React when VX did not ask for them', () => {
+    let options: unknown = 'not called';
+    const island = createReactIslandWithRuntime<{ count: number }>('Component', {
+      react: { createElement() { return {}; } },
+      client: { createRoot(_target, rootOptions) { options = rootOptions; return { render() { /* React renders later. */ }, unmount() { /* Nothing to remove. */ } }; } }
+    });
+    island.mount({} as Element, { count: 1 });
+    expect(options).toBeUndefined();
+  });
+
   it('hydrates, updates and unmounts through the injected React runtime', () => {
     const calls: string[] = [];
     const root = { render() { calls.push('render'); }, unmount() { calls.push('unmount'); } };

@@ -14,6 +14,14 @@ const projectsRoot = join(generatedRoot, 'projects');
 const statePath = join(generatedRoot, 'state.json');
 const evidencePath = resolve(root, 'artifacts/optional-libraries/phase16-installed-evidence.json');
 const matrixPath = resolve(root, 'quality/official-optional-libraries/phase16-compatibility-matrix.json');
+// A component that fails when it is put on the page in a browser, and only there: on the server it
+// renders, so the failure is the one a visitor would meet.
+const failure = "if (typeof window !== 'undefined') throw new Error('P16 component failure');";
+const failingComponents = Object.freeze({
+  react: `export default function Broken() {\n  ${failure}\n  return <span>never shown</span>;\n}\n`,
+  vue: `<script setup lang="ts">\n${failure}\n</script>\n<template><span>never shown</span></template>\n`,
+  svelte: `<script lang="ts">\n  ${failure}\n</script>\n<span>never shown</span>\n`
+});
 const profiles = Object.freeze([
   { id: 'pure-vx' },
   { id: 'react', adapterExport: 'reactExternalFrameworkAdapter', packageName: '@vx-foundation/react', extension: '.tsx', source: `import { useState } from 'react';\nexport default function Probe({ label = 'React' }) { const [count, setCount] = useState(0); return <button data-vx-compat-probe="react" onClick={() => setCount((value) => value + 1)}>{label}:HMR0:{count}</button>; }\n` },
@@ -132,6 +140,12 @@ function installSharedFixture(projectRoot, profile) {
 
   write(page('ssr/route.json'), `${JSON.stringify({ render: 'server', hydration: 'full' }, null, 2)}\n`);
   write(page('ssr/page.vx'), `${external.script}#meta\n  title: "P16 server ${label}"\n#end meta\n\n#view\n  View @page {\n    Title("P16 server ${label}")\n    Text("This text was written on the server.")\n${external.view}  }\n#end view\n`);
+
+  const failing = profile.packageName
+    ? { script: `#script\n  import Broken from "./Broken${profile.extension}"\n#end script\n\n`, view: `    External { component: Broken client: "load" Text("Component unavailable") }\n` }
+    : { script: '', view: '' };
+  if (profile.packageName) write(page(`failure/Broken${profile.extension}`), failingComponents[profile.id]);
+  write(page('failure/page.vx'), `${failing.script}#meta\n  title: "P16 failure ${label}"\n#end meta\n\n#view\n  View @page {\n    Title("P16 failure ${label}")\n    Text("The page is still here.")\n${failing.view}    Link("Back to start") { href: "/" }\n  }\n#end view\n`);
 
   write(join(projectRoot, 'src/lib/items.ts'), `const items: string[] = [];\n\nexport function addItem(name: string): number { return items.push(name); }\nexport function listItems(): string[] { return [...items]; }\n`);
   write(page('api/items/endpoint.ts'), `import { listItems } from '../../../lib/items.ts';\n\nexport async function GET(): Promise<Response> {\n  return Response.json({ names: listItems().join(', ') });\n}\n`);

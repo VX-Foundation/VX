@@ -9,7 +9,14 @@ export interface SvelteIslandOptions {
   update?(instance: unknown, props: Record<string, unknown>): void;
   remountOnUpdate?: boolean;
 }
-export interface SvelteIslandMountOptions { readonly hydrate?: boolean; }
+export interface SvelteIslandMountOptions {
+  readonly hydrate?: boolean;
+  /**
+   * Accepted for the contract every integration shares. Svelte throws the failure of a component while
+   * it is put on the page, so VX receives it from `mount()` itself.
+   */
+  readonly onError?: (error: unknown) => void;
+}
 export interface SvelteIslandInstance<TProps extends Record<string, unknown>> { update(props: TProps): void; destroy(): void; }
 export interface SvelteIsland<TProps extends Record<string, unknown>> {
   readonly framework: 'svelte';
