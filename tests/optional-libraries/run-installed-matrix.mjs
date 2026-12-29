@@ -35,6 +35,7 @@ for (const [profileIndex, profile] of profiles.entries()) {
   configureDevPort(project.root, devPort);
   if (profile.packageName) installExternalFixture(project.root, profile);
   else installPureFixture(project.root);
+  installSharedFixture(project.root, profile);
   buildProfile(project.root, 'development');
   buildProfile(project.root, 'production');
   assert.ok(existsSync(join(project.root, 'dist/client')), `${profile.id}: browser build missing`);
@@ -114,6 +115,30 @@ function installPureFixture(projectRoot) {
 function installExternalFixture(projectRoot, profile) {
   const component = `Probe${profile.extension}`; writeFileSync(join(projectRoot, 'src/pages', component), profile.source);
   writeFileSync(join(projectRoot, 'src/pages/page.vx'), `#script\n  import Probe from "./${component}"\n#end script\n\n#meta\n  title: "P16 ${profile.id}"\n#end meta\n\n#view\n  View @page {\n    Title("P16 ${profile.id}")\n    Link("Open about") { href: "/about" }\n    External { component: Probe props: { label: "${profile.id}" } client: "load" Text("Loading eager") }\n    External { component: Probe props: { label: "interaction" } client: "interaction" Text("Lazy interaction") }\n  }\n#end view\n`);
+}
+
+/**
+ * Pages every profile gets, for the scenarios a browser proves on a running server: a page rendered
+ * on the server, a form that changes data on the server, and a cached page that has to show the
+ * change. The component of the external framework, when there is one, is on the server page too.
+ */
+function installSharedFixture(projectRoot, profile) {
+  const page = (...parts) => join(projectRoot, 'src/pages', ...parts);
+  const write = (path, contents) => { mkdirSync(resolve(path, '..'), { recursive: true }); writeFileSync(path, contents); };
+  const label = profile.id === 'pure-vx' ? 'Pure VX' : profile.id;
+  const external = profile.packageName
+    ? { script: `#script\n  import Probe from "../Probe${profile.extension}"\n#end script\n\n`, view: `    External { component: Probe props: { label: "server" } client: "load" Text("Loading on the client") }\n` }
+    : { script: '', view: '' };
+
+  write(page('ssr/route.json'), `${JSON.stringify({ render: 'server', hydration: 'full' }, null, 2)}\n`);
+  write(page('ssr/page.vx'), `${external.script}#meta\n  title: "P16 server ${label}"\n#end meta\n\n#view\n  View @page {\n    Title("P16 server ${label}")\n    Text("This text was written on the server.")\n${external.view}  }\n#end view\n`);
+
+  write(join(projectRoot, 'src/lib/items.ts'), `const items: string[] = [];\n\nexport function addItem(name: string): number { return items.push(name); }\nexport function listItems(): string[] { return [...items]; }\n`);
+  write(page('api/items/endpoint.ts'), `import { listItems } from '../../../lib/items.ts';\n\nexport async function GET(): Promise<Response> {\n  return Response.json({ names: listItems().join(', ') });\n}\n`);
+  const itemsQuery = `  query items from "/api/items" {\n    policy {\n      stale: 1h\n      tags: ["items"]\n    }\n  }\n`;
+  write(page('items/page.vx'), `#script\n  import { addItem } from "../../lib/items.ts"\n\n  schema Item {\n    name: String | min(2)\n  }\n\n${itemsQuery}\n  server action save(input: Item): Any {\n    addItem(input.name)\n    invalidateTags(["items"])\n    return { ok: true, status: 200 }\n  }\n\n  form item: Item {\n    initial: { name: "" }\n    action: save\n    method: "post"\n    enhance: true\n    authorization: "public"\n    csrf: "same-origin"\n  }\n#end script\n\n#meta\n  title: "P16 items ${label}"\n#end meta\n\n#view\n  View @page {\n    Title("P16 items ${label}")\n    Form {\n      controller: item\n      Input { field: "name" ariaLabel: "Name" }\n      Button("Save") { type: "submit" }\n    }\n    Text("Saved: {{ items.data?.names ?? '' }}")\n  }\n#end view\n`);
+  write(page('catalog/route.json'), `${JSON.stringify({ render: 'server', hydration: 'full', cache: { strategy: 'ttl', scope: 'public', freshSeconds: 3600, tags: ['items'] } }, null, 2)}\n`);
+  write(page('catalog/page.vx'), `#script\n${itemsQuery}#end script\n\n#meta\n  title: "P16 catalog ${label}"\n#end meta\n\n#view\n  View @page {\n    Title("P16 catalog ${label}")\n    Text("Catalog: {{ items.data?.names ?? '' }}")\n  }\n#end view\n`);
 }
 function resolvePackage(name) {
   // The package's own entry is asked for: a package does not have to expose its package.json.

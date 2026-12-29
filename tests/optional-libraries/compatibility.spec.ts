@@ -68,6 +68,138 @@ for (const profile of profiles) {
   });
 }
 
+for (const profile of profiles) {
+  test(`${profile}: [ssr] the server writes the page before any script runs`, async ({ page, browser }) => {
+    const entry = profileEntry(profile);
+    const preview = await startPreview(entry.root, entry.previewPort);
+    try {
+      const address = `http://127.0.0.1:${entry.previewPort}/ssr`;
+      // What the server answered, read as text: no script has run on it.
+      const answered = await (await page.request.get(address)).text();
+      const application = /<main[^>]*id="vx-app"[^>]*>([\s\S]*)<\/main>/u.exec(answered)?.[1] ?? '';
+      expect(application).toContain('This text was written on the server.');
+      if (profile !== 'pure-vx') {
+        expect(application).toContain('data-vx-external-ssr="true"');
+        expect(application).toContain(`data-vx-compat-probe="${profile}"`);
+        expect(application).not.toContain('Loading on the client');
+      }
+
+      // The same page in a browser that runs no script at all shows the content.
+      const withoutScripts = await browser.newContext({ javaScriptEnabled: false });
+      try {
+        const plain = await withoutScripts.newPage();
+        await plain.goto(address);
+        await expect(plain.getByText('This text was written on the server.')).toBeVisible();
+        if (profile !== 'pure-vx') await expect(plain.locator(`[data-vx-compat-probe="${profile}"]`)).toContainText('server');
+      } finally { await withoutScripts.close(); }
+
+      // With scripts, the component the server wrote becomes the one that answers a press.
+      await page.goto(address);
+      await expect(page.getByText('This text was written on the server.')).toBeVisible();
+      if (profile !== 'pure-vx') {
+        const probe = page.locator(`[data-vx-compat-probe="${profile}"]`);
+        await expect(probe).toHaveCount(1);
+        await expect(async () => { await probe.click(); await expect(probe).toContainText(/:[1-9]\d*$/u, { timeout: 1_000 }); }).toPass({ timeout: 15_000 });
+      }
+    } finally { await stopPreview(preview); }
+  });
+}
+
+for (const profile of profiles) {
+  test(`${profile}: [forms] a form sent from the page changes the data on the server`, async ({ page }) => {
+    const entry = profileEntry(profile);
+    const preview = await startPreview(entry.root, entry.previewPort);
+    try {
+      const origin = `http://127.0.0.1:${entry.previewPort}`;
+      const name = uniqueName(profile, test.info().project.name, 'form');
+      await page.goto(`${origin}/items`);
+      await expect(page.getByText(/^Saved:/u)).toBeVisible();
+      await expect(page.getByText(name)).toHaveCount(0);
+      await page.getByLabel('Name').fill(name);
+      await page.getByRole('button', { name: 'Save' }).click();
+      // The page shows what the server keeps now, and the server says the same to anyone who asks.
+      await expect(page.getByText(/^Saved:/u)).toContainText(name);
+      const stored = await (await page.request.get(`${origin}/api/items`)).json() as { names: string };
+      expect(stored.names).toContain(name);
+    } finally { await stopPreview(preview); }
+  });
+}
+
+for (const profile of profiles) {
+  test(`${profile}: [render-fabric] a cached page shows the change after the form invalidates it`, async ({ page }) => {
+    const entry = profileEntry(profile);
+    const preview = await startPreview(entry.root, entry.previewPort);
+    try {
+      const origin = `http://127.0.0.1:${entry.previewPort}`;
+      const name = uniqueName(profile, test.info().project.name, 'cache');
+      const catalog = async (): Promise<{ cache: string | undefined; html: string }> => {
+        const response = await page.request.get(`${origin}/catalog`);
+        return { cache: response.headers()['x-vx-cache'], html: await response.text() };
+      };
+      await catalog();
+      const cached = await catalog();
+      expect(cached.cache).toBe('hit');
+      expect(cached.html).not.toContain(name);
+
+      await page.goto(`${origin}/items`);
+      await page.getByLabel('Name').fill(name);
+      await page.getByRole('button', { name: 'Save' }).click();
+      await expect(page.getByText(/^Saved:/u)).toContainText(name);
+
+      // The cached answer was dropped: the server renders the page again, with the new data.
+      const fresh = await catalog();
+      expect(fresh.cache).toBe('miss');
+      expect(fresh.html).toContain(name);
+      expect((await catalog()).cache).toBe('hit');
+      await page.goto(`${origin}/catalog`);
+      await expect(page.getByText(/^Catalog:/u)).toContainText(name);
+    } finally { await stopPreview(preview); }
+  });
+}
+
+for (const profile of profiles) {
+  test(`${profile}: [devtools] the development panel names the integration in use`, async ({ page }) => {
+    const entry = profileEntry(profile);
+    const adapter = profile === 'pure-vx' ? undefined : `@vx-foundation/${profile}`;
+    const dev = await startDev(entry.root, entry.devPort);
+    try {
+      const origin = `http://127.0.0.1:${entry.devPort}`;
+      // What the development server tells the panel about the project.
+      const manifest = await (await page.request.get(`${origin}/_vx/devtools/manifest`)).json() as { externalFramework?: { mode?: string; adapterId?: string } };
+      expect(manifest.externalFramework?.mode).toBe(adapter ? 'active' : 'none');
+      expect(manifest.externalFramework?.adapterId).toBe(adapter);
+
+      // What the panel itself shows in the page.
+      await page.goto(`${origin}/`);
+      const panel = page.locator('#vx-devtools-root');
+      const row = panel.locator('.content .kv', { hasText: 'Adapter ID' }).locator('.primary');
+      await expect(async () => {
+        const tab = panel.locator('.nav-item[data-tab="external-framework"]');
+        if (!await tab.isVisible()) await panel.getByRole('button', { name: 'Open VX DevTools' }).click({ timeout: 2_000 });
+        await tab.click({ timeout: 2_000 });
+        await expect(row).toHaveText(adapter ?? 'None', { timeout: 2_000 });
+      }).toPass({ timeout: 30_000 });
+      await expect(panel.getByRole('heading', { name: 'External Framework Integration' })).toBeVisible();
+      if (!adapter) await expect(panel.getByText('Pure VX has no active external framework integration.')).toBeVisible();
+    } finally { await stopPreview(dev); }
+  });
+}
+
+interface ProfileEntry { profile: string; root: string; previewPort: number; devPort: number; hmrFile: string }
+
+function profileEntry(profile: string): ProfileEntry {
+  if (!existsSync(statePath)) throw new Error('P16 browser suite requires `pnpm test:optional-libraries:installed` first.');
+  const state = JSON.parse(readFileSync(statePath, 'utf8')) as { results: ProfileEntry[] };
+  const entry = state.results.find((item) => item.profile === profile);
+  if (!entry) throw new Error(`Missing P16 profile ${profile}.`);
+  return entry;
+}
+
+/** A value no earlier run, browser or attempt has used: a cached page of an earlier run cannot hold it. */
+function uniqueName(profile: string, browserName: string, purpose: string): string {
+  return `${purpose}-${profile}-${browserName}-${Date.now().toString(36)}`;
+}
+
 async function startPreview(projectRoot: string, port: number): Promise<ChildProcess> {
   const child = spawn(process.execPath, [cliPath, 'preview', projectRoot, '--host', '127.0.0.1', '--port', String(port)], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
   const deadline = Date.now() + 20_000;
