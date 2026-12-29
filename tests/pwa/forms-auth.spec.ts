@@ -5,7 +5,8 @@ import {
   installPWA,
   PWA_ORIGIN,
   resetFixture,
-  setBrowserOffline
+  setBrowserOffline,
+  setOriginUnreachable
 } from './helpers.js';
 
 test.describe('P14 Forms, mutation idempotency and auth', () => {
@@ -63,7 +64,7 @@ test.describe('P14 Forms, mutation idempotency and auth', () => {
     expect((await fixtureState()).mutationEffects).toBe(1);
   });
 
-  test('authenticated private document is never persisted into the managed offline cache', async ({ page, context }) => {
+  test('authenticated private document is never persisted into the managed offline cache', async ({ page }) => {
     await installPWA(page);
     await page.goto('/account');
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -71,7 +72,7 @@ test.describe('P14 Forms, mutation idempotency and auth', () => {
     const snapshot = await inspectPWA(page);
     expect(snapshot.resources.some((entry) => entry.pathname === '/account')).toBe(false);
 
-    await setBrowserOffline(context, true);
+    await setOriginUnreachable(true);
     await page.goto('/account');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Offline fallback');
     await expect(page.locator('body')).not.toContainText('PRIVATE-P14');

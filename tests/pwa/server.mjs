@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { extname, join } from 'node:path';
-import { createMemoryMutationLedger } from '../../packages/shared/dist/index.js';
+import { createMemoryMutationLedger } from '../../packages/types/dist/index.js';
 import { createServerForm } from '../../packages/forms/dist/server.js';
 import { schema } from '../../packages/forms/dist/index.js';
 import { pwaFixtureOrigin, pwaFixturePort, pwaFixtureRoot } from './fixture-path.mjs';
@@ -97,7 +97,7 @@ async function control(request, response) {
   if (body.fault !== undefined) {
     const fault = body.fault ?? {};
     const mode = fault.mode ?? 'none';
-    if (!['none', 'slow', 'timeout', 'flaky'].includes(mode)) return json(response, 400, { error: 'invalid fault mode' });
+    if (!['none', 'slow', 'timeout', 'flaky', 'down'].includes(mode)) return json(response, 400, { error: 'invalid fault mode' });
     state.fault = {
       mode,
       paths: Array.isArray(fault.paths) ? fault.paths.filter((value) => typeof value === 'string' && value.startsWith('/')).slice(0, 16) : [],
@@ -112,6 +112,12 @@ async function applyFault(request, response, pathname) {
   const fault = state.fault;
   if (fault.mode === 'none' || (fault.paths.length && !fault.paths.includes(pathname))) return false;
   if (fault.mode === 'slow' || fault.mode === 'timeout') await sleep(fault.delayMs);
+  // A browser repeats a request whose connection was dropped, without telling the page. 'flaky' therefore
+  // drops a counted number of connections, and 'down' drops every one: the origin cannot be reached at all.
+  if (fault.mode === 'down') {
+    request.socket.destroy();
+    return true;
+  }
   if (fault.mode === 'flaky' && fault.failuresLeft > 0) {
     fault.failuresLeft -= 1;
     request.socket.destroy();
@@ -181,8 +187,11 @@ function shellDocument(title, selected, body, extraScript = '') {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="theme-color" content="#111111"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="${selected.meta.cssPath}"><title>VX P14 — ${title}</title></head><body><main>${body}</main><script src="${selected.meta.appPath}"></script><script src="/registration.js"></script>${extraScript}</body></html>`;
 }
 
+// A public document the browser must fetch again on every visit: the HTTP cache of the browser sits in
+// front of the service worker, and a document it may still reuse would never reach the origin, whatever
+// the worker does. What these suites exercise is the cache the worker manages.
 function publicDocumentHeaders(extra = {}) {
-  return { 'cache-control': 'public, max-age=60', 'x-vx-pwa-cache': 'public', ...extra };
+  return { 'cache-control': 'public, max-age=0', 'x-vx-pwa-cache': 'public', ...extra };
 }
 function html(response, body, headers = {}) { return send(response, 200, 'text/html; charset=utf-8', body, headers); }
 function json(response, status, value) { return send(response, status, 'application/json; charset=utf-8', `${JSON.stringify(value)}\n`, { 'cache-control': 'no-store' }); }

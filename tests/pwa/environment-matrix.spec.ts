@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 import {
   installPWA,
   PWA_ORIGIN,
@@ -10,6 +10,8 @@ import {
   resetFixture,
   setFault,
   setFixtureVersion,
+  setOriginUnreachable,
+  setPathUnreachable,
   waitForWaitingWorker
 } from './helpers.js';
 
@@ -22,9 +24,9 @@ const installs: InstallMode[] = ['fresh', 'existing', 'update-available'];
 test.describe('P14 environment matrix — JavaScript ON', () => {
   for (const network of networks) {
     for (const installation of installs) {
-      test(`javascript=on network=${network} install=${installation}`, async ({ page, context }) => {
+      test(`javascript=on network=${network} install=${installation}`, async ({ page }) => {
         await resetFixture();
-        await runJavaScriptOnCell(page, context, network, installation);
+        await runJavaScriptOnCell(page, network, installation);
       });
     }
   }
@@ -42,17 +44,17 @@ test.describe('P14 environment matrix — JavaScript OFF', () => {
   }
 });
 
-async function runJavaScriptOnCell(page: Page, context: BrowserContext, network: NetworkMode, installation: InstallMode): Promise<void> {
+async function runJavaScriptOnCell(page: Page, network: NetworkMode, installation: InstallMode): Promise<void> {
   if (installation === 'fresh') {
     if (network === 'offline') {
-      await context.setOffline(true);
+      await setOriginUnreachable(true);
       await expectNavigationFailure(page, '/');
-      await context.setOffline(false);
+      await setOriginUnreachable(false);
       await page.goto('/__vx_pwa/health');
       expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
       return;
     }
-    if (network === 'flaky') await setFault({ mode: 'flaky', paths: ['/vx-service-worker.js'], failuresLeft: 1 });
+    if (network === 'flaky') await setPathUnreachable('/vx-service-worker.js');
     await page.goto('/');
     if (network === 'flaky') {
       await expect.poll(async () => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
@@ -66,11 +68,11 @@ async function runJavaScriptOnCell(page: Page, context: BrowserContext, network:
   const current = await installPWA(page);
   await page.goto('/products');
   if (installation === 'existing') {
-    if (network === 'offline') await context.setOffline(true);
+    if (network === 'offline') await setOriginUnreachable(true);
     if (network === 'flaky') await setFault({ mode: 'flaky', paths: ['/products'], failuresLeft: 1 });
     await page.goto('/products');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Products');
-    if (network === 'offline') await context.setOffline(false);
+    if (network === 'offline') await setOriginUnreachable(false);
     return;
   }
 
@@ -81,13 +83,13 @@ async function runJavaScriptOnCell(page: Page, context: BrowserContext, network:
     return;
   }
   if (network === 'offline') {
-    await context.setOffline(true);
+    await setOriginUnreachable(true);
     await expect(requestWorkerUpdate(page)).rejects.toThrow();
     expect((await readWorkerStatus(page, 'active'))?.revision).toBe(current.revision);
-    await context.setOffline(false);
+    await setOriginUnreachable(false);
     return;
   }
-  await setFault({ mode: 'flaky', paths: ['/vx-service-worker.js'], failuresLeft: 1 });
+  await setPathUnreachable('/vx-service-worker.js');
   await expect(requestWorkerUpdate(page)).rejects.toThrow();
   expect((await readWorkerStatus(page, 'active'))?.revision).toBe(current.revision);
   await setFault({ mode: 'none' });
@@ -96,15 +98,16 @@ async function runJavaScriptOnCell(page: Page, context: BrowserContext, network:
 }
 
 async function runFreshJavaScriptOff(browser: Browser, network: NetworkMode): Promise<void> {
-  const context = await browser.newContext({ javaScriptEnabled: false, baseURL: PWA_ORIGIN, offline: network === 'offline' });
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL: PWA_ORIGIN });
   try {
     const page = await context.newPage();
     if (network === 'offline') {
+      await setOriginUnreachable(true);
       await expectNavigationFailure(page, '/products');
       return;
     }
-    if (network === 'flaky') await setFault({ mode: 'flaky', paths: ['/products'], failuresLeft: 1 });
     if (network === 'flaky') {
+      await setPathUnreachable('/products');
       await expectNavigationFailure(page, '/products');
       await setFault({ mode: 'none' });
     }
@@ -126,14 +129,14 @@ async function runPersistentJavaScriptOff(browser: Browser, network: NetworkMode
     await seeded.close();
 
     if (installation === 'update-available') await setFixtureVersion('v2');
-    if (network === 'flaky') await setFault({ mode: 'flaky', paths: ['/products'], failuresLeft: 1 });
+    if (network === 'flaky') await setPathUnreachable('/products');
+    if (network === 'offline') await setOriginUnreachable(true);
 
     const noJs = await browserType.launchPersistentContext(profile, {
       headless: true,
       baseURL: PWA_ORIGIN,
       serviceWorkers: 'allow',
-      javaScriptEnabled: false,
-      offline: network === 'offline'
+      javaScriptEnabled: false
     });
     try {
       const page = noJs.pages()[0] ?? await noJs.newPage();
@@ -150,8 +153,13 @@ async function runPersistentJavaScriptOff(browser: Browser, network: NetworkMode
 }
 
 async function expectNavigationFailure(page: Page, pathname: string): Promise<void> {
+  // The attempt is made in a tab of its own, closed afterwards. A browser may keep repeating a failed
+  // navigation after the wait gave up; in the tab of the scenario it could complete later and replace
+  // the navigation the scenario makes next.
+  const attempt = await page.context().newPage();
   let failed = false;
-  try { await page.goto(pathname, { waitUntil: 'domcontentloaded', timeout: 5_000 }); }
+  try { await attempt.goto(pathname, { waitUntil: 'domcontentloaded', timeout: 5_000 }); }
   catch { failed = true; }
+  finally { await attempt.close(); }
   expect(failed).toBe(true);
 }

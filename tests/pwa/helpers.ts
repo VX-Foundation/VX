@@ -10,7 +10,7 @@ export async function setFixtureVersion(version: 'v1' | 'v2'): Promise<FixtureSt
   return control({ version });
 }
 
-export async function setFault(input: { mode: 'none' | 'slow' | 'timeout' | 'flaky'; paths?: string[]; delayMs?: number; failuresLeft?: number }): Promise<FixtureState> {
+export async function setFault(input: { mode: 'none' | 'slow' | 'timeout' | 'flaky' | 'down'; paths?: string[]; delayMs?: number; failuresLeft?: number }): Promise<FixtureState> {
   return control({ fault: input });
 }
 
@@ -119,8 +119,28 @@ export async function cacheNames(page: Page): Promise<string[]> {
   return page.evaluate(() => caches.keys());
 }
 
+/** Tells the page it is offline: `navigator.onLine` and the `online` and `offline` events. */
 export async function setBrowserOffline(context: BrowserContext, offline: boolean): Promise<void> {
   await context.setOffline(offline);
+}
+
+/**
+ * A browser repeats a request whose connection was dropped, some of them many times, without telling the
+ * page: one dropped connection is not a failure anybody observes. A scenario that needs the failure to be
+ * seen makes the path unreachable for as long as it lasts.
+ */
+export async function setPathUnreachable(path: string): Promise<void> {
+  await setFault({ mode: 'down', paths: [path] });
+}
+
+/**
+ * Makes the origin unreachable, or reachable again. The offline switch of the browser automation does not
+ * cover every request: a service worker and the update check of the browser still reach the origin in
+ * Chromium and Firefox, and WebKit fails the navigation before the worker sees it. Dropping every
+ * connection at the origin is what a lost network looks like to all three.
+ */
+export async function setOriginUnreachable(unreachable: boolean): Promise<void> {
+  await setFault({ mode: unreachable ? 'down' : 'none' });
 }
 
 async function control(payload: unknown): Promise<FixtureState> {

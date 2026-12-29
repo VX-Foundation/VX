@@ -4,47 +4,47 @@ import {
   inspectPWA,
   installPWA,
   resetFixture,
-  setBrowserOffline,
+  setOriginUnreachable,
   setFault
 } from './helpers.js';
 
 test.describe('P14 offline, cache, recovery and network faults', () => {
   test.beforeEach(async () => { await resetFixture(); });
-  test.afterEach(async ({ context }) => { await context.setOffline(false); });
+  test.afterEach(async () => { await setOriginUnreachable(false); });
 
-  test('offline navigation serves a verified cached public route', async ({ page, context }) => {
+  test('offline navigation serves a verified cached public route', async ({ page }) => {
     await installPWA(page);
     await page.goto('/products');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Products');
-    await setBrowserOffline(context, true);
+    await setOriginUnreachable(true);
     await page.goto('/products');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Products');
     await expect(page.locator('#products-version')).toHaveText('v1');
   });
 
-  test('uncached navigation falls back offline and critical assets still load from precache', async ({ page, context }) => {
+  test('uncached navigation falls back offline and critical assets still load from precache', async ({ page }) => {
     await installPWA(page);
-    await setBrowserOffline(context, true);
+    await setOriginUnreachable(true);
     await page.goto('/never-visited');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Offline fallback');
     await expect.poll(() => page.evaluate(() => (window as typeof window & { __VX_PWA_FIXTURE_VERSION__?: string }).__VX_PWA_FIXTURE_VERSION__)).toBe('v1');
   });
 
-  test('network recovery returns from fallback to live navigation', async ({ page, context }) => {
+  test('network recovery returns from fallback to live navigation', async ({ page }) => {
     await installPWA(page);
-    await setBrowserOffline(context, true);
+    await setOriginUnreachable(true);
     await page.goto('/not-cached');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Offline fallback');
-    await setBrowserOffline(context, false);
+    await setOriginUnreachable(false);
     await page.goto('/products');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Products');
   });
 
-  test('runtime image cache remains available offline', async ({ page, context }) => {
+  test('runtime image cache remains available offline', async ({ page }) => {
     await installPWA(page);
     await page.goto('/products');
     await expect.poll(() => page.locator('#runtime-image').evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0)).toBe(true);
-    await setBrowserOffline(context, true);
+    await setOriginUnreachable(true);
     await page.reload();
     await expect.poll(() => page.locator('#runtime-image').evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0)).toBe(true);
   });
@@ -60,7 +60,7 @@ test.describe('P14 offline, cache, recovery and network faults', () => {
     expect(after.resources.some((entry) => entry.pathname === '/runtime/runtime-image.svg' && entry.cache === 'runtime')).toBe(true);
   });
 
-  test('corrupted document cache is rejected, deleted and replaced by offline fallback', async ({ page, context }) => {
+  test('corrupted document cache is rejected, deleted and replaced by offline fallback', async ({ page }) => {
     await installPWA(page);
     await page.goto('/products');
     await page.evaluate(async () => {
@@ -68,7 +68,7 @@ test.describe('P14 offline, cache, recovery and network faults', () => {
       const cache = await caches.open(manifest.cacheName);
       await cache.put(new Request('/products'), new Response('<!doctype html><h1>POISONED-CACHE</h1>', { status: 200, headers: { 'content-type': 'text/html', 'cache-control': 'public', 'x-vx-pwa-cache': 'public' } }));
     });
-    await setBrowserOffline(context, true);
+    await setOriginUnreachable(true);
     await page.goto('/products');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Offline fallback');
     await expect(page.locator('body')).not.toContainText('POISONED-CACHE');
