@@ -15,6 +15,10 @@ concurrency:
 # The task runner has ended on the Windows runners with exit code 1 and not one line of its own, in
 # the middle of a build. Its debug log says what it was doing, and streamed output keeps what each
 # package had written until then.
+#
+# What the log showed: ten tasks started at once on a runner with four processors, and four of them
+# ended in the same second with 0xC0000142, the code Windows gives when a program cannot start.
+# `turbo.json` now runs one task for each processor. The log stays on until the runs confirm it.
 env:
   TURBO_LOG_VERBOSITY: debug
   TURBO_LOG_ORDER: stream
