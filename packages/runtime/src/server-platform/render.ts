@@ -140,7 +140,9 @@ export type { RenderDocumentOptions, RenderedDocument, ServerResourceHint, Serve
  * then no island of the page was found.
  */
 function markerRouteName(routeId: string): string {
-  return routeId.replace(/[^A-Za-z0-9_]+/g, '-').replace(/^-+|-+$/g, '') || 'route';
+  // The route id is cut at every character a name cannot hold and the pieces that are left are joined:
+  // no pattern here repeats, so the time it takes grows only with the length of the id.
+  return routeId.split(/[^A-Za-z0-9_]/).filter((piece) => piece.length > 0).join('-') || 'route';
 }
 
 export function createServerRenderContext(options: ServerRenderContextOptions): ServerRenderContext {

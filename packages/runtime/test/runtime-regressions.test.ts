@@ -111,6 +111,35 @@ describe('the names of islands and resumable boundaries', () => {
   });
 });
 
+describe('the route part of the name of an island', () => {
+  const firstIsland = (routeId: string): string => {
+    const runtime = createRequestRuntime({ requestId: 'route-name', routeId });
+    const context = createServerRenderContext({ runtime, routeId, requestURL: new URL('https://vx.test/'), hydration: 'islands' });
+    const id = context.registerIsland('Card', {}, 'load');
+    context.dispose();
+    runtime.dispose();
+    return id;
+  };
+
+  it.each([
+    ['route:/', 'vxi-route-0'],
+    ['route:/products', 'vxi-route-products-0'],
+    ['route:/blog/[slug]', 'vxi-route-blog-slug-0'],
+    ['--a--b--', 'vxi-a-b-0'],
+    ['user_profile', 'vxi-user_profile-0'],
+    ['///', 'vxi-route-0'],
+    ['', 'vxi-route-0']
+  ])('turns %j into %s', (routeId, expected) => {
+    expect(firstIsland(routeId)).toBe(expected);
+  });
+
+  it('takes a time that grows with the length of the route id, whatever it holds', () => {
+    const started = performance.now();
+    expect(firstIsland(`${'-'.repeat(200_000)}a${'-'.repeat(200_000)}`)).toBe('vxi-a-0');
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+});
+
 describe('fragment capture and replay', () => {
   const store = (): { entries: Map<string, ServerFragmentCacheEntry>; store: ServerFragmentCacheStore } => {
     const entries = new Map<string, ServerFragmentCacheEntry>();
