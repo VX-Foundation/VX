@@ -138,7 +138,9 @@ function installSharedFixture(projectRoot, profile) {
     ? { script: `#script\n  import Probe from "../Probe${profile.extension}"\n#end script\n\n`, view: `    External { component: Probe props: { label: "server" } client: "load" Text("Loading on the client") }\n` }
     : { script: '', view: '' };
 
-  write(page('ssr/route.json'), `${JSON.stringify({ render: 'server', hydration: 'full' }, null, 2)}\n`);
+  // Only the parts of the page that have interaction are made live in the browser: the component of the
+  // external framework has to be found there by the name the server wrote for it.
+  write(page('ssr/route.json'), `${JSON.stringify({ render: 'server', hydration: 'islands' }, null, 2)}\n`);
   write(page('ssr/page.vx'), `${external.script}#meta\n  title: "P16 server ${label}"\n#end meta\n\n#view\n  View @page {\n    Title("P16 server ${label}")\n    Text("This text was written on the server.")\n${external.view}  }\n#end view\n`);
 
   const failing = profile.packageName

@@ -7,6 +7,8 @@ import {
   createServerRenderContext,
   dispatchServerAction,
   registerServerAction,
+  renderIsland,
+  renderResumableBoundary,
   serializeServerValue,
   type ServerFragmentCacheDescriptor,
   type ServerFragmentCacheEntry,
@@ -84,6 +86,28 @@ describe('actions', () => {
     expect(received).toBe('never-called');
     expect((await call([null])).status).toBe(200);
     expect((await call(['text'])).status).toBe(200);
+  });
+});
+
+describe('the names of islands and resumable boundaries', () => {
+  // The browser finds an island by the name the state carries, in a comment the server wrote. A
+  // comment cannot hold two hyphens in a row, so a name that has them is written differently from
+  // the name in the state, and nothing on the page becomes interactive.
+  it.each(['route:/', 'route:/products', 'route:/blog/[slug]', 'route:/a--b/', 'page'])('are written in the document exactly as the state names them, for %s', (routeId) => {
+    const runtime = createRequestRuntime({ requestId: 'names', routeId });
+    const context = createServerRenderContext({ runtime, routeId, requestURL: new URL('https://vx.test/'), hydration: 'islands' });
+    const html = renderIsland(context, 'Card', {}, renderIsland(context, 'Button', {}, 'x')) + renderResumableBoundary(context, 'Counter', {}, 'y');
+
+    expect(context.islands).toHaveLength(2);
+    for (const island of context.islands) {
+      expect(html).toContain(`<!--vx:island:${island.id}:start-->`);
+      expect(html).toContain(`<!--vx:island:${island.id}:end-->`);
+    }
+    expect(context.resumable).toHaveLength(1);
+    expect(html).toContain(`<!--vx:resume:${context.resumable[0]!.id}:start-->`);
+    expect(new Set([...context.islands, ...context.resumable].map((item) => item.id)).size).toBe(3);
+    context.dispose();
+    runtime.dispose();
   });
 });
 

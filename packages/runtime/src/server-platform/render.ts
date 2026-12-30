@@ -132,7 +132,19 @@ export interface ServerQueryResource<TData> {
 export { renderDocument } from './document.js';
 export type { RenderDocumentOptions, RenderedDocument, ServerResourceHint, ServerStyleAsset, ServerIconAsset, ServerDocumentLink } from './document.js';
 
+/**
+ * The part of the name of an island or of a resumable boundary that comes from the route. The name is
+ * written inside an HTML comment and the browser looks the comment up by that very text, so it holds
+ * nothing a comment cannot hold: no two hyphens in a row and no hyphen at its end. A route id such as
+ * `route:/products` used to give `route--products`, which the comment could only carry rewritten, and
+ * then no island of the page was found.
+ */
+function markerRouteName(routeId: string): string {
+  return routeId.replace(/[^A-Za-z0-9_]+/g, '-').replace(/^-+|-+$/g, '') || 'route';
+}
+
 export function createServerRenderContext(options: ServerRenderContextOptions): ServerRenderContext {
+  const routeName = markerRouteName(options.routeId);
   const islands: HydrationIsland[] = [];
   const resumable: ResumableBoundary[] = [];
   const deferred: DeferredBoundary[] = [];
@@ -176,7 +188,7 @@ export function createServerRenderContext(options: ServerRenderContextOptions): 
     },
     registerIsland(moduleId, props, strategy = 'load') {
       let id: string;
-      do id = `vxi-${context.routeId.replace(/[^A-Za-z0-9_-]/g, '-')}-${islandId++}`;
+      do id = `vxi-${routeName}-${islandId++}`;
       while (internals.usedIslandIds.has(id));
       internals.usedIslandIds.add(id);
       islands.push({ id, moduleId, strategy, props });
@@ -185,7 +197,7 @@ export function createServerRenderContext(options: ServerRenderContextOptions): 
     },
     registerResumableBoundary(moduleId, state) {
       let id: string;
-      do id = `vxr-${context.routeId.replace(/[^A-Za-z0-9_-]/g, '-')}-${resumableId++}`;
+      do id = `vxr-${routeName}-${resumableId++}`;
       while (internals.usedResumableIds.has(id));
       internals.usedResumableIds.add(id);
       resumable.push({ id, moduleId, state });
