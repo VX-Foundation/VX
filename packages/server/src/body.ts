@@ -264,7 +264,7 @@ export interface StorageDriver {
 
 export function createMemoryStorageDriver(options: { readonly publicBaseUrl?: string } = {}): StorageDriver {
   const store = new Map<string, { bytes: Uint8Array; metadata: StoredObjectMetadata }>();
-  const baseUrl = options.publicBaseUrl?.replace(/\/+$/, '');
+  const baseUrl = options.publicBaseUrl === undefined ? undefined : stripTrailing(options.publicBaseUrl, '/');
   const driver: StorageDriver = {
     put(rawKey, data, putOptions) {
       const key = normalizeStorageKey(rawKey);
@@ -303,7 +303,7 @@ export function createMemoryStorageDriver(options: { readonly publicBaseUrl?: st
 
 export function createLocalDiskStorageDriver(options: { readonly rootDir: string; readonly publicBaseUrl?: string }): StorageDriver {
   const resolvedRoot = path.resolve(options.rootDir);
-  const baseUrl = options.publicBaseUrl?.replace(/\/+$/, '');
+  const baseUrl = options.publicBaseUrl === undefined ? undefined : stripTrailing(options.publicBaseUrl, '/');
 
   const resolveSafeTarget = (rawKey: string): { key: string; fullPath: string } => {
     const key = normalizeStorageKey(rawKey);
@@ -485,4 +485,9 @@ export async function readBoundedBytes(stream: ReadableStream<Uint8Array>, maxBy
   return combined;
 }
 
-
+/** Removes every `/` from the end of a text. It reads the text once, whatever it holds. */
+function stripTrailing(value: string, char: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === char) end -= 1;
+  return value.slice(0, end);
+}

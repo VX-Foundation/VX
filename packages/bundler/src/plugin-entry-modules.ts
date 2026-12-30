@@ -14,7 +14,7 @@ export function browserEntryModule(
   installed: { readonly devtools?: boolean; readonly icons?: boolean } = { devtools: development }
 ): string {
   const devtoolsInstalled = installed.devtools === true;
-  const normalized = pagesDir.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+  const normalized = stripEdges(pagesDir.replace(/\\/g, '/'), '/');
   const sourceDirectory = normalized.endsWith('/pages') ? normalized.slice(0, -'/pages'.length) : normalized;
   const pattern = `/${sourceDirectory || 'src'}/**/*.vx`;
   // Browser DevTools are dynamically loaded via devtoolsReady = import('@vx-foundation/devtools') rather than blocking via await import('@vx-foundation/devtools')
@@ -229,3 +229,11 @@ function deploymentCacheControl(pathname, manifest, fallback) {
 `;
 }
 
+/** Removes every `/` from the start and from the end of a text. It reads the text once, whatever it holds. */
+function stripEdges(value: string, char: string): string {
+  let start = 0;
+  let end = value.length;
+  while (start < end && value[start] === char) start += 1;
+  while (end > start && value[end - 1] === char) end -= 1;
+  return value.slice(start, end);
+}

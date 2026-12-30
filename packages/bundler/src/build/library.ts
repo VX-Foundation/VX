@@ -37,11 +37,20 @@ function uniqueEntryAlias(root: string, absolute: string, aliases: ReadonlyMap<s
 }
 
 function safeAlias(value: string): string {
-  const normalized = value.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+  const normalized = stripEdges(value.replace(/[^A-Za-z0-9._-]+/g, '-'), '-');
   return normalized || 'entry';
 }
 
 function stripExtension(value: string): string {
   const extension = path.extname(value);
   return extension ? value.slice(0, -extension.length) : value;
+}
+
+/** Removes every `-` from the start and from the end of a text. It reads the text once, whatever it holds. */
+function stripEdges(value: string, char: string): string {
+  let start = 0;
+  let end = value.length;
+  while (start < end && value[start] === char) start += 1;
+  while (end > start && value[end - 1] === char) end -= 1;
+  return value.slice(start, end);
 }

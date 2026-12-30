@@ -29,7 +29,7 @@ export async function generateResponsiveImageVariants(
     variants.push({
       width,
       format,
-      outputPath: `${publicBase.replace(/^\/+|\/+$/g, '')}/${fileName}`,
+      outputPath: `${stripEdges(publicBase, '/')}/${fileName}`,
       publicPath: `${publicBase.replace(/\/$/, '')}/${fileName}`,
       bytes: transformed.byteLength,
       ...(integrity ? { integrity: integrityHash(transformed, integrity) } : {})
@@ -50,4 +50,13 @@ function normalizeFormat(format: string): string {
   const value = format.toLowerCase().replace(/^\./, '');
   if (!/^[a-z0-9]+$/.test(value)) throw new TypeError(`Invalid responsive image format '${format}'.`);
   return value === 'jpg' ? 'jpeg' : value;
+}
+
+/** Removes every `/` from the start and from the end of a text. It reads the text once, whatever it holds. */
+function stripEdges(value: string, char: string): string {
+  let start = 0;
+  let end = value.length;
+  while (start < end && value[start] === char) start += 1;
+  while (end > start && value[end - 1] === char) end -= 1;
+  return value.slice(start, end);
 }

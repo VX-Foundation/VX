@@ -117,4 +117,18 @@ describe('pnpm workspace file', () => {
     expect(parsePnpmWorkspacePackages(source)).toEqual(['apps/*', 'packages/*']);
     expect(parsePnpmWorkspacePackages('packages: ["a/*", b]\n')).toEqual(['a/*', 'b']);
   });
+
+  it('reads the workspace list by hand, with comments, in a time that grows with the length of a line', async () => {
+    const { parsePnpmWorkspacePackages } = await import('../src/index.js');
+    expect(parsePnpmWorkspacePackages('packages : [ "a/*" , b ]   # the folders\n')).toEqual(['a/*', 'b']);
+    expect(parsePnpmWorkspacePackages('packages: [a] # one ] two\n')).toEqual(['a']);
+    expect(parsePnpmWorkspacePackages('packages: [a] b\n')).toEqual([]);
+    expect(parsePnpmWorkspacePackages('packages:   # the folders\n  - apps/*   # sites\n  -   "tools/*"\n  -\n  - \n  -x\nother:\n  - no\n')).toEqual(['apps/*', 'tools/*']);
+    expect(parsePnpmWorkspacePackages('packages:\n  - a#b\n  - c #d #e\n')).toEqual(['a#b', 'c']);
+    for (const hostile of [`packages:[${']#'.repeat(200_000)}\u2028x`, `packages:\n - ${'  '.repeat(200_000)}\u2028x`, `packages:\n - a${' '.repeat(400_000)}b`]) {
+      const started = performance.now();
+      parsePnpmWorkspacePackages(hostile);
+      expect(performance.now() - started).toBeLessThan(1_000);
+    }
+  });
 });

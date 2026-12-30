@@ -13,7 +13,7 @@ export function normalizeRoutePrefix(prefix: string): string {
   const trimmed = prefix.trim();
   if (!trimmed || trimmed === '/') return '/';
   const withLeading = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
-  return withLeading.replace(/\/+$/, '');
+  return stripTrailing(withLeading, '/');
 }
 
 export function joinRoutePaths(...parts: readonly string[]): string {
@@ -246,4 +246,11 @@ export function createModuleRouteTrie(routes: readonly CompiledControllerRoute[]
       return hits.map(({ route, params }) => ({ route, params }));
     }
   });
+}
+
+/** Removes every `/` from the end of a text. It reads the text once, whatever it holds. */
+function stripTrailing(value: string, char: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === char) end -= 1;
+  return value.slice(0, end);
 }

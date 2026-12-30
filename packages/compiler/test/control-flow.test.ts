@@ -80,3 +80,28 @@ describe('local state reported for hot updates', () => {
     expect(plain).toContain('export function createComponent(props = {}');
   });
 });
+
+describe('conditions written without parentheses, read by hand', () => {
+  it.each([
+    ['if count > 0 {', 'if (count > 0) {'],
+    ['  while ready {  ', '  while (ready) {'],
+    ['} else if a && b {', '} else if (a && b) {'],
+    ['}   else   if\tdone\t{', '}   else   if (done) {'],
+    ['if (a) && b {', 'if ((a) && b) {'],
+    ['if items[0] { {', 'if (items[0] {) {'],
+    ['if count > 0 {\r', 'if (count > 0) {\r']
+  ])('wraps the condition of %j', (line, expected) => {
+    expect(normalizeControlFlow(line)).toBe(expected);
+  });
+
+  it.each(['if (count > 0) {', 'if {', 'ifcount {', 'if count > 0', '} else {', '}else if a {x', 'iffy = 1', 'const whiled = {'])('leaves %j as it is', (line) => {
+    expect(normalizeControlFlow(line)).toBe(line);
+  });
+
+  it('takes a time that grows with the length of the line, whatever it holds', () => {
+    const line = `if\t${'\t\t'.repeat(300_000)}x`;
+    const started = performance.now();
+    expect(normalizeControlFlow(line)).toBe(line);
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+});

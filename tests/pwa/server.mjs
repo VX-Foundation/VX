@@ -52,7 +52,8 @@ const server = createServer(async (request, response) => {
     if (request.method === 'POST' && url.pathname === '/login') return login(request, response);
     return send(response, 404, 'text/plain; charset=utf-8', 'Not found', { 'cache-control': 'no-store' });
   } catch (error) {
-    if (!response.headersSent) send(response, 500, 'text/plain; charset=utf-8', error instanceof Error ? error.stack ?? error.message : String(error), { 'cache-control': 'no-store' });
+    console.error(error);
+    if (!response.headersSent) send(response, 500, 'text/plain; charset=utf-8', 'Internal Server Error', { 'cache-control': 'no-store' });
     else response.destroy(error instanceof Error ? error : undefined);
   }
 });

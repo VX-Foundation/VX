@@ -56,9 +56,18 @@ export async function testHydration(options: {
 }
 
 function tokenizeMarkup(source: string): string[] {
-  return source
-    .replace(/<!--(?!vx:)[\s\S]*?-->/gu, '')
+  return withoutComments(source)
     .match(/<!--vx:[\s\S]*?-->|<[^>]+>|[^<]+/gu)
     ?.map((token) => token.startsWith('<') ? token.replace(/\s+/gu, ' ').trim() : token.replace(/\s+/gu, ' ').trim())
     .filter(Boolean) ?? [];
+}
+
+/** Removes the comments that are not VX markers, again until none is left: removing one can join the pieces of another. */
+function withoutComments(source: string): string {
+  let current = source;
+  for (;;) {
+    const next = current.replace(/<!--(?!vx:)[\s\S]*?-->/gu, '');
+    if (next === current) return current;
+    current = next;
+  }
 }

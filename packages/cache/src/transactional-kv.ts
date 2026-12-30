@@ -230,7 +230,14 @@ function normalizeRecord(record: SharedCacheRecord): SharedCacheRecord {
 function encodeKeySuffix(value: string): string { return encodeURIComponent(value); }
 function decodeKeySuffix(value: string): string { return decodeURIComponent(value); }
 function clean(values: readonly string[]): string[] { return [...new Set(values.map((value) => value.trim()).filter(Boolean))].sort(); }
-function normalizePrefix(value: string): string { const normalized = value.trim().replace(/\/+$/g, ''); if (!normalized) throw new TypeError('Transactional KV cache prefix cannot be empty.'); return normalized; }
+function normalizePrefix(value: string): string { const normalized = stripTrailing(value.trim(), '/'); if (!normalized) throw new TypeError('Transactional KV cache prefix cannot be empty.'); return normalized; }
 function clamp(value: number, min: number, max: number): number { return Math.max(min, Math.min(max, Math.floor(value))); }
 function clampTtl(ttlMs: number): number { return clamp(ttlMs, 1, 24 * 60 * 60_000); }
 function sleep(ms: number): Promise<void> { return new Promise((resolve) => setTimeout(resolve, ms)); }
+
+/** Removes every `/` from the end of a text. It reads the text once, whatever it holds. */
+function stripTrailing(value: string, char: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === char) end -= 1;
+  return value.slice(0, end);
+}

@@ -235,7 +235,8 @@ function assertPropertyName(value: string): void {
 }
 
 function assertCustomElementName(value: string): void {
-  if (!/^[a-z][.0-9_a-z-]*-[.0-9_a-z-]*$/.test(value) || value.startsWith('xml')) {
+  // A hyphen anywhere after the first character.
+  if (!/^[a-z][.0-9_a-z-]*$/.test(value) || !value.includes('-', 1) || value.startsWith('xml')) {
     throw new TypeError(`Invalid custom element name '${value}'.`);
   }
 }

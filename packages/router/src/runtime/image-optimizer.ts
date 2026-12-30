@@ -70,7 +70,7 @@ export function buildOptimizedImageUrl(
   quality = 75,
   basePath = ''
 ): string {
-  const normalizedBase = !basePath || basePath === '/' ? '' : basePath.replace(/\/+$/, '');
+  const normalizedBase = !basePath || basePath === '/' ? '' : stripTrailing(basePath, '/');
   const params = new URLSearchParams({
     url: src,
     w: String(Math.round(width)),
@@ -483,4 +483,11 @@ async function computeImageEtag(data: Uint8Array, suffix: string): Promise<strin
     h1 = Math.imul(h1, 0x01000193);
   }
   return `"vx-img-${(h1 >>> 0).toString(16)}"`;
+}
+
+/** Removes every `/` from the end of a text. It reads the text once, whatever it holds. */
+function stripTrailing(value: string, char: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === char) end -= 1;
+  return value.slice(0, end);
 }

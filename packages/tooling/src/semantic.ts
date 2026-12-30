@@ -17,10 +17,7 @@ export function collectSemanticTokens(snapshot: VXDocumentSnapshot): SemanticTok
     tokens.push(entry);
     occupied.add(`${entry.line}:${entry.character}:${entry.length}`);
   }
-  const pattern = /#[A-Za-z]+|\b[A-Za-z_][A-Za-z0-9_]*\b|\b\d+(?:\.\d+)?\b|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\/[^\n]*/g;
-  for (const match of snapshot.source.matchAll(pattern)) {
-    const text = match[0];
-    const offset = match.index ?? 0;
+  for (const { text, offset } of scanLexemes(snapshot.source)) {
     const position = offsetToPosition(snapshot.source, offset);
     const key = `${position.line}:${position.character}:${text.length}`;
     if (occupied.has(key)) continue;
@@ -52,4 +49,52 @@ function offsetToPosition(source: string, offset: number): { line: number; chara
     if (source[index] === '\n') { line += 1; character = 0; } else character += 1;
   }
   return { line, character };
+}
+
+const LINE_BREAK = /[\r\n\u2028\u2029]/;
+
+/**
+ * The words, numbers, strings and line comments of a source, in order. A string is read by hand: a
+ * pattern that looks for its closing quote starts again at every quote of a text that never closes
+ * one, and the time grows with the square of the length of the file being typed.
+ */
+function* scanLexemes(source: string): Generator<{ readonly text: string; readonly offset: number }> {
+  const pattern = /#[A-Za-z]+|\b[A-Za-z_][A-Za-z0-9_]*\b|\b\d+(?:\.\d+)?\b|["']|\/\/[^\n]*/g;
+  // A quote that opens no string tells that no quote of its kind before the point where the reading
+  // stopped opens one either, so none of them is read again.
+  const opensNoStringBefore: Record<string, number> = { '"': 0, "'": 0 };
+  for (let match = pattern.exec(source); match !== null; match = pattern.exec(source)) {
+    const text = match[0];
+    const offset = match.index;
+    if (text !== '"' && text !== "'") {
+      yield { text, offset };
+      continue;
+    }
+    if (offset < opensNoStringBefore[text]!) continue;
+    const end = stringEnd(source, offset);
+    if (end.closed) {
+      pattern.lastIndex = end.index;
+      yield { text: source.slice(offset, end.index), offset };
+    } else {
+      opensNoStringBefore[text] = end.index;
+    }
+  }
+}
+
+/** Where the string that opens at `start` ends, or where reading it stopped without finding its end. */
+function stringEnd(source: string, start: number): { readonly closed: boolean; readonly index: number } {
+  const quote = source[start];
+  let index = start + 1;
+  while (index < source.length) {
+    const char = source[index];
+    if (char === quote) return { closed: true, index: index + 1 };
+    if (char !== '\\') {
+      index += 1;
+      continue;
+    }
+    const escaped = source[index + 1];
+    if (escaped === undefined || LINE_BREAK.test(escaped)) return { closed: false, index };
+    index += 2;
+  }
+  return { closed: false, index: source.length };
 }

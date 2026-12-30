@@ -8,7 +8,37 @@ const installed = new WeakMap<Document | ShadowRoot, Map<string, { count: number
 
 export function scopeCss(cssText: string, scopeId: string): string {
   const selector = `[data-vx-scope="${escapeCss(scopeId)}"]`;
-  return cssText.replace(/(^|})\s*([^@}{][^{]*)\{/g, (_match, prefix: string, list: string) => `${prefix}${list.split(',').map((item) => `${selector} ${item.trim()}`).join(',')}{`);
+  const scoped = (list: string): string => list.split(',').map((item) => `${selector} ${item.trim()}`).join(',');
+  // A rule starts at the beginning of the text or right after a `}`; its selectors go up to the next
+  // `{`. The text is read once: a pattern doing the same shared the white space between two of its
+  // parts, and the time grew with the square of the length of a long run of it.
+  let result = '';
+  let copied = 0;
+  let search = 0;
+  let atStart = true;
+  for (;;) {
+    const close = atStart ? -1 : cssText.indexOf('}', search);
+    if (!atStart && close === -1) break;
+    const afterPrefix = close + 1;
+    let first = afterPrefix;
+    while (isSpace(cssText[first])) first += 1;
+    const char = cssText[first];
+    const startsSelector = char !== undefined && char !== '@' && char !== '}' && char !== '{';
+    // Without a selector right there, the white space before it is taken as one.
+    const listStart = startsSelector ? first : first > afterPrefix ? first - 1 : -1;
+    if (listStart === -1) {
+      search = afterPrefix;
+      atStart = false;
+      continue;
+    }
+    const open = cssText.indexOf('{', listStart + 1);
+    if (open === -1) break;
+    result += `${cssText.slice(copied, afterPrefix)}${scoped(cssText.slice(listStart, open))}{`;
+    copied = open + 1;
+    search = open + 1;
+    atStart = false;
+  }
+  return result + cssText.slice(copied);
 }
 
 export function createCssModule(cssText: string, moduleId: string): { cssText: string; classes: Readonly<Record<string, string>> } {
@@ -61,3 +91,7 @@ function release(registry: Map<string, { count: number; node: HTMLStyleElement }
 function escapeCss(value: string): string { return value.replace(/["\\]/g, '\\$&'); }
 function toKebab(value: string): string { return value.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`); }
 function stableHash(value: string): string { let hash = 2166136261; for (let index = 0; index < value.length; index++) { hash ^= value.charCodeAt(index); hash = Math.imul(hash, 16777619); } return (hash >>> 0).toString(36); }
+
+function isSpace(char: string | undefined): boolean {
+  return char !== undefined && /\s/.test(char);
+}

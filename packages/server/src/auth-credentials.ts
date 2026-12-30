@@ -143,7 +143,7 @@ export interface HashedApiKeyRecord {
 }
 
 export function generateApiKey(options: GenerateApiKeyOptions = {}): GeneratedApiKey {
-  const prefix = (options.prefix ?? 'vx_live').trim().replace(/^_+|_{2,}|_+$/g, '');
+  const prefix = cleanApiKeyPrefix((options.prefix ?? 'vx_live').trim());
   if (!/^[A-Za-z0-9_]{2,32}$/.test(prefix)) {
     throw new TypeError(`Invalid API key prefix '${options.prefix}'.`);
   }
@@ -396,4 +396,25 @@ function scryptAsync(
       else resolve(derivedKey);
     });
   });
+}
+
+/**
+ * Removes the underscores at the start and at the end of a prefix, and every run of two or more of
+ * them: a single underscore between two other characters is the only one kept. It reads the text once.
+ */
+function cleanApiKeyPrefix(value: string): string {
+  let result = '';
+  let index = 0;
+  while (index < value.length) {
+    if (value[index] !== '_') {
+      result += value[index];
+      index += 1;
+      continue;
+    }
+    let end = index;
+    while (end < value.length && value[end] === '_') end += 1;
+    if (end - index === 1 && index > 0 && end < value.length) result += '_';
+    index = end;
+  }
+  return result;
 }

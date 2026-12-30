@@ -92,7 +92,9 @@ function initialProps<TProps extends Record<string, unknown>>(value: TProps | ((
 }
 
 function validateTagName(value: string): void {
-  if (!/^[a-z][a-z0-9._-]*-[a-z0-9._-]+$/.test(value) || value.startsWith('xml')) {
+  // A hyphen after the first character, with at least one character after it.
+  const hyphen = value.indexOf('-', 1);
+  if (!/^[a-z][a-z0-9._-]*$/.test(value) || hyphen === -1 || hyphen === value.length - 1 || value.startsWith('xml')) {
     throw new TypeError(`Framework custom-element name '${value}' must be a valid lowercase name containing a hyphen.`);
   }
 }

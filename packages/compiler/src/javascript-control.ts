@@ -4,18 +4,16 @@
  * JavaScript tooling (code generation, type-checking) reads it. Line count and line starts are kept,
  * so diagnostics still point at the right line.
  */
-const CONDITION_LINE = /^(\s*(?:\}\s*else\s+)?(?:if|while))[ \t]+(.+?)[ \t]*\{[ \t]*$/;
 
 export function normalizeControlFlow(body: string): string {
   if (!body.includes('if') && !body.includes('while')) return body;
   return body
     .split('\n')
     .map((line) => {
-      const match = CONDITION_LINE.exec(line.endsWith('\r') ? line.slice(0, -1) : line);
+      const match = matchConditionLine(line.endsWith('\r') ? line.slice(0, -1) : line);
       if (!match) return line;
-      const condition = match[2]!;
-      if (isSingleParenthesizedGroup(condition)) return line;
-      return `${match[1]} (${condition}) {${line.endsWith('\r') ? '\r' : ''}`;
+      if (isSingleParenthesizedGroup(match.condition)) return line;
+      return `${match.head} (${match.condition}) {${line.endsWith('\r') ? '\r' : ''}`;
     })
     .join('\n');
 }
@@ -40,4 +38,54 @@ function isSingleParenthesizedGroup(condition: string): boolean {
     }
   }
   return depth === 0;
+}
+
+const LINE_BREAK = /[\r\n\u2028\u2029]/;
+
+function isSpace(char: string | undefined): boolean {
+  return char !== undefined && /\s/.test(char);
+}
+
+function isBlank(char: string | undefined): boolean {
+  return char === ' ' || char === '\t';
+}
+
+/**
+ * Reads a line of the form `if condition {`, `while condition {` or `} else if condition {`: the head
+ * is everything up to the keyword, the condition is what lies between the keyword and the `{` that
+ * ends the line. The line is read once from each end, so its length is all that the time depends on.
+ */
+function matchConditionLine(line: string): { readonly head: string; readonly condition: string } | undefined {
+  let index = 0;
+  while (isSpace(line[index])) index += 1;
+  if (line[index] === '}') {
+    index += 1;
+    while (isSpace(line[index])) index += 1;
+    if (!line.startsWith('else', index)) return undefined;
+    index += 'else'.length;
+    const afterElse = index;
+    while (isSpace(line[index])) index += 1;
+    if (index === afterElse) return undefined;
+  }
+  const keyword = line.startsWith('if', index) ? 'if' : line.startsWith('while', index) ? 'while' : undefined;
+  if (!keyword) return undefined;
+  const headEnd = index + keyword.length;
+  let conditionStart = headEnd;
+  while (isBlank(line[conditionStart])) conditionStart += 1;
+  if (conditionStart === headEnd) return undefined;
+
+  let brace = line.length - 1;
+  while (brace >= conditionStart && isBlank(line[brace])) brace -= 1;
+  if (brace < conditionStart || line[brace] !== '{') return undefined;
+  let conditionEnd = brace;
+  while (conditionEnd > conditionStart && isBlank(line[conditionEnd - 1])) conditionEnd -= 1;
+
+  const head = line.slice(0, headEnd);
+  if (conditionEnd > conditionStart) {
+    const condition = line.slice(conditionStart, conditionEnd);
+    return LINE_BREAK.test(condition) ? undefined : { head, condition };
+  }
+  // Nothing but blanks between the keyword and the brace: the last blank stands for the condition,
+  // when there is another one left to separate it from the keyword.
+  return conditionStart - headEnd >= 2 ? { head, condition: line[conditionStart - 1]! } : undefined;
 }

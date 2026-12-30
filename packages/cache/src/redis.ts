@@ -268,10 +268,17 @@ function encodeToken(value: string): string {
 }
 
 function clean(values: readonly string[]): string[] { return [...new Set(values.map((value) => value.trim()).filter(Boolean))].sort(); }
-function normalizePrefix(value: string): string { const normalized = value.trim().replace(/:+$/g, ''); if (!normalized) throw new TypeError('Redis cache prefix cannot be empty.'); return normalized; }
+function normalizePrefix(value: string): string { const normalized = stripTrailing(value.trim(), ':'); if (!normalized) throw new TypeError('Redis cache prefix cannot be empty.'); return normalized; }
 function normalizeHashTag(value: string): string { const normalized = value.trim().replace(/[{}]/g, ''); if (!normalized) throw new TypeError('Redis cluster hash tag cannot be empty.'); return normalized; }
 function clamp(value: number, min: number, max: number): number { return Math.max(min, Math.min(max, Math.floor(value))); }
 function clampTtl(ttlMs: number): number { return clamp(ttlMs, 1, 24 * 60 * 60_000); }
 function asString(value: unknown): string { if (typeof value === 'string') return value; if (value instanceof Uint8Array) return new TextDecoder().decode(value); throw new TypeError('Redis command returned a non-string value.'); }
 function asInteger(value: unknown): number { const number = typeof value === 'number' ? value : Number(value); if (!Number.isFinite(number)) throw new TypeError('Redis command returned a non-numeric value.'); return Math.floor(number); }
 function sleep(ms: number): Promise<void> { return new Promise((resolve) => setTimeout(resolve, ms)); }
+
+/** Removes every `:` from the end of a text. It reads the text once, whatever it holds. */
+function stripTrailing(value: string, char: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === char) end -= 1;
+  return value.slice(0, end);
+}

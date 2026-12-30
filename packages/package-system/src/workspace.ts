@@ -108,9 +108,9 @@ export function parsePnpmWorkspacePackages(source: string): string[] {
   let inPackages = false;
   for (const line of source.split(/\r?\n/)) {
     if (/^\S/.test(line)) {
-      const inline = /^packages\s*:\s*\[(.*)\]\s*(?:#.*)?$/.exec(line);
-      if (inline) {
-        for (const item of inline[1]!.split(',')) {
+      const inline = inlinePackagesList(line);
+      if (inline !== undefined) {
+        for (const item of inline.split(',')) {
           const value = unquoteYamlScalar(item);
           if (value) patterns.push(value);
         }
@@ -121,7 +121,7 @@ export function parsePnpmWorkspacePackages(source: string): string[] {
       continue;
     }
     if (!inPackages) continue;
-    const item = /^\s+-\s+(.+?)\s*$/.exec(line)?.[1];
+    const item = listItem(line);
     const value = item === undefined ? '' : unquoteYamlScalar(item);
     if (value) patterns.push(value);
   }
@@ -132,7 +132,7 @@ function unquoteYamlScalar(raw: string): string {
   const value = raw.trim();
   const quoted = /^(['"])(.*?)\1\s*(?:#.*)?$/.exec(value);
   if (quoted) return quoted[2]!;
-  return value.replace(/\s+#.*$/, '').trim();
+  return withoutTrailingComment(value).trim();
 }
 
 function readWorkspacePackage(workspaceRoot: string, path: string): WorkspacePackage {
@@ -237,3 +237,65 @@ function readObject(path: string): Record<string, unknown> {
   return value;
 }
 function record(value: unknown): value is Record<string, unknown> { return Boolean(value) && typeof value === 'object' && !Array.isArray(value); }
+
+// The three readers below do by hand what a pattern did before. A pattern with two parts that can
+// each take the same characters tries every way of sharing them, and the time grows with the square
+// of the length of the line. Each reader goes through the line once.
+
+const LINE_BREAK = /[\r\n\u2028\u2029]/;
+
+function isSpace(char: string | undefined): boolean {
+  return char !== undefined && /\s/.test(char);
+}
+
+/** The text between the brackets of `packages: [a, b]  # comment`, or `undefined` for any other line. */
+function inlinePackagesList(line: string): string | undefined {
+  if (!line.startsWith('packages')) return undefined;
+  let index = 'packages'.length;
+  while (isSpace(line[index])) index += 1;
+  if (line[index] !== ':') return undefined;
+  index += 1;
+  while (isSpace(line[index])) index += 1;
+  if (line[index] !== '[') return undefined;
+  const open = index;
+  const firstBreak = line.slice(open + 1).search(LINE_BREAK);
+  const breakAt = firstBreak === -1 ? line.length : open + 1 + firstBreak;
+  // The list closes at the last `]` followed only by white space and, optionally, a comment.
+  let restIsBlankOrComment = true;
+  let restHasNoBreak = true;
+  for (let cursor = line.length - 1; cursor > open; cursor -= 1) {
+    const char = line[cursor]!;
+    if (char === ']' && restIsBlankOrComment && breakAt >= cursor) return line.slice(open + 1, cursor);
+    restIsBlankOrComment = char === '#' ? restHasNoBreak : isSpace(char) && restIsBlankOrComment;
+    if (LINE_BREAK.test(char)) restHasNoBreak = false;
+  }
+  return undefined;
+}
+
+/** The text of a list item, `  - value`, without the white space at its end. */
+function listItem(line: string): string | undefined {
+  let index = 0;
+  while (isSpace(line[index])) index += 1;
+  if (index === 0 || line[index] !== '-') return undefined;
+  const afterDash = index + 1;
+  index = afterDash;
+  while (isSpace(line[index])) index += 1;
+  if (index === afterDash) return undefined;
+  const item = line.slice(index).trimEnd();
+  return item.length === 0 || LINE_BREAK.test(item) ? undefined : item;
+}
+
+/** A value without its trailing ` # comment`: the comment starts at a `#` that has white space before it. */
+function withoutTrailingComment(value: string): string {
+  let lastBreak = -1;
+  for (let index = value.length - 1; index >= 0; index -= 1) {
+    if (LINE_BREAK.test(value[index]!)) { lastBreak = index; break; }
+  }
+  for (let index = Math.max(1, lastBreak + 1); index < value.length; index += 1) {
+    if (value[index] !== '#' || !isSpace(value[index - 1])) continue;
+    let start = index - 1;
+    while (start > 0 && isSpace(value[start - 1])) start -= 1;
+    return value.slice(0, start);
+  }
+  return value;
+}

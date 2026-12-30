@@ -228,8 +228,8 @@ function normalizeSiteUrl(value: string): string {
 }
 
 function sitePathUrl(base: string, pathname: string): string {
-  const site = new URL(`${base.replace(/\/+$/, '')}/`);
-  const basePath = site.pathname === '/' ? '' : site.pathname.replace(/\/+$/, '');
+  const site = new URL(`${stripTrailing(base, '/')}/`);
+  const basePath = site.pathname === '/' ? '' : stripTrailing(site.pathname, '/');
   const routePath = pathname.startsWith('/') ? pathname : `/${pathname}`;
   site.pathname = `${basePath}${routePath}`.replace(/\/{2,}/g, '/');
   site.search = '';
@@ -240,7 +240,7 @@ function sitePathUrl(base: string, pathname: string): string {
 function absoluteUrl(value: string, base: string | undefined): string {
   if (!base) return value;
   try {
-    const parsed = new URL(value, `${base.replace(/\/+$/, '')}/`);
+    const parsed = new URL(value, `${stripTrailing(base, '/')}/`);
     if (!['http:', 'https:'].includes(parsed.protocol)) throw new TypeError();
     if (value.startsWith('/') && !value.startsWith('//')) return sitePathUrl(base, value);
     return parsed.href;
@@ -311,4 +311,11 @@ function integer(value: number, name: string): number {
 
 function escapeXml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+}
+
+/** Removes every `/` from the end of a text. It reads the text once, whatever it holds. */
+function stripTrailing(value: string, char: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === char) end -= 1;
+  return value.slice(0, end);
 }

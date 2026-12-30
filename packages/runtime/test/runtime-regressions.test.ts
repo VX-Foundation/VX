@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { derive, effect, state } from '../src/state.js';
 import { scheduleTask } from '../src/scheduler.js';
+import { scopeCss } from '../src/styling.js';
 import { QueryClient, createAction, createQuery } from '../src/client.js';
 import {
   createRequestRuntime,
@@ -137,6 +138,30 @@ describe('the route part of the name of an island', () => {
     const started = performance.now();
     expect(firstIsland(`${'-'.repeat(200_000)}a${'-'.repeat(200_000)}`)).toBe('vxi-a-0');
     expect(performance.now() - started).toBeLessThan(1_000);
+  });
+});
+
+describe('scoping the CSS of a component', () => {
+  const scope = '[data-vx-scope="s"]';
+
+  it.each([
+    ['.a{color:red}', `${scope} .a{color:red}`],
+    ['.a, .b {x:1} .c{y:2}', `${scope} .a,${scope} .b{x:1}${scope} .c{y:2}`],
+    ['@media (min-width:1px){.a{x:1}}', `@media (min-width:1px){.a{x:1}}`],
+    ['.a{x:1}@media print{.b{y:2}}.c{z:3}', `${scope} .a{x:1}@media print{.b{y:2}}${scope} .c{z:3}`],
+    ['.a{x:1}\n\n.b{y:2}', `${scope} .a{x:1}${scope} .b{y:2}`],
+    ['', ''],
+    ['.a', '.a']
+  ])('scopes %j', (css, expected) => {
+    expect(scopeCss(css, 's')).toBe(expected);
+  });
+
+  it('takes a time that grows with the length of the text, whatever it holds', () => {
+    for (const hostile of [`?${' '.repeat(400_000)}`, `${'} '.repeat(200_000)}`, `}${' '.repeat(400_000)}@x`]) {
+      const started = performance.now();
+      scopeCss(hostile, 's');
+      expect(performance.now() - started).toBeLessThan(1_000);
+    }
   });
 });
 

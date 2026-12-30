@@ -41,7 +41,7 @@ export class CloudflarePlatformCacheBridge implements PlatformCacheBridge {
     this.#origin = normalizeOrigin(options.origin);
     this.#fetch = options.fetch ?? globalThis.fetch;
     if (!this.#fetch) throw new TypeError('Cloudflare platform cache bridge requires fetch().');
-    const base = (options.apiBaseURL ?? 'https://api.cloudflare.com/client/v4').replace(/\/+$/g, '');
+    const base = stripTrailing(options.apiBaseURL ?? 'https://api.cloudflare.com/client/v4', '/');
     this.#endpoint = `${base}/zones/${encodeURIComponent(this.#zoneId)}/purge_cache`;
     this.#batchSize = clamp(options.batchSize ?? 30, 1, 1000);
     this.#cacheTagHeader = required(options.cacheTagHeader ?? 'Cache-Tag', 'Cloudflare cache tag header');
@@ -157,3 +157,10 @@ function required(value: string, name: string): string { const result = value.tr
 function clean(values: readonly string[]): string[] { return [...new Set(values.map((value) => value.trim()).filter(Boolean))].sort(); }
 function clamp(value: number, min: number, max: number): number { return Math.max(min, Math.min(max, Math.floor(value))); }
 function batches<T>(values: readonly T[], size: number): T[][] { const result: T[][] = []; for (let index = 0; index < values.length; index += size) result.push(values.slice(index, index + size)); return result; }
+
+/** Removes every `/` from the end of a text. It reads the text once, whatever it holds. */
+function stripTrailing(value: string, char: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === char) end -= 1;
+  return value.slice(0, end);
+}

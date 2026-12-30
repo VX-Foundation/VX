@@ -118,7 +118,7 @@ export class MemoryNavigationPayloadCacheStore implements NavigationPayloadCache
 
   invalidatePath(pathname: string, scope: 'page' | 'layout' = 'page'): number {
     if (scope !== 'layout') return this.#invalidate(this.#pathIndex.get(pathname));
-    const prefix = pathname === '/' ? '/' : `${pathname.replace(/\/+$/, '')}/`;
+    const prefix = pathname === '/' ? '/' : `${stripTrailing(pathname, '/')}/`;
     const keys = new Set<string>();
     for (const [indexedPath, indexedKeys] of this.#pathIndex) {
       if (indexedPath === pathname || indexedPath.startsWith(prefix)) {
@@ -201,4 +201,11 @@ function removeIndex(index: Map<string, Set<string>>, name: string, key: string)
   if (!values) return;
   values.delete(key);
   if (values.size === 0) index.delete(name);
+}
+
+/** Removes every `/` from the end of a text. It reads the text once, whatever it holds. */
+function stripTrailing(value: string, char: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === char) end -= 1;
+  return value.slice(0, end);
 }

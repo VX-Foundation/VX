@@ -242,7 +242,7 @@ export function defineGoogleFont(
 ): OptimizedFontArtifact {
   const weights = options.weights ?? ['400'];
   const styles = options.styles ?? ['normal'];
-  const basePath = (options.selfHostBasePath ?? '/_vx/fonts').replace(/\/+$/, '');
+  const basePath = stripTrailing(options.selfHostBasePath ?? '/_vx/fonts', '/');
   const slug = slugify(family);
   const sources: FontSourceDescriptor[] = [];
 
@@ -304,12 +304,27 @@ function inferFontFormat(path: string): NonNullable<FontSourceDescriptor['format
 }
 
 function slugify(value: string): string {
-  return value
+  return stripEdges(value
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+    .replace(/[^a-z0-9]+/g, '-'), '-');
 }
 
 function escapeCssString(value: string): string {
   return value.replace(/['\\]/g, '\\$&');
+}
+
+/** Removes every `-` from the start and from the end of a text. It reads the text once, whatever it holds. */
+function stripEdges(value: string, char: string): string {
+  let start = 0;
+  let end = value.length;
+  while (start < end && value[start] === char) start += 1;
+  while (end > start && value[end - 1] === char) end -= 1;
+  return value.slice(start, end);
+}
+
+/** Removes every `/` from the end of a text. It reads the text once, whatever it holds. */
+function stripTrailing(value: string, char: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === char) end -= 1;
+  return value.slice(0, end);
 }

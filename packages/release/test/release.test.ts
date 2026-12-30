@@ -54,6 +54,23 @@ describe('release policy and provenance', () => {
     expect(result.issues.map((issue) => issue.code)).toContain('VX_RELEASE_LIFECYCLE_SCRIPT');
   });
 
+  it('accepts as homepage only the site of the project, not a host that starts with the same letters', () => {
+    const homepageIssue = (homepage: string): boolean => validatePackagePolicy({
+      name: '@vx-foundation/example', version: '1.0.0', description: 'Example package.', type: 'module', license: 'MIT',
+      author: { name: 'Veelv' }, files: ['dist', 'README.md', 'LICENSE'], keywords: ['vx', 'example', 'framework'],
+      exports: { '.': './dist/index.js' }, sideEffects: false,
+      engines: { node: '>=22.11.0 <23 || >=24.11.0 <25' },
+      repository: { type: 'git', url: 'git+https://github.com/VX-Foundation/vx.git' },
+      homepage, bugs: { url: 'https://github.com/VX-Foundation/vx/issues' }
+    }).issues.some((issue) => issue.code === 'VX_RELEASE_HOMEPAGE');
+    expect(homepageIssue('https://vx.veellv.tech')).toBe(false);
+    expect(homepageIssue('https://vx.veellv.tech/packages/example')).toBe(false);
+    expect(homepageIssue('https://vx.veellv.tech.example.com/packages/example')).toBe(true);
+    expect(homepageIssue('https://vx.veellv.technology')).toBe(true);
+    expect(homepageIssue('https://vx.veellv.tech@example.com/')).toBe(true);
+    expect(homepageIssue('http://vx.veellv.tech/')).toBe(true);
+  });
+
   it('detects provenance tampering', () => {
     const manifest = createProvenanceManifest('@vx-foundation/example', '1.0.0', 'abc123', [{ path: 'dist/index.js', content: 'safe' }]);
     expect(verifyProvenanceManifest(manifest, [{ path: 'dist/index.js', content: 'safe' }])).toBe(true);
