@@ -14,6 +14,8 @@
   import DocTocLink from "../../../components/DocTocLink.vx"
   import DocsShell from "../../../components/DocsShell.vx"
 
+  const code0: String = "" + `npx vx add devtools`
+
   const code1: String = "" + `npm run dev`
 
   const rows2: Any = [
@@ -32,19 +34,21 @@
     { name: "Overview", text: "A summary of the application." },
     { name: "Components", text: "The component tree, linked to the source files." },
     { name: "Reactivity", text: "State, derived values and what depends on what." },
-    { name: "Data", text: "Queries and their cache." },
-    { name: "Route", text: "The current route, its layouts and settings." },
-    { name: "SEO", text: "The title, description and tags of the page." },
+    { name: "Data & Cache", text: "Queries and their cache." },
+    { name: "Routes", text: "The current route, its layouts and settings." },
+    { name: "Visual & Styles", text: "The style roles and tokens applied to an element." },
+    { name: "Accessibility", text: "Accessibility issues found on the page." },
+    { name: "SEO & Meta", text: "The title, description and tags of the page." },
     { name: "Hydration", text: "What became interactive in the browser." },
-    { name: "Visual", text: "The style roles and tokens applied to an element." },
-    { name: "A11y", text: "Accessibility issues found on the page." },
-    { name: "Bundle", text: "The scripts loaded." },
+    { name: "Bundle Graph", text: "The scripts loaded." },
+    { name: "PWA & Cache", text: "The installable application: its service worker and what it keeps stored." },
+    { name: "External Fw", text: "The React, Vue or Svelte components of the page and the integration that runs them." },
     { name: "Problems", text: "Errors and warnings from the build and the runtime." }
   ]
 
   const rows5: Any = [
     { name: "Isolated styles", text: "The panel lives in its own shadow root. Your styles do not change it and it does not change yours." },
-    { name: "Development only", text: "The panel is part of vx dev. It is not included in a production build." },
+    { name: "Development only", text: "The package is listed in devDependencies and the panel is loaded by vx dev. It is not included in a production build." },
     { name: "Secrets hidden", text: "Values under keys such as password, secret, token, cookie and authorization are replaced by [redacted]." }
   ]
 #end script
@@ -56,7 +60,9 @@
     DocHead { eyebrow: "Tooling" title: "Browser DevTools" lead: "While vx dev is running, the page shows a small VX indicator. It opens a panel to inspect the application without leaving the browser." }
 
     DocSection { anchor: "open" title: "Opening the panel"
-      DocText { text: "There is nothing to install or configure. Start the development server and open the application." }
+      DocText { text: "The panel is an extra: a new project does not install it. Add it once, with the command below. It installs @vx-foundation/devtools at the version of the framework the project has." }
+      CodeBlock { title: "Terminal" code: code0 tone: "shell" }
+      DocText { text: "There is nothing to configure. Start the development server and open the application." }
       CodeBlock { title: "Terminal" code: code1 tone: "shell" }
       DocTable { rows: rows2 wide: true }
     }

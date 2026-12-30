@@ -56,10 +56,24 @@ npx vx check src`
   ]
 
   const rows7: Any = [
-    { name: "vx add <package>", text: "Adds a package. -D, --peer and --optional choose the dependency group." },
+    { name: "vx add <package>", text: "Adds an official extra by its short name, or any other package. -D, --peer and --optional choose the dependency group." },
     { name: "vx remove <package>", text: "Removes a package." },
     { name: "vx update [package]", text: "Updates one package, or every VX package." },
     { name: "--no-install", text: "Only updates the metadata, without installing." }
+  ]
+
+  const code10: String = "" + `npx vx add icons`
+
+  const rows10: Any = [
+    { name: "icons", text: "@vx-foundation/icons: Font Awesome, Heroicons and Lucide icons, by name." },
+    { name: "devtools", text: "@vx-foundation/devtools: the inspector panel of vx dev. Goes to devDependencies." },
+    { name: "testing", text: "@vx-foundation/testing: component test helpers. Goes to devDependencies." },
+    { name: "data", text: "@vx-foundation/data: data sources and collections." },
+    { name: "cache", text: "@vx-foundation/cache: cache stores for server rendering." },
+    { name: "pwa", text: "@vx-foundation/pwa: installable application and offline support." },
+    { name: "react", text: "@vx-foundation/react: React components inside VX pages." },
+    { name: "vue", text: "@vx-foundation/vue: Vue components inside VX pages." },
+    { name: "svelte", text: "@vx-foundation/svelte: Svelte components inside VX pages." }
   ]
 
   const rows8: Any = [
@@ -110,6 +124,13 @@ npx vx check src`
       DocTable { rows: rows7 wide: true }
     }
 
+    DocSection { anchor: "extras" title: "Official extras"
+      DocText { text: "A new project lists @vx-foundation/core, and @vx-foundation/server when it has a backend. Nothing else of the framework is installed. What a project may or may not need is an extra, added by its short name when the project needs it." }
+      CodeBlock { title: "Terminal" code: code10 tone: "shell" }
+      DocText { text: "vx add installs the extra at the version of the framework the project has, so every VX package of the project stays on one version. vx doctor reports a project where they differ." }
+      DocTable { rows: rows10 wide: true }
+    }
+
     DocSection { anchor: "inspect" title: "Inspecting and migrating"
       DocTable { rows: rows8 wide: true }
     }
@@ -127,6 +148,7 @@ npx vx check src`
       DocTocLink { label: "Test options" href: "#test" }
       DocTocLink { label: "Creating things" href: "#create" }
       DocTocLink { label: "Packages" href: "#packages" }
+      DocTocLink { label: "Official extras" href: "#extras" }
       DocTocLink { label: "Inspecting and migrating" href: "#inspect" }
       DocTocLink { label: "Design system commands" href: "#design" }
     }

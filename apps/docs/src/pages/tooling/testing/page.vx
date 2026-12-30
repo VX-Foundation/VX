@@ -13,7 +13,7 @@
   import DocsShell from "../../../components/DocsShell.vx"
 
   const rows1: Any = [
-    { name: "check", text: "vx check src: compiles every file and reports errors without building." },
+    { name: "check", text: "vx check src: compiles every .vx file and type checks the TypeScript files of the project, then reports the errors without building." },
     { name: "lint", text: "vx lint src: diagnostics plus the formatting policy." },
     { name: "format:check", text: "vx format src --check: fails if a file is not formatted." },
     { name: "doctor", text: "vx doctor: checks the Node version, the package manager, the configuration and the sources." },
@@ -26,6 +26,8 @@
   const code3: String = "" + `npx vx test:component src/components/Counter.vx`
 
   const code4: String = "" + `npx vx test --kind component`
+
+  const code8: String = "" + `npx vx add testing`
 
   const rows5: Any = [
     { name: "--kind", text: "unit, component, dom, ssr, hydration, route, action, endpoint, browser, visual, accessibility, performance, security or fuzz." },
@@ -77,7 +79,8 @@
     }
 
     DocSection { anchor: "helpers" title: "Helpers for your own tests"
-      DocText { text: "The @vx-foundation/testing package has helpers to use with your test runner." }
+      DocText { text: "The @vx-foundation/testing package has helpers to use with your test runner. It is an extra: a new project does not install it. Add it once, with the command below." }
+      CodeBlock { title: "Terminal" code: code8 tone: "shell" }
       DocTable { rows: rows6 wide: true }
       DocText { text: "The package also has helpers for server rendering, routes, accessibility, visual comparison and performance." }
     }

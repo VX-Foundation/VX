@@ -44,7 +44,8 @@
 
   const rows4: Any = [
     { name: "Use the name directly", text: "Writing the imported component as if it were a widget is the compile error VX_EXTERNAL_BOUNDARY_REQUIRED. It must go through External." },
-    { name: "The first click is lost", text: "With client: \"interaction\" the click that starts the component is not repeated inside it." }
+    { name: "The first click is lost", text: "With client: \"interaction\" the click that starts the component is not repeated inside it." },
+    { name: "A component that fails", text: "When the component throws while it is put on the page, the rest of the page keeps working. The content written inside External is shown again in its place, the host gets the attribute data-vx-external-status=\"error\", and the error is written to the browser console with the code VX_EXTERNAL_ISLAND_ACTIVATION_FAILED and the source of the component. An error raised later, in a click for example, is handled by the framework of the component." }
   ]
 #end script
 
