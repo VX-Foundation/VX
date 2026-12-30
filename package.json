@@ -187,7 +187,7 @@
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "globals": "^16.3.0",
-    "turbo": "^2.5.4",
+    "turbo": "^2.11.18",
     "typescript": "catalog:",
     "typescript-eslint": "^8.37.0",
     "vitest": "catalog:",
