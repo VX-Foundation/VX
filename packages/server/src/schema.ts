@@ -315,6 +315,25 @@ function mapZodIssues(
   }));
 }
 
+const MAX_EMAIL_LENGTH = 320;
+
+/**
+ * Says whether a text has the shape of an email address: no white space, one `@` with text before it,
+ * and after it a dot with text on both sides. It is the rule of `email()` in `@vx-foundation/forms`,
+ * and the test of this package keeps the two answering the same.
+ *
+ * The text comes from a request, so the check reads it once, from start to end. The pattern used
+ * before, `/^[^\s@]+@[^\s@]+\.[^\s@]+$/`, tried every way of splitting a text full of dots, and one
+ * request of a megabyte held the server for minutes.
+ */
+function isEmailAddress(value: string): boolean {
+  if (value.length > MAX_EMAIL_LENGTH || /\s/.test(value)) return false;
+  const at = value.indexOf('@');
+  if (at <= 0 || at !== value.lastIndexOf('@')) return false;
+  const dot = value.indexOf('.', at + 2);
+  return dot !== -1 && dot < value.length - 1;
+}
+
 function validateJsonSchemaObject<TOutput>(
   schema: JsonSchemaValidatorLike<TOutput>,
   input: unknown,
@@ -392,7 +411,7 @@ function validateJsonNode(
     if (schema.pattern && !new RegExp(schema.pattern).test(current)) {
       issues.push({ path: currentPath, message: 'String does not match required pattern.', code: 'pattern' });
     }
-    if (schema.format === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(current)) {
+    if (schema.format === 'email' && !isEmailAddress(current)) {
       issues.push({ path: currentPath, message: 'Invalid email address.', code: 'invalid_email' });
     }
     if (schema.format === 'uuid' && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(current)) {
