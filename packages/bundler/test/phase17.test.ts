@@ -59,6 +59,13 @@ describe('Phase 17 asset pipeline', () => {
     expect(inspectAssetMetadata('logo.svg', optimized)).toMatchObject({ width: 64, height: 32, mediaType: 'image/svg+xml' });
   });
 
+  it('leaves no comment in an SVG when removing one joins the pieces of another', () => {
+    const optimize = (svg: string): string => new TextDecoder().decode(optimizeAsset('logo.svg', new TextEncoder().encode(svg)));
+    expect(optimize('<svg><!-<!-- a -->- hidden --><path d="M0 0" /></svg>')).toBe('<svg><path d="M0 0" /></svg>');
+    expect(optimize('<svg><!<!-- a -->-- b --<!-- c -->><rect /></svg>')).toBe('<svg><rect /></svg>');
+    expect(optimize('<svg><!--[if IE]><rect /><![endif]--></svg>')).toBe('<svg><!--[if IE]><rect /><![endif]--></svg>');
+  });
+
   it('emits preserved and hashed public assets with stable manifests', async () => {
     const root = temporaryDirectory();
     const publicDir = path.join(root, 'public');

@@ -20,11 +20,25 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
+/** A name of an element or of an attribute: letters, digits, `-`, `_`, `.` and the `:` of a namespace. */
+const MARKUP_NAME = /^[A-Za-z_][A-Za-z0-9_.:-]*$/;
+
+/**
+ * A name is written as it is, because a name cannot be escaped. One that carries a space, a quote or
+ * a `>` would add markup of its own to the page, so a definition with such a name is refused.
+ */
+function markupName(value: string, kind: 'element' | 'attribute'): string {
+  if (typeof value !== 'string' || !MARKUP_NAME.test(value)) {
+    throw new TypeError(`Invalid ${kind} name ${JSON.stringify(value)} in an icon definition.`);
+  }
+  return value;
+}
+
 function renderElement(el: IconPathElement): string {
   const attrs = Object.entries(el.attrs)
-    .map(([key, value]) => ` ${escapeHtml(key)}="${escapeHtml(String(value))}"`)
+    .map(([key, value]) => ` ${markupName(key, 'attribute')}="${escapeHtml(String(value))}"`)
     .join('');
-  return `<${el.tag}${attrs} />`;
+  return `<${markupName(el.tag, 'element')}${attrs} />`;
 }
 
 export interface IconSvgDescription {
@@ -82,7 +96,7 @@ export function describeIconSvg(definition: IconDefinition, props: IconProps = {
 export function renderSvgString(definition: IconDefinition, props: IconProps = {}): string {
   const description = describeIconSvg(definition, props);
   const attributes = Object.entries(description.attributes)
-    .map(([key, value]) => ` ${key}="${escapeHtml(value)}"`)
+    .map(([key, value]) => ` ${markupName(key, 'attribute')}="${escapeHtml(value)}"`)
     .join('');
   const titleNode = description.title ? `<title>${escapeHtml(description.title)}</title>` : '';
   const children = description.elements.map(renderElement).join('');

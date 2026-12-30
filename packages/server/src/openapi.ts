@@ -104,7 +104,11 @@ export function generateOpenApiDocument(
     }
   }
 
-  const paths: Record<string, Record<string, unknown>> = {};
+  // The paths and the methods of the document are keys taken from the routes. An object made with
+  // `{}` inherits from the object every other object inherits from, and a key named `__proto__`
+  // reaches it: these two kinds of object inherit from nothing, so every key is just a key.
+  const paths: Record<string, Record<string, unknown>> = Object.create(null) as Record<string, Record<string, unknown>>;
+  const pathItemOf = (openApiPath: string): Record<string, unknown> => (paths[openApiPath] ??= Object.create(null) as Record<string, unknown>);
   const defaultSecuritySchemes: Record<string, OpenApiSecurityScheme> = {
     bearerAuth: {
       type: 'http',
@@ -167,7 +171,7 @@ export function generateOpenApiDocument(
 
   for (const compiledRoute of graph?.routes ?? []) {
     const openApiPath = toOpenApiPath(compiledRoute.pattern);
-    const pathItem = (paths[openApiPath] ??= {});
+    const pathItem = pathItemOf(openApiPath);
     const methodKey = compiledRoute.method.toLowerCase();
     pathItem[methodKey] = buildOperationObject(compiledRoute, resolveSchemaOrRef);
   }
@@ -176,7 +180,7 @@ export function generateOpenApiDocument(
     const { contract } = endpoint;
     const rawPath = contract.path ?? `/${contract.id.replace(/\./g, '/')}`;
     const openApiPath = toOpenApiPath(rawPath.startsWith('/') ? rawPath : `/${rawPath}`);
-    const pathItem = (paths[openApiPath] ??= {});
+    const pathItem = pathItemOf(openApiPath);
     for (const method of contract.methods) {
       const methodKey = method.toLowerCase();
       pathItem[methodKey] = buildEndpointOperationObject(endpoint, openApiPath, method.toUpperCase(), resolveSchemaOrRef);
@@ -186,7 +190,7 @@ export function generateOpenApiDocument(
   for (const runtimeEndpoint of options.runtimeEndpoints ?? []) {
     const rawPath = runtimeEndpoint.path.startsWith('/') ? runtimeEndpoint.path : `/${runtimeEndpoint.path}`;
     const openApiPath = toOpenApiPath(rawPath);
-    const pathItem = (paths[openApiPath] ??= {});
+    const pathItem = pathItemOf(openApiPath);
     const parameters = buildParametersList(rawPath, undefined, undefined, undefined, undefined);
     for (const method of runtimeEndpoint.methods) {
       const methodKey = method.toLowerCase();

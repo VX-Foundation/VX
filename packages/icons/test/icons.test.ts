@@ -116,4 +116,27 @@ describe('missing icon placeholder', () => {
     expect(Icon({ name: 'does-not-exist', size: 24 })).toContain('width:24px;height:24px;');
     expect(Icon({ name: 'does-not-exist', size: '1.5rem' })).toContain('width:1.5rem;height:1.5rem;');
   });
+
+  // The name of an element and the name of an attribute are written as they are: there is no way to
+  // escape a name. A definition whose name carries more than a name would add markup of its own.
+  it.each([
+    ['an element name with an attribute in it', { tag: 'path onload="x()"', attrs: {} }],
+    ['an element name that closes the element', { tag: 'path><script', attrs: {} }],
+    ['an empty element name', { tag: '', attrs: {} }],
+    ['an attribute name with another attribute in it', { tag: 'path', attrs: { 'd onload': 'x' } }],
+    ['an attribute name that closes the element', { tag: 'path', attrs: { 'd><script': 'x' } }]
+  ])('refuses %s', (_label, element) => {
+    const definition = { name: 'custom', provider: 'lucide' as const, viewBox: '0 0 24 24', elements: [element] };
+    expect(() => renderSvgString(definition as never)).toThrow(TypeError);
+  });
+
+  it('still renders the names SVG has, with a namespace or a hyphen', () => {
+    const definition = { name: 'custom', provider: 'lucide' as const, viewBox: '0 0 24 24', elements: [
+      { tag: 'path', attrs: { d: 'M0 0', 'stroke-width': 2, 'xlink:href': '#a' } },
+      { tag: 'linearGradient', attrs: { gradientUnits: 'userSpaceOnUse' } }
+    ] };
+    const svg = renderSvgString(definition as never);
+    expect(svg).toContain('<path d="M0 0" stroke-width="2" xlink:href="#a" />');
+    expect(svg).toContain('<linearGradient gradientUnits="userSpaceOnUse" />');
+  });
 });

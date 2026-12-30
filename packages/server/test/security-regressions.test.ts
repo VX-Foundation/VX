@@ -3,7 +3,10 @@ import {
   MemorySessionStore,
   applyCors,
   createServerApplication,
-  createSessionManager
+  createSessionManager,
+  defineController,
+  defineRoute,
+  generateOpenApiDocument
 } from '../src/index.js';
 import { createCsrfToken, registerServerAction } from '@vx-foundation/runtime/server';
 
@@ -111,5 +114,50 @@ describe('Server security regressions (P0 audit fixes)', () => {
       })
     );
     expect(res.status).toBe(403);
+  });
+});
+
+describe('the OpenAPI document and the object every object inherits from', () => {
+  const controller = defineController({
+    id: 'probe.controller',
+    prefix: '/probe',
+    tags: [],
+    routes: [defineRoute({ id: 'probe', method: 'GET', path: '/', handler: async () => new Response('ok') })]
+  });
+  const inherited = (): string[] => ['polluted', 'get', 'post'].filter((key) => key in {});
+
+  // The paths of the document are keys of an object. A path named `__proto__` used to reach the object
+  // every other object inherits from, and the operation was written there, for the whole process.
+  it('keeps a route whose pattern is __proto__ inside the document', () => {
+    try {
+      const document = generateOpenApiDocument(
+        { routes: [{ pattern: '__proto__', method: 'POLLUTED', controller, route: controller.routes[0] }] } as never,
+        { title: 'Probe', version: '1.0.0' }
+      );
+      expect(inherited()).toEqual([]);
+      expect(Object.keys(document.paths)).toEqual(['__proto__']);
+      expect(Object.keys(document.paths['__proto__']!)).toEqual(['polluted']);
+    } finally {
+      for (const key of ['polluted', 'get', 'post']) delete (Object.prototype as Record<string, unknown>)[key];
+    }
+  });
+
+  it('keeps a method named __proto__ as an ordinary key of its path', () => {
+    const document = generateOpenApiDocument(
+      { routes: [{ pattern: '/probe', method: '__PROTO__', controller, route: controller.routes[0] }] } as never,
+      { title: 'Probe', version: '1.0.0' }
+    );
+    expect(Object.keys(document.paths['/probe']!)).toEqual(['__proto__']);
+    expect(inherited()).toEqual([]);
+  });
+
+  it('writes the same document as before for ordinary routes', () => {
+    const document = generateOpenApiDocument(
+      { routes: [{ pattern: '/probe', method: 'GET', controller, route: controller.routes[0] }] } as never,
+      { title: 'Probe', version: '1.0.0' }
+    );
+    const copy = JSON.parse(JSON.stringify(document)) as typeof document;
+    expect(Object.keys(copy.paths)).toEqual(['/probe']);
+    expect(Object.keys(copy.paths['/probe']!)).toEqual(['get']);
   });
 });

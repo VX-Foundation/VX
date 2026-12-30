@@ -9,9 +9,18 @@ export function optimizeAsset(filePath: string, source: Uint8Array): Uint8Array 
   return source;
 }
 
+/** Removes the comments, except conditional ones, again until none is left: removing one can join the pieces of another. */
+function withoutComments(source: string): string {
+  let current = source;
+  for (;;) {
+    const next = current.replace(/<!--(?!\[if)[\s\S]*?-->/g, '');
+    if (next === current) return current;
+    current = next;
+  }
+}
+
 function optimizeSvg(source: Uint8Array): Uint8Array {
-  const text = new TextDecoder().decode(source)
-    .replace(/<!--(?!\[if)[\s\S]*?-->/g, '')
+  const text = withoutComments(new TextDecoder().decode(source))
     .replace(/>\s+</g, '><')
     .replace(/[\t\r\n]+/g, ' ')
     .trim();
